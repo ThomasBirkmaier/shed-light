@@ -1,0 +1,158 @@
+import Testing
+
+@testable import PracticeCore
+
+/// Checks how songs, albums and performances belong together.
+@Suite
+struct LibraryTests {
+    private static let summary = SongSummary(of: Sketch.threeSections.song, record: .new)
+
+    /// A library with two songs in an album and a single.
+    private static let filled: Library = {
+        var library = Library.empty
+        let first = library.album(named: "First")
+        _ = library.importSong(fileName: "One", summary: summary, into: first)
+        _ = library.importSong(fileName: "Two", summary: summary, into: first)
+        _ = library.importSong(fileName: "Three", summary: summary, into: nil)
+        return library
+    }()
+
+    /// The album of this library.
+    private static let album: Album.ID = filled.albums[0].id
+
+    /// The songs of this library in the order of their import.
+    private static let songs: [LibrarySong.ID] = filled.songs.map(\.id)
+
+    @Test(
+        "[SR-d5da82/AK-myxs] adds songs to an album in the order of their import, and the others as singles")
+    func order() {
+        let library = Self.filled
+
+        #expect(library.albums.map(\.songs) == [[Self.songs[0], Self.songs[1]]])
+        #expect(library.singles.map(\.id) == [Self.songs[2]])
+        #expect(library.songs.map(\.title) == ["One", "Two", "Three"])
+        #expect(library.songs(Self.songs.reversed()).map(\.title) == ["Three", "Two", "One"])
+    }
+
+    @Test("[SR-d5da82/AK-pbww] moves a song within its Self.album, to another one or out of all")
+    func move() {
+        var library = Self.filled
+        library.move(Self.songs[1], to: Self.album, at: 0)
+        library.move(Self.songs[2], to: Self.album, at: 99)
+        library.move(Self.songs[0], to: nil, at: 0)
+
+        #expect(library.albums.map(\.songs) == [[Self.songs[1], Self.songs[2]]])
+        #expect(library.singles.map(\.id) == [Self.songs[0]])
+    }
+
+    @Test("[SR-d5da82/AK-kx6t] keeps one album for each name")
+    func names() {
+        var library = Self.filled
+        let again = library.album(named: "First")
+        library.rename(album: Self.album, to: "Debut")
+
+        #expect(again == Self.album)
+        #expect(library.albums.map(\.name) == ["Debut"])
+        #expect(library.album(named: "First") != Self.album)
+        #expect(library.albums.count == 2)
+    }
+
+    @Test("[SR-d5da82/AK-fkk0] keeps the songs of a removed album as singles")
+    func removeAlbum() {
+        var library = Self.filled
+        library.remove(album: Self.album)
+
+        #expect(library.albums.isEmpty)
+        #expect(library.singles.map(\.id) == Self.songs)
+    }
+
+    @Test("[SR-2b507a/AK-yyhb] keeps a song when files with the same name come into the same album")
+    func sameFile() {
+        var library = Self.filled
+        let newSummary = SongSummary(of: Sketch(bars: Sketch.phrase).song, record: .new)
+        library.rename(song: Self.songs[0], to: "The One")
+        let again = library.importSong(fileName: "One", summary: newSummary, into: Self.album)
+        let single = library.importSong(fileName: "Three", summary: newSummary, into: nil)
+
+        #expect(again == Self.songs[0])
+        #expect(single == Self.songs[2])
+        #expect(library.songs.count == 3)
+        #expect(library.song(Self.songs[0])?.title == "The One")
+        #expect(library.song(Self.songs[0])?.summary == newSummary)
+        #expect(library.song(Self.songs[1])?.summary == Self.summary)
+    }
+
+    @Test("[SR-2b507a/AK-hjfk] adds a song when files with a known name come into another album")
+    func otherAlbum() {
+        var library = Self.filled
+        let other = library.importSong(
+            fileName: "One",
+            summary: Self.summary,
+            into: library.album(named: "Second")
+        )
+        let single = library.importSong(fileName: "One", summary: Self.summary, into: nil)
+
+        #expect(!Self.songs.contains(other))
+        #expect(!Self.songs.contains(single))
+        #expect(library.songs.count == 5)
+    }
+
+    @Test("[SR-a1fda6/AK-h91m] keeps the songs of a performance in the chosen order, each one once")
+    func gig() {
+        var library = Self.filled
+        let gig = library.addGig(named: "Spring")
+        var other = Library.empty
+        let stranger = other.importSong(fileName: "Four", summary: Self.summary, into: nil)
+        library.setSongs([Self.songs[2], Self.songs[0], Self.songs[2], stranger], of: gig)
+        library.rename(gig: gig, to: "Summer")
+
+        #expect(library.gigs.map(\.songs) == [[Self.songs[2], Self.songs[0]]])
+        #expect(library.gigs.map(\.name) == ["Summer"])
+    }
+
+    @Test("[SR-a1fda6/AK-c25q] takes a removed song out of its album and all performances")
+    func removeSong() {
+        var library = Self.filled
+        library.setSongs(Self.songs, of: library.addGig(named: "Spring"))
+        library.remove(song: Self.songs[0])
+
+        #expect(library.songs.map(\.id) == [Self.songs[1], Self.songs[2]])
+        #expect(library.albums.map(\.songs) == [[Self.songs[1]]])
+        #expect(library.gigs.map(\.songs) == [[Self.songs[1], Self.songs[2]]])
+    }
+
+    @Test("[SR-a1fda6/AK-f3gb] keeps the songs of a removed performance")
+    func removeGig() {
+        var library = Self.filled
+        let gig = library.addGig(named: "Spring")
+        library.setSongs(Self.songs, of: gig)
+        library.remove(gig: gig)
+
+        #expect(library.gigs.isEmpty)
+        #expect(library.songs.map(\.id) == Self.songs)
+    }
+
+    @Test("[SR-19d9ff/AK-d112] shows the average of the best tempos of all fills")
+    func progress() {
+        let song = Sketch.threeSections.song
+        var record = SongRecord.new
+        record.confirm(80, for: .fill(spot: song.spots[0].id))
+        let half = SongSummary(of: song, record: record)
+        record.confirm(120, for: .riff(spot: song.spots[0].id))
+        record.confirm(101, for: .fill(spot: song.spots[1].id))
+        let full = SongSummary(of: song, record: record)
+
+        #expect(half.progress == 40)
+        #expect(full.progress == 100)
+        #expect(half.fillCount == 2)
+        #expect(half.duration == 48)
+    }
+
+    @Test("[SR-19d9ff/AK-t3rv] shows no progress for a song without fills")
+    func songWithoutFills() {
+        let plain = SongSummary(of: Sketch(bars: Sketch.plainPhrase).song, record: .new)
+
+        #expect(plain.progress == 0)
+        #expect(plain.fillCount == 0)
+    }
+}

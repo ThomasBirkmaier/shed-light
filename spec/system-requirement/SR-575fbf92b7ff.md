@@ -1,0 +1,18 @@
+---
+id: 8147c374-7932-4c7a-89fb-575fbf92b7ff
+type: system-requirement
+status: draft
+title: Recognise a fill that comes again
+rationale: A drummer learns the same strokes only once. Assumed.
+requirement-type: functional
+acceptance-criteria:
+  - key: wjw0
+    text: Given a song with three fills of which the first and the third have the same strokes, when the app opens it, then only the third fill refers to another one, the first.
+verification-method: test
+derives-from:
+  - { id: 3c4100fc-0b90-48a7-950b-15b0b9aa92c6, version: n2:1b8796b88b792ead, title: Find the hard places of a song }
+based-on:
+  - { id: 2b13e86b-8557-4586-80b5-f542329b906a, version: n2:fc4664afe8fcd900, title: What counts as a fill }
+---
+
+The app must connect each fill with the first fill of the song that shares more than 90 percent of its strokes.

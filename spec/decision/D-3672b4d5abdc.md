@@ -1,0 +1,9 @@
+---
+id: d32984aa-5d95-48e5-8342-3672b4d5abdc
+type: decision
+status: draft
+title: Drums on another channel
+rationale: Some music programs export every track on channel 1. Assumed.
+---
+
+How does the app recognise the drums of a file that does not use channel 10? Assumed until decided: more than 90 percent of the strokes of a part are on keys with an instrument, and one of them is a kick, a snare, a hi-hat, a ride or a crash.

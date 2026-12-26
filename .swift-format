@@ -15,7 +15,7 @@
   "lineBreakBetweenDeclarationAttributes": false,
   "lineLength": 110,
   "maximumBlankLines": 1,
-  "multiElementCollectionTrailingCommas": true,
+  "multiElementCollectionTrailingCommas": false,
   "multilineTrailingCommaBehavior": "keptAsWritten",
   "noAssignmentInExpressions": {
     "allowedFunctions": [

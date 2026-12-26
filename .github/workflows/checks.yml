@@ -263,6 +263,42 @@ jobs:
           fi
           echo "app=${app}" | tee -a "${GITHUB_OUTPUT}"
 
+  packages:
+    name: Package ${{ matrix.package }}
+    needs: scope
+    if: needs.scope.outputs.app != 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read  # Check out the repository.
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [PracticeCore]
+    env:
+      SWIFT_IMAGE: swift:6.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64
+      SWIFTLINT_VERSION: 0.65.1
+      SWIFTLINT_SHA256: caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download SwiftLint
+        run: |
+          cd "${RUNNER_TEMP}"
+          curl --fail --silent --show-error --location --output swiftlint.zip \
+            "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/swiftlint_linux_amd64.zip"
+          echo "${SWIFTLINT_SHA256}  swiftlint.zip" | sha256sum --check --strict
+          unzip -q swiftlint.zip swiftlint
+      - name: Lint, build and test the package
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          docker run --rm --volume "${GITHUB_WORKSPACE}:/repository" --workdir /repository \
+            --volume "${RUNNER_TEMP}/swiftlint:/usr/local/bin/swiftlint:ro" \
+            "${SWIFT_IMAGE}" scripts/test-package.sh "${PACKAGE}"
+
   app:
     name: App
     needs: scope
@@ -293,7 +329,7 @@ jobs:
       - name: Lint the Swift code
         run: |
           swiftlint lint --strict
-          xcrun swift-format lint --strict --recursive App AppUITests
+          xcrun swift-format lint --strict --recursive App AppUITests Packages
       - name: Test the scripts for signing and upload
         run: scripts/test-signing.sh
       - name: Build the app and test it in the simulator
@@ -322,7 +358,7 @@ jobs:
     name: All checks passed
     # Runs even after a failure: GitHub counts a skipped required check as passed.
     if: always()
-    needs: [commits, texts, practices, secrets, dependencies, scope, app]
+    needs: [commits, texts, practices, secrets, dependencies, scope, packages, app]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -331,12 +367,13 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          # The app may be skipped, but only if the scope says that it is unchanged.
+          # The app and its packages may be skipped, but only if the scope says
+          # that they are unchanged.
           jq --exit-status '
             (.scope.outputs.app == "false") as $unchanged
             | all(
                 to_entries[];
                 .value.result == "success"
-                or (.key == "app" and $unchanged and .value.result == "skipped")
+                or ((.key | IN("app", "packages")) and $unchanged and .value.result == "skipped")
               )
           ' <<< "${NEEDS}"
