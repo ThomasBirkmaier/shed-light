@@ -85,6 +85,7 @@ add_library(audio_core STATIC
     Sources/AudioCore/audio_core.cpp
     Sources/AudioCore/click_synth.cpp
     Sources/AudioCore/engine.cpp
+    Sources/AudioCore/leveling.cpp
     Sources/AudioCore/limiter.cpp
     Sources/AudioCore/loudness.cpp
     Sources/AudioCore/novelty.cpp
@@ -109,6 +110,7 @@ add_executable(audio_core_tests
     Tests/AudioCoreTests/click_tests.cpp
     Tests/AudioCoreTests/input_tests.cpp
     Tests/AudioCoreTests/interface_tests.cpp
+    Tests/AudioCoreTests/leveling_tests.cpp
     Tests/AudioCoreTests/mix_tests.cpp
     Tests/AudioCoreTests/move_tests.cpp
     Tests/AudioCoreTests/recordings_tests.cpp

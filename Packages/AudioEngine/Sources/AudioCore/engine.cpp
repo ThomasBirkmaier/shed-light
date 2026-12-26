@@ -15,6 +15,8 @@
 #include "AudioCore.h"
 #include "click_synth.hpp"
 #include "command.hpp"
+#include "decibels.hpp"
+#include "leveling.hpp"
 #include "parts.hpp"
 #include "position_log.hpp"
 #include "span_of.hpp"
@@ -27,6 +29,9 @@ namespace {
 constexpr double max_level = 4.0;
 
 auto is_level(double level) -> bool { return level >= 0.0 && level <= max_level; }
+
+/// Whether the recordings can get that much louder; not a number is none.
+auto is_gain(double decibels) -> bool { return decibels >= -max_gain && decibels <= max_gain; }
 
 /// Releases an object that was handed over as a plain pointer.
 template <typename Part>
@@ -110,18 +115,16 @@ auto Engine::load_song(const sl_song& song) -> sl_status {
   if (!strokes.has_value() || !offset.has_value() || clicks == nullptr) {
     return SL_STATUS_INVALID_ARGUMENT;
   }
-  const std::span<const float> drums_left = span_of(song.drums_left, song.drums_frame_count);
-  const std::span<const float> drums_right = span_of(song.drums_right, song.drums_frame_count);
+  const Sides drums_sides = sides_of(song.drums);
   // The search takes most of the time, so it looks at both recordings at once.
   std::future<std::unique_ptr<Recording>> searched_drums =
       std::async([&]() -> std::unique_ptr<Recording> {
-        return make_recording(drums_left, drums_right, *offset, sample_rate_, *strokes);
+        return make_recording(drums_sides, *offset, sample_rate_, *strokes);
       });
   // Without the drums, the recording of the band has no attack where a stroke is.
   std::unique_ptr<Recording> band =
-      make_recording(span_of(song.band_left, song.band_frame_count),
-                     span_of(song.band_right, song.band_frame_count), *offset, sample_rate_,
-                     drums_left.empty() ? std::span{*strokes} : std::span<const double>{});
+      make_recording(sides_of(song.band), *offset, sample_rate_,
+                     drums_sides.left.empty() ? std::span{*strokes} : std::span<const double>{});
   std::unique_ptr<Recording> drums = searched_drums.get();
   const std::scoped_lock<std::mutex> control{control_mutex_};
   if (call < loaded_call_) {
@@ -250,11 +253,17 @@ auto Engine::set_rate(double rate) -> sl_status {
 }
 
 auto Engine::set_levels(const sl_levels& levels) -> sl_status {
-  if (!is_level(levels.band) || !is_level(levels.drums) || !is_level(levels.click)) {
+  if (!is_level(levels.band) || !is_level(levels.drums) || !is_level(levels.click) ||
+      !is_gain(levels.song_gain_decibels)) {
     return SL_STATUS_INVALID_ARGUMENT;
   }
   const std::scoped_lock<std::mutex> control{control_mutex_};
-  return send(SetLevels{.levels = levels}) ? SL_STATUS_OK : SL_STATUS_BUSY;
+  const double gain = level_of_decibels(levels.song_gain_decibels);
+  return send(SetLevels{.band = static_cast<float>(levels.band * gain),
+                        .drums = static_cast<float>(levels.drums * gain),
+                        .click = static_cast<float>(levels.click)})
+             ? SL_STATUS_OK
+             : SL_STATUS_BUSY;
 }
 
 auto Engine::set_click_sound(sl_click_kind kind, const sl_click_sound& sound) -> sl_status {

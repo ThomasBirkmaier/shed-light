@@ -55,8 +55,12 @@ struct SetRate {
 };
 /// Set the levels of the parts.
 struct SetLevels {
-  /// The new levels.
-  sl_levels levels;
+  /// The factor for the recording of the band.
+  float band;
+  /// The factor for the recording of the drums.
+  float drums;
+  /// The factor for all clicks.
+  float click;
 };
 /// Set how a kind of click sounds.
 struct SetClickSound {

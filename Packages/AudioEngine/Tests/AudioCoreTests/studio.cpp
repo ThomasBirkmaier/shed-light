@@ -40,12 +40,12 @@ auto Song::view() const -> sl_song {
           .click = click(),
           .stroke_ticks = strokes.data(),
           .stroke_tick_count = strokes.size(),
-          .band_left = band_left.data(),
-          .band_right = band_right.data(),
-          .band_frame_count = band_left.size(),
-          .drums_left = drums_left.data(),
-          .drums_right = drums_right.data(),
-          .drums_frame_count = drums_left.size(),
+          .band = {.left = band_left.data(),
+                   .right = band_right.data(),
+                   .frame_count = band_left.size()},
+          .drums = {.left = drums_left.data(),
+                    .right = drums_right.data(),
+                    .frame_count = drums_left.size()},
           .band_offset_seconds = band_offset_seconds};
 }
 
@@ -103,8 +103,9 @@ void Studio::set_band_offset(double seconds) const {
 
 void Studio::stop() const { require(sl_engine_stop(engine())); }
 
-void Studio::set_levels(double band, double drums, double click) const {
-  require(sl_engine_set_levels(engine(), {.band = band, .drums = drums, .click = click}));
+void Studio::set_levels(double band, double drums, double click, double song_gain) const {
+  require(sl_engine_set_levels(
+      engine(), {.band = band, .drums = drums, .click = click, .song_gain_decibels = song_gain}));
 }
 
 void Studio::render(std::int64_t frames) {

@@ -105,8 +105,8 @@ class Studio {
   void play(const Round& round, std::int64_t start_tick) const;
   /// Sets how a kind of click sounds.
   void set_click(sl_click_kind kind, const sl_click_sound& sound) const;
-  /// Sets the levels.
-  void set_levels(double band, double drums, double click) const;
+  /// Sets the levels and how many decibels louder the recordings play.
+  void set_levels(double band, double drums, double click, double song_gain = 0.0) const;
   /// Puts a round in the place of the one that plays.
   void move(const Round& round) const;
   /// Follows with a round.

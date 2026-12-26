@@ -108,6 +108,17 @@ typedef struct sl_click_track {
   sl_between between;
 } sl_click_track;
 
+/// A recording at the sample rate of the engine. A sample that is no number or lies beyond 16
+/// times full scale comes from a damaged file and is silent.
+typedef struct sl_recording {
+  /// The left side, or a null pointer if there is no recording.
+  const float* left;
+  /// The right side; a mono recording gives the same pointer for both.
+  const float* right;
+  /// The number of samples of each side.
+  size_t frame_count;
+} sl_recording;
+
 /// A song. The engine copies all of it, so the memory is free after the call.
 typedef struct sl_song {
   /// Ticks of one quarter note, 1 to 1000000, a multiple of the parts the meters need.
@@ -125,22 +136,11 @@ typedef struct sl_song {
   const int64_t* stroke_ticks;
   /// The number of ticks.
   size_t stroke_tick_count;
-  /// The recording of the band at the sample rate of the engine; a mono recording gives the
-  /// same pointer for both sides, a song without a recording gives a null pointer. It holds
-  /// the drums too, unless they have a recording of their own. A sample that is no number or
-  /// lies beyond 16 times full scale comes from a damaged file and is silent.
-  const float* band_left;
-  /// The right side of the band.
-  const float* band_right;
-  /// The number of samples of each side of the band.
-  size_t band_frame_count;
-  /// The recording of the drums alone, in the same form. It starts together with that of the
-  /// band.
-  const float* drums_left;
-  /// The right side of the drums.
-  const float* drums_right;
-  /// The number of samples of each side of the drums.
-  size_t drums_frame_count;
+  /// The recording of the band. It holds the drums too, unless they have a recording of
+  /// their own.
+  sl_recording band;
+  /// The recording of the drums alone. It starts together with that of the band.
+  sl_recording drums;
   /// Tick 0 sounds together with this second of both recordings, up to 24 hours to either
   /// side. There is silence before and after a recording.
   double band_offset_seconds;
@@ -205,6 +205,8 @@ typedef struct sl_levels {
   double drums;
   /// All clicks.
   double click;
+  /// How much louder than its level each recording plays, -24 to 24 dB. It starts at 0.
+  double song_gain_decibels;
 } sl_levels;
 
 /// What the engine does.
@@ -255,6 +257,13 @@ sl_status sl_engine_create(double sample_rate, sl_engine** engine) SL_NOEXCEPT;
 
 /// Releases an engine whose audio callback has ended for good.
 void sl_engine_destroy(sl_engine* engine) SL_NOEXCEPT;
+
+/// Suggests the gain that makes a song as loud as every other one: -16 LUFS, measured as in
+/// ITU-R BS.1770 on the sum of both recordings. No sample gets louder than 1 dB below full
+/// scale. For a song without a sound, it is 0. This needs no engine and takes about half a
+/// second for a song of some minutes.
+sl_status sl_suggest_song_gain(const sl_recording* band, const sl_recording* drums,
+                               double sample_rate, double* decibels) SL_NOEXCEPT;
 
 /// Stops and takes another song. The search for the strokes in the recordings takes about a
 /// second for a song of some minutes; until it ends, the old song plays on. If calls overlap,

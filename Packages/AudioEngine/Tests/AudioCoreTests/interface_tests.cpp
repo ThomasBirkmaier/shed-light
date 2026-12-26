@@ -51,7 +51,8 @@ TEST_CASE("Control, display and audio run at the same time") {
           sl_engine_set_band_offset(engine, 0.001 * (count % 3)),
           sl_engine_set_click_track(engine, &click),
           sl_engine_try_click(engine, SL_CLICK_OTHER),
-          sl_engine_set_levels(engine, {.band = 0.5, .drums = 0.5, .click = 0.5}),
+          sl_engine_set_levels(
+              engine, {.band = 0.5, .drums = 0.5, .click = 0.5, .song_gain_decibels = 0.0}),
           sl_engine_stop(engine)};
       for (const sl_status result : results) {
         accepted += result == SL_STATUS_OK ? 1 : 0;

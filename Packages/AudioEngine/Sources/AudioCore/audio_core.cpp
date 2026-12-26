@@ -8,6 +8,8 @@
 
 #include "AudioCore.h"
 #include "engine.hpp"
+#include "leveling.hpp"
+#include "parts.hpp"
 #include "span_of.hpp"
 
 /// The engine behind the opaque type of the C interface.
@@ -49,13 +51,15 @@ auto is_complete(const sl_click_track& click) -> bool {
   return is_list(click.meters, click.meter_count) && is_list(click.cues, click.cue_count);
 }
 
+auto is_complete(const sl_recording& recording) -> bool {
+  return is_list(recording.left, recording.frame_count) &&
+         is_list(recording.right, recording.frame_count);
+}
+
 auto is_complete(const sl_song& song) -> bool {
   return is_list(song.tempo_changes, song.tempo_change_count) && is_complete(song.click) &&
-         is_list(song.stroke_ticks, song.stroke_tick_count) &&
-         is_list(song.band_left, song.band_frame_count) &&
-         is_list(song.band_right, song.band_frame_count) &&
-         is_list(song.drums_left, song.drums_frame_count) &&
-         is_list(song.drums_right, song.drums_frame_count);
+         is_list(song.stroke_ticks, song.stroke_tick_count) && is_complete(song.band) &&
+         is_complete(song.drums);
 }
 
 }  // namespace
@@ -72,6 +76,19 @@ auto sl_engine_create(double sample_rate, sl_engine** engine) noexcept -> sl_sta
 
 void sl_engine_destroy(sl_engine* engine) noexcept {
   const std::unique_ptr<sl_engine> owner{engine};
+}
+
+auto sl_suggest_song_gain(const sl_recording* band, const sl_recording* drums, double sample_rate,
+                          double* decibels) noexcept -> sl_status {
+  if (band == nullptr || drums == nullptr || decibels == nullptr || !is_complete(*band) ||
+      !is_complete(*drums) || !is_playable_sample_rate(sample_rate)) {
+    return SL_STATUS_INVALID_ARGUMENT;
+  }
+  return guard([&]() -> sl_status {
+    *decibels =
+        shedloop::suggest_gain(shedloop::sides_of(*band), shedloop::sides_of(*drums), sample_rate);
+    return SL_STATUS_OK;
+  });
 }
 
 auto sl_engine_load_song(sl_engine* engine, const sl_song* song) noexcept -> sl_status {
