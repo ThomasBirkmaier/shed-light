@@ -10,16 +10,15 @@
 #include <span>
 
 #include "AudioCore.h"
-#include "band_player.hpp"
 #include "click_synth.hpp"
 #include "command.hpp"
-#include "drum_kit.hpp"
-#include "drum_sampler.hpp"
 #include "limiter.hpp"
 #include "parts.hpp"
 #include "position_log.hpp"
 #include "ramp.hpp"
 #include "realtime.hpp"
+#include "recording_player.hpp"
+#include "recordings.hpp"
 #include "spsc_queue.hpp"
 
 namespace shedloop {
@@ -76,13 +75,13 @@ class Player {
     double rate{0.0};
     /// Where the round starts after a count-in.
     RoundPlan::Entry entry;
-    /// The position from which on a stroke belongs to the stretch. The first frame can lie
+    /// The position from which on a click belongs to the stretch. The first frame can lie
     /// a fraction behind it.
     double start{0.0};
     std::size_t range_index{0};
   };
 
-  /// A change to another leg, which the band prepares with a short crossfade.
+  /// A change to another leg, which the recordings prepare with a short crossfade.
   struct Jump {
     std::size_t frames_left{0};
     Leg leg;
@@ -90,7 +89,7 @@ class Player {
     bool starts_round{false};
     /// Whether the leg before is cut off instead of played to its end.
     bool interrupts{false};
-    /// Whether the band plays on, because the song does.
+    /// Whether the recordings play on, because the song does.
     bool is_seamless{false};
     std::optional<LoadSong> song;
   };
@@ -101,9 +100,6 @@ class Player {
   void stop(std::optional<LoadSong> song) SHEDLOOP_REALTIME;
   void set_rate(double rate) SHEDLOOP_REALTIME;
   void set_band_offset(std::int64_t frames) SHEDLOOP_REALTIME;
-  void set_plays_drums(bool plays_drums) SHEDLOOP_REALTIME;
-  void take_drums(const DrumPart* drums) SHEDLOOP_REALTIME;
-  void take_clicks(const ClickPart* clicks) SHEDLOOP_REALTIME;
   /// Hands an object back, if there is one.
   template <typename Part>
   void give_back(const Part* part) SHEDLOOP_REALTIME {
@@ -140,28 +136,25 @@ class Player {
   /// Starts every sound that falls into the next `frames` frames.
   void trigger(std::size_t frames) SHEDLOOP_REALTIME;
   void trigger_count_in(std::size_t frames) SHEDLOOP_REALTIME;
-  /// Starts strokes and clicks up to and including a position, but before the end of the
-  /// leg.
-  void trigger_parts(double last_position, std::size_t frames) SHEDLOOP_REALTIME;
+  /// Starts clicks up to and including a position, but before the end of the leg.
+  void trigger_clicks(double last_position, std::size_t frames) SHEDLOOP_REALTIME;
   /// In how many frames the song reaches a position, at most `frames` - 1.
   [[nodiscard]] auto delay_to(double target, std::size_t frames) const SHEDLOOP_REALTIME
       -> std::size_t;
   [[nodiscard]] auto sounds(const ClickPart::Click& click) const SHEDLOOP_REALTIME -> bool;
-  /// Finds the first stroke and the first click from a position on.
-  void find_parts(double from) SHEDLOOP_REALTIME;
+  /// Finds the first click from a position on.
+  void find_click(double from) SHEDLOOP_REALTIME;
   void render_chunk(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME;
 
   double sample_rate_;
   std::size_t fade_frames_;
   Shared* shared_;
-  DrumKit kit_;
-  BandPlayer band_player_;
-  DrumSampler drum_sampler_;
+  Recordings recordings_;
   ClickSynth click_synth_;
   Limiter limiter_;
 
-  const Band* band_{nullptr};
-  const DrumPart* drums_{nullptr};
+  const Recording* band_{nullptr};
+  const Recording* drums_{nullptr};
   const ClickPart* clicks_{nullptr};
   const RoundPlan* round_{nullptr};
   const RoundPlan* next_round_{nullptr};
@@ -172,16 +165,11 @@ class Player {
   std::uint64_t round_count_{0};
   std::uint64_t round_identifier_{0};
   std::uint64_t song_count_{0};
-  std::size_t next_stroke_{0};
   std::size_t next_click_{0};
   std::uint32_t next_count_in_beat_{0};
-  bool plays_drums_{true};
 
-  Ramp band_level_{default_level};
-  Ramp drum_level_{default_level};
   Ramp click_level_{default_level};
-  std::array<float, max_chunk> scratch_left_{};
-  std::array<float, max_chunk> scratch_right_{};
+  std::array<float, max_chunk> clicks_scratch_{};
 };
 
 }  // namespace shedloop

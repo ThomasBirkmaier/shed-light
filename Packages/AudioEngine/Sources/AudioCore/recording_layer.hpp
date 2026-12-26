@@ -1,7 +1,7 @@
 /// @file
 /// Stretches the recording from one attack on.
-#ifndef SHEDLOOP_BAND_LAYER_HPP
-#define SHEDLOOP_BAND_LAYER_HPP
+#ifndef SHEDLOOP_RECORDING_LAYER_HPP
+#define SHEDLOOP_RECORDING_LAYER_HPP
 
 #include <cstddef>
 #include <optional>
@@ -17,7 +17,7 @@ namespace shedloop {
 
 /// One of the stretchers that take turns. Each begins afresh right before an attack,
 /// because only a fresh stretcher repeats the recording exactly.
-class BandLayer {
+class RecordingLayer {
  public:
   /// What the clock says.
   struct Clock {
@@ -40,7 +40,7 @@ class BandLayer {
   };
 
   /// Reserves all memory.
-  explicit BandLayer(double sample_rate);
+  explicit RecordingLayer(double sample_rate);
 
   /// The frames that pass before the first block of a fresh layer is in its middle.
   [[nodiscard]] auto latency() const SHEDLOOP_REALTIME -> double {
@@ -64,11 +64,12 @@ class BandLayer {
   }
 
   /// Writes the next frames.
-  void render(const Band& band, const AttackMap& map, const Clock& clock, std::span<float> left,
-              std::span<float> right) SHEDLOOP_REALTIME;
+  void render(const Recording& recording, const AttackMap& map, const Clock& clock,
+              std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME;
 
  private:
-  void place_block(const Band& band, const AttackMap& map, const Clock& clock) SHEDLOOP_REALTIME;
+  void place_block(const Recording& recording, const AttackMap& map,
+                   const Clock& clock) SHEDLOOP_REALTIME;
   /// The speed with which an attack within the block falls on its frame.
   [[nodiscard]] auto speed_around(const AttackMap& map, const Clock& middle,
                                   const AttackMap::Place& place) const SHEDLOOP_REALTIME -> double;
@@ -86,4 +87,4 @@ class BandLayer {
 
 }  // namespace shedloop
 
-#endif  // SHEDLOOP_BAND_LAYER_HPP
+#endif  // SHEDLOOP_RECORDING_LAYER_HPP

@@ -9,7 +9,7 @@ acceptance-criteria:
   - key: bw2p
     text: Given a round of two bars at 133 beats per minute that repeats, when it plays 100 times, then every click of the last pass starts within 0.1 ms of the place that an uninterrupted click would have.
   - key: xn5w
-    text: Given a drum hit on the first tick of a round that repeats, when the round starts again, then the hit starts within 0.1 ms of the end of the pass before.
+    text: Given a recording with a stroke on the first tick of a round that repeats, which may be the very start of the recording, when the round plays at 0.4 to 1.25 times its tempo, then in each pass this stroke starts within 0.1 ms of the end of the pass before, with at least 90 % of its level.
   - key: p5s9
     text: Given a recording with a loud attack on the first tick of a round that repeats, when the round starts again, then the attack sounds with at least 90 % of its level in the recording.
 verification-method: test

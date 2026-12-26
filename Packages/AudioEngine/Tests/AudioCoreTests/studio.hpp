@@ -42,13 +42,17 @@ struct Song {
   std::vector<sl_tick_range> cues{};
   /// No click between the beats.
   sl_between between{SL_BETWEEN_OFF};
-  /// No drums.
-  std::vector<sl_drum_hit> hits{};
+  /// No strokes.
+  std::vector<std::int64_t> strokes{};
   /// No band.
   std::vector<float> band_left{};
   /// No band.
   std::vector<float> band_right{};
-  /// The band starts at tick 0.
+  /// No drums.
+  std::vector<float> drums_left{};
+  /// No drums.
+  std::vector<float> drums_right{};
+  /// The recordings start at tick 0.
   double band_offset_seconds{0.0};
   /// Sixteen bars.
   std::int64_t end_tick{std::int64_t{64} * quarter};
@@ -67,8 +71,6 @@ struct Round {
   double rate{1.0};
   /// No count-in.
   std::uint32_t count_in_beats{0};
-  /// With drums.
-  bool plays_drums{true};
   /// Once.
   bool repeats{false};
   /// A number to know the round by.
@@ -109,7 +111,7 @@ class Studio {
   void set_next(const Round& round) const;
   /// Changes the rate.
   void set_rate(double rate) const;
-  /// Moves the recording against the song.
+  /// Moves the recordings against the song.
   void set_band_offset(double seconds) const;
   /// Stops.
   void stop() const;

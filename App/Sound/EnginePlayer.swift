@@ -149,7 +149,6 @@ final class EnginePlayer: Player {
             ranges: round.ranges.map { range in range.lowerBound.ticks..<range.upperBound.ticks },
             rate: Double(round.tempo) / Self.fullTempo,
             countInBeats: round.countInBeats,
-            playsDrums: false,
             repeats: round.repeats
         )
     }

@@ -21,19 +21,11 @@ namespace shedloop {
 
 namespace {
 
-/// Long enough to hide a cut in the band, short enough to sound immediate.
+/// Long enough to hide a cut in a recording, short enough to sound immediate.
 constexpr double fade_seconds = 0.008;
 constexpr double level_seconds = 0.01;
 /// A click between two beats helps when beats are further apart than this.
 constexpr double slow_seconds = 0.33;
-
-void scale(std::span<float> left, std::span<float> right, Ramp& level) SHEDLOOP_REALTIME {
-  for (std::size_t index = 0; index < left.size(); ++index) {
-    const float gain = level.next();
-    left[index] *= gain;
-    right[index] *= gain;
-  }
-}
 
 }  // namespace
 
@@ -41,9 +33,7 @@ Player::Player(double sample_rate, Shared& shared)
     : sample_rate_{sample_rate},
       fade_frames_{static_cast<std::size_t>(fade_seconds * sample_rate)},
       shared_{&shared},
-      kit_{sample_rate},
-      band_player_{sample_rate},
-      drum_sampler_{kit_, sample_rate},
+      recordings_{sample_rate, default_level},
       click_synth_{sample_rate},
       limiter_{sample_rate} {}
 
@@ -53,7 +43,7 @@ void Player::render(std::span<float> left, std::span<float> right,
   std::size_t done = 0;
   while (done < left.size()) {
     // A crossfade ends before the next one starts; commands wait for that.
-    if (!jump_.has_value() && !band_player_.is_crossfading()) {
+    if (!jump_.has_value() && !recordings_.is_crossfading()) {
       take_commands();
     }
     begin_jump_when_due();
@@ -90,7 +80,7 @@ void Player::give_back_all() {
 }
 
 void Player::take_commands() SHEDLOOP_REALTIME {
-  while (!jump_.has_value() && !band_player_.is_crossfading()) {
+  while (!jump_.has_value() && !recordings_.is_crossfading()) {
     const std::optional<Command> command = shared_->commands.pop();
     if (!command.has_value()) {
       return;
@@ -102,14 +92,10 @@ void Player::take_commands() SHEDLOOP_REALTIME {
 void Player::carry_out(const Command& command) SHEDLOOP_REALTIME {
   if (const auto* const load = std::get_if<LoadSong>(&command)) {
     stop(*load);
-  } else if (const auto* const drums = std::get_if<SetDrums>(&command)) {
-    give_back(drums_);
-    drums_ = drums->drums;
-    find_parts(std::max(leg_.start, std::nextafter(position() - leg_.rate, position())));
   } else if (const auto* const clicks = std::get_if<SetClicks>(&command)) {
     give_back(clicks_);
     clicks_ = clicks->clicks;
-    find_parts(std::max(leg_.start, std::nextafter(position() - leg_.rate, position())));
+    find_click(std::max(leg_.start, std::nextafter(position() - leg_.rate, position())));
   } else if (const auto* const offset = std::get_if<SetBandOffset>(&command)) {
     set_band_offset(offset->frames);
   } else if (const auto* const play_round = std::get_if<Play>(&command)) {
@@ -125,12 +111,10 @@ void Player::carry_out(const Command& command) SHEDLOOP_REALTIME {
     stop(std::nullopt);
   } else if (const auto* const rate = std::get_if<SetRate>(&command)) {
     set_rate(rate->rate);
-  } else if (const auto* const drums_on = std::get_if<SetPlaysDrums>(&command)) {
-    set_plays_drums(drums_on->plays_drums);
   } else if (const auto* const levels = std::get_if<SetLevels>(&command)) {
     const auto frames = static_cast<std::size_t>(level_seconds * sample_rate_);
-    band_level_.move(static_cast<float>(levels->levels.band), frames);
-    drum_level_.move(static_cast<float>(levels->levels.drums), frames);
+    recordings_.set_levels(static_cast<float>(levels->levels.band),
+                           static_cast<float>(levels->levels.drums), frames);
     click_level_.move(static_cast<float>(levels->levels.click), frames);
   } else if (const auto* const sound = std::get_if<SetClickSound>(&command)) {
     click_synth_.set_sound(sound->kind, sound->sound);
@@ -166,7 +150,6 @@ void Player::stop(std::optional<LoadSong> song) SHEDLOOP_REALTIME {
   leg.end = place;
   leg.start = place;
   leg.range_index = leg_.range_index;
-  drum_sampler_.fade_out(fade_frames_);
   click_synth_.fade_out(fade_frames_);
   begin_jump({.frames_left = fade_frames_,
               .leg = leg,
@@ -185,22 +168,15 @@ void Player::set_rate(double rate) SHEDLOOP_REALTIME {
   leg_.first_frame = frame_;
   leg_.rate = rate;
   if (leg_.state == SL_STATE_PLAYING) {
-    band_player_.change_rate(leg_.first_position, rate, fade_frames_);
+    recordings_.change_rate(leg_.first_position, rate, fade_frames_);
   }
   write_anchor();
 }
 
 void Player::set_band_offset(std::int64_t frames) SHEDLOOP_REALTIME {
-  if (band_player_.set_offset(frames) && leg_.state == SL_STATE_PLAYING) {
-    band_player_.start(position() + (static_cast<double>(fade_frames_) * leg_.rate), leg_.rate,
-                       fade_frames_);
-  }
-}
-
-void Player::set_plays_drums(bool plays_drums) SHEDLOOP_REALTIME {
-  plays_drums_ = plays_drums;
-  if (!plays_drums) {
-    drum_sampler_.fade_out(fade_frames_);
+  if (recordings_.set_offset(frames) && leg_.state == SL_STATE_PLAYING) {
+    recordings_.start(position() + (static_cast<double>(fade_frames_) * leg_.rate), leg_.rate,
+                      fade_frames_);
   }
 }
 
@@ -282,9 +258,9 @@ void Player::begin_jump(const Jump& jump) SHEDLOOP_REALTIME {
     return;
   }
   if (jump.leg.state == SL_STATE_PLAYING) {
-    band_player_.start(jump.leg.first_position, jump.leg.rate, jump.frames_left);
+    recordings_.start(jump.leg.first_position, jump.leg.rate, jump.frames_left);
   } else {
-    band_player_.fade_out(jump.frames_left);
+    recordings_.fade_out(jump.frames_left);
   }
 }
 
@@ -302,13 +278,12 @@ void Player::land_when_due(std::size_t frames) SHEDLOOP_REALTIME {
 void Player::land(const Jump& jump) SHEDLOOP_REALTIME {
   if (leg_.state == SL_STATE_PLAYING && !jump.interrupts) {
     // Whatever stands less than a frame before the end.
-    trigger_parts(std::numeric_limits<double>::max(), 1);
+    trigger_clicks(std::numeric_limits<double>::max(), 1);
   }
   jump_.reset();
   if (jump.round != round_) {
     give_back(round_);
     round_ = jump.round;
-    plays_drums_ = round_ == nullptr || round_->content().plays_drums;
   }
   if (jump.starts_round) {
     ++round_count_;
@@ -324,10 +299,10 @@ void Player::land(const Jump& jump) SHEDLOOP_REALTIME {
   leg_ = jump.leg;
   leg_.first_frame = frame_;
   if (jump.is_seamless) {
-    band_player_.change_rate(leg_.first_position, leg_.rate, fade_frames_);
+    recordings_.change_rate(leg_.first_position, leg_.rate, fade_frames_);
   }
   next_count_in_beat_ = 0;
-  find_parts(leg_.start);
+  find_click(leg_.start);
   write_anchor();
 }
 
@@ -338,7 +313,7 @@ void Player::take_song(const LoadSong& song) SHEDLOOP_REALTIME {
   band_ = song.band;
   drums_ = song.drums;
   clicks_ = song.clicks;
-  band_player_.take_band(band_);
+  recordings_.take(band_, drums_);
   ++song_count_;
 }
 
@@ -382,7 +357,7 @@ void Player::trigger(std::size_t frames) SHEDLOOP_REALTIME {
   if (leg_.state == SL_STATE_COUNT_IN) {
     trigger_count_in(frames);
   } else {
-    trigger_parts(position() + (static_cast<double>(frames - 1) * leg_.rate), frames);
+    trigger_clicks(position() + (static_cast<double>(frames - 1) * leg_.rate), frames);
   }
 }
 
@@ -401,20 +376,10 @@ void Player::trigger_count_in(std::size_t frames) SHEDLOOP_REALTIME {
   }
 }
 
-void Player::trigger_parts(double last_position, std::size_t frames) SHEDLOOP_REALTIME {
+void Player::trigger_clicks(double last_position, std::size_t frames) SHEDLOOP_REALTIME {
   const auto is_due = [&](double place) -> bool {
     return place <= last_position && place < leg_.end;
   };
-  if (drums_ != nullptr) {
-    const std::span<const DrumPart::Stroke> strokes = drums_->strokes();
-    for (; next_stroke_ < strokes.size() && is_due(strokes[next_stroke_].position);
-         ++next_stroke_) {
-      const DrumPart::Stroke& stroke = strokes[next_stroke_];
-      if (plays_drums_) {
-        drum_sampler_.trigger(stroke.drum, stroke.velocity, delay_to(stroke.position, frames));
-      }
-    }
-  }
   if (clicks_ != nullptr) {
     const std::span<const ClickPart::Click> clicks = clicks_->clicks();
     for (; next_click_ < clicks.size() && is_due(clicks[next_click_].position); ++next_click_) {
@@ -440,13 +405,7 @@ auto Player::sounds(const ClickPart::Click& click) const SHEDLOOP_REALTIME -> bo
          (clicks_->between() == SL_BETWEEN_WHEN_SLOW && seconds >= slow_seconds);
 }
 
-void Player::find_parts(double from) SHEDLOOP_REALTIME {
-  next_stroke_ = 0;
-  if (drums_ != nullptr) {
-    const auto strokes = drums_->strokes();
-    next_stroke_ = static_cast<std::size_t>(
-        std::ranges::lower_bound(strokes, from, {}, &DrumPart::Stroke::position) - strokes.begin());
-  }
+void Player::find_click(double from) SHEDLOOP_REALTIME {
   next_click_ = 0;
   if (clicks_ != nullptr) {
     const auto clicks = clicks_->clicks();
@@ -456,24 +415,12 @@ void Player::find_parts(double from) SHEDLOOP_REALTIME {
 }
 
 void Player::render_chunk(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
-  band_player_.render(left, right);
-  scale(left, right, band_level_);
-
-  const std::span<float> part_left = std::span{scratch_left_}.first(left.size());
-  const std::span<float> part_right = std::span{scratch_right_}.first(left.size());
-  std::ranges::fill(part_left, 0.0F);
-  std::ranges::fill(part_right, 0.0F);
-  drum_sampler_.render(part_left, part_right);
-  scale(part_left, part_right, drum_level_);
+  recordings_.render(left, right);
+  const std::span<float> clicks = std::span{clicks_scratch_}.first(left.size());
+  std::ranges::fill(clicks, 0.0F);
+  click_synth_.render(clicks);
   for (std::size_t index = 0; index < left.size(); ++index) {
-    left[index] += part_left[index];
-    right[index] += part_right[index];
-  }
-
-  std::ranges::fill(part_left, 0.0F);
-  click_synth_.render(part_left);
-  for (std::size_t index = 0; index < left.size(); ++index) {
-    const float click = part_left[index] * click_level_.next();
+    const float click = clicks[index] * click_level_.next();
     left[index] += click;
     right[index] += click;
   }

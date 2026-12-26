@@ -1,7 +1,7 @@
 ---
 id: b2e4a686-a7c6-4883-aed0-04fa9affaf91
 type: system-requirement
-status: draft
+status: obsolete
 title: Leave out the drums in a round
 rationale: The drummer then plays the part alone with the band. Assumed.
 requirement-type: functional

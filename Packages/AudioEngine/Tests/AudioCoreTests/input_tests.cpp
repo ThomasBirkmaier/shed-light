@@ -43,10 +43,9 @@ TEST_CASE("[SR-22bfef/AK-cpjb] An unusable song is refused") {
   CHECK(refuses({.meters = {{.tick = 0, .numerator = 0, .denominator = 4}}}));
   CHECK(refuses({.meters = {{.tick = 0, .numerator = 4, .denominator = 3}}}));
   CHECK(refuses({.cues = {{.start = 480, .end = 480}}}));
-  CHECK(refuses({.hits = {{.tick = 480, .drum = SL_DRUM_KICK, .velocity = 100},
-                          {.tick = 0, .drum = SL_DRUM_KICK, .velocity = 100}}}));
-  CHECK(refuses({.hits = {{.tick = 0, .drum = SL_DRUM_KICK, .velocity = 0}}}));
-  CHECK(refuses({.hits = {{.tick = -1, .drum = SL_DRUM_KICK, .velocity = 100}}}));
+  CHECK(refuses({.strokes = {480, 0}}));
+  CHECK(refuses({.strokes = {-1}}));
+  CHECK(refuses({.strokes = {Song{}.end_tick + 1}}));
   CHECK(refuses({.band_offset_seconds = not_a_number}));
   CHECK(refuses({.end_tick = 0}));
   // A quarter note lasts 0.5 s.
@@ -110,7 +109,6 @@ TEST_CASE("[SR-22bfef/AK-wxzp] A refused round leaves the one that plays") {
 TEST_CASE("[SR-22bfef/AK-q7w5] A round needs a song") {
   const Studio studio;
   CHECK(play(studio, {.ranges = {{.start = 0, .end = bar}}}) == SL_STATUS_NO_SONG);
-  CHECK(sl_engine_set_drum_hits(studio.engine(), nullptr, 0) == SL_STATUS_NO_SONG);
   CHECK(sl_engine_set_band_offset(studio.engine(), 0.0) == SL_STATUS_NO_SONG);
 }
 

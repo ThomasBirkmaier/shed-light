@@ -27,15 +27,6 @@ extension Engine {
         return result
     }
 
-    static func convert(_ hits: [DrumHit]) throws(EngineError) -> [sl_drum_hit] {
-        try hits.map { hit throws(EngineError) in
-            guard let velocity = UInt8(exactly: hit.velocity) else {
-                throw .invalidArgument
-            }
-            return sl_drum_hit(tick: Int64(hit.tick), drum: hit.drum.value, velocity: velocity)
-        }
-    }
-
     static func convert(_ ranges: [Range<Int>]) -> [sl_tick_range] {
         ranges.map { sl_tick_range(start: Int64($0.lowerBound), end: Int64($0.upperBound)) }
     }
@@ -80,7 +71,6 @@ extension Engine {
                 range_count: ranges.count,
                 rate: round.rate,
                 count_in_beats: countInBeats,
-                plays_drums: round.playsDrums,
                 repeats: round.repeats
             )
             return unsafe body(&view)

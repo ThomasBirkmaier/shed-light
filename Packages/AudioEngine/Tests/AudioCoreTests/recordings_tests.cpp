@@ -1,0 +1,303 @@
+#include <algorithm>
+#include <catch_amalgamated.hpp>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <numbers>
+#include <span>
+#include <vector>
+
+#include "AudioCore.h"
+#include "studio.hpp"
+
+using studio::find_louder;
+using studio::peak_of;
+using studio::quarter;
+using studio::quarter_frames;
+using studio::Song;
+using studio::Studio;
+using studio::unique_band;
+
+namespace {
+
+constexpr std::int64_t bar = std::int64_t{4} * quarter;
+constexpr std::int64_t bar_frames = 4 * quarter_frames;
+constexpr std::int64_t beats = 8;
+constexpr std::int64_t frames = beats * quarter_frames;
+constexpr std::int64_t millisecond = 48;
+constexpr float stroke_level = 0.4F;
+constexpr double tone_hertz = 440.0;
+constexpr float tone_level = 0.4F;
+
+/// Silence with strokes, each `distance` frames, from the start on.
+auto strokes_each(std::int64_t distance) -> std::vector<float> {
+  constexpr std::size_t length = 2400;
+  constexpr float pitch = 0.9F;
+  std::vector<float> samples(static_cast<std::size_t>(frames), 0.0F);
+  for (std::int64_t start = 0; start < frames; start += distance) {
+    float place = 0.0F;
+    for (float& sample : std::span{samples}.subspan(static_cast<std::size_t>(start), length)) {
+      const float fade = 1.0F - (place / static_cast<float>(length));
+      sample = stroke_level * fade * fade * std::cos(place * pitch);
+      place += 1.0F;
+    }
+  }
+  return samples;
+}
+
+/// A tone over the whole song.
+auto tone() -> std::vector<float> {
+  std::vector<float> samples;
+  for (std::int64_t frame = 0; frame < frames; ++frame) {
+    const double turns = tone_hertz * static_cast<double>(frame) / studio::sample_rate;
+    samples.push_back(tone_level * static_cast<float>(std::sin(2.0 * std::numbers::pi * turns)));
+  }
+  return samples;
+}
+
+/// A song whose band sounds on the left side alone and whose drums sound on the right side
+/// alone, so that the output tells them apart.
+auto song_apart(const std::vector<float>& band, const std::vector<float>& drums) -> Song {
+  Song song;
+  song.band_left = band;
+  song.band_right.assign(band.size(), 0.0F);
+  song.drums_left.assign(drums.size(), 0.0F);
+  song.drums_right = drums;
+  song.end_tick = beats * quarter;
+  return song;
+}
+
+/// An engine without a click that plays both recordings at level 1.
+auto studio_with(const Song& song) -> Studio {
+  Studio studio;
+  studio.set_levels(1.0, 1.0, 0.0);
+  studio.load(song);
+  return studio;
+}
+
+/// A part of one side.
+auto part_of(std::span<const float> side, std::int64_t begin, std::int64_t end)
+    -> std::span<const float> {
+  return side.subspan(static_cast<std::size_t>(begin), static_cast<std::size_t>(end - begin));
+}
+
+/// The largest difference between two sounds of the same length.
+auto difference_of(std::span<const float> left, std::span<const float> right) -> float {
+  float difference = 0.0F;
+  for (std::size_t index = 0; index < left.size(); ++index) {
+    difference = std::max(difference, std::abs(left[index] - right[index]));
+  }
+  return difference;
+}
+
+/// Checks that on both sides a stroke starts within 1 ms of a frame, at no less than 90 % of
+/// its level.
+void check_strokes(const Studio& studio, std::int64_t place) {
+  const studio::Sound& sound = studio.sound();
+  for (const std::span<const float> side : {std::span{sound.left}, std::span{sound.right}}) {
+    const std::int64_t begin = std::max<std::int64_t>(place - (50 * millisecond), 0);
+    const std::int64_t start = find_louder(side, begin, 0.2F * stroke_level);
+    CHECK(std::abs(start - place) <= millisecond);
+    CHECK(peak_of(part_of(side, start, start + millisecond)) >= 0.9F * stroke_level);
+  }
+}
+
+}  // namespace
+
+TEST_CASE("[SR-c4635a/AK-jdb3] Both recordings stay together at each tempo and in each pass") {
+  const double rate = GENERATE(0.5, 0.75, 1.0, 1.25);
+  // The band has few strokes and the drums have many, so different places are stretched.
+  Studio studio = studio_with(song_apart(strokes_each(quarter_frames), strokes_each(6000)));
+  studio.play(
+      {.ranges = {{.start = quarter, .end = quarter + bar}}, .rate = rate, .repeats = true});
+  const double beat_frames = static_cast<double>(quarter_frames) / rate;
+  constexpr std::int64_t passes = 3;
+  studio.render(std::llround(4.0 * passes * beat_frames) + quarter_frames);
+  const std::int64_t start = find_louder(studio.sound().right, 0, 0.2F * stroke_level);
+  for (std::int64_t beat = 0; beat < 4 * passes; ++beat) {
+    check_strokes(studio, start + std::llround(static_cast<double>(beat) * beat_frames));
+  }
+}
+
+TEST_CASE("[SR-c4635a/AK-yyk2] Both recordings stay together when the tempo changes") {
+  Studio studio = studio_with(song_apart(strokes_each(quarter_frames), strokes_each(6000)));
+  studio.play({.ranges = {{.start = 0, .end = beats * quarter}}, .repeats = true});
+  for (const double rate : {0.5, 0.55, 0.6, 0.9, 1.0, 0.7}) {
+    studio.set_rate(rate);
+    studio.render((quarter_frames * 4) + 1234);
+    const double position = studio.position(studio.frame() - quarter_frames).tick / quarter;
+    const std::int64_t place =
+        studio.frame() - quarter_frames +
+        std::llround((std::ceil(position) - position) * static_cast<double>(quarter_frames) / rate);
+    studio.render(quarter_frames);
+    check_strokes(studio, place);
+  }
+}
+
+TEST_CASE("[SR-c4635a/AK-tfxq] Two parts of a recording sound like the whole") {
+  const auto whole = unique_band(frames, 0.4F);
+  std::vector<float> band = whole;
+  std::vector<float> drums(whole.size(), 0.0F);
+  for (std::size_t frame = 0; frame < whole.size(); frame += 2) {
+    std::swap(band[frame], drums[frame]);
+  }
+  const auto sound_of = [](const Song& song) -> std::vector<float> {
+    Studio studio = studio_with(song);
+    studio.play({.ranges = {{.start = quarter, .end = quarter + bar}}});
+    studio.render(bar_frames);
+    return studio.sound().left;
+  };
+  Song parts;
+  parts.band_left = band;
+  parts.band_right = band;
+  parts.drums_left = drums;
+  parts.drums_right = drums;
+  Song one;
+  one.band_left = whole;
+  one.band_right = whole;
+  const auto sum = sound_of(parts);
+  CHECK(peak_of(sum) > 0.3F);
+  CHECK(difference_of(sum, sound_of(one)) <= 1.0e-6F);
+}
+
+TEST_CASE("[SR-c4635a/AK-jq3z] A song can have only one of the two recordings") {
+  const double rate = GENERATE(0.5, 1.0);
+  const bool has_band = GENERATE(false, true);
+  const auto recording = strokes_each(quarter_frames);
+  Studio studio = studio_with(has_band ? song_apart(recording, {}) : song_apart({}, recording));
+  studio.play({.ranges = {{.start = 0, .end = beats * quarter}}, .rate = rate});
+  studio.render(frames);
+  const auto& [left, right] = studio.sound();
+  CHECK(peak_of(has_band ? left : right) >= 0.9F * stroke_level);
+  CHECK(peak_of(has_band ? right : left) <= 0.0F);
+}
+
+TEST_CASE("[SR-c4635a/AK-q0n8] A recording plays on after the end of the other one") {
+  const double rate = GENERATE(0.5, 1.0);
+  const bool is_band_short = GENERATE(false, true);
+  const auto all = strokes_each(quarter_frames);
+  const std::vector<float> some(all.begin(), all.begin() + (2 * quarter_frames));
+  Studio studio = studio_with(is_band_short ? song_apart(some, all) : song_apart(all, some));
+  studio.play({.ranges = {{.start = 0, .end = beats * quarter}}, .rate = rate});
+  studio.render(std::llround(static_cast<double>(frames) / rate));
+  const auto& [left, right] = studio.sound();
+  const auto begin = std::llround(3.0 * static_cast<double>(quarter_frames) / rate);
+  const auto end = static_cast<std::int64_t>(left.size());
+  CHECK(peak_of(part_of(is_band_short ? right : left, begin, end)) >= 0.9F * stroke_level);
+  CHECK(peak_of(part_of(is_band_short ? left : right, begin, end)) <= 0.0F);
+}
+
+TEST_CASE("[SR-c4635a/AK-n8s6] Both recordings move together against the song") {
+  constexpr double move = 0.02;
+  const double rate = GENERATE(0.5, 1.0);
+  Studio studio = studio_with(song_apart(strokes_each(quarter_frames), strokes_each(6000)));
+  studio.play({.ranges = {{.start = 0, .end = beats * quarter}}, .rate = rate});
+  studio.render(quarter_frames);
+  studio.set_band_offset(move);
+  studio.render(std::llround(5.0 * static_cast<double>(quarter_frames) / rate));
+  for (std::int64_t beat = 3; beat < 5; ++beat) {
+    const double seconds = (0.5 * static_cast<double>(beat)) - move;
+    const std::int64_t known = quarter_frames;
+    const double position = studio.position(known).seconds;
+    check_strokes(studio, known + std::llround((seconds - position) * studio::sample_rate / rate));
+  }
+}
+
+TEST_CASE("[SR-02d27c/AK-fqr7] A part at level 0 is silent and the other goes on unchanged") {
+  const double rate = GENERATE(0.5, 1.0);
+  const bool mutes_band = GENERATE(false, true);
+  const Song song = song_apart(strokes_each(6000), strokes_each(6000));
+  const auto sound_of = [&](bool mutes) -> studio::Sound {
+    Studio studio = studio_with(song);
+    studio.play({.ranges = {{.start = 0, .end = bar}}, .rate = rate, .repeats = true});
+    studio.render(bar_frames / 2);
+    if (mutes) {
+      studio.set_levels(mutes_band ? 0.0 : 1.0, mutes_band ? 1.0 : 0.0, 0.0);
+    }
+    studio.render(2 * bar_frames);
+    return studio.sound();
+  };
+  const studio::Sound muted = sound_of(true);
+  const studio::Sound all = sound_of(false);
+  const auto end = static_cast<std::int64_t>(all.left.size());
+  const std::int64_t silent = (bar_frames / 2) + studio::reaction;
+  CHECK(peak_of(part_of(mutes_band ? muted.left : muted.right, silent, end)) <= 0.0F);
+  CHECK((mutes_band ? muted.right : muted.left) == (mutes_band ? all.right : all.left));
+}
+
+TEST_CASE("[SR-02d27c/AK-q7m5] A part that gets loud again sounds at its place") {
+  const double rate = GENERATE(0.5, 1.0);
+  Studio studio = studio_with(song_apart(strokes_each(quarter_frames), strokes_each(6000)));
+  studio.set_levels(0.0, 0.0, 0.0);
+  studio.render(studio::reaction);
+  studio.play({.ranges = {{.start = 0, .end = beats * quarter}}, .rate = rate});
+  studio.render(5 * quarter_frames / 2);
+  CHECK(peak_of(studio.sound().left) <= 0.0F);
+  CHECK(peak_of(studio.sound().right) <= 0.0F);
+  studio.set_levels(1.0, 1.0, 0.0);
+  studio.render(2 * quarter_frames);
+  const double position = studio.position(quarter_frames).seconds;
+  const double beat = rate < 1.0 ? 2.0 : 4.0;
+  check_strokes(studio, quarter_frames +
+                            std::llround(((0.5 * beat) - position) * studio::sample_rate / rate));
+}
+
+TEST_CASE("[SR-02d27c/AK-gry3] A level that moves again and again makes no crackle") {
+  constexpr int moves = 40;
+  const double rate = GENERATE(0.5, 1.0);
+  Studio studio = studio_with(song_apart(tone(), tone()));
+  studio.play({.ranges = {{.start = 0, .end = beats * quarter}}, .rate = rate});
+  for (int count = 0; count < moves; ++count) {
+    const double level = 0.5 + (0.5 * std::cos(count));
+    studio.set_levels(level, 1.0 - level, 0.0);
+    studio.render(quarter_frames / 10);
+  }
+  const auto tone_step =
+      static_cast<float>(2.0 * std::numbers::pi * tone_hertz / studio::sample_rate) * tone_level;
+  for (const std::vector<float>& side : {studio.sound().left, studio.sound().right}) {
+    const std::span<const float> samples{side};
+    CHECK(peak_of(samples) > 0.8F * tone_level);
+    CHECK(difference_of(samples.first(samples.size() - 1), samples.subspan(1)) <= 1.5F * tone_step);
+  }
+}
+
+TEST_CASE("[SR-02d27c/AK-v8zw] The click can be silent for a while") {
+  Studio studio;
+  studio.load({});
+  studio.play({.ranges = {{.start = 0, .end = bar}}, .repeats = true});
+  studio.render(3 * quarter_frames / 2);
+  studio.set_levels(0.0, 0.0, 0.0);
+  studio.render(2 * quarter_frames);
+  studio.set_levels(0.0, 0.0, 1.0);
+  studio.render(3 * quarter_frames);
+  const auto clicks = studio::find_onsets(studio.sound().left);
+  // Of the first six beats, the third and the fourth are missing.
+  REQUIRE(clicks.size() >= 4);
+  CHECK(studio::kinds_of(std::span{clicks}.first(4)) == "1x1x");
+  CHECK(studio::is_near(clicks[1].frame - clicks[0].frame, quarter_frames));
+  CHECK(studio::is_near(clicks[2].frame - clicks[0].frame, 4 * quarter_frames));
+}
+
+TEST_CASE("[SR-80884b/AK-xn5w] A stroke on the first tick starts each pass on time") {
+  const double rate = GENERATE(0.4, 0.5, 0.6, 0.85, 1.0, 1.25);
+  const std::int64_t first = GENERATE(0, quarter);
+  constexpr std::uint32_t passes = 4;
+  const auto recording = strokes_each(quarter_frames);
+  Studio studio = studio_with(song_apart(recording, recording));
+  studio.play(
+      {.ranges = {{.start = first, .end = first + quarter}}, .rate = rate, .repeats = true});
+  const double length = static_cast<double>(quarter_frames) / rate;
+  studio.render(std::llround(passes * length));
+  const std::span<const float> left{studio.sound().left};
+  const std::int64_t begin = find_louder(left, 0, 0.2F * stroke_level);
+  for (std::uint32_t pass = 1; pass < passes; ++pass) {
+    const std::int64_t place = begin + std::llround(pass * length);
+    CHECK(studio.position(place + studio::tolerance).round_count == pass + 1);
+    CHECK(studio.position(place - studio::tolerance).round_count == pass);
+    for (const std::span<const float> side : {left, std::span<const float>{studio.sound().right}}) {
+      const std::int64_t start = find_louder(side, place - (50 * millisecond), 0.2F * stroke_level);
+      CHECK(studio::is_near(start, place));
+      CHECK(peak_of(part_of(side, start, start + millisecond)) >= 0.9F * stroke_level);
+    }
+  }
+}

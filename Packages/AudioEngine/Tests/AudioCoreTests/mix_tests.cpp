@@ -116,8 +116,7 @@ TEST_CASE("[SR-0cbd9c/AK-czc2] A recording can lie many bars away from the song"
   const double offset = GENERATE(-12.0, 12.0);
   const double rate = GENERATE(0.5, 1.0);
   Song song = song_with(band, offset);
-  song.hits = {{.tick = 0, .drum = SL_DRUM_KICK, .velocity = 100},
-               {.tick = 10 * bar, .drum = SL_DRUM_KICK, .velocity = 100}};
+  song.strokes = {0, 10 * bar};
   const std::int64_t start = offset < 0.0 ? bars * bar : 0;
   Studio studio;
   studio.set_levels(1.0, 0.0, 0.0);
@@ -282,7 +281,8 @@ TEST_CASE("[SR-80884b/AK-p5s9] An attack on the first tick keeps its level in ea
 
 TEST_CASE("[SR-4ec60d/AK-vht3] Each part has its own level") {
   Song song = song_with(std::vector<float>(static_cast<std::size_t>(2 * bar_frames), 0.25F));
-  song.hits = {{.tick = 720, .drum = SL_DRUM_OTHER, .velocity = 100}};
+  song.drums_left.assign(static_cast<std::size_t>(2 * bar_frames), 0.125F);
+  song.drums_right = song.drums_left;
   const auto onsets_with = [&](double band, double drums, double click) -> std::vector<Onset> {
     Studio studio;
     studio.set_levels(band, drums, click);
@@ -296,16 +296,20 @@ TEST_CASE("[SR-4ec60d/AK-vht3] Each part has its own level") {
   CHECK(band.front().peak == Catch::Approx(0.25F));
   const auto drums = onsets_with(0.0, 1.0, 0.0);
   REQUIRE(drums.size() == 1);
-  CHECK(drums.front().frame > quarter_frames);
+  CHECK(drums.front().peak == Catch::Approx(0.125F));
   CHECK(studio::kinds_of(onsets_with(0.0, 0.0, 1.0)) == "1xxx");
 }
 
 TEST_CASE("[SR-4ec60d/AK-tts6] Half the level gives half the sound") {
-  const auto band = unique_band(bar_frames, 0.8F);
+  const bool is_band = GENERATE(true, false);
+  Song song;
+  (is_band ? song.band_left : song.drums_left) = unique_band(bar_frames, 0.8F);
+  song.band_right = song.band_left;
+  song.drums_right = song.drums_left;
   const auto sound_at = [&](double level) -> std::vector<float> {
     Studio studio;
-    studio.set_levels(level, 0.0, 0.0);
-    studio.load(song_with(band));
+    studio.set_levels(is_band ? level : 1.0, is_band ? 1.0 : level, 0.0);
+    studio.load(song);
     studio.play({.ranges = {{.start = 0, .end = bar}}});
     studio.render(bar_frames / 2);
     return studio.sound().left;
@@ -320,11 +324,8 @@ TEST_CASE("[SR-4ec60d/AK-tts6] Half the level gives half the sound") {
 
 TEST_CASE("[SR-d504a6/AK-z7t0] The sum of loud parts stays below full scale") {
   Song song = song_with(unique_band(2 * bar_frames, 1.0F));
-  for (std::int64_t tick = 0; tick < 2 * bar; tick += quarter) {
-    for (int drum = SL_DRUM_KICK; drum <= SL_DRUM_OTHER; ++drum) {
-      song.hits.push_back({.tick = tick, .drum = static_cast<sl_drum>(drum), .velocity = 127});
-    }
-  }
+  song.drums_left = song.band_left;
+  song.drums_right = song.band_left;
   Studio studio;
   studio.set_levels(4.0, 4.0, 4.0);
   studio.load(song);

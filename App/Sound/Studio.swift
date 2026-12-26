@@ -65,7 +65,7 @@ final class Studio {
         apply(settings)
     }
 
-    /// Creates an engine away from the main thread, because it first makes the sounds of the drum kit.
+    /// Creates an engine away from the main thread, because it first reserves the memory for all of its sound.
     @concurrent
     nonisolated static func makeEngine() async throws -> Engine {
         try Engine(sampleRate: Recording.sampleRate)

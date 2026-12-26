@@ -26,7 +26,6 @@ constexpr double max_rate = 1.5;
 constexpr double min_range_seconds = 0.05;
 constexpr std::size_t max_ranges = 4096;
 constexpr std::uint32_t max_count_in_beats = 16;
-constexpr std::uint8_t max_velocity = 127;
 constexpr std::int32_t max_numerator = 255;
 constexpr std::int32_t max_denominator = 64;
 constexpr std::int64_t quarters_per_whole = 4;
@@ -125,8 +124,8 @@ auto without_damage(std::span<const float> samples) -> std::vector<float> {
 
 }  // namespace
 
-void Band::read(std::int64_t position, std::span<float> left,
-                std::span<float> right) const SHEDLOOP_REALTIME {
+void Recording::read(std::int64_t position, std::span<float> left,
+                     std::span<float> right) const SHEDLOOP_REALTIME {
   const auto length = static_cast<std::int64_t>(left_.size());
   const auto count = static_cast<std::int64_t>(left.size());
   const std::int64_t first = position + offset_;
@@ -145,32 +144,19 @@ void Band::read(std::int64_t position, std::span<float> left,
   fill(right_, right);
 }
 
-auto make_drum_part(const Timeline& timeline, std::span<const sl_drum_hit> hits)
-    -> std::unique_ptr<DrumPart> {
-  std::vector<DrumPart::Stroke> strokes;
-  strokes.reserve(hits.size());
+auto stroke_positions(const Timeline& timeline, std::span<const std::int64_t> ticks)
+    -> std::optional<std::vector<double>> {
+  std::vector<double> positions;
+  positions.reserve(ticks.size());
   std::int64_t last_tick = 0;
-  std::size_t first_of_tick = 0;
-  for (const sl_drum_hit& hit : hits) {
-    if (hit.tick < last_tick || hit.tick > timeline.end_tick || hit.velocity < 1 ||
-        hit.velocity > max_velocity || hit.drum < SL_DRUM_KICK || hit.drum > SL_DRUM_OTHER) {
-      return nullptr;
+  for (const std::int64_t tick : ticks) {
+    if (tick < last_tick || tick > timeline.end_tick) {
+      return std::nullopt;
     }
-    if (hit.tick != last_tick) {
-      first_of_tick = strokes.size();
-      last_tick = hit.tick;
-    }
-    // Two strokes on one drum at one time would add up to a louder one.
-    const auto same_tick = std::span{strokes}.subspan(first_of_tick);
-    const auto twin = std::ranges::find(same_tick, hit.drum, &DrumPart::Stroke::drum);
-    if (twin == same_tick.end()) {
-      strokes.push_back(
-          {.position = timeline.position(hit.tick), .drum = hit.drum, .velocity = hit.velocity});
-    } else {
-      twin->velocity = std::max(twin->velocity, hit.velocity);
-    }
+    positions.push_back(timeline.position(tick));
+    last_tick = tick;
   }
-  return std::make_unique<DrumPart>(std::move(strokes));
+  return positions;
 }
 
 auto make_click_part(const Timeline& timeline, std::span<const sl_meter> meters,
@@ -205,19 +191,18 @@ auto offset_frames(double offset_seconds, double sample_rate) -> std::optional<s
   return std::llround(offset_seconds * sample_rate);
 }
 
-auto make_band(std::span<const float> left, std::span<const float> right, double offset_seconds,
-               double sample_rate, const DrumPart& drums) -> std::unique_ptr<Band> {
-  const std::optional<std::int64_t> frames = offset_frames(offset_seconds, sample_rate);
-  if (!frames.has_value()) {
+auto make_recording(std::span<const float> left, std::span<const float> right, std::int64_t offset,
+                    double sample_rate, std::span<const double> strokes)
+    -> std::unique_ptr<Recording> {
+  if (left.empty()) {
     return nullptr;
   }
-  const std::int64_t offset = *frames;
   std::vector<float> clean_left = without_damage(left);
   std::vector<float> clean_right = without_damage(right);
   std::vector<double> hints;
-  hints.reserve(drums.strokes().size());
-  for (const DrumPart::Stroke& stroke : drums.strokes()) {
-    const double place = stroke.position + static_cast<double>(offset);
+  hints.reserve(strokes.size());
+  for (const double stroke : strokes) {
+    const double place = stroke + static_cast<double>(offset);
     if (place >= 0.0 && place < static_cast<double>(left.size())) {
       hints.push_back(place);
     }
@@ -226,8 +211,8 @@ auto make_band(std::span<const float> left, std::span<const float> right, double
   for (double& attack : attacks) {
     attack -= static_cast<double>(offset);
   }
-  return std::make_unique<Band>(std::move(clean_left), std::move(clean_right), offset,
-                                std::move(attacks));
+  return std::make_unique<Recording>(std::move(clean_left), std::move(clean_right), offset,
+                                     std::move(attacks));
 }
 
 auto make_round_plan(const Timeline& timeline, std::span<const sl_meter> meters,
@@ -260,7 +245,6 @@ auto make_round_plan(const Timeline& timeline, std::span<const sl_meter> meters,
   content.identifier = round.identifier;
   content.rate = round.rate;
   content.count_in_beats = round.count_in_beats;
-  content.plays_drums = round.plays_drums;
   content.repeats = round.repeats;
   content.first_entry = {.range = static_cast<std::size_t>(std::distance(ranges.begin(), first)),
                          .position = timeline.position(start_tick),
