@@ -3,17 +3,21 @@ import PracticeCore
 
 /// Says what the practice logic knows about a song in the terms of the engine.
 enum EngineTranslation {
+    /// The number of quarter notes that the engine knows beyond the end of the song.
+    ///
+    /// When the drummer shifts the notes against the recording, the end of the recording can bring more bars.
+    private static let spareQuarters: Int = 600
+
     /// Translates a song.
     ///
     /// - Parameters:
     ///   - song: The song.
     ///   - click: What the click counts.
-    ///   - offset: The second of the recordings at which the song starts.
     /// - Returns: The song in the terms of the engine.
-    static func song(_ song: PracticeCore.Song, click: ClickGrid, offset: Double) -> AudioEngine.Song {
+    static func song(_ song: PracticeCore.Song, click: ClickGrid) -> AudioEngine.Song {
         AudioEngine.Song(
             ticksPerQuarter: PracticeCore.Position.ticksPerQuarter,
-            endTick: song.end.ticks,
+            endTick: song.end.ticks + spareQuarters * PracticeCore.Position.ticksPerQuarter,
             tempoChanges: song.tempoMap.changes.map { change in
                 AudioEngine.TempoChange(
                     tick: change.position.ticks,
@@ -22,7 +26,7 @@ enum EngineTranslation {
             },
             click: track(click, between: .off),
             strokeTicks: song.notes.map(\.position.ticks),
-            bandOffsetSeconds: offset
+            bandOffsetSeconds: song.placement.audioOffset
         )
     }
 

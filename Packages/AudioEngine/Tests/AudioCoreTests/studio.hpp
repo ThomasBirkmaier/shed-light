@@ -99,6 +99,8 @@ class Studio {
 
   /// Loads a song.
   void load(const Song& song) const;
+  /// Takes other notes for the recordings of the loaded song.
+  void replace(const Song& song) const;
   /// Starts a round at the start of its first range.
   void play(const Round& round) const;
   /// Starts a round at a tick.
@@ -185,6 +187,10 @@ struct Onset {
 
 /// The largest sample, without its sign.
 [[nodiscard]] auto peak_of(std::span<const float> samples) -> float;
+
+/// The largest difference between two sounds of the same length.
+[[nodiscard]] auto difference_of(std::span<const float> left, std::span<const float> right)
+    -> float;
 
 }  // namespace studio
 

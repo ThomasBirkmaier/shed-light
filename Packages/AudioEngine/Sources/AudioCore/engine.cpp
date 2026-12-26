@@ -56,6 +56,8 @@ void release_content(const Command& command) {
     release(load->band);
     release(load->drums);
     release(load->clicks);
+  } else if (const auto* const replace = std::get_if<ReplaceSong>(&command)) {
+    release(replace->clicks);
   } else if (const auto* const clicks = std::get_if<SetClicks>(&command)) {
     release(clicks->clicks);
   } else if (const auto* const play = std::get_if<Play>(&command)) {
@@ -95,35 +97,46 @@ auto Engine::timeline(const Song& song) const -> Timeline {
   return {.map = &song.map, .end_tick = song.end_tick, .sample_rate = sample_rate_};
 }
 
-auto Engine::load_song(const sl_song& song) -> sl_status {
-  const std::uint64_t call = ++load_calls_;
+auto Engine::prepare(const sl_song& song) const -> std::optional<Notes> {
   std::optional<TimeMap> map =
       TimeMap::make(song.ticks_per_quarter, span_of(song.tempo_changes, song.tempo_change_count));
   if (!map.has_value() || song.end_tick < 1 || song.end_tick > TimeMap::max_tick ||
       map->seconds(song.end_tick) > max_song_seconds) {
-    return SL_STATUS_INVALID_ARGUMENT;
+    return std::nullopt;
   }
   const std::span<const sl_meter> meters = span_of(song.click.meters, song.click.meter_count);
-  const auto prepared = std::make_shared<const Song>(Song{
+  auto prepared = std::make_shared<const Song>(Song{
       .map = *std::move(map), .end_tick = song.end_tick, .meters = {meters.begin(), meters.end()}});
-  const Timeline timeline = this->timeline(*prepared);
-  const std::optional<std::vector<double>> strokes =
-      stroke_positions(timeline, span_of(song.stroke_ticks, song.stroke_tick_count));
   const std::optional<std::int64_t> offset = offset_frames(song.band_offset_seconds, sample_rate_);
-  std::unique_ptr<ClickPart> clicks = make_click_part(
-      timeline, meters, span_of(song.click.cues, song.click.cue_count), song.click.between);
-  if (!strokes.has_value() || !offset.has_value() || clicks == nullptr) {
+  std::unique_ptr<ClickPart> clicks =
+      make_click_part(timeline(*prepared), meters, span_of(song.click.cues, song.click.cue_count),
+                      song.click.between);
+  if (!offset.has_value() || clicks == nullptr) {
+    return std::nullopt;
+  }
+  return Notes{.song = std::move(prepared), .clicks = std::move(clicks), .offset = *offset};
+}
+
+auto Engine::load_song(const sl_song& song) -> sl_status {
+  const std::uint64_t call = ++load_calls_;
+  std::optional<Notes> notes = prepare(song);
+  if (!notes.has_value()) {
+    return SL_STATUS_INVALID_ARGUMENT;
+  }
+  const std::optional<std::vector<double>> strokes =
+      stroke_positions(timeline(*notes->song), span_of(song.stroke_ticks, song.stroke_tick_count));
+  if (!strokes.has_value()) {
     return SL_STATUS_INVALID_ARGUMENT;
   }
   const Sides drums_sides = sides_of(song.drums);
   // The search takes most of the time, so it looks at both recordings at once.
   std::future<std::unique_ptr<Recording>> searched_drums =
       std::async([&]() -> std::unique_ptr<Recording> {
-        return make_recording(drums_sides, *offset, sample_rate_, *strokes);
+        return make_recording(drums_sides, notes->offset, sample_rate_, *strokes);
       });
   // Without the drums, the recording of the band has no attack where a stroke is.
   std::unique_ptr<Recording> band =
-      make_recording(sides_of(song.band), *offset, sample_rate_,
+      make_recording(sides_of(song.band), notes->offset, sample_rate_,
                      drums_sides.left.empty() ? std::span{*strokes} : std::span<const double>{});
   std::unique_ptr<Recording> drums = searched_drums.get();
   const std::scoped_lock<std::mutex> control{control_mutex_};
@@ -132,15 +145,34 @@ auto Engine::load_song(const sl_song& song) -> sl_status {
     return SL_STATUS_OK;
   }
   const std::scoped_lock<std::mutex> lock{song_mutex_};
-  if (!send(LoadSong{.band = band.get(), .drums = drums.get(), .clicks = clicks.get()})) {
+  if (!send(LoadSong{.band = band.get(), .drums = drums.get(), .clicks = notes->clicks.get()})) {
     return SL_STATUS_BUSY;
   }
   static_cast<void>(band.release());
   static_cast<void>(drums.release());
-  static_cast<void>(clicks.release());
-  song_ = prepared;
+  static_cast<void>(notes->clicks.release());
+  song_ = notes->song;
   ++song_count_;
   loaded_call_ = call;
+  return SL_STATUS_OK;
+}
+
+auto Engine::replace_song(const sl_song& song) -> sl_status {
+  std::optional<Notes> notes = prepare(song);
+  const std::scoped_lock<std::mutex> control{control_mutex_};
+  if (song_ == nullptr) {
+    return SL_STATUS_NO_SONG;
+  }
+  if (!notes.has_value()) {
+    return SL_STATUS_INVALID_ARGUMENT;
+  }
+  const std::scoped_lock<std::mutex> lock{song_mutex_};
+  if (!send(ReplaceSong{.offset = notes->offset, .clicks = notes->clicks.get()})) {
+    return SL_STATUS_BUSY;
+  }
+  static_cast<void>(notes->clicks.release());
+  song_ = notes->song;
+  ++song_count_;
   return SL_STATUS_OK;
 }
 

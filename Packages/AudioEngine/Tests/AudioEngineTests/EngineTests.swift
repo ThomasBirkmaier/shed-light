@@ -101,6 +101,28 @@ struct EngineTests {
         #expect(after.tick > before.tick)
     }
 
+    @Test("Other notes keep the recording")
+    func otherNotesKeepTheRecording() throws {
+        let engine = try Engine(sampleRate: 48_000)
+        let samples = [Float](repeating: 0.25, count: 96_000)
+        try samples.withUnsafeBufferPointer { samples in
+            unsafe try engine.load(Self.song, bandLeft: samples, bandRight: samples)
+        }
+        var other = Self.song
+        other.tempoChanges = [TempoChange(tick: 0, microsecondsPerQuarter: 1_000_000)]
+        other.bandOffsetSeconds = 0.5
+
+        try engine.replaceSong(other)
+        try engine.setLevels(Levels(band: 1, drums: 0, click: 0))
+        try engine.play(Round(identifier: 1, ranges: [0..<480]), from: 0)
+        let samplesHeard = Self.render(engine, frameCount: 24_000, hostTime: 0)
+
+        #expect(samplesHeard.last == 0.25)
+        let position = engine.position(atFrame: 24_000)
+        // Half of the first quarter, because it lasts a second now. The fades before it take a while.
+        #expect(abs(position.tick - 240) < 24)
+    }
+
     @Test("A song that is too quiet gets a gain that both of its recordings follow")
     func quietSongGetsGain() throws {
         let samples = (0..<96_000).map { frame in frame.isMultiple(of: 48) ? Float(0.01) : -0.01 }
@@ -142,6 +164,19 @@ struct EngineTests {
         #expect(throws: EngineError.invalidArgument) { try engine.setLevels(Levels(songGainDecibels: 25)) }
     }
 
+    @Test("An engine lives as long as a device can ask it for sound")
+    func outputKeepsEngine() throws {
+        var engine: Engine? = try Self.makeEngine()
+        weak let kept = engine
+        let renderer = try #require(engine?.renderer)
+
+        engine = nil
+
+        withExtendedLifetime(renderer) {
+            #expect(kept != nil)
+        }
+    }
+
     @Test("Input that the engine cannot use is refused")
     func refusesUnusableInput() throws {
         let engine = try Self.makeEngine()
@@ -158,6 +193,7 @@ struct EngineTests {
     func needsSong() throws {
         let engine = try Engine(sampleRate: 48_000)
 
+        #expect(throws: EngineError.noSong) { try engine.replaceSong(Self.song) }
         #expect(throws: EngineError.noSong) {
             try engine.play(Round(identifier: 1, ranges: [0..<1_920]), from: 0)
         }

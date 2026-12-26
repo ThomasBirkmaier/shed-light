@@ -49,15 +49,14 @@ public struct Miniature: Equatable, Sendable {
         let centers: [Lane: Double]
         /// The width of a sixteenth note.
         let step: Double
+        /// The place of a time, given in sixteenth notes from the start of the song.
+        let place: (Double) -> Double
+
         /// The space that separates two marks.
-        let gap: Double
-        /// The time at the left edge.
-        let start: Double
+        var gap: Double { min(Metrics.largestGap, step * Metrics.gapShare) }
 
         /// The left edge of the mark for a hit.
-        func x(of position: Double) -> Double {
-            (position - start) * step + gap.half
-        }
+        func x(of position: Double) -> Double { place(position) + gap.half }
 
         /// The width that a mark has until the next one.
         func room(for time: Double) -> Double {
@@ -213,20 +212,52 @@ public struct Miniature: Equatable, Sendable {
     ///   - height: The height of the picture.
     /// - Returns: The marks for a transparent ground, from the start of the first bar on.
     public func hits(ofBars range: Range<Int>, step: Double, height: Double) -> [Mark] {
+        let shown = bars[range.clamped(to: bars.indices)]
+        let start = shown.first?.range.lowerBound ?? 0
+        return hits(of: shown, step: step, height: height) { position in (position - start) * step }
+    }
+
+    /// Draws the hits of a bar where they sound, so that they fit to a picture of the sound.
+    ///
+    /// - Parameters:
+    ///   - index: The index of the bar; one that the song does not have is empty.
+    ///   - height: The height of the picture.
+    ///   - place: Returns the place of a time, given in sixteenth notes from the start of the song.
+    /// - Returns: The marks for a transparent ground.
+    public func hits(ofBar index: Int, height: Double, place: @escaping (Double) -> Double) -> [Mark] {
+        guard bars.indices.contains(index) else {
+            return []
+        }
+        let range = bars[index].range
+        let step = (place(range.upperBound) - place(range.lowerBound)) / (range.upperBound - range.lowerBound)
+        return hits(of: bars[index...index], step: step, height: height, place: place)
+    }
+
+    /// Draws the hits of some bars.
+    ///
+    /// - Parameters:
+    ///   - shown: The bars.
+    ///   - step: The width of a sixteenth note.
+    ///   - height: The height of the picture.
+    ///   - place: Returns the place of a time, given in sixteenth notes from the start of the song.
+    /// - Returns: The marks.
+    private func hits(
+        of shown: ArraySlice<Bar>,
+        step: Double,
+        height: Double,
+        place: @escaping (Double) -> Double
+    ) -> [Mark] {
         let unit = height / max(1, lanes.map(\.weight).reduce(0, +))
         var bottom = height
         let centers = lanes.map { lane in
             defer { bottom -= lane.weight * unit }
             return (lane, bottom - (lane.weight * unit).half)
         }
-        let places = Dictionary(uniqueKeysWithValues: centers)
-        let shown = bars[range.clamped(to: bars.indices)]
         let sizes = Sizes(
             unit: unit,
-            centers: places,
+            centers: Dictionary(uniqueKeysWithValues: centers),
             step: step,
-            gap: min(Metrics.largestGap, step * Metrics.gapShare),
-            start: shown.first?.range.lowerBound ?? 0
+            place: place
         )
         return shown.flatMap { bar in
             bar.hits.map { mark(of: $0, sizes: sizes) }

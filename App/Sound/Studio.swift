@@ -93,11 +93,7 @@ final class Studio {
     /// - Throws: The error of an engine that cannot take the song.
     func open(_ session: PracticeSession, recordings: SongRecordings) async throws -> EnginePlayer {
         let click: ClickGrid = session.song.clickGrid(announcing: session.settings.announcement)
-        let song: AudioEngine.Song = EngineTranslation.song(
-            session.song,
-            click: click,
-            offset: session.record.placement.audioOffset
-        )
+        let song: AudioEngine.Song = EngineTranslation.song(session.song, click: click)
         try await Self.load(song, recordings: recordings, into: engine)
         hasDrums = !recordings.drums.left.isEmpty
         let next: EnginePlayer = .init(

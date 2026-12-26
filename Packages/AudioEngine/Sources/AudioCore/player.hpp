@@ -93,14 +93,14 @@ class Player {
     bool interrupts{false};
     /// Whether the recordings play on, because the song does.
     bool is_seamless{false};
-    std::optional<LoadSong> song;
+    std::optional<NewSong> song;
   };
 
   void take_commands() SHEDLOOP_REALTIME;
   void carry_out(const Command& command) SHEDLOOP_REALTIME;
   void play(const RoundPlan* round) SHEDLOOP_REALTIME;
   void move(const RoundPlan* round) SHEDLOOP_REALTIME;
-  void stop(std::optional<LoadSong> song) SHEDLOOP_REALTIME;
+  void stop(const std::optional<NewSong>& song) SHEDLOOP_REALTIME;
   void set_rate(double rate) SHEDLOOP_REALTIME;
   void set_band_offset(std::int64_t frames) SHEDLOOP_REALTIME;
   /// Hands an object back, if there is one.
@@ -130,7 +130,7 @@ class Player {
   /// Counts frames of the jump that plays and lands when none is left.
   void land_when_due(std::size_t frames) SHEDLOOP_REALTIME;
   void land(const Jump& jump) SHEDLOOP_REALTIME;
-  void take_song(const LoadSong& song) SHEDLOOP_REALTIME;
+  void take_song(const NewSong& song) SHEDLOOP_REALTIME;
   void write_anchor() SHEDLOOP_REALTIME;
 
   /// The position at the next frame.

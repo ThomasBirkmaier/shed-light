@@ -8,6 +8,12 @@ extension Song {
     /// Tells whether nothing of the song is left after a place.
     func isOver(at place: Position) -> Bool { end.sixteenths - place.sixteenths < Self.endLength }
 
+    /// Tells whether the pictures of two songs are the same, wherever the notes lie in the recordings.
+    func looksLike(_ other: Song) -> Bool {
+        score == other.score && practiceBars == other.practiceBars && sections == other.sections
+            && spots == other.spots
+    }
+
     /// Returns the bars that a range of the song touches, by their indices in `practiceBars`.
     func practiceBarIndices(of range: PositionRange) -> ClosedRange<Int> {
         let first: Int = practiceBarIndex(at: range.lowerBound)

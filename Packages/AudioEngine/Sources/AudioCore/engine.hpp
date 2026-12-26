@@ -35,6 +35,8 @@ class Engine {
 
   /// Stops and takes another song.
   [[nodiscard]] auto load_song(const sl_song& song) -> sl_status;
+  /// Stops and takes other notes for the recordings that are loaded.
+  [[nodiscard]] auto replace_song(const sl_song& song) -> sl_status;
   /// Moves the recordings against the song.
   [[nodiscard]] auto set_band_offset(double seconds) -> sl_status;
   /// Takes another click.
@@ -75,6 +77,15 @@ class Engine {
     std::vector<sl_meter> meters;
   };
 
+  /// The notes of a song, checked and ready.
+  struct Notes {
+    std::shared_ptr<const Song> song;
+    std::unique_ptr<ClickPart> clicks;
+    std::int64_t offset;
+  };
+
+  /// Prepares the notes of a song, or returns nothing if a value is out of its range or order.
+  [[nodiscard]] auto prepare(const sl_song& song) const -> std::optional<Notes>;
   /// Sends a command after releasing what the audio callback has given back.
   [[nodiscard]] auto send(const Command& command) -> bool;
   void release_returned();

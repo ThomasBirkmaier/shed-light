@@ -21,6 +21,15 @@ struct LoadSong {
   /// The clicks.
   const ClickPart* clicks;
 };
+/// Fade out, stop and take other notes for the same recordings.
+struct ReplaceSong {
+  /// The sample of the recordings that sounds at position 0 of the song.
+  std::int64_t offset;
+  /// The clicks.
+  const ClickPart* clicks;
+};
+/// What comes with another song.
+using NewSong = std::variant<LoadSong, ReplaceSong>;
 /// Take another click.
 struct SetClicks {
   /// The clicks.
@@ -80,8 +89,8 @@ struct TryClick {
 using Returned = std::variant<const Recording*, const ClickPart*, const RoundPlan*>;
 
 /// Any command.
-using Command = std::variant<Stop, LoadSong, SetClicks, SetBandOffset, Play, Move, SetNextRound,
-                             SetRate, SetLevels, SetClickSound, TryClick>;
+using Command = std::variant<Stop, LoadSong, ReplaceSong, SetClicks, SetBandOffset, Play, Move,
+                             SetNextRound, SetRate, SetLevels, SetClickSound, TryClick>;
 
 }  // namespace shedloop
 

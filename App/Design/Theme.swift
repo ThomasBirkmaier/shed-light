@@ -10,6 +10,8 @@ nonisolated enum Theme {
         static let screen: CGFloat = 34
         /// The name of a page of its own, such as that of an album.
         static let page: CGFloat = 30
+        /// The title of a song on its page.
+        static let song: CGFloat = 26
         /// The title of a list.
         static let title: CGFloat = 20
         /// The main words on a button.

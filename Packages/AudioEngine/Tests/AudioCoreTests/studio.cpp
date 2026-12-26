@@ -74,6 +74,11 @@ void Studio::load(const Song& song) const {
   require(sl_engine_load_song(engine(), &view));
 }
 
+void Studio::replace(const Song& song) const {
+  const sl_song view = song.view();
+  require(sl_engine_replace_song(engine(), &view));
+}
+
 void Studio::play(const Round& round) const { play(round, round.ranges.front().start); }
 
 void Studio::play(const Round& round, std::int64_t start_tick) const {
@@ -218,6 +223,14 @@ auto peak_of(std::span<const float> samples) -> float {
     peak = std::max(peak, std::abs(sample));
   }
   return peak;
+}
+
+auto difference_of(std::span<const float> left, std::span<const float> right) -> float {
+  float difference = 0.0F;
+  for (std::size_t index = 0; index < left.size(); ++index) {
+    difference = std::max(difference, std::abs(left[index] - right[index]));
+  }
+  return difference;
 }
 
 }  // namespace studio

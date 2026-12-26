@@ -44,6 +44,7 @@ TEST_CASE("Control, display and audio run at the same time") {
       ++count;
       const std::vector<sl_status> results{
           count % 20 == 1 ? sl_engine_load_song(engine, &other) : SL_STATUS_BUSY,
+          count % 20 == 11 ? sl_engine_replace_song(engine, &other) : SL_STATUS_BUSY,
           sl_engine_play(engine, &round, 0),
           sl_engine_set_next_round(engine, &round),
           sl_engine_move(engine, &round),

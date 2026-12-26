@@ -192,4 +192,25 @@ struct LibraryTests {
     func noFills() {
         #expect(SongSummary(of: Sketch(bars: Sketch.plainPhrase).song).fillCount == 0)
     }
+
+    @Test(
+        "[SR-c1992d/AK-rjjz] points out a song whose place in the recording is not sure",
+        arguments: zip(
+            [.measured, .byHand, .unmeasured, .unsure, .notFound] as [PlacementSource],
+            [false, false, false, true, true]
+        )
+    )
+    func check(source: PlacementSource, needsCheck: Bool) {
+        let placement = SongPlacement(leadIn: 0, audioOffset: 0, source: source)
+        let song = Sketch.threeSections.song.with(edits: .unchanged, placement: placement)
+
+        #expect(SongSummary(of: song).needsCheck == needsCheck)
+    }
+
+    @Test("[SR-c1992d/AK-pjzy] points out no song of an older version")
+    func oldSummary() throws {
+        let stored = try StorageTests.read(SongSummary.self, #"{"duration": 48, "fillCount": 2}"#)
+
+        #expect(stored == Self.summary)
+    }
 }

@@ -87,6 +87,9 @@ public struct PracticeSession: Hashable, Sendable {
         case .restoreSpots:
             restoreSpots()
 
+        case .restoreStrokes:
+            restoreStrokes()
+
         case .selectSection(let index):
             selectSection(index)
 

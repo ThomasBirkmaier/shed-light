@@ -20,6 +20,12 @@ struct SongRow: View {
     /// The songs, albums and playlists.
     private var library: Library { app.shelf?.library ?? .empty }
 
+    /// The words below the title: what the drummer has to do, or the album unless the page tells it.
+    private var detail: String? {
+        song.summary.needsCheck
+            ? "Check notes" : number == nil ? library.album(of: song.id)?.name : nil
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             Button {
@@ -27,19 +33,20 @@ struct SongRow: View {
             } label: {
                 LibraryRow(
                     title: song.title,
-                    detail: number == nil ? library.album(of: song.id)?.name : nil,
+                    detail: detail,
+                    isDetailUrgent: song.summary.needsCheck,
                     duration: song.summary.duration
                 ) { picture }
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(app.openSong == song.id ? .isSelected : [])
-            Button("Edit \(song.title)", systemImage: "ellipsis") { open(.song(song.id)) }
+            Button("Files and notes of \(song.title)", systemImage: "ellipsis") { open(.song(song.id)) }
                 .buttonStyle(IconButtonStyle(size: Theme.TextSize.button, color: .mutedInk))
                 .padding(.trailing, -Self.editShift)
         }
         .overlay(alignment: .bottom) { HairlineView() }
         .contextMenu {
-            Button("Edit", systemImage: "pencil") { open(.song(song.id)) }
+            Button("Edit", systemImage: "pencil") { open(.songEditor(song.id)) }
             Button("Delete", systemImage: "trash", role: .destructive) {
                 Task { await app.remove(song.id) }
             }

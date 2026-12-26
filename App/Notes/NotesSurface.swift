@@ -269,7 +269,7 @@ final class NotesSurface: RollingSurface {
         }
         if let action: PracticeAction = next.action, action != marking.action {
             tick()
-            send(.mark(action, finger: next.point))
+            send(.preview(action, finger: next.point))
         }
         finger = .marks(next)
     }

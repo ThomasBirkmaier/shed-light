@@ -37,7 +37,10 @@ extension AppModel {
         }
         if isOpen {
             settings.openList = list
-            closeLibrary()
+            if libraryPages.last?.isList ?? true {
+                // Else the drummer has opened another page while the song got ready.
+                closeLibrary()
+            }
         }
     }
 
@@ -57,6 +60,11 @@ extension AppModel {
     func closeLibrary() {
         if tray == nil {
             isLibraryOpen = false
+            if comesFromNotes {
+                // The next visit starts in the library again.
+                comesFromNotes = false
+                libraryPages = []
+            }
         }
     }
 
@@ -78,9 +86,14 @@ extension AppModel {
                 retired = old ?? retired
                 tray.drop(draft)
             }
-            self.tray = nil
+            // The tray goes with its page.
+            libraryPages.removeAll(where: \.isNewFiles)
             if let first: LibrarySong.ID = new.first {
                 await open(first)
+            }
+            if tray.replacedSong != nil, !isLibraryOpen {
+                // The page of the song has done its work.
+                libraryPages = []
             }
         } catch {
             problem = Problem(title: "The song could not be saved", error: error)

@@ -76,6 +76,57 @@ struct ListTests {
         app.practice?.stop()
     }
 
+    @Test("[SR-95bed6/AK-v2kd] stays with a song whose notes the drummer compares with the recording")
+    func staysWhileComparing() async throws {
+        app.checkNotes()
+        app.isMatching = true
+
+        app.practice?.songEnded()
+        #expect(!app.isGoingOn)
+        #expect(app.settings.openSong == songs.first)
+
+        app.closeLibrary()
+        app.practice?.songEnded()
+        try await settle()
+        #expect(app.settings.openSong == songs.last)
+        app.practice?.stop()
+    }
+
+    @Test("[SR-95bed6/AK-v2kd] opens the song whose page the drummer sees, and not the next one of the list")
+    func opensSongOfPage() async throws {
+        let list: OpenList? = app.settings.openList
+        app.practice?.songEnded()
+        #expect(app.isGoingOn)
+        while app.openingSong == nil {
+            await Task.yield()
+        }
+        app.checkNotes()
+        await app.openBehindLibrary(try #require(songs.first))
+        try await settle()
+
+        #expect(app.settings.openSong == songs.first)
+        #expect(app.settings.openList == list)
+        #expect(app.practice?.session.isPlaying == false)
+    }
+
+    @Test("[SR-95bed6/AK-v2kd] does not cover a page that the drummer opens while a song gets ready")
+    func keepsNewPage() async throws {
+        let song: LibrarySong.ID = try #require(songs.last)
+        app.isLibraryOpen = true
+        let list: OpenList? = app.settings.openList
+        let picking: Task<Void, Never> = .init { await app.pick(song, from: list) }
+        while app.openingSong == nil {
+            await Task.yield()
+        }
+        app.libraryPages = [.song(song)]
+        await app.openBehindLibrary(song)
+        await picking.value
+
+        #expect(app.settings.openSong == song)
+        #expect(app.isLibraryOpen)
+        #expect(app.libraryPages == [.song(song)])
+    }
+
     @Test("[SR-95bed6/AK-jt7q] opens the song that the drummer picks shortly before another one is over")
     func keepsChoice() async throws {
         let ended: PracticeModel = try #require(app.practice)

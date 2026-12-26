@@ -22,7 +22,12 @@ struct LibraryIntroduction: View {
             Button {
                 Task { await app.pick(nil, from: nil) }
             } label: {
-                LibraryRow(title: DemoSong.title, detail: "Comes with the app", duration: nil) {
+                LibraryRow(
+                    title: DemoSong.title,
+                    detail: "Comes with the app",
+                    isDetailUrgent: false,
+                    duration: nil
+                ) {
                     CoverView(
                         art: app.covers.art(of: nil, in: .empty),
                         side: Theme.coverSide,

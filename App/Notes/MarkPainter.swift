@@ -41,10 +41,20 @@ nonisolated enum MarkPainter {
         context.translateBy(x: 0, y: CGFloat(height))
         context.scaleBy(x: scale, y: -scale)
         context.translateBy(x: -frame.minX, y: -frame.minY)
-        for mark: Mark in marks {
-            draw(mark, in: context, appearance: look.appearance)
-        }
+        draw(marks, in: context, appearance: look.appearance)
         return context.makeImage()
+    }
+
+    /// Draws marks into a context whose places count from the top.
+    ///
+    /// - Parameters:
+    ///   - marks: The marks in the order in which they are drawn.
+    ///   - context: The context.
+    ///   - appearance: The look of the screen.
+    static func draw(_ marks: [Mark], in context: CGContext, appearance: Appearance) {
+        for mark: Mark in marks {
+            draw(mark, in: context, appearance: appearance)
+        }
     }
 
     /// Returns the path along an outline.

@@ -20,6 +20,7 @@ struct PlaylistRow: View {
             LibraryRow(
                 title: playlist.name,
                 detail: playlist.songs.count.counting("song"),
+                isDetailUrgent: false,
                 duration: library.duration(of: playlist.songs)
             ) {
                 CoverStack(

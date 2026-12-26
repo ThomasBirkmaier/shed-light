@@ -12,7 +12,7 @@ public final class Engine: @unchecked Sendable {
 
     /// For the audio callback.
     public var renderer: Renderer {
-        unsafe Renderer(core: core)
+        unsafe Renderer(of: self, core: core)
     }
 
     /// The newest block of the audio callback.
@@ -51,34 +51,26 @@ public final class Engine: @unchecked Sendable {
     ) throws(EngineError) {
         let band = try unsafe Self.recording(left: bandLeft, right: bandRight)
         let drums = try unsafe Self.recording(left: drumsLeft, right: drumsRight)
-        let tempoChanges = try song.tempoChanges.map { change throws(EngineError) in
-            sl_tempo_change(
-                tick: Int64(change.tick),
-                microseconds_per_quarter: try Self.int32(change.microsecondsPerQuarter)
-            )
-        }
-        let ticksPerQuarter = try Self.int32(song.ticksPerQuarter)
-        let strokeTicks = song.strokeTicks.map(Int64.init)
-        let status = try unsafe Self.withClickTrack(song.click) { click in
-            tempoChanges.withUnsafeBufferPointer { tempoChanges in
-                strokeTicks.withUnsafeBufferPointer { strokeTicks in
-                    var view = unsafe sl_song(
-                        ticks_per_quarter: ticksPerQuarter,
-                        end_tick: Int64(song.endTick),
-                        tempo_changes: tempoChanges.baseAddress,
-                        tempo_change_count: tempoChanges.count,
-                        click: click,
-                        stroke_ticks: strokeTicks.baseAddress,
-                        stroke_tick_count: strokeTicks.count,
-                        band: band,
-                        drums: drums,
-                        band_offset_seconds: song.bandOffsetSeconds
-                    )
-                    return unsafe sl_engine_load_song(core, &view)
-                }
+        try Self.check(
+            unsafe Self.withSong(song, band: band, drums: drums) { view in
+                unsafe sl_engine_load_song(core, view)
             }
-        }
-        try Self.check(status)
+        )
+    }
+
+    /// Stops and takes other notes for the recordings of the loaded song.
+    ///
+    /// The recordings stay with the strokes that `load` found in them, so this returns at once. The
+    /// song starts from tick 0 again, with the tempo, the click and the place of the recordings that
+    /// `song` names. Its `strokeTicks` have no effect before the next `load`. If a `load` has not
+    /// ended yet, its song comes after this one.
+    public func replaceSong(_ song: Song) throws(EngineError) {
+        let none = unsafe sl_recording(left: nil, right: nil, frame_count: 0)
+        try Self.check(
+            unsafe Self.withSong(song, band: none, drums: none) { view in
+                unsafe sl_engine_replace_song(core, view)
+            }
+        )
     }
 
     /// Moves the recordings against the song, also while they play.

@@ -33,6 +33,9 @@ public enum PracticeAction: Hashable, Sendable {
     /// The drummer brings back all removed fills.
     case restoreSpots
 
+    /// The drummer takes back every shift of the strokes.
+    case restoreStrokes
+
     /// The drummer wants to repeat the section with this index.
     case selectSection(Int)
 

@@ -9,11 +9,11 @@ enum StageGesture: Equatable {
     /// Goes on exactly at the place to which the finger moved the song.
     case endScrub
 
-    /// Shows the bars that an action makes repeat while a finger at a place marks them.
-    case mark(PracticeAction, finger: CGPoint)
-
     /// Does something at once, or does what the finger showed.
     case perform(PracticeAction)
+
+    /// Shows what an action changes while a finger at a place prepares it.
+    case preview(PracticeAction, finger: CGPoint)
 
     /// Moves through the song while the finger moves.
     case scrub(Position)
@@ -27,8 +27,8 @@ enum StageGesture: Equatable {
     /// Returns the gesture with the place of its finger in other coordinates.
     func moved(by convert: (CGPoint) -> CGPoint) -> Self {
         switch self {
-        case .mark(let action, let point):
-            .mark(action, finger: convert(point))
+        case .preview(let action, let point):
+            .preview(action, finger: convert(point))
 
         case .cancel, .endScrub, .perform, .scrub, .tap, .zoom:
             self

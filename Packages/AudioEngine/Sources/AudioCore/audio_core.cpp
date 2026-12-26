@@ -56,10 +56,13 @@ auto is_complete(const sl_recording& recording) -> bool {
          is_list(recording.right, recording.frame_count);
 }
 
+auto has_complete_notes(const sl_song& song) -> bool {
+  return is_list(song.tempo_changes, song.tempo_change_count) && is_complete(song.click);
+}
+
 auto is_complete(const sl_song& song) -> bool {
-  return is_list(song.tempo_changes, song.tempo_change_count) && is_complete(song.click) &&
-         is_list(song.stroke_ticks, song.stroke_tick_count) && is_complete(song.band) &&
-         is_complete(song.drums);
+  return has_complete_notes(song) && is_list(song.stroke_ticks, song.stroke_tick_count) &&
+         is_complete(song.band) && is_complete(song.drums);
 }
 
 }  // namespace
@@ -96,6 +99,13 @@ auto sl_engine_load_song(sl_engine* engine, const sl_song* song) noexcept -> sl_
     return SL_STATUS_INVALID_ARGUMENT;
   }
   return guard([&]() -> sl_status { return engine->engine.load_song(*song); });
+}
+
+auto sl_engine_replace_song(sl_engine* engine, const sl_song* song) noexcept -> sl_status {
+  if (engine == nullptr || song == nullptr || !has_complete_notes(*song)) {
+    return SL_STATUS_INVALID_ARGUMENT;
+  }
+  return guard([&]() -> sl_status { return engine->engine.replace_song(*song); });
 }
 
 auto sl_engine_set_band_offset(sl_engine* engine, double seconds) noexcept -> sl_status {

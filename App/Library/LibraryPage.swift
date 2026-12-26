@@ -17,6 +17,9 @@ enum LibraryPage: Hashable {
     /// The notices of the libraries that the app contains.
     case licenses
 
+    /// The files that wait to come into the library, named by the tray that holds them.
+    case newFiles(ObjectIdentifier)
+
     /// The songs of a performance.
     case playlist(Gig.ID)
 
@@ -26,8 +29,11 @@ enum LibraryPage: Hashable {
     /// The settings that hold for every song.
     case settings
 
-    /// The title, the album and the playlists of a song.
+    /// The files of a song, and how its notes lie against the recording.
     case song(LibrarySong.ID)
+
+    /// The title, the album and the playlists of a song.
+    case songEditor(LibrarySong.ID)
 
     /// The measurement of how late the sound arrives.
     case sync
@@ -38,9 +44,18 @@ enum LibraryPage: Hashable {
         case .album, .playlist:
             true
 
-        case .albumEditor, .drumMap, .folder, .licenses, .playlistEditor, .settings, .song, .sync:
+        case .albumEditor, .drumMap, .folder, .licenses, .newFiles, .playlistEditor, .settings, .song,
+            .songEditor, .sync:
             false
         }
+    }
+
+    /// Tells whether the page shows files that wait to come into the library.
+    var isNewFiles: Bool {
+        if case .newFiles = self {
+            return true
+        }
+        return false
     }
 
     /// Tells whether the library still has what the page shows.
@@ -52,13 +67,13 @@ enum LibraryPage: Hashable {
         case .drumMap(let id):
             id.map { id in library.song(id) != nil } ?? true
 
-        case .folder, .licenses, .settings, .sync:
+        case .folder, .licenses, .newFiles, .settings, .sync:
             true
 
         case .playlist(let id), .playlistEditor(let id):
             library.playlist(id) != nil
 
-        case .song(let id):
+        case .song(let id), .songEditor(let id):
             library.song(id) != nil
         }
     }

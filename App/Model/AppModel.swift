@@ -16,7 +16,22 @@ final class AppModel {
     /// The songs that wait to come into the library, or nothing if none do.
     var tray: ImportTray?
     /// Tells whether the library is on the screen, and not the notes.
-    var isLibraryOpen: Bool = false
+    var isLibraryOpen: Bool = false {
+        didSet { studio?.apply(heardSound) }
+    }
+    /// The pages that lie over the first one of the library.
+    var libraryPages: [LibraryPage] = [] {
+        didSet {
+            if tray != nil, !libraryPages.contains(where: \.isNewFiles) {
+                // The drummer went back.
+                tray = nil
+            }
+            if comesFromNotes, libraryPages.isEmpty {
+                comesFromNotes = false
+                closeLibrary()
+            }
+        }
+    }
     /// The song that the app is opening, or nothing if it is ready.
     private(set) var openingSong: LibrarySong.ID?
     /// The open song, for views that must not follow each change of the other settings.
@@ -34,6 +49,17 @@ final class AppModel {
             }
         }
     }
+
+    /// Tells whether the library shows how the notes of the open song lie against its recording.
+    var isMatching: Bool = false {
+        didSet { studio?.apply(heardSound) }
+    }
+
+    /// Tells whether the page of the library leads back to the notes.
+    @ObservationIgnored var comesFromNotes: Bool = false
+
+    /// The sound that the drummer hears: also what is mute, as long as the notes and the recording must be compared.
+    private var heardSound: SoundSettings { isComparing ? settings.sound.audible : settings.sound }
 
     /// The measurement of how late the sound arrives, while its menu is open.
     @ObservationIgnored weak var sync: SyncModel?
@@ -189,7 +215,9 @@ final class AppModel {
         await openTray.add(files)
     }
 
-    /// Returns the tray for new songs, or for a new version of one song, and opens it if there is none.
+    /// Returns the tray for new songs, or for a new version of one song, and opens it with its page if there is none.
+    ///
+    /// The page for new songs lies over the first page of the library, that for a new version over that of its song.
     @discardableResult
     func openTray(replacing song: LibrarySong.ID?) -> ImportTray? {
         guard let shelf: SongShelf else {
@@ -204,6 +232,9 @@ final class AppModel {
             folder: importFolder.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         ) { [weak self] in await self?.reopen() }
         tray = new
+        comesFromNotes = comesFromNotes && song != nil
+        let below: [LibraryPage] = song == nil ? [] : libraryPages.filter { page in !page.isNewFiles }
+        libraryPages = below + [.newFiles(ObjectIdentifier(new))]
         return new
     }
 
@@ -263,9 +294,10 @@ final class AppModel {
         sync?.restart()
     }
 
-    /// Lets the next song of a list follow the one that is over, unless the drummer has chosen another one already.
+    /// Lets the next song of a list follow the one that is over, unless the drummer has chosen another one already or
+    /// still compares the notes of this one with its recording.
     private func goOn() {
-        guard !openings.isBusy else {
+        guard !openings.isBusy, !isComparing else {
             return
         }
         goingOn = Task {
@@ -285,7 +317,7 @@ final class AppModel {
     /// Keeps changed settings and hands them to those who need them.
     private func settingsChanged(from old: AppSettings) {
         if settings.sound != old.sound {
-            studio?.apply(settings.sound)
+            studio?.apply(heardSound)
         }
         practice?.style = settings.style
         do {

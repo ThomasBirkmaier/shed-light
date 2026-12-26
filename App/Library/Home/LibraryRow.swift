@@ -10,6 +10,8 @@ struct LibraryRow<Picture: View>: View {
     let title: String
     /// The words below the title, or nothing if there is nothing to say.
     let detail: String?
+    /// Tells whether these words ask for something.
+    let isDetailUrgent: Bool
     /// The length in seconds, or nothing if nobody needs it.
     let duration: Double?
     /// What stands at the left.
@@ -25,8 +27,10 @@ struct LibraryRow<Picture: View>: View {
                     .foregroundStyle(.ink)
                 if let detail: String {
                     Text(detail)
-                        .font(.system(size: Theme.TextSize.detail))
-                        .foregroundStyle(.mutedInk)
+                        .font(
+                            .system(size: Theme.TextSize.detail, weight: isDetailUrgent ? .medium : .regular)
+                        )
+                        .foregroundStyle(isDetailUrgent ? .ink : .mutedInk)
                 }
             }
             .lineLimit(1)

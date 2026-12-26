@@ -1,8 +1,7 @@
 import PracticeCore
-import SongFolder
 import SwiftUI
 
-/// Changes the title, the files, the album and the playlists of a song.
+/// Changes the title, the album, the playlists and the drum map of a song, or deletes it.
 struct SongEditor: View {
     /// The state of the app.
     let app: AppModel
@@ -21,17 +20,6 @@ struct SongEditor: View {
         }
     }
 
-    /// Tells whether the screen for a new version of this song is open.
-    private var isReplacing: Binding<Bool> {
-        Binding {
-            app.tray?.replacedSong?.id == song.id
-        } set: { isOpen in
-            if !isOpen {
-                app.tray = nil
-            }
-        }
-    }
-
     var body: some View {
         List {
             Section("Title") {
@@ -40,12 +28,17 @@ struct SongEditor: View {
                 }
             }
             .listRowBackground(Color.panel)
-            files
             albums
             playlists
             Section("Drums") {
                 NavigationLink("Drum map", value: LibraryPage.drumMap(song.id))
                     .frame(minHeight: Theme.touchSize)
+                if app.hasDrumRecording(song.id) {
+                    Button("Remove the drum recording", systemImage: "minus.circle") {
+                        Task { await app.removeDrumRecording(of: song.id) }
+                    }
+                    .frame(minHeight: Theme.touchSize)
+                }
             }
             .listRowBackground(Color.panel)
             Section {
@@ -60,33 +53,6 @@ struct SongEditor: View {
         .background(.stage)
         .navigationTitle(song.title)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: isReplacing) {
-            if let tray: ImportTray = app.tray {
-                AddSongsScreen(app: app, tray: tray)
-            }
-        }
-    }
-
-    /// The files of the song, each with a way to a new version of it.
-    private var files: some View {
-        Section {
-            if let present: SongFiles = try? app.shelf?.files(of: song.id) {
-                ForEach(SongPart.inOrder, id: \.self) { part in
-                    SongPartRow(app: app, song: song.id, part: part, files: present)
-                }
-            }
-            if app.hasDrumRecording(song.id) {
-                Button("Remove the drum recording", systemImage: "minus.circle") {
-                    Task { await app.removeDrumRecording(of: song.id) }
-                }
-                .frame(minHeight: Theme.touchSize)
-            }
-        } header: {
-            Text("Files")
-        } footer: {
-            Text("What you do not replace stays, and so do your loops, your sections and your settings.")
-        }
-        .listRowBackground(Color.panel)
     }
 
     /// The album of the song.
