@@ -34,11 +34,23 @@ public struct Library: Hashable, Codable, Sendable {
         return songs.filter { song in !inAlbums.contains(song.id) }
     }
 
+    /// Tells whether each part exists once, each song is in one album at most and no part names a song that is missing.
+    private var isConsistent: Bool {
+        let known: Set<LibrarySong.ID> = Set(songs.map(\.id))
+        let inAlbums: [LibrarySong.ID] = albums.flatMap(\.songs)
+        return known.count == songs.count
+            && Set(albums.map(\.id)).count == albums.count
+            && Set(gigs.map(\.id)).count == gigs.count
+            && Set(inAlbums).count == inAlbums.count
+            && gigs.allSatisfy { gig in Set(gig.songs).count == gig.songs.count }
+            && known.isSuperset(of: inAlbums + gigs.flatMap(\.songs))
+    }
+
     private init() {
         // A new library is empty.
     }
 
-    /// Reads a stored library and refuses one whose albums or performances name songs that it does not hold.
+    /// Reads a stored library and refuses one that contradicts itself.
     public init(from decoder: any Decoder) throws {
         let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
         let storedVersion: Int = try container.decode(Int.self, forKey: .version)
@@ -49,12 +61,11 @@ public struct Library: Hashable, Codable, Sendable {
         albums = try container.decode([Album].self, forKey: .albums)
         gigs = try container.decode([Gig].self, forKey: .gigs)
         drumMap = try container.decode(DrumMap.self, forKey: .drumMap)
-        let known: Set<LibrarySong.ID> = Set(songs.map(\.id))
-        guard known.isSuperset(of: albums.flatMap(\.songs) + gigs.flatMap(\.songs)) else {
+        guard isConsistent else {
             throw DecodingError.dataCorrupted(
                 .init(
                     codingPath: decoder.codingPath,
-                    debugDescription: "The library lacks a song that it names."
+                    debugDescription: "The library contradicts itself."
                 )
             )
         }
@@ -78,25 +89,31 @@ public struct Library: Hashable, Codable, Sendable {
 
     // MARK: Songs
 
+    /// Returns the songs of an album, or the singles, that come from files with the given name.
+    public func songs(fromFiles fileName: String, in album: Album.ID?) -> [LibrarySong] {
+        let neighbors: [LibrarySong] =
+            albums.first { other in other.id == album }.map { album in songs(album.songs) } ?? singles
+        return neighbors.filter { song in song.fileName == fileName }
+    }
+
     /// Adds a song to the end of an album, or as a single, and returns its identity.
     ///
     /// If the album already holds a song from files with the same name, or if a single does, that song keeps its
-    /// identity and its title and gets the new summary.
+    /// identity and its title and gets the new summary. If several songs there have the name, the files make a new
+    /// song. To replace one of `songs(fromFiles:in:)` instead, use `update(_:summary:)`.
     public mutating func importSong(
         fileName: String,
         summary: SongSummary,
         into album: Album.ID?
     ) -> LibrarySong.ID {
-        let index: Int? = albums.firstIndex { other in other.id == album }
-        let neighbors: [LibrarySong] =
-            index.map { index in songs(albums[index].songs) } ?? singles
-        if let known: LibrarySong = neighbors.first(where: { song in song.fileName == fileName }) {
-            update(known.id, summary: summary)
-            return known.id
+        let known: [LibrarySong] = songs(fromFiles: fileName, in: album)
+        if let only: LibrarySong = known.first, known.count == 1 {
+            update(only.id, summary: summary)
+            return only.id
         }
         let song: LibrarySong = .init(id: UUID(), fileName: fileName, title: fileName, summary: summary)
         songs.append(song)
-        if let index: Int {
+        for index: Int in albums.indices where albums[index].id == album {
             albums[index].songs.append(song.id)
         }
         return song.id
@@ -155,11 +172,18 @@ public struct Library: Hashable, Codable, Sendable {
         return album.id
     }
 
-    /// Gives an album another name.
-    public mutating func rename(album: Album.ID, to name: String) {
-        for index: Int in albums.indices where albums[index].id == album {
-            albums[index].name = name
+    /// Gives an album another name and tells whether that worked.
+    ///
+    /// A name that another album has stays with that one, because an import finds an album by its name.
+    @discardableResult
+    public mutating func rename(album: Album.ID, to name: String) -> Bool {
+        guard let index: Int = albums.firstIndex(where: { other in other.id == album }),
+            !albums.contains(where: { other in other.id != album && other.name == name })
+        else {
+            return false
         }
+        albums[index].name = name
+        return true
     }
 
     /// Takes an album out of the library.

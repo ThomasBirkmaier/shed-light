@@ -18,6 +18,19 @@ struct StorageTests {
         try JSONDecoder().decode(type, from: Data(text.utf8))
     }
 
+    /// Returns a stored library with these parts.
+    private static func libraryText(songs: [LibrarySong], albums: [Album], gigs: [Gig]) throws -> String {
+        let parts: [(String, any Encodable)] = [
+            ("songs", songs), ("albums", albums), ("gigs", gigs), ("drumMap", DrumMap.generalMIDI),
+            ("version", 1)
+        ]
+        let members = try parts.map { name, value in
+            let text = String(data: try JSONEncoder().encode(value), encoding: .utf8)
+            return #""\#(name)":\#(text ?? "")"#
+        }
+        return "{" + members.joined(separator: ",") + "}"
+    }
+
     @Test("[SR-223073/AK-gqvz] reads back the changes and the progress of a song")
     func record() throws {
         var session = PracticeSession.new(Self.song)
@@ -76,8 +89,12 @@ struct StorageTests {
         #expect(settings == .changed { settings in settings.leadBars = 0 })
     }
 
-    @Test("[SR-34f17a/AK-qrbz] refuses data of a newer version")
-    func newerVersion() {
+    @Test("[SR-34f17a/AK-qrbz] writes its version and refuses data of a newer one")
+    func newerVersion() throws {
+        let stored = [try JSONEncoder().encode(SongRecord.new), try JSONEncoder().encode(Library.empty)]
+            .compactMap { data in String(data: data, encoding: .utf8) }
+
+        #expect(stored.count { text in text.contains(#""version":1"#) } == 2)
         #expect(throws: StoredDataError.newerVersion(2)) {
             try Self.read(SongRecord.self, #"{"version": 2}"#)
         }
@@ -107,5 +124,28 @@ struct StorageTests {
         let damaged = stored.replacingCharacters(in: range, with: #""songs":["\#(UUID().uuidString)"]"#)
 
         #expect(throws: DecodingError.self) { try Self.read(Library.self, damaged) }
+    }
+
+    @Test("[SR-34f17a/AK-tq3n] refuses a library with the same song or part twice")
+    func doubles() throws {
+        let summary = SongSummary(of: Self.song, record: .new)
+        let new = LibrarySong(id: UUID(), fileName: "Song", title: "Song", summary: summary)
+        let album = Album(id: UUID(), name: "First", songs: [new.id])
+        let other = Album(id: UUID(), name: "Second", songs: [new.id])
+        let gig = Gig(id: UUID(), name: "Spring", songs: [new.id])
+        let twice = Gig(id: UUID(), name: "Summer", songs: [new.id, new.id])
+        let damaged = [
+            try Self.libraryText(songs: [new, new], albums: [album], gigs: [gig]),
+            try Self.libraryText(songs: [new], albums: [album, album], gigs: [gig]),
+            try Self.libraryText(songs: [new], albums: [album, other], gigs: [gig]),
+            try Self.libraryText(songs: [new], albums: [album], gigs: [gig, gig]),
+            try Self.libraryText(songs: [new], albums: [album], gigs: [twice])
+        ]
+        let sound = try Self.libraryText(songs: [new], albums: [album], gigs: [gig])
+
+        #expect(try Self.read(Library.self, sound).songs == [new])
+        for text in damaged {
+            #expect(throws: DecodingError.self) { try Self.read(Library.self, text) }
+        }
     }
 }

@@ -15,9 +15,6 @@ public enum DrumMapFile: Sendable {
     /// The number of words that matter in a line: the name and the value.
     private static let wordCount: Int = 2
 
-    /// The number for a key without a stroke.
-    private static let noStroke: Int = 0
-
     // A name for each number would only repeat the instrument next to it.
     // swiftlint:disable no_magic_numbers
 
@@ -32,22 +29,20 @@ public enum DrumMapFile: Sendable {
 
     // swiftlint:enable no_magic_numbers
 
-    /// Returns the map in the bytes of a file, or nothing if they hold none.
+    /// Returns the map in the bytes of a file, or nothing if they give no key an instrument.
     ///
     /// A key whose stroke has no instrument stays without one, so the report of an import names it.
     public static func drumMap(from bytes: [UInt8]) -> DrumMap? {
         var known: [UInt8: DrumInstrument] = [:]
-        var hasKeys: Bool = false
         for line: ArraySlice<UInt8> in bytes.split(whereSeparator: Self.lineEnds.contains) {
             guard let text: String = .init(validating: line, as: UTF8.self),
                 let (key, stroke): (UInt8, Int) = Self.entry(in: text)
             else {
                 continue
             }
-            hasKeys = hasKeys || stroke != Self.noStroke
             known[key] = Self.instruments.first { entry in entry.key.contains(stroke) }?.value
         }
-        return hasKeys ? DrumMap(instruments: known) : nil
+        return known.isEmpty ? nil : DrumMap(instruments: known)
     }
 
     /// Returns the key and the stroke of a line, or nothing if the line holds something else.

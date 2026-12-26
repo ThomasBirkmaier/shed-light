@@ -34,7 +34,7 @@ struct LibraryTests {
         #expect(library.songs(Self.songs.reversed()).map(\.title) == ["Three", "Two", "One"])
     }
 
-    @Test("[SR-d5da82/AK-pbww] moves a song within its Self.album, to another one or out of all")
+    @Test("[SR-d5da82/AK-pbww] moves a song within its album, to another one or out of all")
     func move() {
         var library = Self.filled
         library.move(Self.songs[1], to: Self.album, at: 0)
@@ -55,6 +55,19 @@ struct LibraryTests {
         #expect(library.albums.map(\.name) == ["Debut"])
         #expect(library.album(named: "First") != Self.album)
         #expect(library.albums.count == 2)
+    }
+
+    @Test("[SR-d5da82/AK-wt88] keeps the name of an album if another one has the new name")
+    func takenName() {
+        var library = Self.filled
+        let second = library.album(named: "Second")
+        let results = [
+            library.rename(album: second, to: "First"), library.rename(album: second, to: "Second"),
+            library.rename(album: second, to: "Third")
+        ]
+
+        #expect(results == [false, true, true])
+        #expect(library.albums.map(\.name) == ["First", "Third"])
     }
 
     @Test("[SR-d5da82/AK-fkk0] keeps the songs of a removed album as singles")
@@ -95,6 +108,21 @@ struct LibraryTests {
         #expect(!Self.songs.contains(other))
         #expect(!Self.songs.contains(single))
         #expect(library.songs.count == 5)
+    }
+
+    @Test("[SR-2b507a/AK-yncx] replaces no song if two songs of the album have the name of the files")
+    func ambiguousName() {
+        var library = Self.filled
+        let single = library.importSong(fileName: "One", summary: Self.summary, into: nil)
+        library.move(single, to: Self.album, at: 0)
+        let newSummary = SongSummary(of: Sketch(bars: Sketch.phrase).song, record: .new)
+        let candidates = library.songs(fromFiles: "One", in: Self.album).map(\.id)
+        let new = library.importSong(fileName: "One", summary: newSummary, into: Self.album)
+
+        #expect(candidates == [single, Self.songs[0]])
+        #expect(!candidates.contains(new))
+        #expect(library.songs(candidates).map(\.summary) == [Self.summary, Self.summary])
+        #expect(library.songs(fromFiles: "One", in: Self.album).map(\.id) == candidates + [new])
     }
 
     @Test("[SR-a1fda6/AK-h91m] keeps the songs of a performance in the chosen order, each one once")
