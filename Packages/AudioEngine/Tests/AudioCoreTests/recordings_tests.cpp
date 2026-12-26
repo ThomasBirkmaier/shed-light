@@ -90,6 +90,15 @@ auto difference_of(std::span<const float> left, std::span<const float> right) ->
   return difference;
 }
 
+/// The mean power of a sound.
+auto power_of(std::span<const float> samples) -> double {
+  double power = 0.0;
+  for (const float sample : samples) {
+    power += static_cast<double>(sample) * static_cast<double>(sample);
+  }
+  return power / static_cast<double>(samples.size());
+}
+
 /// Checks that on both sides a stroke starts within 1 ms of a frame, at no less than 90 % of
 /// its level.
 void check_strokes(const Studio& studio, std::int64_t place) {
@@ -323,4 +332,86 @@ TEST_CASE("[SR-80884b/AK-xn5w] A stroke on the first tick starts each pass on ti
       CHECK(peak_of(part_of(side, start, start + millisecond)) >= 0.9F * stroke_level);
     }
   }
+}
+
+TEST_CASE("[SR-80884b/AK-t27y] The sound keeps its level where a round starts again") {
+  // Noise, so the end of the passage and the sound before its start are unlike.
+  const double rate = GENERATE(0.6, 1.0);
+  constexpr int passages = 24;
+  constexpr std::int64_t window = 4 * millisecond;
+  const auto noise = unique_band(frames, 0.4F);
+  double seam = 0.0;
+  double usual = 0.0;
+  for (int passage = 0; passage < passages; ++passage) {
+    Song song;
+    song.band_left = noise;
+    song.band_right = noise;
+    Studio studio = studio_with(song);
+    const std::int64_t start = 240 + (std::int64_t{60} * passage);
+    studio.play(
+        {.ranges = {{.start = start, .end = start + quarter}}, .rate = rate, .repeats = true});
+    studio.render(std::llround(2.5 * static_cast<double>(quarter_frames) / rate));
+    std::int64_t second = std::llround(1.05 * static_cast<double>(quarter_frames) / rate);
+    while (studio.position(second - 1).round_count == 2) {
+      --second;
+    }
+    // The crossfade lasts 8 ms and ends where the pass starts.
+    const std::int64_t middle = second - (4 * millisecond);
+    const std::span<const float> sound{studio.sound().left};
+    seam += power_of(part_of(sound, middle - (window / 2), middle + (window / 2)));
+    usual += power_of(part_of(sound, second - (24 * millisecond), second - (12 * millisecond)));
+  }
+  CHECK(std::abs(10.0 * std::log10(seam / usual)) <= 0.5);
+}
+
+TEST_CASE("[SR-80884b/AK-vfkn] A tone that goes on evenly has no bump where a round starts again") {
+  Song song;
+  song.band_left = tone();
+  song.band_right = song.band_left;
+  Studio studio = studio_with(song);
+  // The passage holds whole periods of the tone.
+  studio.play({.ranges = {{.start = bar, .end = bar + quarter}}, .repeats = true});
+  studio.render(4 * quarter_frames);
+  const std::span<const float> sound{studio.sound().left};
+  const std::int64_t begin = quarter_frames / 2;
+  const auto period = static_cast<std::int64_t>(studio::sample_rate / 40.0);
+  CHECK(difference_of(part_of(sound, begin, 3 * quarter_frames),
+                      part_of(sound, begin + period, (3 * quarter_frames) + period)) <=
+        0.01F * tone_level);
+}
+
+TEST_CASE("[SR-80884b/AK-dzv2] A change shortly before a new pass makes no crackle") {
+  constexpr std::int64_t apart = 37;
+  const bool changes_tempo = GENERATE(false, true);
+  Song song;
+  song.band_left = tone();
+  song.band_right = song.band_left;
+  const std::int64_t pass = changes_tempo ? 2 * quarter_frames : quarter_frames;
+  float largest_step = 0.0F;
+  for (std::int64_t left = 0; left < 25 * millisecond; left += apart) {
+    Studio studio = studio_with(song);
+    studio.play({.ranges = {{.start = bar, .end = bar + quarter}},
+                 .rate = changes_tempo ? 0.5 : 1.0,
+                 .repeats = true});
+    // The second pass begins one pass after the first one, wherever that starts.
+    studio.render(quarter_frames / 4);
+    const auto progress = static_cast<double>(pass) *
+                          (studio.position(quarter_frames / 4).tick - static_cast<double>(bar)) /
+                          static_cast<double>(quarter);
+    studio.render(pass - std::llround(progress) - left);
+    if (changes_tempo) {
+      studio.set_rate(1.0);
+    } else {
+      // A quarter of a period away from the place before, where the tones are unlike.
+      studio.set_band_offset(0.1 + (0.25 / tone_hertz));
+    }
+    studio.render(quarter_frames / 4);
+    const std::span<const float> sound{studio.sound().left};
+    CHECK(peak_of(sound) > 0.9F * tone_level);
+    largest_step =
+        std::max(largest_step, difference_of(sound.first(sound.size() - 1), sound.subspan(1)));
+  }
+  const auto tone_step =
+      static_cast<float>(2.0 * std::numbers::pi * tone_hertz / studio::sample_rate) * tone_level;
+  CHECK(largest_step <= 2.0F * tone_step);
 }

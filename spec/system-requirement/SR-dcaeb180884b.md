@@ -12,6 +12,12 @@ acceptance-criteria:
     text: Given a recording with a stroke on the first tick of a round that repeats, which may be the very start of the recording, when the round plays at 0.4 to 1.25 times its tempo, then in each pass this stroke starts within 0.1 ms of the end of the pass before, with at least 90 % of its level.
   - key: p5s9
     text: Given a recording with a loud attack on the first tick of a round that repeats, when the round starts again, then the attack sounds with at least 90 % of its level in the recording.
+  - key: t27y
+    text: Given a recording of noise, when a round repeats at 0.6 times its tempo or at its own, then the 4 ms around the middle of the crossfade before each new pass are as loud as the sound before the crossfade, within 0.5 dB on average.
+  - key: vfkn
+    text: Given a recording of a steady tone and a round that holds whole periods of it, when the round repeats at its own tempo, then the tone goes on into the next pass as if there were no new pass, within 1 percent of its level.
+  - key: dzv2
+    text: Given a recording of a steady tone and a round that repeats, when the tempo changes or the recording moves within the 25 ms before a new pass, then no two samples in a row are further apart than twice as far as in the tone.
 verification-method: test
 refines:
   - { id: d12dbb72-d0ee-4ba0-8959-125b4668b12f, version: n2:073b44a1475adb3b, title: Repeat a passage without a break }
