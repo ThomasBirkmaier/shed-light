@@ -28,7 +28,9 @@ struct PairingTests {
         arguments: [
             ("My Song", "My Song Drums"), ("My Song", "my song_drums"), ("My Song", "My Song (Drums)"),
             ("My Song", "Drums - My Song"), ("My Song no drums", "My Song drums"),
-            ("My Song wo Drums", "My Song Drums"), ("My Song Band", "My Song Drums")
+            ("My Song wo Drums", "My Song Drums"), ("My Song Band", "My Song Drums"),
+            // The iPhone writes a colon for a slash in the name of a file.
+            ("My Song (w:o Click w:o Drums)", "My Song (Drums)")
         ]
     )
     func knowsDrums(band: String, drums: String) {
@@ -45,6 +47,8 @@ struct PairingTests {
         "[SR-632eae/AK-rcwq] names the song without the words for the part",
         arguments: [
             ("My Song (short) wo click wo drums", "My Song (short)"), ("Drums - My Song!", "My Song!"),
+            ("My Song (short w:o click w:o drums)", "My Song (short)"), ("My Song [drums]", "My Song"),
+            ("My Song [short drums]", "My Song [short]"),
             ("My Song", "My Song"), ("(My) Song_Drums", "(My) Song"), ("Click", "Click"), ("Drums", "Drums")
         ]
     )

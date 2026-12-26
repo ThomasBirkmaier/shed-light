@@ -7,9 +7,9 @@ rationale: Music programs name each export after the project and its part, and d
 requirement-type: functional
 acceptance-criteria:
   - key: zrbj
-    text: Given "My Song.mid" and recordings such as "My Song Drums", "Drums - My Song" or "My Song (Drums)" beside "My Song", "My Song no drums" or "My Song wo Drums", when they come in together, then the first kind holds the drums and the second kind the song.
+    text: Given "My Song.mid" and recordings such as "My Song Drums", "Drums - My Song" or "My Song (Drums)" beside "My Song", "My Song no drums", "My Song wo Drums" or "My Song w/o Drums", when they come in together, then the first kind holds the drums and the second kind the song.
   - key: rcwq
-    text: Given a file name with words for the part and for a missing click, such as "My Song (short) wo click wo drums", when it comes in, then the song is called "My Song (short)".
+    text: Given a file name with words for the part and for a missing click, such as "My Song (short) wo click wo drums" or "My Song (short w/o click w/o drums)", when it comes in, then the song is called "My Song (short)".
   - key: fgc3
     text: Given two songs with three files each, when all come in together, then each song gets its own drums.
   - key: h4bb
