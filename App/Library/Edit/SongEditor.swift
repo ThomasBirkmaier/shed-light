@@ -1,4 +1,5 @@
 import PracticeCore
+import SongFolder
 import SwiftUI
 
 /// Changes the title, the files, the album and the playlists of a song.

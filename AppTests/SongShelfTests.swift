@@ -1,5 +1,6 @@
 import Foundation
 import PracticeCore
+import SongFolder
 import Testing
 
 @testable import ShedLoop
@@ -201,5 +202,83 @@ struct SongShelfTests {
 
         #expect(throws: (any Error).self) { try SongShelf(store: store) }
         #expect(try Data(contentsOf: list) == Data([1, 2, 3]))
+    }
+
+    @Test("[SR-887067/AK-q880] keeps what the drummer changed at the song while new files were read")
+    func keepsLaterChanges() async throws {
+        let key: UInt8 = 60
+        let shelf: SongShelf = try .init(store: store)
+        let id: LibrarySong.ID = try await folder.importSong(keys: [key], into: shelf)
+        let new: URL = try folder.write(MIDIFile.bytes(bars: 4, keys: [key]), to: "New/Song.mid")
+        let (draft, tray): (ImportDraft, ImportTray) = try await draft([new], for: shelf)
+
+        let own: DrumMap = .generalMIDI.assigning(.splash, toKey: key)
+        let common: DrumMap = .generalMIDI.assigning(.china, toKey: key)
+        try shelf.setDrumMap(own, of: id)
+        try shelf.change { library in
+            library.rename(song: id, to: "Mine")
+            library.drumMap = common
+        }
+        #expect(try shelf.add(draft, drumMap: tray.drumMap) == id)
+
+        #expect(shelf.library.song(id)?.title == "Mine")
+        #expect(shelf.library.drumMap == common)
+        #expect(try shelf.record(of: id).drumMap == own)
+    }
+
+    @Test("[SR-887067/AK-z8rw] keeps the place of a new recording when the open song still saves its loops")
+    func keepsNewPlace() async throws {
+        let shelf: SongShelf = try .init(store: store)
+        let id: LibrarySong.ID = try await folder.importSong(keys: [], into: shelf)
+        let opened: SongShelf.OpenedSong = try await shelf.open(id)
+        let late: URL = try folder.writeSong("Late/Song", lateBy: 0.25)
+        let (draft, tray): (ImportDraft, ImportTray) = try await draft(
+            [late.appendingPathExtension("mid"), late.appendingPathExtension("wav")],
+            for: shelf
+        )
+        _ = try shelf.add(draft, drumMap: tray.drumMap)
+        let place: SongPlacement = try shelf.record(of: id).placement
+        #expect(place != opened.record.placement)
+
+        var session: PracticeSession = .init(song: opened.song, record: opened.record, settings: .standard)
+        _ = session.handle(.addSectionStart(opened.song.practiceBars[2].range.lowerBound, name: "Break"))
+        try shelf.save(session, of: id)
+
+        let record: SongRecord = try shelf.record(of: id)
+        #expect(record.placement == place)
+        // The strokes start behind an empty bar now, and the section goes with them.
+        let song: Song = try await shelf.open(id).song
+        #expect(song.sections.last?.range.lowerBound == song.practiceBars[3].range.lowerBound)
+    }
+
+    @Test("[SR-be3d20/AK-kndm] leaves no files of a song behind that it could not save")
+    func removesUnsavedSong() async throws {
+        let shelf: SongShelf = try .init(store: store)
+        // A folder in the place of the list lets no list be saved.
+        try folder.write([1], to: "Store/library.json/file")
+
+        await #expect(throws: (any Error).self) { try await folder.importSong(keys: [], into: shelf) }
+
+        let songs: String = folder.url.appending(path: "Store/songs").path(percentEncoded: false)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: songs).isEmpty)
+    }
+
+    @Test("[SR-887067] keeps one recording when the new one has another format")
+    func replacesOtherFormat() throws {
+        let id: LibrarySong.ID = .init()
+        let score: URL = try folder.write([1], to: "Song.mid")
+        for (name, sound): (String, UInt8) in [("Song.mp3", 1), ("Song.wav", 2), ("Song.wav", 3)] {
+            let audio: URL = try folder.write([sound], to: name)
+            let files: SongFiles = .init(name: "Song", album: nil, midi: score, audio: audio, drums: nil)
+            try store.take(files, for: id)
+        }
+
+        let kept: URL = try #require(try store.files(of: id).audio)
+        #expect(kept.pathExtension == "wav")
+        #expect(try Data(contentsOf: kept) == Data([3]))
+        let place: String = kept.deletingLastPathComponent().path(percentEncoded: false)
+        let recordings: [String] = try FileManager.default.contentsOfDirectory(atPath: place)
+            .filter { name in name.hasPrefix("band") }
+        #expect(recordings == ["band.wav"])
     }
 }

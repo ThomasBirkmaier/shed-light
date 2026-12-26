@@ -10,6 +10,7 @@
 		5ED100000000000000000072 /* AudioEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 5ED100000000000000000062 /* AudioEngine */; };
 		5ED100000000000000000070 /* Notation in Frameworks */ = {isa = PBXBuildFile; productRef = 5ED100000000000000000060 /* Notation */; };
 		5ED100000000000000000071 /* PracticeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5ED100000000000000000061 /* PracticeCore */; };
+		5ED100000000000000000073 /* SongFolder in Frameworks */ = {isa = PBXBuildFile; productRef = 5ED100000000000000000063 /* SongFolder */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -69,6 +70,7 @@
 				5ED100000000000000000072 /* AudioEngine in Frameworks */,
 				5ED100000000000000000070 /* Notation in Frameworks */,
 				5ED100000000000000000071 /* PracticeCore in Frameworks */,
+				5ED100000000000000000073 /* SongFolder in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -148,6 +150,7 @@
 				5ED100000000000000000062 /* AudioEngine */,
 				5ED100000000000000000060 /* Notation */,
 				5ED100000000000000000061 /* PracticeCore */,
+				5ED100000000000000000063 /* SongFolder */,
 			);
 			productName = ShedLoop;
 			productReference = 5ED100000000000000000011 /* ShedLoop.app */;
@@ -231,6 +234,7 @@
 				5ED100000000000000000052 /* XCLocalSwiftPackageReference "Packages/AudioEngine" */,
 				5ED100000000000000000050 /* XCLocalSwiftPackageReference "Packages/Notation" */,
 				5ED100000000000000000051 /* XCLocalSwiftPackageReference "Packages/PracticeCore" */,
+				5ED100000000000000000053 /* XCLocalSwiftPackageReference "Packages/SongFolder" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5ED100000000000000000003 /* Products */;
@@ -416,6 +420,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/PracticeCore;
 		};
+		5ED100000000000000000053 /* XCLocalSwiftPackageReference "Packages/SongFolder" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/SongFolder;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -433,6 +441,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5ED100000000000000000051 /* XCLocalSwiftPackageReference "Packages/PracticeCore" */;
 			productName = PracticeCore;
+		};
+		5ED100000000000000000063 /* SongFolder */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5ED100000000000000000053 /* XCLocalSwiftPackageReference "Packages/SongFolder" */;
+			productName = SongFolder;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

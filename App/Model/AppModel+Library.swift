@@ -7,24 +7,10 @@ extension AppModel {
         openSong.flatMap { id in shelf?.library.song(id)?.title } ?? practice?.title ?? ""
     }
 
-    /// Opens a song of the library.
+    /// Opens a song of the library, or goes on at the same place if it was open with other files.
     func open(_ id: LibrarySong.ID) async {
         if await load(id) {
             closeLibrary()
-        }
-    }
-
-    /// Shows the practice screen, unless new songs came in while the app was opening one.
-    func closeLibrary() {
-        if tray == nil {
-            isLibraryOpen = false
-        }
-    }
-
-    /// Reads the open song again after its drum map changed.
-    func reopen() async {
-        if let song: LibrarySong.ID = openingSong ?? settings.openSong {
-            await load(song)
         }
     }
 
@@ -41,7 +27,8 @@ extension AppModel {
     ///   - list: The album or the playlist whose next song follows, or nothing if none should.
     func pick(_ id: LibrarySong.ID?, from list: OpenList?) async {
         let isOpen: Bool
-        if practice != nil, openingSong == nil, settings.openSong == id {
+        // The open song can just be on its way back with new files.
+        if practice != nil, settings.openSong == id, openingSong == nil || openingSong == id {
             isOpen = true
         } else if let id: LibrarySong.ID {
             isOpen = await load(id)
@@ -51,6 +38,25 @@ extension AppModel {
         if isOpen {
             settings.openList = list
             closeLibrary()
+        }
+    }
+
+    /// Reads the open song again after its files or its drum map changed, and goes on at the same place.
+    func reopen() async {
+        guard let song: LibrarySong.ID = openingSong ?? settings.openSong else {
+            return
+        }
+        let old: PracticeModel? = practice
+        old?.stop()
+        old?.isClosing = true
+        defer { old?.isClosing = false }
+        await load(song)
+    }
+
+    /// Shows the practice screen, unless new songs came in while the app was opening one.
+    func closeLibrary() {
+        if tray == nil {
+            isLibraryOpen = false
         }
     }
 
@@ -75,6 +81,20 @@ extension AppModel {
             }
         } catch {
             problem = Problem(title: "The song could not be saved", error: error)
+        }
+    }
+
+    /// Deletes a song; if it is open, the song that comes with the app takes its place.
+    func remove(_ id: LibrarySong.ID) async {
+        if id == openingSong || id == settings.openSong {
+            await loadDemo()
+        }
+        do {
+            try shelf?.remove(id)
+            settings.forget(id)
+            await keeper?.leaveOut(id)
+        } catch {
+            problem = Problem(title: "The song could not be deleted", error: error)
         }
     }
 

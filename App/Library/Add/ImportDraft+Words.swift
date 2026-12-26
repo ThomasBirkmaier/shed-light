@@ -1,4 +1,5 @@
 import Foundation
+import SongFolder
 
 /// How the app names the files of a song that waits.
 extension ImportDraft {

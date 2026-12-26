@@ -1,3 +1,4 @@
+import SongFolder
 import UniformTypeIdentifiers
 
 extension UTType {

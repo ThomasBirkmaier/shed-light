@@ -1,4 +1,5 @@
 import PracticeCore
+import SongFolder
 
 /// A song of the library that new files can be a later version of.
 struct EarlierVersion: Equatable {

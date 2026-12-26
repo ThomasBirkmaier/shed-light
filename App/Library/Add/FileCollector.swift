@@ -1,4 +1,5 @@
 import Foundation
+import SongFolder
 
 /// Copies files that a drummer hands over into a folder of the app, because the app may read them only for a moment.
 nonisolated struct FileCollector: Sendable {
@@ -79,16 +80,7 @@ nonisolated struct FileCollector: Sendable {
         let place: URL = folder.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         let copy: URL = place.appending(path: file.lastPathComponent)
         try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
-        // A file in iCloud Drive comes from the network first.
-        var problem: NSError?
-        var result: Result<Void, any Error> = .success(())
-        unsafe NSFileCoordinator().coordinate(readingItemAt: file, error: &problem) { source in
-            result = Result { try FileManager.default.copyItem(at: source, to: copy) }
-        }
-        if let problem: NSError {
-            throw problem
-        }
-        try result.get()
+        try NSFileCoordinator.read(file) { source in try FileManager.default.copyItem(at: source, to: copy) }
         if file.deletingLastPathComponent().resolvingSymlinksInPath() == inbox.resolvingSymlinksInPath() {
             // The copy is there, so a file that stays only takes some room.
             try? FileManager.default.removeItem(at: file)

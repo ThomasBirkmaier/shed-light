@@ -37,6 +37,7 @@ struct SettingsScreen: View {
                 }
                 PanelHeading(title: "Songs")
                 RepeatControl(app: app, kind: "List")
+                link("Folder in iCloud Drive", detail: app.keeper?.summary, to: .folder)
                 PanelHeading(title: "Sound")
                 link("Match picture to sound", detail: soundName, to: .sync)
                 link("Drum map for all songs", detail: nil, to: .drumMap(nil))

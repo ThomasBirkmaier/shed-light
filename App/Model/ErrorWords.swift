@@ -1,6 +1,7 @@
 import AudioEngine
 import Foundation
 import PracticeCore
+import SongFolder
 
 /// Says in words for a drummer why something did not work.
 enum ErrorWords {
@@ -22,7 +23,7 @@ enum ErrorWords {
         case let error as SoundError:
             text(for: error)
 
-        case is StoredDataError:
+        case is FolderMemoryError, is StoredDataError:
             "A newer version of ShedLoop saved this. Please update the app."
 
         default:

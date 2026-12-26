@@ -12,6 +12,25 @@ struct FileChange {
     /// Tells whether the song started with empty bars before.
     private let hadEmptyBars: Bool
 
+    /// Compares two songs whose strokes are known.
+    ///
+    /// If the recording is new as well, its seconds can mean other places than before, such as in another tempo. So the
+    /// strokes decide whether they keep their distance to the start of the file or their second in the recording.
+    init(from last: Song, to song: Song) {
+        self.song = song
+        hadEmptyBars = last.placement.leadIn > 0
+        let candidates: [Int] = [
+            Self(from: last.placement, to: song).delay,
+            song.placement.leadIn - last.placement.leadIn
+        ]
+        let new: Set<Position> = .init(song.notes.map(\.position))
+        let old: Set<Position> = .init(last.notes.map(\.position))
+        let matches: [Int] = candidates.map { delay in
+            old.count { position in new.contains(position.advanced(by: delay)) }
+        }
+        delay = matches[1] > matches[0] ? candidates[1] : candidates[0]
+    }
+
     /// Compares the place of the former file with the song of the new one.
     init(from last: SongPlacement, to song: Song) {
         self.song = song
@@ -37,6 +56,15 @@ struct FileChange {
 
     /// Returns the changes of the drummer in the song of the new file; those before the song are gone.
     func kept(_ edits: SongEdits) -> SongEdits { edits.moved(spotsTo: keptPlace, markersTo: keptBarLine) }
+
+    /// Returns where a stretch of whole bars lies now; what comes before the song falls to its start.
+    func movedBars(_ range: PositionRange) -> PositionRange {
+        let start: Position = keptBarLine(range.lowerBound) ?? .zero
+        return start..<max(start, keptBarLine(range.upperBound) ?? .zero)
+    }
+
+    /// Returns where a place lies now; what comes before the song falls to its start.
+    func moved(_ position: Position) -> Position { keptPlace(position) ?? .zero }
 
     /// Returns where a place of the recording lies now, or nothing if the song starts after it.
     ///

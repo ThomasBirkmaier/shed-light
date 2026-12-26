@@ -16,6 +16,7 @@ struct LibraryIntroduction: View {
             Text("A song needs its audio file and the MIDI file with your drums.")
                 .font(.system(size: Theme.TextSize.body))
                 .foregroundStyle(.mutedInk)
+            SongFolderHint(app: app)
             MainButton(title: "Add a song") { app.openTray(replacing: nil) }
             LibraryHeading(title: "To try the app")
             Button {

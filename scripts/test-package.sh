@@ -42,4 +42,7 @@ fi
 # that ran before it.
 swift test --skip-build --package-path "${package}" --scratch-path "${folder}/build"
 
-swiftlint analyze --strict --compiler-log-path "${log}" "${package}"
+# The plug-in that expands the macros of Swift Testing can crash when two threads
+# start it at once. On one processor SwiftLint uses one thread, which takes no
+# longer.
+taskset --cpu-list 0 swiftlint analyze --strict --compiler-log-path "${log}" "${package}"

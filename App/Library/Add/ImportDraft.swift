@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import PracticeCore
+import SongFolder
 
 /// A song that waits to come into the library.
 @Observable
@@ -29,6 +30,8 @@ final class ImportDraft: Identifiable {
     private(set) var ownDrumMap: DrumMap?
     /// The keys that had no drum when the app read the song first, with the number of strokes on them.
     private(set) var unknownKeys: [UInt8: Int] = [:]
+    /// What the recording says about itself, or nothing before the app has read it.
+    private(set) var tags: SongTags?
     /// How far the app is with the files.
     private(set) var state: State = .reading
     /// What the app heard in a recording, or nothing before it listened to one.
@@ -42,6 +45,9 @@ final class ImportDraft: Identifiable {
 
     /// The recording of the drums: what comes without one keeps the recording in the library.
     var drums: URL? { files.drums ?? replaced?.files?.drums }
+
+    /// The album that the song comes from, or nothing for a single song: the folder counts more than the recording.
+    var album: String? { files.album ?? tags?.album }
 
     /// Tells whether only recordings are new.
     var keepsScore: Bool { files.midi == earlier?.files?.midi }
@@ -130,6 +136,7 @@ final class ImportDraft: Identifiable {
     ///
     /// - Parameter common: The drum map for all songs.
     func read(with common: DrumMap) async {
+        await readTags()
         do {
             let analysis: RecordingAnalysis? = try await listen()
             let drumMap: DrumMap = drumMap(or: common)
@@ -143,6 +150,18 @@ final class ImportDraft: Identifiable {
             state = .ready(song)
         } catch {
             state = .failed(ErrorWords.text(for: error))
+        }
+    }
+
+    /// Reads what the recording says about itself; a title that the drummer entered stays.
+    private func readTags() async {
+        guard tags == nil, let file: URL = files.audio ?? files.drums else {
+            return
+        }
+        let read: SongTags = await .read(from: file)
+        tags = read
+        if earlier == nil, title == files.name, let name: String = read.title {
+            title = name
         }
     }
 

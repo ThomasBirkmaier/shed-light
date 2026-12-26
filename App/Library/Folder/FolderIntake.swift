@@ -1,0 +1,237 @@
+import Foundation
+import PracticeCore
+import SongFolder
+
+/// Brings single files from the folder of the app into the library and remembers what it took.
+final class FolderIntake {
+    /// The library.
+    let shelf: SongShelf
+    /// Keeps what the library took.
+    private let store: any FolderStore
+    /// The practice of the drummer, which goes first.
+    weak var stage: (any FolderStage)?
+    /// What the library took.
+    private(set) var memory: FolderMemory
+
+    /// Gets ready for a folder.
+    ///
+    /// - Parameters:
+    ///   - shelf: The library.
+    ///   - store: Keeps what the library took.
+    ///   - stage: The practice of the drummer, which goes first.
+    /// - Throws: The error of a stored memory that the app cannot read. The app must not replace it.
+    init(for shelf: SongShelf, store: any FolderStore, stage: any FolderStage) throws {
+        self.shelf = shelf
+        self.store = store
+        self.stage = stage
+        memory = try store.folderMemory() ?? FolderMemory()
+    }
+
+    /// Finds the first of some files that the app cannot read.
+    private static func unreadablePart(of files: [SongPart: URL]) async -> SongPart? {
+        for (part, file): (SongPart, URL) in files {
+            do {
+                switch part {
+                case .band, .drums:
+                    try await AudioFileReader.check(file)
+
+                case .score:
+                    _ = try await SongReader.read(
+                        file,
+                        recording: nil,
+                        drumMap: .generalMIDI,
+                        after: .unmeasured
+                    )
+                }
+            } catch {
+                return part
+            }
+        }
+        return nil
+    }
+
+    /// Says what the library should take now.
+    func plan(for look: FolderLook) -> FolderPlan {
+        var followed: FolderMemory = memory
+        _ = followed.follow(look.files)
+        return FolderPlan(look.files, memory: followed, songs: Set(shelf.library.songs.map(\.id)))
+    }
+
+    /// Waits until no song plays, because new files would stop it.
+    func waitForPause() async {
+        await stage?.waitForPause()
+    }
+
+    /// Takes the new files of a song.
+    ///
+    /// - Parameters:
+    ///   - change: The files.
+    ///   - look: The content of the folder.
+    /// - Throws: `FolderError.changed` if one of the files is new again, or the error of the system.
+    func take(_ change: SongChange, of look: FolderLook) async throws {
+        let folders: [String] = change.files.values.first?.place.folders ?? []
+        let map: DrumMap? = change.song == nil ? try await drumMap(around: folders, of: look) : nil
+        let parts: [SongPart] = .init(change.files.keys)
+        try await look.withCopies(of: parts.compactMap { part in change.files[part] }) { copies in
+            let files: [SongPart: URL] = .init(uniqueKeysWithValues: zip(parts, copies))
+            if let damaged: SongPart = await Self.unreadablePart(of: files) {
+                try refuse(change, for: damaged)
+                return
+            }
+            guard let draft: ImportDraft = await draft(for: change, files: files) else {
+                try skip(change)
+                return
+            }
+            await draft.read(with: map ?? shelf.library.drumMap)
+            guard draft.reading != nil else {
+                // Each file starts well, so the recording that the app listened to ends early.
+                try refuse(change, for: files[.drums] == nil ? .band : .drums)
+                return
+            }
+            let spot: Spot? = await spot(for: draft, after: change)
+            await waitForPause()
+            guard let song: LibrarySong.ID = try add(draft, for: change, at: spot) else {
+                try skip(change)
+                return
+            }
+            if let map: DrumMap {
+                try give(map, to: song)
+            }
+            await stage?.refresh([song], news: "New version")
+        }
+    }
+
+    /// Leaves a song that the drummer has deleted out until its files change again.
+    func leaveOut(_ song: LibrarySong.ID, in look: FolderLook) throws {
+        var changed: FolderMemory = memory
+        changed.skip(song, in: look.files)
+        try keep(changed)
+    }
+
+    /// Remembers which files a song leaves to better ones, unless the drummer has moved files in the meantime.
+    ///
+    /// - Parameters:
+    ///   - plan: The last comparison of the folder with the library.
+    ///   - look: The content of the folder.
+    /// - Throws: The error of a store that is full.
+    func leaveNeedlessFiles(in plan: FolderPlan, of look: FolderLook) throws {
+        var changed: FolderMemory = memory
+        _ = changed.follow(look.files)
+        guard changed == memory else {
+            return
+        }
+        changed.remember(needlessFilesIn: plan)
+        if changed != memory {
+            try keep(changed)
+        }
+    }
+
+    /// Forgets the files of all songs that are not in the library, so that they come in again.
+    func forgetMissingSongs() throws {
+        var changed: FolderMemory = memory
+        changed.forgetFiles(besidesThoseOf: Set(shelf.library.songs.map(\.id)))
+        try keep(changed)
+    }
+
+    /// Finds the songs from the folder with keys that no drum map knows, because nobody was asked about them.
+    func songsWithUnknownKeys() async -> [LibrarySong] {
+        var songs: [LibrarySong] = []
+        for song: LibrarySong in shelf.library.songs where memory.songs(below: []).contains(song.id) {
+            let ownMap: DrumMap? = try? shelf.record(of: song.id).drumMap
+            let map: DrumMap = ownMap ?? shelf.library.drumMap
+            // A song that the app cannot read tells its reason when the drummer opens it.
+            let keys: [UInt8: Int] = (try? await shelf.strokes(of: song.id)) ?? [:]
+            if keys.keys.contains(where: { key in map.instruments[key] == nil }) {
+                songs.append(song)
+            }
+        }
+        return songs
+    }
+
+    /// Prepares the new files of a song for the library, or returns nothing if they do not make a song.
+    private func draft(for change: SongChange, files: [SongPart: URL]) async -> ImportDraft? {
+        if let song: LibrarySong.ID = change.song {
+            let new: [ImportFile] = files.map { part, file in
+                var new: ImportFile = .init(url: file, kind: part == .score ? .midi : .audio, album: nil)
+                new.chosenPart = part == .drums ? .drums : .band
+                return new
+            }
+            return shelf.earlierVersion(of: song)
+                .flatMap { song in ImportDraft(newVersionOf: song, files: new) }
+        }
+        guard let score: URL = files[.score] else {
+            return nil
+        }
+        var album: String? = change.album
+        if album == nil, let recording: URL = files[.band] ?? files[.drums] {
+            // At the top of the folder, only the recording can tell the album.
+            album = await SongTags.read(from: recording).album
+        }
+        return ImportDraft(
+            files: SongFiles(
+                name: change.name,
+                album: album,
+                midi: score,
+                audio: files[.band],
+                drums: files[.drums]
+            ),
+            earlier: importedSong(named: change.name, in: album)
+        )
+    }
+
+    /// Finds a song with the name that did not come from the folder, because the drummer has imported it by hand.
+    private func importedSong(named name: String, in album: String?) -> EarlierVersion? {
+        let library: Library = shelf.library
+        let known: Set<LibrarySong.ID> = memory.songs(below: [])
+        // A song in another album is another one, also if the new files belong to none.
+        let neighbors: [LibrarySong] = album.map(library.songs(inAlbumNamed:)) ?? []
+        return (neighbors + library.singles)
+            .first { song in !known.contains(song.id) && PartName.areOfSameSong(song.fileName, name) }
+            .flatMap { song in shelf.earlierVersion(of: song.id) }
+    }
+
+    /// Puts a song that the app has read into the library.
+    ///
+    /// - Parameters:
+    ///   - draft: What the app has read.
+    ///   - change: The files.
+    ///   - spot: Where the song belongs now, or nothing if it stays where it is.
+    /// - Returns: The song, or nothing if the drummer has deleted it in the meantime.
+    /// - Throws: The error of a store that is full.
+    private func add(_ draft: ImportDraft, for change: SongChange, at spot: Spot?) throws -> LibrarySong.ID? {
+        guard change.song.map({ song in shelf.library.song(song) != nil }) ?? true,
+            let song: LibrarySong.ID = try shelf.add(draft, drumMap: shelf.library.drumMap)
+        else {
+            return nil
+        }
+        if let spot: Spot {
+            try move(song, to: spot, isNew: change.song == nil)
+        }
+        var changed: FolderMemory = memory
+        changed.remember(change.files, of: song)
+        try keep(changed)
+        return song
+    }
+
+    /// Remembers the new files of a song that the drummer has deleted while the app read them.
+    private func skip(_ change: SongChange) throws {
+        if let song: LibrarySong.ID = change.song {
+            var changed: FolderMemory = memory
+            changed.remember(change.files, of: song)
+            try keep(changed)
+        }
+    }
+
+    /// Remembers that the app cannot read a file.
+    private func refuse(_ change: SongChange, for part: SongPart) throws {
+        var changed: FolderMemory = memory
+        changed.refuse(change, for: part)
+        try keep(changed)
+    }
+
+    /// Keeps what the library took, now and for the next start.
+    func keep(_ changed: FolderMemory) throws {
+        memory = changed
+        try store.save(folderMemory: changed)
+    }
+}

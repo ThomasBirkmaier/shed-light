@@ -1,0 +1,112 @@
+import PracticeCore
+import SongFolder
+
+/// Puts the songs from the folder into their albums.
+///
+/// The folder that the files stand in counts first. At the top of the folder of the app, the recording tells the album.
+extension FolderIntake {
+    /// A place in the library.
+    struct Spot {
+        /// The album that the song stood in while the app read its files, or nothing for a single song.
+        let oldAlbum: String?
+        /// The album that the song belongs to now, or nothing for a single song.
+        let album: String?
+        /// The place in the album, or nothing for the end.
+        let place: Int?
+    }
+
+    /// Moves songs to other albums after the drummer has moved their files.
+    ///
+    /// A song without a drum map of its own gets that of its new folder.
+    ///
+    /// - Throws: `FolderError.changed` if a drum map is not here yet, or the error of a store that is full.
+    func follow(_ look: FolderLook) async throws {
+        var expected: FolderMemory = memory
+        var maps: [LibrarySong.ID: DrumMap] = [:]
+        var recordedAlbums: [LibrarySong.ID: String] = [:]
+        for move: SongMove in expected.follow(look.files) {
+            maps[move.song] = try await drumMap(around: [move.newAlbum].compactMap(\.self), of: look)
+            recordedAlbums[move.song] = await shelf.tags(of: move.song).album
+        }
+        if !maps.isEmpty {
+            await waitForPause()
+        }
+        // The drummer can have deleted a song in the meantime.
+        var followed: FolderMemory = memory
+        let moves: [LibrarySong.ID: SongMove] = .init(
+            uniqueKeysWithValues: followed.follow(look.files).map { move in (move.song, move) }
+        )
+        try shelf.change { library in
+            // This order keeps that of the songs in their album.
+            for song: LibrarySong.ID in library.albums.flatMap(\.songs) + library.singles.map(\.id) {
+                guard let move: SongMove = moves[song] else {
+                    continue
+                }
+                let album: String? = library.albumName(of: song)
+                let recordedAlbum: String? = recordedAlbums[song]
+                // A song from the top can stand in the album that its recording names.
+                let comesFromTop: Bool = move.oldAlbums.contains(nil) && album == recordedAlbum
+                if comesFromTop || move.oldAlbums.contains(album) {
+                    library.move(song, toAlbumNamed: move.newAlbum ?? recordedAlbum)
+                }
+            }
+        }
+        let changed: [LibrarySong.ID] = try maps.filter { song, map in
+            try shelf.library.song(song) != nil && give(map, to: song)
+        }
+        .map(\.key)
+        if followed != memory {
+            try keep(followed)
+        }
+        if !changed.isEmpty {
+            await stage?.refresh(Set(changed), news: "New drum map")
+        }
+    }
+
+    /// Finds out where a song belongs with its new files.
+    ///
+    /// - Parameters:
+    ///   - draft: What the app has read.
+    ///   - change: The files.
+    /// - Returns: The album and the place in it, or nothing if the song stays where it is.
+    func spot(for draft: ImportDraft, after change: SongChange) async -> Spot? {
+        guard let song: LibrarySong.ID = change.song else {
+            return Spot(oldAlbum: nil, album: draft.album, place: await place(of: draft))
+        }
+        // The recording of the band counts more than that of the drums.
+        guard change.album == nil, draft.audio == draft.files.audio,
+            let album: String = draft.tags?.album
+        else {
+            return nil
+        }
+        // A song that is not in the album of its recording got its album from the drummer and stays there.
+        let oldAlbum: String? = await shelf.tags(of: song).album
+        return album == oldAlbum
+            ? nil
+            : Spot(oldAlbum: oldAlbum, album: album, place: await place(of: draft))
+    }
+
+    /// Puts a song into its album.
+    ///
+    /// - Parameters:
+    ///   - song: The song.
+    ///   - spot: Where the song belongs.
+    ///   - isNew: Tells whether the song has just come in from the folder.
+    /// - Throws: The error of a store that is full.
+    func move(_ song: LibrarySong.ID, to spot: Spot, isNew: Bool) throws {
+        guard isNew || shelf.library.albumName(of: song) == spot.oldAlbum else {
+            return
+        }
+        try shelf.change { library in
+            library.move(song, toAlbumNamed: spot.album)
+            if let place: Int = spot.place, let album: String = spot.album {
+                library.move(song, to: library.album(named: album), at: place)
+            }
+        }
+    }
+
+    /// Finds the place that the track of a song gives it in its album, or returns nothing for the end.
+    private func place(of draft: ImportDraft) async -> Int? {
+        await shelf.place(ofTrack: draft.tags?.track, inAlbumNamed: draft.album)
+    }
+}

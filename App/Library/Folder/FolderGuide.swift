@@ -5,7 +5,8 @@ nonisolated enum FolderGuide {
 
     /// The content of the file.
     static let text: String = """
-        ShedLoop takes the songs in this folder by itself.
+        While ShedLoop is open on your iPhone, it takes the songs in this folder by itself
+        and keeps them up to date.
 
         Export the files of a song straight into it:
 
@@ -13,10 +14,20 @@ nonisolated enum FolderGuide {
             My Song no drums.wav    the recording without the drums
             My Song Drums.wav       the recording of the drums alone, if you want it
 
-        Each folder in here is an album. Put songs that belong together into one.
+        MP3 and other audio files work as well. Turn the metronome of your music program
+        off before you export a recording, because ShedLoop makes the click itself. Export
+        both recordings from the start to the end of the song, so that they fit together.
 
-        After a change, export the song again under the same names. ShedLoop then takes
-        the new version and keeps your loops.
+        You need no folders: the album of a song is the one that its recording names in its
+        tags. If you make a folder for an album, the name of the folder counts instead.
+
+        After a change, export the song again under the same names and replace the files.
+        ShedLoop then takes the new version and keeps your loops.
+
+        A drum map of Addictive Drums 2 (.AD2Map) holds for all songs, or for the songs of
+        its folder if you put it into one.
+
+        Taking a file out of this folder does not delete the song in ShedLoop.
 
         """
 }

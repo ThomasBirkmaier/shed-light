@@ -3,6 +3,12 @@ import PracticeCore
 
 /// What the pictures of the song show.
 extension PracticeModel {
+    /// The bars that repeat on the screen, or nothing if the whole song does.
+    var shownLoop: PositionRange? { shown.stage == .song ? nil : shown.loop }
+
+    /// The bars that repeated before the whole song did, or nothing if there are none.
+    var shownRestingLoop: PositionRange? { shown.stage == .song ? restingLoop?.range : nil }
+
     /// Everything that decides how the notes look, apart from what plays.
     var notes: NotesContent {
         NotesContent(picture: picture, version: pictureVersion, visibility: visibility, style: style)

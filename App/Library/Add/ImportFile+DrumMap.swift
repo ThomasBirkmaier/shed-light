@@ -1,5 +1,6 @@
 import Foundation
 import PracticeCore
+import SongFolder
 
 extension ImportFile {
     /// Reads the file as a drum map of Addictive Drums 2.

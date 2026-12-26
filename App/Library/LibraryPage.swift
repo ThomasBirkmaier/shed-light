@@ -11,6 +11,9 @@ enum LibraryPage: Hashable {
     /// The drum map of a song, or the one for all songs.
     case drumMap(LibrarySong.ID?)
 
+    /// The folder in iCloud Drive.
+    case folder
+
     /// The notices of the libraries that the app contains.
     case licenses
 
@@ -35,7 +38,7 @@ enum LibraryPage: Hashable {
         case .album, .playlist:
             true
 
-        case .albumEditor, .drumMap, .licenses, .playlistEditor, .settings, .song, .sync:
+        case .albumEditor, .drumMap, .folder, .licenses, .playlistEditor, .settings, .song, .sync:
             false
         }
     }
@@ -49,7 +52,7 @@ enum LibraryPage: Hashable {
         case .drumMap(let id):
             id.map { id in library.song(id) != nil } ?? true
 
-        case .licenses, .settings, .sync:
+        case .folder, .licenses, .settings, .sync:
             true
 
         case .playlist(let id), .playlistEditor(let id):
