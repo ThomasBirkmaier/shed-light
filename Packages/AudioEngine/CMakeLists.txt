@@ -91,6 +91,8 @@ add_library(audio_core STATIC
     Sources/AudioCore/drum_sampler.cpp
     Sources/AudioCore/engine.cpp
     Sources/AudioCore/limiter.cpp
+    Sources/AudioCore/loudness.cpp
+    Sources/AudioCore/novelty.cpp
     Sources/AudioCore/parts.cpp
     Sources/AudioCore/player.cpp
     Sources/AudioCore/position_log.cpp

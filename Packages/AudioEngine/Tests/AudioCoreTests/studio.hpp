@@ -14,7 +14,7 @@
 
 namespace studio {
 
-/// Frames per second in all tests.
+/// Frames per second in all tests that name no other rate.
 constexpr double sample_rate = 48'000.0;
 /// Ticks of a quarter note in all tests.
 constexpr std::int32_t quarter = 480;
@@ -90,7 +90,7 @@ struct Sound {
 class Studio {
  public:
   /// Builds an engine whose click alone is audible, with the pitches above.
-  Studio();
+  explicit Studio(double frames_per_second = sample_rate);
 
   /// The engine for calls of the C interface.
   [[nodiscard]] auto engine() const -> sl_engine* { return engine_.get(); }
@@ -122,6 +122,8 @@ class Studio {
   [[nodiscard]] auto frame() const -> std::int64_t {
     return static_cast<std::int64_t>(sound_.left.size());
   }
+  /// The sample rate of this engine.
+  [[nodiscard]] auto frames_per_second() const -> double { return frames_per_second_; }
   /// What sounds at a frame.
   [[nodiscard]] auto position(std::int64_t frame) const -> sl_position;
 
@@ -137,6 +139,7 @@ class Studio {
     void operator()(sl_engine* engine) const { sl_engine_destroy(engine); }
   };
 
+  double frames_per_second_;
   std::unique_ptr<sl_engine, Release> engine_;
   Sound sound_;
   /// Odd, so that no event falls on the edge of a block by chance.
@@ -172,6 +175,9 @@ struct Onset {
 
 /// Whether two frames are the same within the tolerance.
 [[nodiscard]] auto is_near(std::int64_t left, std::int64_t right) -> bool;
+
+/// A recording in which no two places are alike and that stays below a level.
+[[nodiscard]] auto unique_band(std::int64_t frames, float level) -> std::vector<float>;
 
 /// The largest sample, without its sign.
 [[nodiscard]] auto peak_of(std::span<const float> samples) -> float;

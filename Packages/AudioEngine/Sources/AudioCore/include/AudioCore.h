@@ -176,7 +176,8 @@ typedef struct sl_song {
   /// The number of strokes.
   size_t drum_hit_count;
   /// The band at the sample rate of the engine; a mono recording gives the same
-  /// pointer for both sides, a song without a recording gives a null pointer.
+  /// pointer for both sides, a song without a recording gives a null pointer. A sample that is
+  /// no number or lies beyond 16 times full scale comes from a damaged file and is silent.
   const float* band_left;
   /// The right side of the band.
   const float* band_right;
@@ -304,7 +305,8 @@ void sl_engine_destroy(sl_engine* engine) SL_NOEXCEPT;
 /// the song of the call that began last stays.
 sl_status sl_engine_load_song(sl_engine* engine, const sl_song* song) SL_NOEXCEPT;
 
-/// Takes another drum part for the song, also while it plays.
+/// Takes another drum part for the song, also while it plays. The strokes that were found in
+/// the recording stay; if they were found with a wrong drum part, load the song again.
 sl_status sl_engine_set_drum_hits(sl_engine* engine, const sl_drum_hit* hits,
                                   size_t count) SL_NOEXCEPT;
 

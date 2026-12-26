@@ -1,5 +1,6 @@
 #include "stretcher.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -21,6 +22,9 @@ constexpr int sides = 2;
 /// Long blocks keep low and dense sounds steady.
 constexpr double block_seconds = 0.12;
 constexpr double interval_seconds = 0.03;
+/// Below half the speed, the library makes the phases more and more random, and a held tone
+/// breaks up. Told a higher speed, it keeps the tone and still puts each block in its place.
+constexpr double slowest = 0.4;
 
 }  // namespace
 
@@ -62,7 +66,7 @@ void Stretcher::reset() SHEDLOOP_REALTIME { library_->stretch.reset(); }
 void Stretcher::place(std::span<const float> left, std::span<const float> right,
                       double speed) SHEDLOOP_REALTIME {
   library_->stretch.seek(std::array{left.data(), right.data()}, static_cast<int>(left.size()),
-                         speed);
+                         std::max(speed, slowest));
 }
 
 // NOLINTNEXTLINE(bugprone-exception-escape): no list gets longer, see above.

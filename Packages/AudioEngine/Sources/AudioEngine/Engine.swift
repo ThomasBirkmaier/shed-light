@@ -39,7 +39,8 @@ public final class Engine: @unchecked Sendable {
     /// both sides, a song without a recording gives none. The engine copies them and searches them
     /// for strokes, which takes about a second for a song of some minutes, so call it away from the
     /// main thread. Until then, the old song plays on. If calls overlap, the song of the call that
-    /// began last stays.
+    /// began last stays. A sample that is no number or lies beyond 16 times full scale comes from a
+    /// damaged file and is silent.
     public func load(
         _ song: Song,
         bandLeft: UnsafeBufferPointer<Float>,
@@ -80,6 +81,9 @@ public final class Engine: @unchecked Sendable {
     }
 
     /// Takes another drum part for the song, also while it plays.
+    ///
+    /// The strokes that were found in the recording stay. If they were found with a wrong drum
+    /// part, load the song again.
     public func setDrumHits(_ hits: [DrumHit]) throws(EngineError) {
         try Self.check(
             try Self.convert(hits).withUnsafeBufferPointer { list in
