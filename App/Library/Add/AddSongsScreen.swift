@@ -1,10 +1,30 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The screen that takes new songs: it shows what the app read in the files before they come into the library.
+/// The screen that takes new songs, or a new version of a song.
+///
+/// It shows what the app read in the files before they come into the library.
 struct AddSongsScreen: View {
-    /// The files that the drummer can choose.
-    private static let types: [UTType] = [.midi, .audio, .folder] + UTType.drumMaps
+    /// What the screen says before the first file of a new song.
+    private static let newSongs: (title: String, text: String) = (
+        "Choose the audio file and the MIDI file of a song together.",
+        """
+        You can choose several songs at once: files with the same name belong together. \
+        A folder becomes an album. A drum map of Addictive Drums 2 works, too.
+
+        AirDrop also works: send the files to this iPhone and open them with ShedLoop.
+        """
+    )
+    /// What the screen says before the first file of a new version.
+    private static let newVersion: (title: String, text: String) = (
+        "Choose a new MIDI file, a new audio file or both.",
+        """
+        The files can have any name. What you do not replace stays, and so do your loops, your sections and \
+        your progress.
+
+        AirDrop also works: send the files to this iPhone while this screen is open.
+        """
+    )
 
     /// The state of the app.
     let app: AppModel
@@ -14,11 +34,33 @@ struct AddSongsScreen: View {
     /// Tells whether the drummer chooses files.
     @State private var isChoosing: Bool = false
 
+    /// The files that the drummer can choose.
+    private var types: [UTType] {
+        tray.replacedSong == nil ? UTType.songFiles + [.folder] + UTType.drumMaps : UTType.songFiles
+    }
+
+    /// The words above the list.
+    private var title: String {
+        if let song: EarlierVersion = tray.replacedSong {
+            return "New version of “\(song.title)”"
+        }
+        return tray.drafts.count > 1 ? "Add \(tray.drafts.count) songs" : "Add a song"
+    }
+
     /// The words on the main button, which say so if some songs cannot come along.
     private var addTitle: String {
+        guard tray.replacedSong == nil else {
+            return "Replace and practice"
+        }
         let count: Int = tray.ready.count
         return tray.isBusy || count == tray.drafts.count
             ? "Add and practice" : "Add \(count) of \(tray.drafts.count) and practice"
+    }
+
+    /// The words on the button that opens the files of the iPhone.
+    private var chooseTitle: String {
+        tray.drafts.isEmpty
+            ? "Choose files" : tray.replacedSong == nil ? "Add more files" : "Choose other files"
     }
 
     var body: some View {
@@ -34,7 +76,11 @@ struct AddSongsScreen: View {
                 UnknownKeysSection(tray: tray)
             }
             if let name: String = tray.drumMapName {
-                note("The drum map “\(name)” now holds for all songs.")
+                note(
+                    tray.replacedSong?.drumMap == nil
+                        ? "The drum map “\(name)” now holds for all songs."
+                        : "The drum map “\(name)” now holds for all other songs. This one has its own."
+                )
             }
             ForEach(tray.leftovers, id: \.self) { file in
                 note("“\(file.name)” has no MIDI file yet. Please add the one that belongs to it.")
@@ -43,7 +89,7 @@ struct AddSongsScreen: View {
         }
         .scrollContentBackground(.hidden)
         .background(.stage)
-        .navigationTitle(tray.drafts.count > 1 ? "Add \(tray.drafts.count) songs" : "Add a song")
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .bottom) {
             if !tray.drafts.isEmpty {
@@ -57,7 +103,7 @@ struct AddSongsScreen: View {
         }
         .fileImporter(
             isPresented: $isChoosing,
-            allowedContentTypes: Self.types,
+            allowedContentTypes: types,
             allowsMultipleSelection: true
         ) { result in
             if case .success(let files) = result {
@@ -70,17 +116,10 @@ struct AddSongsScreen: View {
     private var introduction: some View {
         Section {
             VStack(alignment: .leading, spacing: Theme.margin) {
-                Text("Choose the audio file and the MIDI file of a song together.")
+                Text(tray.replacedSong == nil ? Self.newSongs.title : Self.newVersion.title)
                     .font(.narrow(Theme.TextSize.title, weight: .bold))
-                Text(
-                    """
-                    You can choose several songs at once: files with the same name belong together. \
-                    A folder becomes an album. A drum map of Addictive Drums 2 works, too.
-
-                    AirDrop also works: send the files to this iPhone and open them with ShedLoop.
-                    """
-                )
-                .foregroundStyle(.mutedInk)
+                Text(tray.replacedSong == nil ? Self.newSongs.text : Self.newVersion.text)
+                    .foregroundStyle(.mutedInk)
             }
             .padding(.vertical, Theme.spacing)
         }
@@ -93,7 +132,7 @@ struct AddSongsScreen: View {
             isChoosing = true
         } label: {
             HStack {
-                Label(tray.drafts.isEmpty ? "Choose files" : "Add more files", systemImage: "folder")
+                Label(chooseTitle, systemImage: "folder")
                 Spacer()
                 if tray.isBusy {
                     ProgressView()

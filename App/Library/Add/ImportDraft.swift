@@ -14,12 +14,21 @@ final class ImportDraft: Identifiable {
 
     /// The files of the song.
     let files: SongFiles
-    /// The song of the library that has files with the same name, or nothing if there is none.
+    /// The song of the library that these files can be a new version of, or nothing if there is none.
     let earlier: EarlierVersion?
     /// The title that the song gets.
     var title: String
     /// Tells whether the files take the place of those in the library, or become a song of their own.
-    var replacesEarlier: Bool
+    var replacesEarlier: Bool {
+        didSet {
+            // The song can have another drum map now, which knows other keys.
+            unknownKeys = [:]
+        }
+    }
+    /// The drum of each key in this song, or nothing if the song uses the drum map for all songs.
+    private(set) var ownDrumMap: DrumMap?
+    /// The keys that had no drum when the app read the song first, with the number of strokes on them.
+    private(set) var unknownKeys: [UInt8: Int] = [:]
     /// How far the app is with the files.
     private(set) var state: State = .reading
     /// What the app heard in a recording, or nothing before it listened to one.
@@ -29,7 +38,13 @@ final class ImportDraft: Identifiable {
     var replaced: EarlierVersion? { replacesEarlier ? earlier : nil }
 
     /// The recording of the song: a MIDI file that comes alone keeps the recording in the library.
-    var audio: URL? { files.audio ?? replaced?.audio }
+    var audio: URL? { files.audio ?? replaced?.files?.audio }
+
+    /// Tells whether only the recording is new.
+    var keepsScore: Bool { files.midi == earlier?.files?.midi }
+
+    /// Tells whether the song has a drum map of its own.
+    var usesOwnDrumMap: Bool { replacesEarlier && ownDrumMap != nil }
 
     /// What the app read, or nothing if it is not ready or cannot use the files.
     var reading: SongReading? {
@@ -43,19 +58,78 @@ final class ImportDraft: Identifiable {
     ///
     /// - Parameters:
     ///   - files: The files.
-    ///   - earlier: The song of the library that has files with the same name, or nothing if there is none.
+    ///   - earlier: The song of the library that these files can be a new version of, or nothing if there is none.
     init(files: SongFiles, earlier: EarlierVersion?) {
         self.files = files
         self.earlier = earlier
         title = earlier?.title ?? files.name
         replacesEarlier = earlier != nil
+        ownDrumMap = earlier?.drumMap
+    }
+
+    /// Takes new files of a song in the library, and its MIDI file if none is new.
+    ///
+    /// It fails without a new file or without any MIDI file.
+    ///
+    /// - Parameters:
+    ///   - song: The song.
+    ///   - files: The new files, of which the last one of each kind counts.
+    convenience init?(newVersionOf song: EarlierVersion, files: [ImportFile]) {
+        let score: ImportFile? = files.last { file in file.kind == .midi }
+        let recording: ImportFile? = files.last { file in file.kind == .audio }
+        guard let name: String = (score ?? recording)?.name, let midi: URL = score?.url ?? song.files?.midi
+        else {
+            return nil
+        }
+        self.init(
+            files: SongFiles(name: name, album: nil, midi: midi, audio: recording?.url),
+            earlier: song
+        )
+    }
+
+    /// Tells whether another draft is for the same song of the library.
+    func isVersionOfSameSong(as other: ImportDraft) -> Bool {
+        earlier != nil && earlier?.id == other.earlier?.id
+    }
+
+    /// Takes what the drummer has entered for a draft of the same song with other files.
+    func takeEntries(of old: ImportDraft) {
+        title = old.title
+        // Without a MIDI file of its own, it cannot become another song.
+        replacesEarlier = old.replacesEarlier || keepsScore
+        ownDrumMap = old.ownDrumMap
+        if files.midi == old.files.midi {
+            unknownKeys = old.unknownKeys
+        }
+    }
+
+    /// Returns the drum of each key in the song.
+    ///
+    /// - Parameter common: The drum map for all songs.
+    /// - Returns: The drum map of the song, or that for all songs if it has none.
+    func drumMap(or common: DrumMap) -> DrumMap {
+        usesOwnDrumMap ? ownDrumMap ?? common : common
+    }
+
+    /// Gives a key another drum, or none, if the song has a drum map of its own.
+    func assign(_ instrument: DrumInstrument?, toKey key: UInt8) {
+        ownDrumMap = ownDrumMap?.assigning(instrument, toKey: key)
     }
 
     /// Reads the files, or reads the MIDI file again for another drum map or another recording.
-    func read(with drumMap: DrumMap) async {
+    ///
+    /// - Parameter common: The drum map for all songs.
+    func read(with common: DrumMap) async {
         do {
             let analysis: RecordingAnalysis? = try await listen()
-            state = .ready(try await SongReader.read(files.midi, recording: analysis, drumMap: drumMap))
+            let drumMap: DrumMap = drumMap(or: common)
+            let song: SongReading = try await SongReader.read(
+                files.midi,
+                recording: analysis,
+                drumMap: drumMap
+            )
+            unknownKeys.merge(song.song.score.source.unknownKeys) { _, new in new }
+            state = .ready(song)
         } catch {
             state = .failed(ErrorWords.text(for: error))
         }

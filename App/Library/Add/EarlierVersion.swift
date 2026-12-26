@@ -1,12 +1,13 @@
-import Foundation
 import PracticeCore
 
-/// A song of the library whose files have the same name as new ones.
+/// A song of the library that new files can be a later version of.
 struct EarlierVersion: Equatable {
     /// The identity of the song.
     let id: LibrarySong.ID
     /// The title of the song.
     let title: String
-    /// The recording of the song, or nothing if it has none.
-    let audio: URL?
+    /// The files of the song, or nothing if the app cannot find them.
+    let files: SongFiles?
+    /// The drum of each key in this song, or nothing if the song uses the drum map for all songs.
+    let drumMap: DrumMap?
 }

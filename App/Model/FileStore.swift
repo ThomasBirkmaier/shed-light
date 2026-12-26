@@ -77,16 +77,28 @@ final class FileStore: AppStore, SongStore {
         let place: URL = folder(of: song)
         try manager.createDirectory(at: place, withIntermediateDirectories: true)
         let midi: URL = place.appending(path: FileName.midi)
-        let oldAudio: URL? = files.audio == nil ? nil : try audio(in: place)
-        for old: URL in [midi, oldAudio].compactMap(\.self)
-        where manager.fileExists(atPath: old.path(percentEncoded: false)) {
-            try manager.removeItem(at: old)
+        // A new recording alone comes with the MIDI file that is here already.
+        if files.midi != midi {
+            try put(files.midi, at: midi, insteadOf: midi)
         }
-        try manager.moveItem(at: files.midi, to: midi)
         if let audio: URL = files.audio {
             let name: String = "\(FileName.audio).\(audio.pathExtension)"
-            try manager.moveItem(at: audio, to: place.appending(path: name))
+            try put(audio, at: place.appending(path: name), insteadOf: try self.audio(in: place))
         }
+    }
+
+    /// Copies a file into the store, and only then deletes the one whose place it takes.
+    ///
+    /// Without enough room, the old file stays, and the new one is still there for another try.
+    private func put(_ file: URL, at place: URL, insteadOf old: URL?) throws {
+        let manager: FileManager = .default
+        let copy: URL = place.deletingLastPathComponent().appending(path: UUID().uuidString)
+        defer { try? manager.removeItem(at: copy) }
+        try manager.copyItem(at: file, to: copy)
+        if let old: URL, manager.fileExists(atPath: old.path(percentEncoded: false)) {
+            try manager.removeItem(at: old)
+        }
+        try manager.moveItem(at: copy, to: place)
     }
 
     func remove(_ song: LibrarySong.ID) throws {

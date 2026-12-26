@@ -22,6 +22,11 @@ struct RootView: View {
             }
         }
         .sheet(isPresented: $app.isLibraryOpen) {
+            // The list opens at its start again, where nobody would see that a song waits for a new version.
+            if app.tray?.replacedSong != nil {
+                app.tray = nil
+            }
+        } content: {
             LibraryScreen(app: app)
         }
         .onOpenURL { file in

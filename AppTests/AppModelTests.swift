@@ -63,4 +63,22 @@ struct AppModelTests {
         #expect(app.isLibraryOpen)
         #expect(app.tray?.ready.map(\.title) == ["Next"])
     }
+
+    @Test("[SR-fec05e/AK-jkfh] takes files from another app for the song that waits for a new version")
+    func takesFilesForSong() async throws {
+        let bars: Int = 12
+        let app: AppModel = try await importSong("Song")
+        let song: LibrarySong.ID = try #require(app.shelf?.library.songs.first?.id)
+        app.isLibraryOpen = true
+        app.openTray(replacing: song)
+
+        await app.receive([try folder.write(MIDIFile.bytes(bars: bars, keys: []), to: "Drums final.mid")])
+        #expect(app.tray?.drafts.map(\.replaced?.id) == [song])
+        await app.takeSongs()
+
+        #expect(app.shelf?.library.songs.map(\.id) == [song])
+        #expect(app.practice?.title == "Song")
+        #expect(app.practice?.session.song.practiceBars.count == bars)
+        #expect(!app.isLibraryOpen)
+    }
 }

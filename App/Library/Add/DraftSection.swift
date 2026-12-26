@@ -32,7 +32,13 @@ struct DraftSection: View {
             }
             Text(files)
                 .foregroundStyle(.mutedInk)
-            if let earlier: EarlierVersion = draft.earlier {
+            if tray.replacedSong != nil {
+                // The title of the screen names the song already.
+            } else if let earlier: EarlierVersion = draft.earlier, draft.keepsScore {
+                Text("New recording for “\(earlier.title)”")
+                Text("It takes the place of the one in the library. For another song, add its MIDI file.")
+                    .foregroundStyle(.mutedInk)
+            } else if let earlier: EarlierVersion = draft.earlier {
                 Toggle(isOn: replacesEarlier) {
                     Text("New version of “\(earlier.title)”")
                     Text("Your loops and your progress stay.")
@@ -51,6 +57,9 @@ struct DraftSection: View {
     /// The names of the files.
     private var files: String {
         let midi: String = draft.files.midi.lastPathComponent
+        if let audio: String = draft.files.audio?.lastPathComponent, draft.keepsScore {
+            return "\(audio) with the MIDI file of “\(draft.earlier?.title ?? draft.title)” in the library"
+        }
         if let audio: String = draft.files.audio?.lastPathComponent {
             return "\(audio) and \(midi)"
         }

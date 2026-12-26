@@ -172,7 +172,8 @@ final class AppModel {
 
     /// Takes files that come from another app.
     func receive(_ files: [URL]) async {
-        guard let openTray: ImportTray = openTray() else {
+        // Files that come while a song waits for a new version belong to this song.
+        guard let openTray: ImportTray = tray ?? openTray(replacing: nil) else {
             waitingFiles += files
             return
         }
@@ -180,57 +181,22 @@ final class AppModel {
         await openTray.add(files)
     }
 
-    /// Returns the tray for new songs and opens it if there is none.
+    /// Returns the tray for new songs, or for a new version of one song, and opens it if there is none.
     @discardableResult
-    func openTray() -> ImportTray? {
+    func openTray(replacing song: LibrarySong.ID?) -> ImportTray? {
         guard let shelf: SongShelf else {
             return nil
         }
-        if tray == nil {
-            tray = ImportTray(
-                for: shelf,
-                folder: importFolder.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-            ) { [weak self] in await self?.reopen() }
+        if let tray: ImportTray, tray.replacedSong?.id == song {
+            return tray
         }
-        return tray
-    }
-
-    /// Takes all songs that are ready out of the tray into the library and opens the first one.
-    func takeSongs() async {
-        guard let shelf: SongShelf, let tray: ImportTray else {
-            return
-        }
-        do {
-            var new: [LibrarySong.ID] = []
-            for draft: ImportDraft in tray.ready {
-                new += [try shelf.add(draft, drumMap: tray.drumMap)].compactMap(\.self)
-                tray.drop(draft)
-            }
-            self.tray = nil
-            if let first: LibrarySong.ID = new.first {
-                await open(first)
-            }
-        } catch {
-            problem = Problem(title: "The song could not be saved", error: error)
-        }
-    }
-
-    /// Gives an album another name, or tells why that did not work.
-    func renameAlbum(_ album: Album.ID, to name: String) {
-        do {
-            try shelf?.rename(album, to: name)
-        } catch {
-            problem = Problem(title: "The album keeps its name", error: error)
-        }
-    }
-
-    /// Changes titles, albums and playlists, or tells why that did not work.
-    func changeLibrary(_ change: (inout Library) -> Void) {
-        do {
-            try shelf?.change(change)
-        } catch {
-            problem = Problem(title: "The library could not be saved", error: error)
-        }
+        let new: ImportTray = .init(
+            for: shelf,
+            replacing: song,
+            folder: importFolder.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        ) { [weak self] in await self?.reopen() }
+        tray = new
+        return new
     }
 
     /// Deletes a song; if it is open, the song that comes with the app takes its place.
