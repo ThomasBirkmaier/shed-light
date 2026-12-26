@@ -3,6 +3,7 @@
 #ifndef SHEDLOOP_ENGINE_HPP
 #define SHEDLOOP_ENGINE_HPP
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -82,6 +83,10 @@ class Engine {
       -> std::unique_ptr<RoundPlan>;
 
   double sample_rate_;
+  /// How often load_song was called.
+  std::atomic<std::uint64_t> load_calls_{0};
+  /// The number of the call whose song is loaded.
+  std::uint64_t loaded_call_{0};
   /// Keeps the control functions apart; the audio callback never takes it.
   std::mutex control_mutex_;
   /// Guards `song_` and `song_count_` for sl_engine_position, for a moment only.

@@ -90,6 +90,7 @@ auto Engine::timeline(const Song& song) const -> Timeline {
 }
 
 auto Engine::load_song(const sl_song& song) -> sl_status {
+  const std::uint64_t call = ++load_calls_;
   std::optional<TimeMap> map =
       TimeMap::make(song.ticks_per_quarter, span_of(song.tempo_changes, song.tempo_change_count));
   if (!map.has_value() || song.end_tick < 1 || song.end_tick > TimeMap::max_tick ||
@@ -114,6 +115,10 @@ auto Engine::load_song(const sl_song& song) -> sl_status {
     return SL_STATUS_INVALID_ARGUMENT;
   }
   const std::scoped_lock<std::mutex> control{control_mutex_};
+  if (call < loaded_call_) {
+    // A later call was faster. Its song has already taken the place of this one.
+    return SL_STATUS_OK;
+  }
   const std::scoped_lock<std::mutex> lock{song_mutex_};
   if (!send(LoadSong{.band = band.get(), .drums = drums.get(), .clicks = clicks.get()})) {
     return SL_STATUS_BUSY;
@@ -123,6 +128,7 @@ auto Engine::load_song(const sl_song& song) -> sl_status {
   static_cast<void>(clicks.release());
   song_ = prepared;
   ++song_count_;
+  loaded_call_ = call;
   return SL_STATUS_OK;
 }
 
