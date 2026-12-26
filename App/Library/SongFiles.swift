@@ -12,4 +12,6 @@ nonisolated struct SongFiles: Hashable, Sendable {
     let audio: URL?
     /// The file with only the drums, or nothing if the song has none.
     let drums: URL?
+    /// The names that the files of a song in the library had when they came in; files from earlier times have none.
+    var originalNames: [SongPart: String] = [:]
 }

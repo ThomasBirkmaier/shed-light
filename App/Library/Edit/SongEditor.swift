@@ -66,13 +66,14 @@ struct SongEditor: View {
         }
     }
 
-    /// The way to a new version of the song.
+    /// The files of the song, each with a way to a new version of it.
     private var files: some View {
         Section {
-            Button("Replace MIDI or audio", systemImage: "arrow.triangle.2.circlepath") {
-                app.openTray(replacing: song.id)
+            if let present: SongFiles = try? app.shelf?.files(of: song.id) {
+                ForEach(SongPart.inOrder, id: \.self) { part in
+                    SongPartRow(app: app, song: song.id, part: part, files: present)
+                }
             }
-            .frame(minHeight: Theme.touchSize)
             if app.hasDrumRecording(song.id) {
                 Button("Remove the drum recording", systemImage: "minus.circle") {
                     Task { await app.removeDrumRecording(of: song.id) }
