@@ -39,6 +39,7 @@
 		5ED100000000000000000042 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		5ED100000000000000000043 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
 		5ED100000000000000000044 /* AppUITests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = AppUITests.xcconfig; sourceTree = "<group>"; };
+		5ED100000000000000000047 /* ShedLoop.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ShedLoop.entitlements; sourceTree = "<group>"; };
 		5ED100000000000000000045 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -119,6 +120,7 @@
 				5ED100000000000000000046 /* AppTests.xcconfig */,
 				5ED100000000000000000044 /* AppUITests.xcconfig */,
 				5ED100000000000000000045 /* Info.plist */,
+				5ED100000000000000000047 /* ShedLoop.entitlements */,
 			);
 			path = Configuration;
 			sourceTree = "<group>";

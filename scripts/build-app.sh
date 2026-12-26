@@ -92,6 +92,12 @@ case "$1" in
         build archive -destination "generic/platform=iOS" \
             -archivePath "${folder}/ShedLoop.xcarchive" \
             CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$3"
+        # An archive without a signature names nothing that the app may use, such as
+        # its folder in iCloud, and the export would leave it out without a word. A
+        # signature without a certificate carries the list until then.
+        codesign --force --sign - --generate-entitlement-der \
+            --entitlements Configuration/ShedLoop.entitlements \
+            "${folder}/ShedLoop.xcarchive/Products/Applications/ShedLoop.app"
         ;;
     *) usage ;;
 esac

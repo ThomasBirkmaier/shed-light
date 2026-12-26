@@ -2,13 +2,22 @@
 # Creates the keys that sign the app and upload it to TestFlight, and stores them
 # as secrets of the GitHub environment "testflight".
 #
-# Run it on a Mac: scripts/set-up-signing.sh
-# It opens each web page that it needs and says what to do there. The keys never
-# leave this Mac except into the secrets. The files are deleted at the end, also
-# if the script stops early.
+# Run it on a Mac:
+#
+# scripts/set-up-signing.sh           creates all keys
+# scripts/set-up-signing.sh profile   renews only the provisioning profile
+#
+# Apple wants a new profile after each change of what the app may use, such as a
+# folder in iCloud. The certificate and the key for the upload stay as they are.
+#
+# The script opens each web page that it needs and says what to do there. The keys
+# never leave this Mac except into the secrets. The files are deleted at the end,
+# also if the script stops early.
 set -euo pipefail
 
 readonly BUNDLE_ID="com.thomasbirkmaier.shedloop"
+readonly ICLOUD_CONTAINER="iCloud.${BUNDLE_ID}"
+readonly CONTAINERS='Entitlements.com\.apple\.developer\.icloud-container-identifiers'
 readonly REPOSITORY="ThomasBirkmaier/shed-loop"
 readonly ENVIRONMENT="testflight"
 readonly DOWNLOADS="${HOME}/Downloads"
@@ -87,6 +96,31 @@ store_secret() {
     fi
 }
 
+# Waits for a provisioning profile, checks that the app can use it, and writes it
+# as a secret.
+take_profile() {
+    local app containers
+    wait_for_download '*.mobileprovision'
+    /usr/bin/openssl smime -verify -noverify -inform DER -in "${download}" \
+        -out "${folder}/profile.plist" 2> /dev/null
+    app="$(plutil -extract Entitlements.application-identifier raw "${folder}/profile.plist")"
+    [[ "${app#*.}" == "${BUNDLE_ID}" ]] || fail "the profile is for ${app}, not for ${BUNDLE_ID}."
+    containers="$(plutil -extract "${CONTAINERS}" json -o - "${folder}/profile.plist" 2> /dev/null || true)"
+    [[ "${containers}" == *"\"${ICLOUD_CONTAINER}\""* ]] ||
+        fail "the profile does not allow the iCloud container ${ICLOUD_CONTAINER}. docs/testflight.md says how to add it."
+    base64 -i "${download}" -o "${folder}/profile.txt"
+}
+
+# Opens the page for the secrets if they have to go in by hand.
+open_secrets() {
+    if [[ "${has_gh}" == no ]]; then
+        echo "The GitHub command line is missing or not signed in, so each secret goes in by hand."
+        echo "A page opens. Choose the environment \"${ENVIRONMENT}\"."
+        open "${SECRETS_PAGE}"
+    fi
+}
+
+[[ $# -eq 0 || ($# -eq 1 && "$1" == profile) ]] || fail "usage: scripts/set-up-signing.sh [profile]"
 [[ "${OSTYPE}" == darwin* ]] || fail "this script needs a Mac."
 
 has_gh=no
@@ -101,6 +135,19 @@ umask 077
 folder="$(mktemp -d)"
 started="${folder}/started"
 touch "${started}"
+
+if [[ $# -eq 1 ]]; then
+    step "1 of 2: Provisioning profile"
+    echo "A page opens. Choose ShedLoop TestFlight, then Edit. Change nothing, Save, Download."
+    open "${PORTAL}/profiles/list"
+    take_profile
+    step "2 of 2: Secret"
+    open_secrets
+    store_secret PROVISIONING_PROFILE "${folder}/profile.txt"
+    printf '\nDone. The profile is stored, and the file is deleted.\n'
+    exit 0
+fi
+
 request="${DOWNLOADS}/ShedLoop.certSigningRequest"
 
 step "1 of 4: Certificate"
@@ -122,14 +169,8 @@ echo "A page opens. Choose \"App Store Connect\" under Distribution, then Contin
 echo "App ID: ShedLoop (${BUNDLE_ID}). Certificate: the newest one. Name: ShedLoop TestFlight."
 echo "Generate, Download."
 open "${PORTAL}/profiles/add"
-wait_for_download '*.mobileprovision'
-profile="${download}"
-/usr/bin/openssl smime -verify -noverify -inform DER -in "${profile}" \
-    -out "${folder}/profile.plist" 2> /dev/null
-app="$(plutil -extract Entitlements.application-identifier raw "${folder}/profile.plist")"
-[[ "${app#*.}" == "${BUNDLE_ID}" ]] || fail "the profile is for ${app}, not for ${BUNDLE_ID}."
+take_profile
 base64 -i "${certificate}" -o "${folder}/certificate.txt"
-base64 -i "${profile}" -o "${folder}/profile.txt"
 certificate_of_profile="$(plutil -extract DeveloperCertificates.0 raw "${folder}/profile.plist")"
 [[ "${certificate_of_profile}" == "$(< "${folder}/certificate.txt")" ]] ||
     fail "the profile names another certificate. Start again and choose the newest one."
@@ -150,11 +191,7 @@ until [[ "${issuer_id}" =~ ^[0-9A-Fa-f-]{36}$ ]]; do
 done
 
 step "4 of 4: Secrets"
-if [[ "${has_gh}" == no ]]; then
-    echo "The GitHub command line is missing or not signed in, so each secret goes in by hand."
-    echo "A page opens. Choose the environment \"${ENVIRONMENT}\"."
-    open "${SECRETS_PAGE}"
-fi
+open_secrets
 printf '%s' "${upload_key_id}" > "${folder}/key-id.txt"
 printf '%s' "${issuer_id}" > "${folder}/issuer-id.txt"
 store_secret SIGNING_KEY "${folder}/key.pem"

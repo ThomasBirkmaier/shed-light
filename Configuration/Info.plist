@@ -52,6 +52,20 @@
 			</dict>
 		</dict>
 	</array>
+	<!-- iCloud Drive shows the folder of the app, and the drummer can create folders in it. Xcode does
+	     not replace a build setting in a key, so the name of the container stands here in full. -->
+	<key>NSUbiquitousContainers</key>
+	<dict>
+		<key>iCloud.com.thomasbirkmaier.shedloop</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>ShedLoop</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>Any</string>
+		</dict>
+	</dict>
 	<!-- The song keeps playing when the display goes dark or another app comes to the front. -->
 	<key>UIBackgroundModes</key>
 	<array>

@@ -10,6 +10,7 @@ set -euo pipefail
 
 readonly SECONDS_PER_DAY=86400
 readonly WARNING_DAYS=30
+readonly CONTAINERS='com\.apple\.developer\.ubiquity-container-identifiers'
 readonly MISSING="is missing. Run scripts/set-up-signing.sh."
 
 # Ends the script with a message.
@@ -111,6 +112,14 @@ xcodebuild -exportArchive -archivePath "${archive}" -exportPath "${folder}/expor
     -exportOptionsPlist "${options}"
 app="$(find "${folder}/export" -maxdepth 1 -name '*.ipa' -print -quit)"
 [[ -n "${app}" ]] || fail "The export has no app."
+
+# Xcode exports the app without an error even if it loses a right on the way. The
+# app would then have no folder in iCloud.
+unzip -q "${app}" -d "${folder}/app"
+codesign --display --entitlements - --xml "${folder}/app/Payload/ShedLoop.app" \
+    > "${folder}/entitlements.plist" 2> /dev/null
+containers="$(plutil -extract "${CONTAINERS}" json -o - "${folder}/entitlements.plist" 2> /dev/null || true)"
+[[ "${containers}" == *"\"iCloud.${bundle_id}\""* ]] || fail "The signed app may not use its folder in iCloud."
 
 echo "Uploading the app"
 xcrun altool --upload-package "${app}" --api-key "${UPLOAD_KEY_ID}" --api-issuer "${UPLOAD_KEY_ISSUER}" \

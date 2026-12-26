@@ -36,8 +36,15 @@ struct RootView: View {
             keepScreenOnItsSide(app.settings.staysOnItsSide)
         }
         .task(id: scenePhase) {
-            if scenePhase == .background {
+            switch scenePhase {
+            case .active:
+                await app.show(CloudFolder.standard)
+
+            case .background:
                 await app.followUnseen()
+
+            default:
+                break
             }
         }
         .modifier(ProblemAlert(app: app, isCovered: app.isLibraryOpen))
