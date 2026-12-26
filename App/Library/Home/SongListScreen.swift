@@ -32,17 +32,19 @@ struct SongListScreen: View {
                 head
                     .padding(.bottom, Metrics.headSpace)
                 RepeatControl(app: app, kind: list.kind)
-                ForEach(Array(library.songs(list.songs).enumerated()), id: \.element.id) { place, song in
-                    SongRow(
-                        app: app,
-                        song: song,
-                        list: list.list,
-                        number: list.isNumbered ? place + 1 : nil,
-                        open: open
-                    )
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(library.songs(list.songs).enumerated()), id: \.element.id) { place, song in
+                        SongRow(
+                            app: app,
+                            song: song,
+                            list: list.list,
+                            number: list.isNumbered ? place + 1 : nil,
+                            open: open
+                        )
+                    }
                 }
                 if list.songs.isEmpty {
-                    MainButton(title: "Choose songs") { open(list.editor) }
+                    invitation
                         .padding(.top, Theme.margin)
                 }
             }
@@ -57,6 +59,17 @@ struct SongListScreen: View {
             ToolbarItem(placement: .primaryAction) {
                 Button("Edit") { open(list.editor) }
             }
+        }
+    }
+
+    /// The way to the first songs of the list.
+    @ViewBuilder private var invitation: some View {
+        if list.isNumbered {
+            Text("Choose this album on the page of a song.")
+                .font(.system(size: Theme.TextSize.body))
+                .foregroundStyle(.mutedInk)
+        } else {
+            MainButton(title: "Choose songs") { open(list.editor) }
         }
     }
 

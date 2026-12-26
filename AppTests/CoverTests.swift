@@ -38,7 +38,7 @@ struct CoverTests {
     }
 
     @Test(
-        "[SR-c18511/AK-k3wd] draws each part of the drum kit on a ring of its own, once around for the song")
+        "[SR-a18511/AK-k3wd] draws each part of the drum kit on a ring of its own, once around for the song")
     func drawsSong() throws {
         let cover: SongCover = .init(song([.kick, .crashLeft]))
         let half: Int = SongCover.stepCount / 2
@@ -48,7 +48,7 @@ struct CoverTests {
         #expect(steps(of: .snare, on: cover).isEmpty)
     }
 
-    @Test("[SR-c18511/AK-p8rm] shows the songs of a list one after the other")
+    @Test("[SR-a18511/AK-p8rm] shows the songs of a list one after the other")
     func joinsSongs() throws {
         let half: Int = SongCover.stepCount / 2
 
@@ -62,7 +62,7 @@ struct CoverTests {
     }
 
     @Test(
-        "[SR-c18511/AK-g2nf] gives albums beside each other different colors, and all their songs the same one"
+        "[SR-a18511/AK-g2nf] gives albums beside each other different colors, and all their songs the same one"
     )
     func colorsAlbums() {
         let summary: SongSummary = .init(of: song([.kick]))

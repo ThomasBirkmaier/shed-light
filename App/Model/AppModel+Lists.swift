@@ -2,6 +2,11 @@ import PracticeCore
 
 /// How one song follows the other.
 extension AppModel {
+    /// Tells whether the drummer has left the song alone since it was over.
+    private var isUntouched: Bool {
+        practice.map { practice in !practice.session.isPlaying && practice.session.stage == .song } ?? true
+    }
+
     /// Chooses what follows the end of a song.
     func setRepetition(_ repetition: Repetition) {
         settings.practice.repetition = repetition
@@ -9,6 +14,9 @@ extension AppModel {
     }
 
     /// Plays the song that follows the open one in its list, from its start, or lets the music be over.
+    ///
+    /// The open song stays if the drummer starts it or marks bars in it before the next one is ready. The next one does
+    /// not start if something else took the sound meanwhile.
     func playNext() async {
         guard let song: LibrarySong.ID = settings.openSong, let list: OpenList = settings.openList else {
             return
@@ -18,7 +26,7 @@ extension AppModel {
             return
         }
         if next != song {
-            guard await load(next) else {
+            guard await load(next, if: { [self] in isUntouched }), !Task.isCancelled else {
                 return
             }
         }

@@ -57,7 +57,7 @@ struct LibraryScreen: View {
             pages.removeAll { page in !page.exists(in: library) }
         }
         .task(id: CoverRequest(library: library, isOpen: app.isLibraryOpen), priority: .utility) {
-            if let shelf: SongShelf = app.shelf {
+            if let shelf: SongShelf = app.shelf, app.isLibraryOpen || !app.covers.isComplete(for: library) {
                 await app.covers.update(from: shelf)
             }
         }

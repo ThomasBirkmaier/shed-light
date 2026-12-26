@@ -1,0 +1,175 @@
+import Foundation
+import PracticeCore
+import Testing
+
+@testable import ShedLoop
+
+/// Checks how one song follows the other, and what each of them keeps meanwhile.
+@Suite("Lists")
+struct ListTests {
+    /// The files of the test.
+    private let folder: WorkFolder
+    /// An app with two songs in a playlist, from which the first one is open.
+    private let app: AppModel
+    /// The songs of the playlist.
+    private let songs: [LibrarySong.ID]
+
+    /// Takes two songs into the library and opens the first one from a playlist.
+    init() async throws {
+        folder = try WorkFolder()
+        let new: AppModel = .init(store: FileStore(folder: folder.url.appending(path: "Store")))
+        await new.start()
+        for name: String in ["First", "Second"] {
+            await new.receive([try folder.write(MIDIFile.bytes(bars: 8, keys: []), to: "\(name).mid")])
+            await new.takeSongs()
+        }
+        let imported: [LibrarySong.ID] = new.shelf?.library.songs.map(\.id) ?? []
+        let playlist: Gig.ID = try #require(new.addPlaylist(named: "Playlist"))
+        new.changeLibrary { library in library.setSongs(imported, of: playlist) }
+        await new.pick(imported.first, from: .playlist(playlist))
+        app = new
+        songs = imported
+    }
+
+    /// Waits until the app neither opens a song nor is about to start one.
+    private func settle() async throws {
+        while app.isGoingOn || app.openingSong != nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    @Test(
+        "[SR-95bed6/AK-t3wq] plays the next song of the playlist from its start, and stops after the last one"
+    )
+    func playsPlaylist() async {
+        await app.playNext()
+        #expect(app.settings.openSong == songs.last)
+        #expect(app.practice?.session.isPlaying == true)
+        #expect(app.practice?.session.stage == .song)
+
+        app.practice?.stop()
+        await app.playNext()
+        #expect(app.settings.openSong == songs.last)
+        #expect(app.practice?.session.isPlaying == false)
+
+        app.setRepetition(.list)
+        await app.playNext()
+        #expect(app.settings.openSong == songs.first)
+        #expect(app.practice?.session.settings.repetition == .list)
+        app.practice?.stop()
+    }
+
+    @Test("[SR-95bed6/AK-t3wq] starts the next song from its start as soon as one is over")
+    func goesOnByItself() async throws {
+        await app.pick(songs.last, from: app.settings.openList)
+        app.practice?.send(.loopBars(2..<4))
+        await app.pick(songs.first, from: app.settings.openList)
+
+        app.practice?.songEnded()
+        #expect(app.isGoingOn)
+        try await settle()
+
+        #expect(app.settings.openSong == songs.last)
+        #expect(app.practice?.session.isPlaying == true)
+        #expect(app.practice?.session.stage == .song)
+        #expect(app.practice?.session.round.start == .zero)
+        app.practice?.stop()
+    }
+
+    @Test("[SR-95bed6/AK-jt7q] opens the song that the drummer picks shortly before another one is over")
+    func keepsChoice() async throws {
+        let ended: PracticeModel = try #require(app.practice)
+        let choice: Task<Void, Never> = .init { await app.pick(nil, from: nil) }
+        let end: Task<Void, Never> = .init { ended.songEnded() }
+        await end.value
+        await choice.value
+        try await settle()
+
+        #expect(app.settings.openSong == nil)
+        #expect(app.practice?.title == DemoSong.title)
+        #expect(app.practice?.session.isPlaying == false)
+    }
+
+    @Test("[SR-95bed6/AK-jt7q] stays with a song that the drummer starts again after its end")
+    func staysWithSong() async throws {
+        let ended: PracticeModel = try #require(app.practice)
+
+        ended.songEnded()
+        ended.send(.togglePlayback)
+        try await settle()
+
+        #expect(app.practice === ended)
+        #expect(ended.session.isPlaying)
+        ended.stop()
+    }
+
+    @Test("[SR-95bed6/AK-jt7q] starts no song after something else took the sound")
+    func staysSilent() async throws {
+        app.practice?.songEnded()
+        while app.openingSong == nil {
+            await Task.yield()
+        }
+        app.stay()
+        try await settle()
+
+        #expect(!app.isGoingOn)
+        #expect(app.practice?.session.isPlaying == false)
+    }
+
+    @Test("[SR-c21cc4/AK-x8dn] comes back to the bars and the place that the drummer left in a song")
+    func keepsPlace() async throws {
+        let place: Position = .init(sixteenths: 50)
+        app.practice?.send(.loopBars(2..<4))
+        app.practice?.send(.togglePlayback)
+        app.practice?.send(.reach(place))
+        app.practice?.stop()
+        let left: PracticeSession = try #require(app.practice?.session)
+
+        await app.pick(songs.last, from: nil)
+        #expect(app.practice?.session.loopBars != left.loopBars)
+        await app.pick(songs.first, from: nil)
+
+        #expect(left.position == place)
+        #expect(app.practice?.session == left)
+    }
+
+    @Test("[SR-5482cf/AK-g3wt] brings back the levels of a song when the drummer opens it again")
+    func keepsLevels() async {
+        app.settings.sound.band.isMuted = true
+        app.settings.sound.click = SoundLevel(value: 0.4)
+
+        await app.pick(songs.last, from: nil)
+        #expect(!app.settings.sound.band.isMuted)
+        app.settings.sound.click = SoundLevel(value: 1)
+        await app.pick(songs.first, from: nil)
+
+        #expect(app.settings.sound.band.isMuted)
+        #expect(app.settings.sound.click == SoundLevel(value: 0.4))
+    }
+
+    @Test("[SR-95bed6/AK-bbfj] follows a choice of what repeats that comes while a song opens")
+    func keepsRepetition() async {
+        let choice: Task<Void, Never> = .init { await app.pick(songs.last, from: app.settings.openList) }
+        while app.openingSong == nil {
+            await Task.yield()
+        }
+
+        app.setRepetition(.song)
+        await choice.value
+
+        #expect(app.settings.openSong == songs.last)
+        #expect(app.practice?.session.settings.repetition == .song)
+        #expect(app.settings.practice.repetition == .song)
+    }
+
+    @Test("[SR-cae53c/AK-t7qe] shows the new title of the open song")
+    func followsTitle() {
+        #expect(app.title == "First")
+
+        app.changeLibrary { library in
+            app.settings.openSong.map { song in library.rename(song: song, to: "Ember") }
+        }
+
+        #expect(app.title == "Ember")
+    }
+}

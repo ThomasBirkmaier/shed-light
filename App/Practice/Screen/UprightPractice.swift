@@ -25,7 +25,7 @@ struct UprightPractice: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 LibraryButton(app: app)
-                Text(model.title)
+                Text(app.title)
                     .font(.system(size: Theme.TextSize.body, weight: .semibold))
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -38,6 +38,7 @@ struct LibraryHome: View {
                 head
                 if library.songs.isEmpty {
                     LibraryIntroduction(app: app)
+                    lists
                 } else if hasColumns {
                     HStack(alignment: .top, spacing: Metrics.columnSpace) {
                         VStack(alignment: .leading, spacing: 0) { lists }

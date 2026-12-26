@@ -173,14 +173,22 @@ final class PracticeModel {
     /// Starts the song where it stopped, or stops it.
     ///
     /// A second tap at once starts it from the beginning. The first one does not wait for it, because the drummer must
-    /// not wait for a second tap that never comes. At the end of the song nothing is left to play, so there the first
-    /// one starts from the beginning too.
+    /// not wait for a second tap that never comes.
     func tap(at time: TimeInterval) {
-        endScrub()
         let isSecond: Bool = lastTap.map { last in time - last < Self.doubleTapTime } ?? false
         lastTap = isSecond ? nil : time
+        if isSecond {
+            send(.startOver)
+        } else {
+            togglePlayback()
+        }
+    }
+
+    /// Starts the song where it stopped, or stops it; where nothing is left to play, it starts from the beginning.
+    func togglePlayback() {
+        endScrub()
         let isAtEnd: Bool = !session.isPlaying && session.song.isOver(at: session.position)
-        send(isSecond || isAtEnd ? .startOver : .togglePlayback)
+        send(isAtEnd ? .startOver : .togglePlayback)
     }
 
     /// Follows the player and returns what the notes show at a time on the clock of the display.

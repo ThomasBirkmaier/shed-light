@@ -14,8 +14,8 @@ struct LibraryPageLook: ViewModifier {
             .overlay(alignment: .top) {
                 // The clock stays readable while songs move below it.
                 Color.stage
-                    .frame(height: 0)
                     .ignoresSafeArea(edges: .top)
+                    .frame(height: 0)
             }
     }
 }

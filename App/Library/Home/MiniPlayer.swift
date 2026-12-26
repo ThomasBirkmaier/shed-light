@@ -30,7 +30,7 @@ struct MiniPlayer: View {
             Button(action: app.closeLibrary) {
                 HStack(spacing: Metrics.spacing) {
                     CoverView(
-                        art: app.covers.art(of: app.settings.openSong, in: app.shelf?.library ?? .empty),
+                        art: app.covers.art(of: app.openSong, in: app.shelf?.library ?? .empty),
                         side: Metrics.discSide,
                         radius: Metrics.discSide.half
                     )
@@ -61,7 +61,7 @@ struct MiniPlayer: View {
     /// The title of the song, and what the drummer practices in it.
     private var words: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(practice.title)
+            Text(app.title)
                 .font(.system(size: Theme.TextSize.body, weight: .semibold))
             Text(wording.summary)
                 .font(.system(size: Theme.TextSize.detail))
@@ -76,7 +76,7 @@ struct MiniPlayer: View {
     private var playButton: some View {
         let isPlaying: Bool = practice.session.isPlaying
         return Button(isPlaying ? "Pause" : "Play", systemImage: isPlaying ? "pause.fill" : "play.fill") {
-            practice.send(.togglePlayback)
+            practice.togglePlayback()
         }
         .buttonStyle(IconButtonStyle(size: Theme.TextSize.title, color: .ink))
     }

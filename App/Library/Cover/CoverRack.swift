@@ -11,6 +11,11 @@ final class CoverRack {
         Song(file: DemoSong.score, placement: .unmeasured, audioDuration: nil, edits: .unchanged)
     )
 
+    /// Tells whether each song has a cover.
+    func isComplete(for library: Library) -> Bool {
+        library.songs.allSatisfy { song in covers[song.id] != nil }
+    }
+
     /// Draws the covers of new songs, and again those of songs whose notes may have changed.
     func update(from shelf: SongShelf) async {
         for song: LibrarySong in shelf.library.songs {

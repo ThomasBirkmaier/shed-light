@@ -95,54 +95,6 @@ struct AppModelTests {
         practice.stop()
     }
 
-    /// Starts the app with a playlist of two songs and opens the first one from there.
-    private func openPlaylist() async throws -> (app: AppModel, songs: [LibrarySong.ID]) {
-        let app: AppModel = try await importSong("First")
-        await app.receive([try folder.write(MIDIFile.bytes(bars: 8, keys: []), to: "Second.mid")])
-        await app.takeSongs()
-        let songs: [LibrarySong.ID] = app.shelf?.library.songs.map(\.id) ?? []
-        let playlist: Gig.ID = try #require(app.addPlaylist(named: "Playlist"))
-        app.changeLibrary { library in library.setSongs(songs, of: playlist) }
-        await app.pick(songs.first, from: .playlist(playlist))
-        return (app, songs)
-    }
-
-    @Test(
-        "[SR-95bed6/AK-t3wq] plays the next song of the playlist from its start, and stops after the last one"
-    )
-    func playsPlaylist() async throws {
-        let (app, songs): (AppModel, [LibrarySong.ID]) = try await openPlaylist()
-
-        await app.playNext()
-        #expect(app.settings.openSong == songs.last)
-        #expect(app.practice?.session.isPlaying == true)
-        #expect(app.practice?.session.stage == .song)
-
-        app.practice?.stop()
-        await app.playNext()
-        #expect(app.settings.openSong == songs.last)
-        #expect(app.practice?.session.isPlaying == false)
-
-        app.setRepetition(.list)
-        await app.playNext()
-        #expect(app.settings.openSong == songs.first)
-        #expect(app.practice?.session.settings.repetition == .list)
-        app.practice?.stop()
-    }
-
-    @Test("[SR-c21cc4/AK-x8dn] comes back to the bars that the drummer practiced in a song")
-    func keepsPlace() async throws {
-        let (app, songs): (AppModel, [LibrarySong.ID]) = try await openPlaylist()
-        app.practice?.send(.loopBars(2..<4))
-        let left: PracticeSession = try #require(app.practice?.session)
-
-        await app.pick(songs.last, from: nil)
-        #expect(app.practice?.session.loopBars != left.loopBars)
-        await app.pick(songs.first, from: nil)
-
-        #expect(app.practice?.session == left)
-    }
-
     @Test("does not close the list when new files have come in")
     func keepsListOpen() async throws {
         let app: AppModel = try await importSong("Song")

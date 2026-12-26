@@ -112,6 +112,20 @@ struct AppSettingsTests {
         #expect(stored.sound.click.value == 1)
     }
 
+    @Test("[SR-5482cf/AK-vhz5] keeps the levels of a song that the drummer never changed")
+    func keepsUnchangedLevels() {
+        let song: LibrarySong.ID = UUID()
+        var settings: AppSettings = .standard
+        settings.open(song)
+        let levels: SongLevels = settings.sound.songLevels
+        settings.open(UUID())
+        settings.sound.band = SoundLevel(value: 0.3)
+
+        settings.open(song)
+
+        #expect(settings.sound.songLevels == levels)
+    }
+
     @Test("[SR-5482cf/AK-p8nc] starts a new song with the levels of the one before, but with nothing mute")
     func startsWithLastLevels() {
         var settings: AppSettings = .standard

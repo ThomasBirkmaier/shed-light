@@ -30,7 +30,7 @@ struct AppSettings: Equatable {
         }
     }
 
-    /// How loud each part of the songs is that the drummer has changed.
+    /// How loud each part is in the songs that the drummer has opened.
     var levels: [LibrarySong.ID: SongLevels] = [:]
     /// How much later than the system knows the sound of a device arrives, in seconds, by the identifier of the device.
     var delays: [String: TimeInterval] = [:]
@@ -51,13 +51,16 @@ struct AppSettings: Equatable {
     /// Remembers which song is open and brings back its levels.
     ///
     /// A song without levels of its own takes those of the song before, because the drummer mostly keeps the loudness
-    /// of the click. Nothing in it is mute, so that no part seems to be missing.
+    /// of the click, and has them for itself from then on. Nothing in it is mute, so that no part seems to be missing.
     ///
     /// - Parameter song: The song, or nothing for the one that comes with the app.
     mutating func open(_ song: LibrarySong.ID?) {
         openSong = nil
         sound.songLevels = song.flatMap { song in levels[song] } ?? sound.songLevels.sounding
         openSong = song
+        if let song: LibrarySong.ID {
+            levels[song] = sound.songLevels
+        }
     }
 
     /// Forgets a song that the drummer deletes.

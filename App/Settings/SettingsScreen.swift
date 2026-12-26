@@ -35,6 +35,8 @@ struct SettingsScreen: View {
                 if let practice: PracticeModel = app.practice {
                     notes(of: practice)
                 }
+                PanelHeading(title: "Songs")
+                RepeatControl(app: app, kind: "List")
                 PanelHeading(title: "Sound")
                 link("Match picture to sound", detail: soundName, to: .sync)
                 link("Drum map for all songs", detail: nil, to: .drumMap(nil))

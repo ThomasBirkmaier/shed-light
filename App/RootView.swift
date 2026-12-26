@@ -13,6 +13,9 @@ struct RootView: View {
     /// Tells whether the app is on the screen.
     @Environment(\.scenePhase)
     private var scenePhase: ScenePhase
+    /// Tells whether the drummer wants less motion.
+    @Environment(\.accessibilityReduceMotion)
+    private var hasLessMotion: Bool
 
     /// The look of the app, or nothing if the iPhone decides.
     private var colorScheme: ColorScheme? {
@@ -38,10 +41,12 @@ struct RootView: View {
                 song
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // The keyboard of the library must not press the notes together, which are out of view then.
+            .ignoresSafeArea(.keyboard)
             .offset(y: app.isLibraryOpen ? height : 0)
             .accessibilityHidden(app.isLibraryOpen)
         }
-        .animation(.snappy(duration: Self.slideTime), value: app.isLibraryOpen)
+        .animation(hasLessMotion ? nil : .snappy(duration: Self.slideTime), value: app.isLibraryOpen)
         .persistentSystemOverlays(app.isLibraryOpen ? .automatic : .hidden)
         .onOpenURL { file in
             Task { await app.receive([file]) }

@@ -32,7 +32,7 @@ struct SongRow: View {
                 ) { picture }
             }
             .buttonStyle(.plain)
-            .accessibilityAddTraits(app.settings.openSong == song.id ? .isSelected : [])
+            .accessibilityAddTraits(app.openSong == song.id ? .isSelected : [])
             Button("Edit \(song.title)", systemImage: "ellipsis") { open(.song(song.id)) }
                 .buttonStyle(IconButtonStyle(size: Theme.TextSize.button, color: .mutedInk))
                 .padding(.trailing, -Self.editShift)

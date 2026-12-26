@@ -63,11 +63,12 @@ extension AppModel {
         guard let studio: Studio, let practice: PracticeModel else {
             return nil
         }
+        stay()
         practice.stop()
         let new: SyncModel = .init(
             metronome: studio.makeMetronome(for: practice.session.song),
             delay: studio.extraDelay,
-            prepare: { practice.stop() },
+            prepare: { [weak self] in self?.practice?.stop() },
             save: { [weak self] delay in self?.setExtraDelay(delay) }
         )
         sync = new
@@ -88,6 +89,7 @@ extension AppModel {
 
     /// Stops everything that sounds.
     private func silence() {
+        stay()
         practice?.stop()
         sync?.stop()
     }
