@@ -27,7 +27,8 @@ fetch_catch2() {
     local file
     for file in catch_amalgamated.hpp catch_amalgamated.cpp; do
         [[ -f "${catch2}/${file}" ]] ||
-            curl --fail --silent --show-error --location --output "${catch2}/${file}" \
+            curl --fail --silent --show-error --location \
+                --retry 5 --retry-all-errors --output "${catch2}/${file}" \
                 "${address}/${file}"
     done
     (
