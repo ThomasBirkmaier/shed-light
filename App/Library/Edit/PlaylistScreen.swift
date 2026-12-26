@@ -8,9 +8,6 @@ struct PlaylistScreen: View {
     /// The playlist.
     let playlist: Gig
 
-    /// Closes the screen.
-    @Environment(\.dismiss)
-    private var dismiss: DismissAction
     /// Tells whether the drummer chooses songs.
     @State private var isChoosing: Bool = false
 
@@ -28,7 +25,6 @@ struct PlaylistScreen: View {
             songs
             Section {
                 Button("Delete playlist", systemImage: "trash", role: .destructive) {
-                    dismiss()
                     app.changeLibrary { library in library.remove(gig: playlist.id) }
                 }
                 .frame(minHeight: Theme.touchSize)
@@ -51,9 +47,8 @@ struct PlaylistScreen: View {
     private var songs: some View {
         Section("Songs") {
             ForEach(library.songs(playlist.songs)) { song in
-                SongRow(title: song.title, summary: song.summary, isOpen: app.settings.openSong == song.id) {
-                    await app.pick(song.id)
-                }
+                Text(song.title)
+                    .frame(minHeight: Theme.touchSize)
             }
             .onMove { places, target in
                 var changed: [LibrarySong.ID] = playlist.songs
@@ -65,6 +60,7 @@ struct PlaylistScreen: View {
                 changed.remove(atOffsets: places)
                 setSongs(changed)
             }
+            .listRowBackground(Color.panel)
             Button("Choose songs", systemImage: "plus") { isChoosing = true }
                 .frame(minHeight: Theme.touchSize)
                 .listRowBackground(Color.panel)

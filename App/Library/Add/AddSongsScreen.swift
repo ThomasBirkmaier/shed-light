@@ -66,7 +66,8 @@ struct AddSongsScreen: View {
 
     var body: some View {
         List {
-            if tray.drafts.isEmpty {
+            // A file that the drummer has chosen already needs no explanation.
+            if tray.drafts.isEmpty, !tray.isBusy {
                 introduction
             }
             ForEach(tray.problems, id: \.self, content: note)

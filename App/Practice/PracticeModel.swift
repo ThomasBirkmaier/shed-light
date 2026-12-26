@@ -25,6 +25,8 @@ final class PracticeModel {
     var style: NotationStyle = .blocks
     /// The value that a finger changes, large beside the finger.
     let bubble: BubbleModel = .init()
+    /// Knows on which control for the tempo or a loudness a finger lies.
+    let held: HeldValueModel = .init()
     /// Opens the controls that live beside the camera island while the iPhone lies on its side.
     let island: IslandModel = .init()
 
@@ -34,6 +36,10 @@ final class PracticeModel {
     }
     /// Keeps the size of the notes.
     @ObservationIgnored var zoomChanged: (Double) -> Void = { _ in
+        // Set by the state of the app.
+    }
+    /// Hears that the whole song is over.
+    @ObservationIgnored var songEnded: () -> Void = {
         // Set by the state of the app.
     }
     /// What the last frame of the notes showed, or nothing before the first one.
@@ -169,14 +175,22 @@ final class PracticeModel {
     /// Starts the song where it stopped, or stops it.
     ///
     /// A second tap at once starts it from the beginning. The first one does not wait for it, because the drummer must
-    /// not wait for a second tap that never comes. At the end of the song nothing is left to play, so there the first
-    /// one starts from the beginning too.
+    /// not wait for a second tap that never comes.
     func tap(at time: TimeInterval) {
-        endScrub()
         let isSecond: Bool = lastTap.map { last in time - last < Self.doubleTapTime } ?? false
         lastTap = isSecond ? nil : time
+        if isSecond {
+            send(.startOver)
+        } else {
+            togglePlayback()
+        }
+    }
+
+    /// Starts the song where it stopped, or stops it; where nothing is left to play, it starts from the beginning.
+    func togglePlayback() {
+        endScrub()
         let isAtEnd: Bool = !session.isPlaying && session.song.isOver(at: session.position)
-        send(isSecond || isAtEnd ? .startOver : .togglePlayback)
+        send(isAtEnd ? .startOver : .togglePlayback)
     }
 
     /// Follows the player and returns what the notes show at a time on the clock of the display.
@@ -244,7 +258,7 @@ final class PracticeModel {
     /// Takes what a frame of the notes showed; only those of a playing song tell how smoothly the notes run.
     func showed(_ frame: StageReport) {
         stage = frame
-        island.follow(after: frame.interval, isPlaying: session.isPlaying, isTouched: bubble.bubble != nil)
+        island.follow(after: frame.interval, isPlaying: session.isPlaying, isTouched: held.value != nil)
         if frame.isSounding {
             frames.add(time: frame.time, interval: frame.interval)
         } else {
@@ -311,6 +325,7 @@ final class PracticeModel {
         heardPosition = nil
         guard session.handle(.finishRound) != .stop else {
             player.stop()
+            songEnded()
             return true
         }
         if let round: Round = moment.round, round != session.round {

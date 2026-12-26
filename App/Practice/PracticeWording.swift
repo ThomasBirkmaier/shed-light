@@ -17,6 +17,11 @@ struct PracticeWording {
     /// The chosen tempo, such as `120 BPM`.
     var tempo: String { "\(session.beatsPerMinute) BPM" }
 
+    /// What the drummer practices in a few words, such as `Fill 2 in the loop, 120 BPM`.
+    var summary: String {
+        "\(session.stage == .song ? sectionName : "\(target) in the loop"), \(tempo)"
+    }
+
     /// Tells whether the song plays at its original tempo.
     var isOriginalTempo: Bool { session.tempoRatio == 1 }
 

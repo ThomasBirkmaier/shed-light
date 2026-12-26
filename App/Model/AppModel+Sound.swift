@@ -63,11 +63,12 @@ extension AppModel {
         guard let studio: Studio, let practice: PracticeModel else {
             return nil
         }
+        stay()
         practice.stop()
         let new: SyncModel = .init(
             metronome: studio.makeMetronome(for: practice.session.song),
             delay: studio.extraDelay,
-            prepare: { practice.stop() },
+            prepare: { [weak self] in self?.practice?.stop() },
             save: { [weak self] delay in self?.setExtraDelay(delay) }
         )
         sync = new
@@ -76,7 +77,7 @@ extension AppModel {
 
     /// Goes on with the rounds of a song that plays while no screen follows it, because the display is dark.
     func followUnseen() async {
-        while !Task.isCancelled, let practice: PracticeModel, practice.session.isPlaying {
+        while !Task.isCancelled, let practice: PracticeModel, practice.session.isPlaying || isGoingOn {
             _ = practice.follow(at: CACurrentMediaTime())
             try? await Task.sleep(for: Self.unseenInterval)
         }
@@ -88,6 +89,7 @@ extension AppModel {
 
     /// Stops everything that sounds.
     private func silence() {
+        stay()
         practice?.stop()
         sync?.stop()
     }

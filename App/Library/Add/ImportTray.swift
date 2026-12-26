@@ -65,8 +65,17 @@ final class ImportTray {
         drumMap = shelf.library.drumMap
     }
 
-    /// Takes files and the content of folders, which can come one after the other.
+    /// Takes files and the content of folders, whose names tell what they hold.
     func add(_ urls: [URL]) async {
+        await add(urls, as: nil)
+    }
+
+    /// Takes files and the content of folders, which can come one after the other.
+    ///
+    /// - Parameters:
+    ///   - urls: The places of the files and folders.
+    ///   - part: What each audio file among them holds, or nothing if their names decide.
+    func add(_ urls: [URL], as part: RecordingPart?) async {
         // Files that the system hands over one by one belong together, so each keeps its message.
         if !isBusy {
             problems = []
@@ -80,7 +89,7 @@ final class ImportTray {
                 problems += [Self.kindsNote]
             }
             await takeDrumMap(from: harvest.files)
-            takeSongs(from: harvest.files)
+            takeSongs(from: harvest.files, as: part)
             await read()
         }
     }
@@ -160,8 +169,11 @@ final class ImportTray {
     }
 
     /// Takes new files of songs, where a file with the same name is a better version of the one before.
-    private func takeSongs(from new: [ImportFile]) {
-        let songs: [ImportFile] = new.filter { file in file.kind != .drumMap }
+    private func takeSongs(from new: [ImportFile], as part: RecordingPart?) {
+        var songs: [ImportFile] = new.filter { file in file.kind != .drumMap }
+        for index: Int in songs.indices where songs[index].kind == .audio {
+            songs[index].chosenPart = part
+        }
         files.removeAll { old in
             replacedSong == nil
                 ? songs.contains(where: old.isEarlierVersion) : songs.contains(where: old.isForSamePart)

@@ -9,17 +9,24 @@ final class AppModel {
     private(set) var practice: PracticeModel?
     /// The songs of the drummer, or nothing if the app cannot read them.
     private(set) var shelf: SongShelf?
+    /// The covers of the songs.
+    let covers: CoverRack = .init()
     /// The songs that wait to come into the library, or nothing if none do.
     var tray: ImportTray?
-    /// Tells whether the list of the songs covers the practice screen.
+    /// Tells whether the library is on the screen, and not the notes.
     var isLibraryOpen: Bool = false
     /// The song that the app is opening, or nothing if it is ready.
     private(set) var openingSong: LibrarySong.ID?
+    /// The open song, for views that must not follow each change of the other settings.
+    private(set) var openSong: LibrarySong.ID?
     /// What went wrong and still has to be shown.
     var problem: Problem?
     /// The settings that hold for the whole app.
     var settings: AppSettings = .standard {
         didSet {
+            if settings.openSong != oldValue.openSong {
+                openSong = settings.openSong
+            }
             if settings != oldValue {
                 settingsChanged(from: oldValue)
             }
@@ -42,6 +49,10 @@ final class AppModel {
         path: "Import",
         directoryHint: .isDirectory
     )
+    /// How the drummer left each song since the app started.
+    @ObservationIgnored private var sessions: [LibrarySong.ID?: PracticeSession] = [:]
+    /// Opens and starts the next song of a list, or nothing if none is about to start.
+    private var goingOn: Task<Void, Never>?
     /// Opens one song after the other, because the sound has room for one song.
     @ObservationIgnored private let openings: JobQueue = .init()
     /// The number of songs that the drummer asked for so far; only the newest one counts.
@@ -50,6 +61,9 @@ final class AppModel {
     @ObservationIgnored private var waitingFiles: [URL] = []
     /// Keeps what the drummer changes.
     @ObservationIgnored private let store: any AppStore & SongStore
+
+    /// Tells whether the next song of a list is about to start.
+    var isGoingOn: Bool { goingOn != nil }
 
     /// Creates the state of an app that keeps its data in a store.
     init(store: any AppStore & SongStore) {
@@ -71,6 +85,7 @@ final class AppModel {
         do {
             let new: Studio = try .init(engine: try await Studio.makeEngine(), settings: settings.sound)
             new.report = { [weak self] error in
+                self?.stay()
                 self?.practice?.stop()
                 self?.problem = Problem(title: "The sound stopped", error: error)
             }
@@ -105,47 +120,32 @@ final class AppModel {
 
     /// Puts the song that comes with the app on the screen and tells whether that worked.
     @discardableResult
-    private func loadDemo() async -> Bool {
-        await attempt { [self] in
+    func loadDemo() async -> Bool {
+        await attempt { [self] _ in
             let record: SongRecord = try store.demoRecord() ?? .new
             let song: PracticeCore.Song = .init(
                 file: DemoSong.score, placement: record.placement, audioDuration: nil, edits: record.edits
             )
             try await show(
-                PracticeSession(song: song, record: record, settings: settings.practice),
+                session(of: nil, song: song, record: record),
                 title: DemoSong.title,
                 recordings: .silence
             ) { [store] session in
                 try store.save(demoRecord: session.record)
             }
-            settings.openSong = nil
+            settings.open(nil)
+            return true
         }
     }
 
-    /// Opens a song of the library.
-    func open(_ id: LibrarySong.ID) async {
-        if await load(id) {
-            closeLibrary()
-        }
-    }
-
-    /// Shows the practice screen, unless new songs came in while the app was opening one.
-    func closeLibrary() {
-        if tray == nil {
-            isLibraryOpen = false
-        }
-    }
-
-    /// Reads the open song again after its drum map changed.
-    func reopen() async {
-        if let song: LibrarySong.ID = openingSong ?? settings.openSong {
-            await load(song)
-        }
-    }
-
-    /// Puts a song of the library on the screen and tells whether that worked.
+    /// Puts a song of the library on the screen.
+    ///
+    /// - Parameters:
+    ///   - id: The song.
+    ///   - isWanted: Tells, as soon as the files are read, whether the song may still take the place of the open one.
+    /// - Returns: Whether the song is open.
     @discardableResult
-    private func load(_ id: LibrarySong.ID) async -> Bool {
+    func load(_ id: LibrarySong.ID, if isWanted: @escaping () -> Bool) async -> Bool {
         guard let shelf: SongShelf, let entry: LibrarySong = shelf.library.song(id) else {
             return false
         }
@@ -155,16 +155,20 @@ final class AppModel {
                 openingSong = nil
             }
         }
-        return await attempt { [self] in
+        return await attempt { [self] isNewest in
             let opened: SongShelf.OpenedSong = try await shelf.open(id)
+            guard isNewest(), isWanted() else {
+                return false
+            }
             try await show(
-                PracticeSession(song: opened.song, record: opened.record, settings: settings.practice),
+                session(of: id, song: opened.song, record: opened.record),
                 title: entry.title,
                 recordings: opened.recordings
             ) { [shelf] session in
                 try shelf.save(session, of: id)
             }
-            settings.openSong = id
+            settings.open(id)
+            return true
         }
     }
 
@@ -204,6 +208,7 @@ final class AppModel {
         }
         do {
             try shelf?.remove(id)
+            settings.forget(id)
         } catch {
             problem = Problem(title: "The song could not be deleted", error: error)
         }
@@ -211,19 +216,19 @@ final class AppModel {
 
     /// Opens a song after those before, unless the drummer asks for another one in the meantime.
     ///
-    /// - Parameter open: Opens the song.
+    /// - Parameter open: Opens the song unless it learns that it is no longer the newest one, and tells whether it did.
     /// - Returns: Whether the song is open; if that did not work, the drummer reads the reason.
-    private func attempt(_ open: @escaping () async throws -> Void) async -> Bool {
+    private func attempt(_ open: @escaping (_ isNewest: () -> Bool) async throws -> Bool) async -> Bool {
         requestCount += 1
         let request: Int = requestCount
+        let isNewest: () -> Bool = { [self] in request == requestCount }
         var isOpen: Bool = false
         await openings.run { [self] in
-            guard request == requestCount else {
+            guard isNewest() else {
                 return
             }
             do {
-                try await open()
-                isOpen = request == requestCount
+                isOpen = try await open(isNewest) && isNewest()
             } catch {
                 problem = Problem(title: "The song could not be opened", error: error)
             }
@@ -245,6 +250,8 @@ final class AppModel {
         let player: EnginePlayer = try await studio.open(session, recordings: recordings)
         // The song before can have started again while the new one got ready.
         practice?.stop()
+        rememberSession()
+        let isIslandLeft: Bool = practice?.island.isLeft ?? false
         practice = PracticeModel(title: title, session: session, player: player) { [weak self] session in
             self?.settings.practice = session.settings
             do {
@@ -253,9 +260,53 @@ final class AppModel {
                 self?.problem = Problem(title: "Your changes could not be saved", error: error)
             }
         }
+        // The drummer can have changed a setting while the song got ready.
+        practice?.send(.setSettings(settings.practice))
+        practice?.island.isLeft = isIslandLeft
         practice?.style = settings.style
         practice?.zoom = settings.zoom
         practice?.zoomChanged = { [weak self] zoom in self?.settings.zoom = zoom }
+        practice?.songEnded = { [weak self] in self?.goOn() }
+    }
+
+    /// Returns the state in which the drummer left a song, or its first one if the song is new or has changed since.
+    private func session(of id: LibrarySong.ID?, song: Song, record: SongRecord) -> PracticeSession {
+        rememberSession()
+        let new: PracticeSession = .init(song: song, record: record, settings: settings.practice)
+        guard var old: PracticeSession = sessions[id], old.song == song, old.record == record else {
+            return new
+        }
+        if old.isPlaying {
+            _ = old.handle(.togglePlayback)
+        }
+        _ = old.handle(.setSettings(settings.practice))
+        return old
+    }
+
+    /// Keeps the state of the open song for the time when the drummer comes back to it.
+    private func rememberSession() {
+        if let practice: PracticeModel {
+            sessions[settings.openSong] = practice.session
+        }
+    }
+
+    /// Lets the next song of a list follow the one that is over, unless the drummer has chosen another one already.
+    private func goOn() {
+        guard !openings.isBusy else {
+            return
+        }
+        goingOn = Task {
+            await playNext()
+            if !Task.isCancelled {
+                goingOn = nil
+            }
+        }
+    }
+
+    /// Lets no other song start by itself, because something else needs or took the sound.
+    func stay() {
+        goingOn?.cancel()
+        goingOn = nil
     }
 
     /// Keeps changed settings and hands them to those who need them.

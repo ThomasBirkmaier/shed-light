@@ -59,7 +59,7 @@ struct DraftSection: View {
                 Text("New version of “\(earlier.title)”")
                 Text("Your loops and your settings stay.")
             }
-            .tint(.success)
+            .tint(.mutedInk)
         }
     }
 
@@ -68,7 +68,7 @@ struct DraftSection: View {
         switch draft.state {
         case .failed(let reason):
             Label(reason, systemImage: "exclamationmark.triangle")
-                .foregroundStyle(.highlight)
+                .foregroundStyle(.ink)
 
         case .reading:
             HStack(spacing: Theme.margin) {
@@ -83,7 +83,7 @@ struct DraftSection: View {
                     Text(finding.text)
                 } icon: {
                     Image(systemName: finding.isFine ? "checkmark" : "questionmark")
-                        .foregroundStyle(finding.isFine ? .success : .highlight)
+                        .foregroundStyle(finding.isFine ? .mutedInk : .ink)
                 }
             }
         }

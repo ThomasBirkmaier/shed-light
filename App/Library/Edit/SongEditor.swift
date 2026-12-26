@@ -8,10 +8,6 @@ struct SongEditor: View {
     /// The song.
     let song: LibrarySong
 
-    /// Closes the screen.
-    @Environment(\.dismiss)
-    private var dismiss: DismissAction
-
     /// The songs, albums and playlists.
     private var library: Library { app.shelf?.library ?? .empty }
 
@@ -53,7 +49,6 @@ struct SongEditor: View {
             .listRowBackground(Color.panel)
             Section {
                 Button("Delete song", systemImage: "trash", role: .destructive) {
-                    dismiss()
                     Task { await app.remove(song.id) }
                 }
                 .frame(minHeight: Theme.touchSize)
@@ -71,13 +66,14 @@ struct SongEditor: View {
         }
     }
 
-    /// The way to a new version of the song.
+    /// The files of the song, each with a way to a new version of it.
     private var files: some View {
         Section {
-            Button("Replace MIDI or audio", systemImage: "arrow.triangle.2.circlepath") {
-                app.openTray(replacing: song.id)
+            if let present: SongFiles = try? app.shelf?.files(of: song.id) {
+                ForEach(SongPart.inOrder, id: \.self) { part in
+                    SongPartRow(app: app, song: song.id, part: part, files: present)
+                }
             }
-            .frame(minHeight: Theme.touchSize)
             if app.hasDrumRecording(song.id) {
                 Button("Remove the drum recording", systemImage: "minus.circle") {
                     Task { await app.removeDrumRecording(of: song.id) }
@@ -120,7 +116,7 @@ struct SongEditor: View {
                 app.changeLibrary { library in library.setSongs([song.id], of: library.addGig(named: name)) }
             }
         }
-        .tint(.success)
+        .tint(.mutedInk)
         .listRowBackground(Color.panel)
     }
 

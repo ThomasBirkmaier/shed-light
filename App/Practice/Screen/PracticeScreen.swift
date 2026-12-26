@@ -34,7 +34,7 @@ struct PracticeScreen: View {
 
     var body: some View {
         ZStack {
-            Pedal(model: model)
+            Pedal(model: model, isActive: !app.isLibraryOpen)
                 .frame(width: 0, height: 0)
             if isWide {
                 WidePractice(app: app, model: model, openClick: openClick, openSync: openSync)
@@ -56,7 +56,11 @@ struct PracticeScreen: View {
         .overlay { ValueBubble(model: model.bubble, isWide: isWide) }
         .background(.stage)
         .foregroundStyle(.ink)
-        .persistentSystemOverlays(.hidden)
+        .overlay {
+            if app.showsHints {
+                HintsOverlay(close: app.closeHints)
+            }
+        }
         .animation(.easeOut(duration: Metrics.panelTime), value: isClickOpen)
         .sheet(isPresented: $isSyncOpen) {
             NavigationStack {
@@ -76,6 +80,10 @@ struct PracticeScreen: View {
         .onChange(of: model.session.isPlaying, initial: true) {
             // A drummer does not touch the iPhone while playing, so the display must stay on.
             UIApplication.shared.isIdleTimerDisabled = model.session.isPlaying
+            if model.session.isPlaying, app.showsHints {
+                // A pedal can start the song under the gestures.
+                app.closeHints()
+            }
         }
     }
 

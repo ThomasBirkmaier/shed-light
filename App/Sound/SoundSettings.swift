@@ -1,4 +1,4 @@
-/// How loud everything is and what the click sounds like; the settings hold for every song.
+/// How loud everything in the open song is, and what the click sounds like in every song.
 struct SoundSettings: Equatable {
     /// The loudness of the click in a new installation.
     private static let usualClick: Double = 0.75
@@ -15,4 +15,14 @@ struct SoundSettings: Equatable {
     var otherBeats: ClickVoice = .otherBeats
     /// When the click also counts between the beats.
     var offbeats: OffbeatClick = .whenSlow
+
+    /// How loud each part of the open song is.
+    var songLevels: SongLevels {
+        get { SongLevels(band: band, drums: drums, click: click) }
+        set {
+            band = newValue.band
+            drums = newValue.drums
+            click = newValue.click
+        }
+    }
 }

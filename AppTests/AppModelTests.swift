@@ -39,6 +39,33 @@ struct AppModelTests {
         #expect(second.practice?.title == "Song")
     }
 
+    @Test("[SR-2f549c/AK-d8mv] shows the gestures over the first song until the drummer has seen them")
+    func showsHintsOnce() async {
+        let first: AppModel = .init(store: store)
+        #expect(!first.showsHints)
+        await first.start()
+        #expect(first.showsHints)
+
+        first.closeHints()
+        #expect(!first.showsHints)
+        let second: AppModel = .init(store: store)
+        await second.start()
+
+        #expect(!second.showsHints)
+    }
+
+    @Test("[SR-2f549c/AK-r2hx] shows the gestures again if the drummer asks for them in the settings")
+    func showsHintsAgain() async throws {
+        let app: AppModel = try await importSong("Song")
+        app.closeHints()
+        app.isLibraryOpen = true
+
+        app.openHints()
+
+        #expect(app.showsHints)
+        #expect(!app.isLibraryOpen)
+    }
+
     @Test("opens the song that the drummer asks for last")
     func opensNewestRequest() async throws {
         let app: AppModel = try await importSong("Song")
@@ -60,7 +87,7 @@ struct AppModelTests {
         practice.send(.togglePlayback)
         app.isLibraryOpen = true
 
-        await app.pick(app.settings.openSong)
+        await app.pick(app.settings.openSong, from: nil)
 
         #expect(!app.isLibraryOpen)
         #expect(app.practice === practice)

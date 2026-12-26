@@ -35,6 +35,8 @@ struct SettingsScreen: View {
                 if let practice: PracticeModel = app.practice {
                     notes(of: practice)
                 }
+                PanelHeading(title: "Songs")
+                RepeatControl(app: app, kind: "List")
                 PanelHeading(title: "Sound")
                 link("Match picture to sound", detail: soundName, to: .sync)
                 link("Drum map for all songs", detail: nil, to: .drumMap(nil))
@@ -67,6 +69,16 @@ struct SettingsScreen: View {
                 choices: [Choice(title: "Auto", value: false), Choice(title: "Landscape", value: true)],
                 chosen: app.settings.staysOnItsSide
             ) { staysOnItsSide in app.settings.staysOnItsSide = staysOnItsSide }
+        }
+        if app.practice != nil {
+            Button(action: app.openHints) {
+                Text("Show the gestures")
+                    .font(.system(size: Theme.TextSize.body))
+                    .frame(maxWidth: .infinity, minHeight: Theme.touchSize, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            Divider()
         }
     }
 

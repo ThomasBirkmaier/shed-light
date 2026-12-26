@@ -18,9 +18,15 @@ acceptance-criteria:
     text: Given a song that waits for a new version, when a file comes from another app, then it counts for this song.
   - key: vgk1
     text: Given a song that waits for a new version, when another file comes, then the app keeps the title that the drummer entered and the drums that the drummer named.
+  - key: y051
+    text: Given a song with a recording and notes, when the drummer looks at its files, then the app names both files, tells what each is for, and says that the drums have none; when the drums get a recording of their own, then the app names it, too, and tells that the other recording is for the song without drums.
+  - key: fxgm
+    text: Given a song in the library, when one of its files is replaced by a file with another name, then the song knows the new name of this file and still the names of its other files.
+  - key: mvqr
+    text: Given a song in the library, when the drummer chooses an audio file as the recording of its drums, then the file takes the place of the drums, whatever its name says.
 verification-method: test
 derives-from:
   - { id: 0be16d21-160c-451c-b5ce-3fca846d363a, version: n2:e9f0d5b1c3a6c4bf, title: Practise a song from the own music program }
 ---
 
-The app must let the drummer replace the MIDI file, the audio file or both at the song itself, whatever the names of the new files are. It must show what the new files hold before they count. What the drummer does not replace stays, and so do the title, the changes, the tempo and a drum map of the song.
+The app must show which files a song has and what each of them is for, and let the drummer replace each file at the song itself, whatever the names of the new files are. It must show what the new files hold before they count. What the drummer does not replace stays, and so do the title, the changes, the tempo and a drum map of the song.

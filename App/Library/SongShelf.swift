@@ -136,6 +136,9 @@ final class SongShelf {
         try keepSummary(of: session.song, for: id)
     }
 
+    /// Finds the files of a song.
+    func files(of id: LibrarySong.ID) throws -> SongFiles { try store.files(of: id) }
+
     /// Reads the changes and the progress in a song.
     func record(of id: LibrarySong.ID) throws -> SongRecord {
         try store.record(of: id) ?? .new
@@ -157,6 +160,14 @@ final class SongShelf {
             record: .new
         )
         return song.score.source.keys
+    }
+
+    /// Draws the cover of a song from its notes.
+    func cover(of id: LibrarySong.ID) async throws -> SongCover {
+        try await SongReader.cover(
+            of: try store.files(of: id).midi,
+            drumMap: try record(of: id).drumMap ?? library.drumMap
+        )
     }
 
     /// Changes titles, albums and playlists.

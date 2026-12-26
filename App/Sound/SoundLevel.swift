@@ -1,5 +1,5 @@
 /// How loud one part of the sound is.
-struct SoundLevel: Equatable {
+struct SoundLevel: Codable, Equatable {
     /// The loudness from 0 to 1, which comes back after a silence.
     var value: Double
     /// Tells whether the part is silent for now.

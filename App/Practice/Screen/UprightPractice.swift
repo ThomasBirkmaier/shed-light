@@ -25,7 +25,7 @@ struct UprightPractice: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 LibraryButton(app: app)
-                Text(model.title)
+                Text(app.title)
                     .font(.system(size: Theme.TextSize.body, weight: .semibold))
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -40,9 +40,9 @@ struct UprightPractice: View {
                 .frame(height: Metrics.songLineHeight)
                 .overlay(alignment: .bottom) { HairlineView() }
             Group {
-                TempoControl(model: model)
+                TempoControl(model: model, sound: app.settings.sound)
                     .overlay(alignment: .bottom) { HairlineView() }
-                LevelControls(app: app, bubble: model.bubble, openClick: openClick)
+                LevelControls(app: app, held: model.held, openClick: openClick)
                     .frame(height: Metrics.levelsHeight)
             }
             .padding(.horizontal, Theme.screenMargin)

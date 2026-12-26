@@ -1,5 +1,6 @@
 import Foundation
 import Notation
+import PracticeCore
 import Testing
 
 @testable import ShedLoop
@@ -81,5 +82,62 @@ struct AppSettingsTests {
         try FileStore(folder: folder.url).save(settings: settings)
 
         #expect(try FileStore(folder: folder.url).settings()?.zoom == 0.4)
+    }
+
+    @Test("[SR-5482cf/AK-g3wt] brings back the levels of each song, also after a new start")
+    func keepsLevelsOfSong() throws {
+        let mute: SongLevels = .init(
+            band: SoundLevel(value: 0.8, isMuted: true),
+            drums: SoundLevel(value: 0.6),
+            click: SoundLevel(value: 0.4)
+        )
+        let first: LibrarySong.ID = UUID()
+        let second: LibrarySong.ID = UUID()
+        var settings: AppSettings = .standard
+        settings.open(first)
+        settings.sound.songLevels = mute
+        settings.open(second)
+        settings.sound.click = SoundLevel(value: 1)
+
+        settings.open(first)
+        #expect(settings.sound.songLevels == mute)
+        settings.open(second)
+        try FileStore(folder: folder.url).save(settings: settings)
+        var stored: AppSettings = try #require(try FileStore(folder: folder.url).settings())
+
+        #expect(stored.openSong == second)
+        stored.open(first)
+        #expect(stored.sound.songLevels == mute)
+        stored.open(second)
+        #expect(stored.sound.click.value == 1)
+    }
+
+    @Test("[SR-5482cf/AK-vhz5] keeps the levels of a song that the drummer never changed")
+    func keepsUnchangedLevels() {
+        let song: LibrarySong.ID = UUID()
+        var settings: AppSettings = .standard
+        settings.open(song)
+        let levels: SongLevels = settings.sound.songLevels
+        settings.open(UUID())
+        settings.sound.band = SoundLevel(value: 0.3)
+
+        settings.open(song)
+
+        #expect(settings.sound.songLevels == levels)
+    }
+
+    @Test("[SR-5482cf/AK-p8nc] starts a new song with the levels of the one before, but with nothing mute")
+    func startsWithLastLevels() {
+        var settings: AppSettings = .standard
+        settings.open(UUID())
+        settings.sound.band.isMuted = true
+        settings.sound.click = SoundLevel(value: 0.4)
+        settings.sound.firstBeat = .otherBeats
+
+        settings.open(UUID())
+
+        #expect(settings.sound.band == SoundLevel(value: 1))
+        #expect(settings.sound.click == SoundLevel(value: 0.4))
+        #expect(settings.sound.firstBeat == .otherBeats)
     }
 }

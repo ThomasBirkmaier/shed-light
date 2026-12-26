@@ -7,7 +7,10 @@ extension AppSettings: Codable {
     private enum CodingKeys: String, CodingKey {
         case brightness
         case delays
+        case knowsGestures
         case knowsIsland
+        case levels
+        case openList
         case openSong
         case practice
         case sound
@@ -24,9 +27,13 @@ extension AppSettings: Codable {
         zoom = try container.decodeIfPresent(Double.self, forKey: .zoom) ?? zoom
         brightness = try container.decodeIfPresent(Brightness.self, forKey: .brightness) ?? brightness
         staysOnItsSide = try container.decodeIfPresent(Bool.self, forKey: .staysOnItsSide) ?? staysOnItsSide
+        knowsGestures = try container.decodeIfPresent(Bool.self, forKey: .knowsGestures) ?? knowsGestures
         knowsIsland = try container.decodeIfPresent(Bool.self, forKey: .knowsIsland) ?? knowsIsland
         sound = try container.decodeIfPresent(SoundSettings.self, forKey: .sound) ?? sound
+        levels =
+            try container.decodeIfPresent([LibrarySong.ID: SongLevels].self, forKey: .levels) ?? levels
         openSong = try container.decodeIfPresent(LibrarySong.ID.self, forKey: .openSong)
+        openList = try container.decodeIfPresent(OpenList.self, forKey: .openList)
         delays = try container.decodeIfPresent([String: TimeInterval].self, forKey: .delays) ?? delays
         style =
             try container.decodeIfPresent(String.self, forKey: .style).flatMap(NotationStyle.init) ?? style
@@ -39,10 +46,13 @@ extension AppSettings: Codable {
         try container.encode(zoom, forKey: .zoom)
         try container.encode(brightness, forKey: .brightness)
         try container.encode(staysOnItsSide, forKey: .staysOnItsSide)
+        try container.encode(knowsGestures, forKey: .knowsGestures)
         try container.encode(knowsIsland, forKey: .knowsIsland)
         try container.encode(sound, forKey: .sound)
+        try container.encode(levels, forKey: .levels)
         try container.encode(delays, forKey: .delays)
         try container.encodeIfPresent(openSong, forKey: .openSong)
+        try container.encodeIfPresent(openList, forKey: .openList)
         try container.encode(style.rawValue, forKey: .style)
     }
 }

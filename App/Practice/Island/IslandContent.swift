@@ -5,8 +5,6 @@ import SwiftUI
 struct IslandContent: View {
     /// The measures in points unless a comment says otherwise.
     private enum Metrics {
-        static let unitSize: CGFloat = 19
-        static let unitSpacing: CGFloat = 4
         /// The height of the number, the space below it, and the height of both with the original tempo.
         static let numberHeight: CGFloat = 50
         static let originalSpace: CGFloat = 7
@@ -22,13 +20,8 @@ struct IslandContent: View {
     let model: PracticeModel
     /// Where everything stands.
     let geometry: IslandGeometry
-    /// The part whose loudness a finger changes, or nothing if none does.
-    @Binding var draggedPart: LevelPart?
     /// Opens the settings for the click.
     let openClick: () -> Void
-
-    /// Tells whether a finger changes the tempo.
-    @State private var isTempoDragged: Bool = false
 
     var body: some View {
         let parts: [LevelPart] = app.levelParts
@@ -51,23 +44,22 @@ struct IslandContent: View {
 
     /// Everything about the tempo except its number, which travels.
     private var tempo: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let isHeld: Bool = model.held.part != nil
+        return VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: Metrics.originalSpace) {
-                HStack(alignment: .firstTextBaseline, spacing: Metrics.unitSpacing) {
-                    IslandNumber(tempo: model.shown.beatsPerMinute)
-                        .hidden()
-                    Text("BPM")
-                        .font(.system(size: Metrics.unitSize))
-                        .foregroundStyle(.mutedInk)
+                HeldReading(part: model.held.part, sound: app.settings.sound, style: .island) {
+                    TempoReading(tempo: model.shown.beatsPerMinute, style: .island, showsNumber: false)
                 }
                 .frame(height: Metrics.numberHeight)
                 OriginalTempo(wording: PracticeWording(session: model.shown), size: Theme.TextSize.detail)
+                    .modifier(Receding(isAway: isHeld))
             }
             .frame(height: Metrics.wordsHeight, alignment: .top)
-            TempoBar(session: model.shown, isDragged: isTempoDragged)
+            TempoBar(session: model.shown, isDragged: model.held.value == .tempo)
+                .modifier(Receding(isAway: isHeld))
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .modifier(TempoTouch(model: model, isDragged: $isTempoDragged))
+        .modifier(TempoTouch(model: model))
     }
 
     /// The name of a level below the place of its bar, which travels.
@@ -76,19 +68,7 @@ struct IslandContent: View {
         return LevelName(name: part.rawValue, isMuted: level.wrappedValue.isMuted, size: Metrics.nameSize)
             .frame(height: Metrics.nameHeight)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .modifier(
-                LevelTouch(
-                    name: part.rawValue,
-                    axis: .vertical,
-                    length: geometry.barLength,
-                    level: level,
-                    isDragged: Binding {
-                        draggedPart == part
-                    } set: { isDragged in
-                        draggedPart = isDragged ? part : nil
-                    },
-                    bubble: model.bubble
-                )
-            )
+            .modifier(Receding(isAway: model.held.isAnother(part)))
+            .modifier(LevelTouch(part: part, axis: .vertical, level: level, held: model.held))
     }
 }

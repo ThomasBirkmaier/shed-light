@@ -11,7 +11,7 @@ acceptance-criteria:
   - key: rjh5
     text: Given a finger that moved beyond the slowest or the fastest tempo, when it moves back to its start, then the tempo is the one from the start.
   - key: vztg
-    text: Given a finger that moves up on an iPhone on its side, when it has moved by one step, then the tempo is higher by one step.
+    text: Given a finger on the tempo, when it first moves up or down, then the tempo stays as it is for as long as this finger lies there.
 verification-method: test
 derives-from:
   - { id: 459713a8-ceee-463c-b242-bebab7caa96a, version: n2:a56a38a26f9dd31b, title: Operate the app between two rounds }

@@ -17,6 +17,8 @@ final class FileStore: AppStore, SongStore {
         static let audio: String = "band"
         /// The recording of the drums keeps the extension of the drummer's file, too.
         static let drums: String = "drums"
+        /// The names that the files of a song had when they came in.
+        static let names: String = "names.json"
     }
 
     /// The folder with the files.
@@ -66,13 +68,15 @@ final class FileStore: AppStore, SongStore {
 
     func files(of song: LibrarySong.ID) throws -> SongFiles {
         let place: URL = folder(of: song)
-        return SongFiles(
+        var files: SongFiles = .init(
             name: FileName.midi,
             album: nil,
             midi: place.appending(path: FileName.midi),
             audio: try recording(FileName.audio, in: place),
             drums: try recording(FileName.drums, in: place)
         )
+        files.originalNames = try names(in: place)
+        return files
     }
 
     func take(_ files: SongFiles, for song: LibrarySong.ID) throws {
@@ -80,16 +84,27 @@ final class FileStore: AppStore, SongStore {
         let place: URL = folder(of: song)
         try manager.createDirectory(at: place, withIntermediateDirectories: true)
         let midi: URL = place.appending(path: FileName.midi)
+        var names: [SongPart: String] = try names(in: place)
         // A new recording alone comes with the MIDI file that is here already.
         if files.midi != midi {
             try put(files.midi, at: midi, insteadOf: midi)
+            names[.score] = files.midi.lastPathComponent
         }
-        for (new, name): (URL?, String) in [(files.audio, FileName.audio), (files.drums, FileName.drums)] {
-            if let new: URL {
-                let target: URL = place.appending(path: "\(name).\(new.pathExtension)")
-                try put(new, at: target, insteadOf: try recording(name, in: place))
-            }
+        if let audio: URL = files.audio {
+            try putRecording(audio, named: FileName.audio, in: place)
+            names[.band] = audio.lastPathComponent
         }
+        if let drums: URL = files.drums {
+            try putRecording(drums, named: FileName.drums, in: place)
+            names[.drums] = drums.lastPathComponent
+        }
+        try write(names, to: place.appending(path: FileName.names))
+    }
+
+    /// Copies a recording into the folder of a song, where it takes the place of the old one.
+    private func putRecording(_ file: URL, named name: String, in folder: URL) throws {
+        let target: URL = folder.appending(path: "\(name).\(file.pathExtension)")
+        try put(file, at: target, insteadOf: try recording(name, in: folder))
     }
 
     /// Copies a file into the store, and only then deletes the one whose place it takes.
@@ -107,9 +122,14 @@ final class FileStore: AppStore, SongStore {
     }
 
     func removeDrums(of song: LibrarySong.ID) throws {
-        if let drums: URL = try recording(FileName.drums, in: folder(of: song)) {
-            try FileManager.default.removeItem(at: drums)
+        let place: URL = folder(of: song)
+        guard let drums: URL = try recording(FileName.drums, in: place) else {
+            return
         }
+        try FileManager.default.removeItem(at: drums)
+        var names: [SongPart: String] = try names(in: place)
+        names[.drums] = nil
+        try write(names, to: place.appending(path: FileName.names))
     }
 
     func remove(_ song: LibrarySong.ID) throws {
@@ -121,6 +141,11 @@ final class FileStore: AppStore, SongStore {
         folder
             .appending(path: FileName.songs, directoryHint: .isDirectory)
             .appending(path: song.uuidString, directoryHint: .isDirectory)
+    }
+
+    /// Reads the names that the files of a song had when they came in.
+    private func names(in folder: URL) throws -> [SongPart: String] {
+        try read([SongPart: String].self, from: folder.appending(path: FileName.names)) ?? [:]
     }
 
     /// Finds a recording of a song, or returns nothing if the song has none.

@@ -16,14 +16,22 @@ struct IslandValues: View {
     let sound: SoundSettings
     /// The parts of the sound in their order.
     let parts: [LevelPart]
-    /// The part whose loudness a finger changes, or nothing if none does.
-    let draggedPart: LevelPart?
+    /// Knows on which control a finger lies.
+    let held: HeldValueModel
     /// Where everything stands.
     let geometry: IslandGeometry
 
+    /// Tells whether the drummer wants less motion.
+    @Environment(\.accessibilityReduceMotion)
+    private var hasLessMotion: Bool
+
+    /// How the number goes while a loudness takes its place.
+    private var roll: RollTransition { RollTransition(edge: .top, hasLessMotion: hasLessMotion) }
+
     var body: some View {
+        let isReplaced: Bool = held.part != nil
         ZStack(alignment: .topLeading) {
-            IslandNumber(tempo: tempo)
+            ReadingNumber(number: String(tempo), style: .island)
                 .visualEffect { [geometry] number, proxy in
                     let place: CGPoint = geometry.number(ofSize: proxy.size)
                     return
@@ -31,6 +39,9 @@ struct IslandValues: View {
                         .scaleEffect(geometry.numberScale, anchor: .topLeading)
                         .offset(x: place.x, y: place.y)
                 }
+                .opacity(isReplaced ? 0 : 1)
+                .offset(y: isReplaced ? roll.way : 0)
+                .animation(.easeOut(duration: RollTransition.time), value: isReplaced)
             Text("BPM")
                 .font(.system(size: Metrics.unitSize, weight: .semibold))
                 .tracking(Metrics.unitTracking)
@@ -44,8 +55,9 @@ struct IslandValues: View {
                     notch: nil,
                     axis: .vertical,
                     isMuted: level.isMuted,
-                    isDragged: draggedPart == part
+                    isDragged: held.part == part
                 )
+                .modifier(Receding(isAway: held.isAnother(part)))
                 .placed(in: geometry.bar(index, of: parts.count))
             }
         }

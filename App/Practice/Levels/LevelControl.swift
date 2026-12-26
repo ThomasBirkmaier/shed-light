@@ -8,45 +8,27 @@ struct LevelControl: View {
         static let barHeight: CGFloat = 12
     }
 
-    /// The name of the part.
-    let name: String
+    /// The part.
+    let part: LevelPart
     /// How loud the part is.
     @Binding var level: SoundLevel
-    /// Shows the loudness beside the finger.
-    let bubble: BubbleModel
-
-    /// Tells whether a finger changes the loudness.
-    @State private var isDragged: Bool = false
-    /// The length of the bar in points.
-    @State private var length: CGFloat = 1
+    /// Knows on which control a finger lies.
+    let held: HeldValueModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.spacing) {
-            LevelName(name: name, isMuted: level.isMuted, size: Theme.TextSize.detail)
+            LevelName(name: part.rawValue, isMuted: level.isMuted, size: Theme.TextSize.detail)
             ValueBar(
                 share: level.value,
                 notch: nil,
                 axis: .horizontal,
                 isMuted: level.isMuted,
-                isDragged: isDragged
+                isDragged: held.part == part
             )
             .frame(height: Metrics.barHeight)
-            .onGeometryChange(for: CGFloat.self) { geometry in
-                geometry.size.width
-            } action: { length in
-                self.length = length
-            }
         }
         .frame(height: Theme.touchSize)
-        .modifier(
-            LevelTouch(
-                name: name,
-                axis: .horizontal,
-                length: length,
-                level: $level,
-                isDragged: $isDragged,
-                bubble: bubble
-            )
-        )
+        .modifier(Receding(isAway: held.isAnother(part)))
+        .modifier(LevelTouch(part: part, axis: .horizontal, level: $level, held: held))
     }
 }
