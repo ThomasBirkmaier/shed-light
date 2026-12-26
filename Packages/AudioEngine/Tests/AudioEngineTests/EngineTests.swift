@@ -1,0 +1,85 @@
+import AudioEngine
+import Testing
+
+struct EngineTests {
+    /// Eight bars of 4/4 at 120 beats per minute without a recording.
+    private static let song = Song(
+        ticksPerQuarter: 480,
+        endTick: 480 * 32,
+        tempoChanges: [TempoChange(tick: 0, microsecondsPerQuarter: 500_000)],
+        click: ClickTrack(meters: [Meter(tick: 0, numerator: 4, denominator: 4)]),
+        drumHits: [DrumHit(tick: 0, drum: .kick, velocity: 100)]
+    )
+
+    private static func makeEngine() throws -> Engine {
+        let engine = try Engine(sampleRate: 48_000)
+        let empty = unsafe UnsafeBufferPointer<Float>(start: nil, count: 0)
+        unsafe try engine.load(song, bandLeft: empty, bandRight: empty)
+        return engine
+    }
+
+    private static func render(_ engine: Engine, frameCount: Int, hostTime: UInt64) -> [Float] {
+        var left = [Float](repeating: 0, count: frameCount)
+        var right = left
+        left.withUnsafeMutableBufferPointer { leftSide in
+            right.withUnsafeMutableBufferPointer { rightSide in
+                guard let leftStart = leftSide.baseAddress, let rightStart = rightSide.baseAddress else {
+                    return
+                }
+                unsafe engine.renderer.render(
+                    left: leftStart,
+                    right: rightStart,
+                    frameCount: UInt32(frameCount),
+                    hostTime: hostTime
+                )
+            }
+        }
+        return left
+    }
+
+    @Test("A round sounds and its position names it")
+    func roundSounds() throws {
+        let engine = try Self.makeEngine()
+        try engine.play(Round(identifier: 7, ranges: [0..<1_920], repeats: true), from: 0)
+
+        let samples = Self.render(engine, frameCount: 4_096, hostTime: 5)
+
+        #expect(samples.contains { abs($0) > 0.1 })
+        let position = engine.position(atFrame: 4_096)
+        #expect(position.state == .playing)
+        #expect(position.roundIdentifier == 7)
+        #expect(engine.clock.hostTime == 5)
+    }
+
+    @Test("A count-in reports its beats")
+    func countInReportsBeats() throws {
+        let engine = try Self.makeEngine()
+        try engine.play(Round(identifier: 1, ranges: [0..<1_920], countInBeats: 4), from: 0)
+
+        _ = Self.render(engine, frameCount: 4_096, hostTime: 0)
+
+        #expect(engine.position(atFrame: 4_096).state == .countIn(beat: 1, count: 4))
+    }
+
+    @Test("Input that the engine cannot use is refused")
+    func refusesUnusableInput() throws {
+        let engine = try Self.makeEngine()
+        let negative = Round(identifier: 1, ranges: [0..<1_920], countInBeats: -1)
+
+        #expect(throws: EngineError.invalidArgument) { try engine.play(negative, from: 0) }
+        #expect(throws: EngineError.invalidArgument) { try engine.setRate(9) }
+        #expect(throws: EngineError.invalidArgument) {
+            try engine.setDrumHits([DrumHit(tick: 0, drum: .snare, velocity: 256)])
+        }
+        #expect(throws: EngineError.invalidArgument) { try Engine(sampleRate: 1) }
+    }
+
+    @Test("A round needs a song")
+    func needsSong() throws {
+        let engine = try Engine(sampleRate: 48_000)
+
+        #expect(throws: EngineError.noSong) {
+            try engine.play(Round(identifier: 1, ranges: [0..<1_920]), from: 0)
+        }
+    }
+}

@@ -1,0 +1,10 @@
+---
+# The rules of the package, with exceptions that hold for tests alone.
+InheritParentConfig: true
+Checks:
+  # A test states its input and its expected result as plain numbers.
+  - "-cppcoreguidelines-avoid-magic-numbers"
+  - "-readability-magic-numbers"
+CheckOptions:
+  # In C a comparison gives an int.
+  readability-implicit-bool-conversion.AllowIntegerConditions: true
