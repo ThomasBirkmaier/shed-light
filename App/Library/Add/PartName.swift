@@ -6,8 +6,10 @@ nonisolated struct PartName: Hashable {
     private static let drums: Set<String> = ["drum", "drums"]
     /// The words for a click, which a recording should do without.
     private static let click: Set<String> = ["click", "klick", "metronome"]
-    /// The words that turn the one after them around, as in "Song without drums"; "wo" stands for "w/o".
-    private static let negations: Set<String> = ["minus", "no", "ohne", "without", "wo"]
+    /// The words that turn the one after them around, as in "Song without drums".
+    private static let negations: Set<[String]> = [
+        ["minus"], ["no"], ["ohne"], ["w", "o"], ["without"], ["wo"]
+    ]
     /// The words for a recording of all others.
     private static let band: Set<String> = ["backing", "band", "instrumental", "playback"]
 
@@ -24,8 +26,8 @@ nonisolated struct PartName: Hashable {
         var found: RecordingPart?
         // A name can say more than one thing, as in "Song without click without drums".
         while let last: String = words.last?.lowercased() {
-            let before: Substring? = words.dropLast().last
-            let isNegated: Bool = before.map { word in Self.negations.contains(word.lowercased()) } == true
+            let negation: Int = Self.negationLength(at: words.dropLast())
+            let isNegated: Bool = negation > 0
             if Self.drums.contains(last) {
                 found = found ?? (isNegated ? .band : .drums)
             } else if Self.band.contains(last), !isNegated {
@@ -33,10 +35,7 @@ nonisolated struct PartName: Hashable {
             } else if !(Self.click.contains(last) && isNegated) {
                 break
             }
-            words.removeLast()
-            if isNegated {
-                words.removeLast()
-            }
+            words.removeLast(1 + negation)
         }
         if let first: String = words.first?.lowercased(), Self.drums.contains(first), found != .band {
             words.removeFirst()
@@ -51,6 +50,14 @@ nonisolated struct PartName: Hashable {
     static func areOfSameSong(_ first: String, _ second: String) -> Bool {
         let words: String = Self(first).song
         return first.lowercased() == second.lowercased() || !words.isEmpty && words == Self(second).song
+    }
+
+    /// Returns the number of words at the end that turn the next one around.
+    private static func negationLength(at words: ArraySlice<Substring>) -> Int {
+        negations
+            .filter { phrase in words.suffix(phrase.count).map { word in word.lowercased() } == phrase }
+            .map(\.count)
+            .max() ?? 0
     }
 
     /// Splits a text at everything that is no letter and no digit.
@@ -75,6 +82,14 @@ nonisolated struct PartName: Hashable {
             // The bracket of "Song (live) drums" belongs to the song.
             end = name[end...].prefix { character in ")]!?'".contains(character) }.endIndex
         }
-        return String(name[start..<end])
+        return closed(String(name[start..<end]))
+    }
+
+    /// Closes the bracket of a title such as "Song (short", which ended behind the words for the part.
+    private static func closed(_ title: String) -> String {
+        guard let last: Character = title.last(where: "()[]".contains) else {
+            return title
+        }
+        return title + (last == "(" ? ")" : last == "[" ? "]" : "")
     }
 }

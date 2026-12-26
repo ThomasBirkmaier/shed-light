@@ -271,6 +271,20 @@ struct NewVersionTests {
         #expect(files.drums == nil)
     }
 
+    @Test("[SR-e7dd97/AK-bqxg] takes the band and the drums in place of the whole song at once")
+    func sortsBothRecordings() async throws {
+        let names: [String] = ["Song (short w:o Click w:o Drums)", "Song (short Drums)"]
+        let files: [URL] = try names.map { name in
+            try folder.writeSong(name, lateBy: 0).appendingPathExtension("wav")
+        }
+        let tray: ImportTray = folder.tray(for: shelf, replacing: song)
+
+        await tray.add(files)
+
+        let new: SongFiles = try #require(tray.drafts.first?.files)
+        #expect([new.audio, new.drums].map(\.?.lastPathComponent) == names.map { name in "\(name).wav" })
+    }
+
     @Test("[SR-e7dd97/AK-yb2x] lets the two recordings change their places")
     func swapsRecordings() async throws {
         let first: URL = try folder.writeSong("Rest", lateBy: 0.23).appendingPathExtension("wav")
