@@ -2,7 +2,8 @@
 ///
 /// Whatever it is, the next round can be another one afterwards.
 public enum PlaybackEffect: Hashable, Sendable {
-    /// Go on at the same place, now within the stretches of the session's round.
+    /// Go on at the same place, now within the stretches of the session's round; if the player still counts in, count
+    /// on.
     case move
 
     /// Go on playing, or stay silent.

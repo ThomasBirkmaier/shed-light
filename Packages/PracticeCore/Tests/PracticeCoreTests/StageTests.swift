@@ -49,27 +49,6 @@ struct StageTests {
         #expect(session.spot == nil)
     }
 
-    // MARK: Offered fill
-
-    @Test(
-        "[SR-132622/AK-v5yn] follows the music from one bar before each fill",
-        arguments: [(57, 1), (58, 2)])
-    func followsMusic(quarter: Int, number: Int) {
-        let session = Self.whole
-            .after(.togglePlayback, .reach(Position(ticks: quarter * Position.ticksPerQuarter)))
-
-        #expect(session.spot?.number == number)
-        #expect(session.sectionIndex == 1)
-    }
-
-    @Test("[SR-132622/AK-fsy4] offers only the fills of the section")
-    func fillsOfSection() {
-        let session = Self.whole.after(.selectSection(1), .togglePlayback)
-
-        #expect(session.spot?.number == 2)
-        #expect(session.after(.reach(Self.sketch.start(ofBar: 8))).spot?.number == 2)
-    }
-
     // MARK: Next and previous
 
     @Test("[SR-07c14e/AK-qz3q] goes on with the first fill after the last one")
@@ -89,6 +68,11 @@ struct StageTests {
         #expect([1, 2, 3, -1].map { count in Self.whole.after(.skip(count)).sectionIndex } == [1, 2, 2, 0])
         #expect(Self.whole.after(.skip(1)).position == Self.sketch.start(ofBar: 8))
         #expect(Self.whole.after(.skip(.max), .skip(.min)).position == .zero)
+
+        let atBar20 = Self.whole.after(.togglePlayback, .reach(Self.sketch.start(ofBar: 19)))
+        #expect(atBar20.after(.skip(1)) == atBar20)
+        var session = atBar20
+        #expect(session.handle(.skip(1)) == .nothing)
     }
 
     @Test(

@@ -99,6 +99,18 @@ struct LoopTests {
         #expect(divided.round == marked.round)
     }
 
+    @Test("[SR-e59ded/AK-ddcv] repeats the bars that now hold the marked strokes")
+    func markedQuarterBars() {
+        let quarters: [Sketch.Bar] = .init(repeating: Sketch.quarter, count: 8)
+        let counted = Sketch(bars: Sketch.plainPhrase + quarters + Sketch.plainPhrase)
+        let marked = PracticeSession.new(counted.song).after(.loopBars(9..<10))
+        let divided = marked.after(.addSectionStart(counted.start(ofBar: 10), name: "Half"))
+
+        #expect(marked.loop == counted.start(ofBar: 12)..<counted.start(ofBar: 16))
+        #expect(divided.ownBars == 9..<11)
+        #expect(divided.loop == counted.start(ofBar: 10)..<counted.start(ofBar: 16))
+    }
+
     // MARK: Rests
 
     @Test("[SR-f351a9/AK-zf9b] keeps only the last bar of a long rest in a section")

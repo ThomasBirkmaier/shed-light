@@ -58,10 +58,13 @@ extension PracticeSession {
         }
     }
 
-    /// Goes to a place of the whole song.
+    /// Goes to a place of the whole song; the last fill before it then counts as the one that played last.
     mutating func goTo(_ position: Position) -> PlaybackEffect {
         stage = .song
-        return start(at: position, countsIn: false)
+        let effect: PlaybackEffect = start(at: position)
+        spotIndex = 0
+        followMusic(from: .zero)
+        return effect
     }
 
     /// Goes some fills, sections or marked stretches forward or back.
@@ -119,11 +122,11 @@ extension PracticeSession {
         sectionIndex = song.spots[index].sectionIndex
     }
 
-    /// Chooses the fill that plays, that played last or that comes next, and the section that holds what repeats.
+    /// Chooses the section that holds what repeats, and the fill that plays or that played last.
     ///
-    /// A fill counts from one bar before its start. A section with fills of its own offers only those, and a fill that
-    /// repeats stays.
-    mutating func followMusic() {
+    /// A fill counts from one bar before its start. If the music has come to none since the given place, the fill of
+    /// before stays. Marked bars and a section with fills of their own offer only those.
+    mutating func followMusic(from start: Position) {
         switch stage {
         case .bars:
             sectionIndex = song.sectionIndex(at: loop.lowerBound)
@@ -137,16 +140,18 @@ extension PracticeSession {
         case .song:
             sectionIndex = song.sectionIndex(at: position)
         }
-        let own: [Int] = song.spots.indices.filter { index in
-            self.stage == .section && self.song.spots[index].sectionIndex == self.sectionIndex
+        let offered: [Int] = offeredSpots
+        let begun: Int? = offered.last { index in self.approach(to: index) <= self.position }
+        if let begun: Int, approach(to: begun) >= start || !offered.contains(spotIndex) {
+            spotIndex = begun
+        } else if !offered.contains(spotIndex) {
+            spotIndex = offered.first ?? 0
         }
-        let offered: [Int] = own.isEmpty ? .init(song.spots.indices) : own
-        let begun: Int? = offered.last { index in self.approach(to: self.song.spots[index]) <= self.position }
-        spotIndex = begun ?? offered.first ?? 0
     }
 
-    /// Returns the place that lies one bar before the given fill.
-    private func approach(to spot: Spot) -> Position {
-        spot.range.lowerBound.advanced(by: -song.practiceBars[spot.barIndex].range.length)
+    /// Returns the place that lies one bar before the fill with the given index.
+    private func approach(to index: Int) -> Position {
+        let spot: Spot = song.spots[index]
+        return spot.range.lowerBound.advanced(by: -song.practiceBars[spot.barIndex].range.length)
     }
 }

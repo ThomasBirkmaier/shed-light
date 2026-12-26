@@ -56,4 +56,24 @@ struct CountInTests {
         #expect(Self.firstRound([long], countInBars: 2).countInBeats == 9)
         #expect(Self.firstRound([endless], countInBars: 2).countInBeats == 8)
     }
+
+    @Test("[SR-59e853/AK-sfxh] counts on or anew if the drummer changes the loop while it counts in")
+    func changeWhileCounting() {
+        let settings = PracticeSettings.changed { settings in settings.countInBars = 2 }
+        let silent = PracticeSession.new(Sketch.threeSections.song, settings: settings)
+            .after(.setStage(.fill))
+        let changes: [(PracticeAction, PlaybackEffect)] = [
+            (.setStage(.song), .move), (.skip(1), .restart), (.goTo(.zero), .restart)
+        ]
+        for (change, expected) in changes {
+            var counting = silent.after(.togglePlayback)
+            var playing = counting.after(.reach(counting.position.advanced(by: 1)))
+
+            #expect(counting.handle(change) == expected)
+            #expect(counting.round.countInBeats == 8)
+            #expect(playing.handle(change) == expected)
+            #expect(playing.round.countInBeats == 0)
+            #expect(silent.after(change).round.countInBeats == 8)
+        }
+    }
 }

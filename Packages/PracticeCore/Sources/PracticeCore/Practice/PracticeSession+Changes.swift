@@ -50,7 +50,8 @@ extension PracticeSession {
 
     /// Applies changes to the song; what repeats stays, if it still exists.
     ///
-    /// If the fill that repeats is gone, the one that has taken its place in the list repeats, or else its section.
+    /// If the fill that repeats is gone, the next one repeats, or the one before it if it was the last one. Without any
+    /// fill, its section repeats.
     private mutating func change(_ edits: SongEdits) -> PlaybackEffect {
         let old: Self = self
         let oldRanges: [PositionRange] = loopRanges
@@ -62,18 +63,20 @@ extension PracticeSession {
             return LoopPlanner(song: self.song, settings: self.settings).bars(in: range)
         }
         sectionIndex = song.sectionIndex(at: old.section.range.lowerBound)
+        spotIndex =
+            old.spot.flatMap { spot in self.song.spotIndex(of: spot.id) }
+            ?? min(old.spotIndex, max(song.spots.count - 1, 0))
         if stage == .fill {
-            let index: Int? = old.spot.flatMap { spot in self.song.spotIndex(of: spot.id) }
             if song.spots.isEmpty {
                 stage = .section
             } else {
-                chooseSpot(index ?? min(old.spotIndex, song.spots.count - 1))
+                chooseSpot(spotIndex)
             }
         }
         guard isPlaying, loopRanges == oldRanges else {
             return changeLoop()
         }
-        followMusic()
+        followMusic(from: position)
         return .nothing
     }
 }

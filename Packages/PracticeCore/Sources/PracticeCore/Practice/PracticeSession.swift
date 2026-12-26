@@ -23,6 +23,8 @@ public struct PracticeSession: Hashable, Sendable {
     public internal(set) var sectionIndex: Int = 0
 
     /// The indices of the practice bars that the drummer marked last, or nothing if there are none.
+    ///
+    /// They go on or back with the drummer.
     public internal(set) var ownBars: Range<Int>?
 
     /// Tells whether the player plays.
@@ -39,13 +41,16 @@ public struct PracticeSession: Hashable, Sendable {
     /// Unless a fill repeats, it follows the music.
     var spotIndex: Int = 0
 
+    /// Tells whether the player has started to count in and has not reached a place of the song since.
+    var isCountingIn: Bool = false
+
     /// Starts to practise a song as a whole.
     public init(song: Song, record: SongRecord, settings: PracticeSettings) {
         self.song = song.edits == record.edits ? song : song.with(edits: record.edits)
         self.record = record
         self.settings = settings
         round = Round(ranges: [], tempoRatio: Tempo.original, countInBeats: 0)
-        _ = start(at: .zero, countsIn: true)
+        _ = start(at: .zero)
     }
 
     // Each action has one simple branch; a split would only spread the list over several places.

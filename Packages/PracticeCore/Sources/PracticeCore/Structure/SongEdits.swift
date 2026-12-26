@@ -2,6 +2,14 @@
 ///
 /// Every change belongs to a musical place, so it survives a new export of the song.
 public struct SongEdits: Hashable, Codable, Sendable {
+    /// A place that the drummer took out of the list, as every version stored it.
+    private struct RemovedPlace: Decodable {
+        /// The kind of the place, if the version knew other places than fills.
+        let kind: String?
+
+        let start: Position
+    }
+
     /// No change.
     public static let unchanged: Self = .init(removedSpots: [], addedMarkers: [], removedMarkers: [])
 
@@ -19,5 +27,19 @@ public struct SongEdits: Hashable, Codable, Sendable {
         self.removedSpots = removedSpots
         self.addedMarkers = addedMarkers
         self.removedMarkers = removedMarkers
+    }
+
+    /// Reads stored changes; of the places that the drummer took out of the list, only the fills still exist.
+    public init(from decoder: any Decoder) throws {
+        let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+        let removed: [RemovedPlace] = try container.decode([RemovedPlace].self, forKey: .removedSpots)
+        self.init(
+            removedSpots: Set(
+                removed.filter { place in (place.kind ?? "fill") == "fill" }
+                    .map { place in SpotID(start: place.start) }
+            ),
+            addedMarkers: try container.decode([Marker].self, forKey: .addedMarkers),
+            removedMarkers: try container.decode(Set<Position>.self, forKey: .removedMarkers)
+        )
     }
 }

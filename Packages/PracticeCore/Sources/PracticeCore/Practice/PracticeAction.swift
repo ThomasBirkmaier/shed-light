@@ -12,7 +12,7 @@ public enum PracticeAction: Hashable, Sendable {
     /// The drummer marks the practice bars with these indices to repeat them.
     case loopBars(Range<Int>)
 
-    /// The player has reached a place.
+    /// The player has reached a place; while it counts in, this is the start of the round.
     case reach(Position)
 
     /// The drummer joins the section with this index to the one before.

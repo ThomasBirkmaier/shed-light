@@ -59,7 +59,10 @@ struct StorageTests {
                 "progress": [{"fill": {"spot": {"kind": "fill", "start": 7}}}, {"tempo": 80, "best": 75}],
                 "edits": {
                     "loops": [[0, 61440]], "addedMarkers": [], "removedMarkers": [],
-                    "removedSpots": [{"kind": "fill", "start": \(removed.start.ticks)}]
+                    "removedSpots": [
+                        {"kind": "fill", "start": \(removed.start.ticks)},
+                        {"kind": "transition", "start": \(Self.song.spots[1].id.start.ticks)}
+                    ]
                 }
             }
             """
@@ -68,6 +71,7 @@ struct StorageTests {
 
         #expect(record.audioOffset == 0.5)
         #expect(record.tempoRatio == 1)
+        #expect(record.edits.removedSpots == [removed])
         #expect(session.song.spots.map(\.id) == [Self.song.spots[1].id])
     }
 
@@ -104,6 +108,13 @@ struct StorageTests {
         let settings = try Self.read(PracticeSettings.self, #"{"leadBars": 0}"#)
 
         #expect(settings == .changed { settings in settings.leadBars = 0 })
+    }
+
+    @Test("[SR-223073/AK-gksv] reads whether each song repeats", arguments: [true, false])
+    func oldSettings(repeatsSong: Bool) throws {
+        let settings = try Self.read(PracticeSettings.self, #"{"repeatsSong": \#(repeatsSong)}"#)
+
+        #expect(settings == .changed { settings in settings.repetition = repeatsSong ? .song : .off })
     }
 
     @Test("[SR-34f17a/AK-qrbz] writes its version and refuses data of a newer one")

@@ -6,6 +6,14 @@ extension PracticeSession {
         song.spots.indices.contains(spotIndex) ? song.spots[spotIndex] : nil
     }
 
+    /// The indices of the fills within what repeats, or of all fills if it has none.
+    var offeredSpots: [Int] {
+        let own: [Int] = song.spots.indices.filter { index in
+            self.stage == .song || self.loopBars.contains(self.song.spots[index].barIndex)
+        }
+        return own.isEmpty ? .init(song.spots.indices) : own
+    }
+
     /// The section that repeats or that holds the place that repeats; in the whole song, the one that plays.
     public var section: Section { song.sections[sectionIndex] }
 

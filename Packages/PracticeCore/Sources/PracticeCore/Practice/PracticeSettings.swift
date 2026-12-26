@@ -1,5 +1,11 @@
 /// How the drummer wants to practise; the settings hold for every song.
 public struct PracticeSettings: Hashable, Codable, Sendable {
+    /// The settings that only an older version stored.
+    private enum OldKeys: String, CodingKey {
+        /// Tells whether the whole song starts again at its end.
+        case repeatsSong
+    }
+
     /// The settings of a new installation.
     public static let standard: Self = .init()
 
@@ -45,6 +51,8 @@ public struct PracticeSettings: Hashable, Codable, Sendable {
         func read<Value: Decodable>(_ key: CodingKeys, into value: inout Value) throws {
             value = try container.decodeIfPresent(Value.self, forKey: key) ?? value
         }
+        let old: KeyedDecodingContainer<OldKeys> = try decoder.container(keyedBy: OldKeys.self)
+        repetition = try old.decodeIfPresent(Bool.self, forKey: .repeatsSong) == true ? .song : .off
         try read(.leadBars, into: &leadBars)
         try read(.tailBars, into: &tailBars)
         try read(.countInBars, into: &countInBars)

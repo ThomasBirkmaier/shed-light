@@ -11,7 +11,8 @@ extension PracticeSession {
     mutating func togglePlayback() -> PlaybackEffect {
         let wasPlaying: Bool = isPlaying
         isPlaying = !wasPlaying
-        let effect: PlaybackEffect = start(at: stage == .song ? position : nil, countsIn: true)
+        isCountingIn = isPlaying
+        let effect: PlaybackEffect = start(at: stage == .song ? position : nil)
         return wasPlaying ? .stop : effect
     }
 
@@ -20,8 +21,10 @@ extension PracticeSession {
         guard isPlaying else {
             return .nothing
         }
+        let last: Position = self.position
         self.position = position
-        followMusic()
+        isCountingIn = isCountingIn && position == last
+        followMusic(from: last)
         return .nothing
     }
 
@@ -32,35 +35,42 @@ extension PracticeSession {
         }
         guard let next: Round = nextRound else {
             isPlaying = false
-            _ = start(at: .zero, countsIn: true)
+            _ = start(at: .zero)
             return .stop
         }
         round = next
         position = round.ranges.first?.lowerBound ?? .zero
-        followMusic()
+        isCountingIn = false
+        followMusic(from: position)
         return .nothing
     }
 
     /// Goes over to what the drummer now wants to repeat, without a stop.
     ///
-    /// If the drummer hears a place of it, the music goes on there, else it starts at once.
+    /// If the drummer hears a place of it, the music goes on there, else it starts at once. A count-in that runs goes
+    /// on or starts anew.
     mutating func changeLoop() -> PlaybackEffect {
         let ranges: [PositionRange] = loopRanges
         guard isPlaying, ranges.contains(where: { range in range.contains(self.position) }) else {
-            return start(at: stage == .song ? position : nil, countsIn: !isPlaying)
+            return start(at: stage == .song ? position : nil)
         }
-        followMusic()
+        followMusic(from: position)
         guard ranges != round.ranges else {
             return .nothing
         }
-        round = makeRound(ranges: ranges, countsIn: false)
+        round = Round(
+            ranges: ranges,
+            tempoRatio: tempoRatio,
+            countInBeats: isCountingIn ? round.countInBeats : 0
+        )
         return .move
     }
 
     /// Starts the whole song at the given place, or a loop at its start.
     ///
-    /// A song that plays starts at a bar line, and from its first bar if the place is its end.
-    mutating func start(at place: Position?, countsIn: Bool) -> PlaybackEffect {
+    /// A song that plays starts at a bar line, and from its first bar if the place is its end. The player counts in
+    /// only if it does not play music yet.
+    mutating func start(at place: Position?) -> PlaybackEffect {
         let ranges: [PositionRange] = loopRanges
         let first: Position = ranges.first?.lowerBound ?? .zero
         let end: Position = ranges.last?.upperBound ?? .zero
@@ -68,8 +78,11 @@ extension PracticeSession {
         let barLine: Position =
             wanted == end ? first : song.practiceBars[song.practiceBarIndex(at: wanted)].range.lowerBound
         position = isPlaying ? barLine : wanted
-        followMusic()
-        round = makeRound(ranges: stage == .song ? [barLine..<end] : ranges, countsIn: countsIn)
+        followMusic(from: position)
+        round = makeRound(
+            ranges: stage == .song ? [barLine..<end] : ranges,
+            countsIn: isCountingIn || !isPlaying
+        )
         return isPlaying ? .restart : .nothing
     }
 

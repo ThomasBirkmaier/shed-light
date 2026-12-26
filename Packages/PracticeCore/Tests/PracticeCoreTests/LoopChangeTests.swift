@@ -7,15 +7,25 @@ import Testing
 struct LoopChangeTests {
     private static let sketch: Sketch = .threeSections
 
+    /// The settings of a drummer who wants to hear a bar of clicks before the music starts.
+    private static let settings: PracticeSettings = .changed { settings in settings.countInBars = 1 }
+
     /// A session that plays the loop of the first fill, from bar 7 to 9, and has come to bar 8.
-    private static let playingFill: PracticeSession = .new(sketch.song)
+    private static let playingFill: PracticeSession = .new(sketch.song, settings: settings)
         .after(.setStage(.fill), .togglePlayback, .reach(sketch.start(ofBar: 7)))
+
+    /// Returns the settings with another number of bars before a fill.
+    private static func settings(leadBars: Int) -> PracticeSettings {
+        var changed = settings
+        changed.leadBars = leadBars
+        return changed
+    }
 
     @Test(
         "[SR-619df8/AK-bfbh] goes on at its place if this place still repeats",
         arguments: [
             (.setStage(.section), 0..<8), (.setStage(.song), 0..<24),
-            (.setSettings(.changed { settings in settings.leadBars = 2 }), 5..<9)
+            (.setSettings(settings(leadBars: 2)), 5..<9)
         ] as [(PracticeAction, Range<Int>)]
     )
     func goesOn(action: PracticeAction, bars: Range<Int>) {
@@ -37,7 +47,7 @@ struct LoopChangeTests {
         ] as [(PracticeAction, Int)]
     )
     func startsAtOnce(action: PracticeAction, bar: Int) {
-        var session = PracticeSession.new(Self.sketch.song)
+        var session = PracticeSession.new(Self.sketch.song, settings: Self.settings)
             .after(.togglePlayback, .reach(Self.sketch.start(ofBar: 11)))
         let effect = session.handle(action)
 
