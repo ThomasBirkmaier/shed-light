@@ -20,16 +20,25 @@ nonisolated enum SongReader {
         after last: SongPlacement
     ) async throws -> SongReading {
         let file: Score = try score(in: midi, drumMap: drumMap)
-        let duration: Double? = recording?.duration
         let song: Song = .init(
-            file: file, placement: .unmeasured, audioDuration: duration, edits: .unchanged
+            file: file, placement: .unmeasured, audioDuration: recording?.duration, edits: .unchanged
         )
-        let alignment: AudioAlignment? = recording.map { heard in .measure(song, against: heard.onsets) }
-        let placement: SongPlacement =
-            alignment.map { found in SongPlacement(of: found, for: song, after: last) } ?? last
         return SongReading(
-            song: Song(file: file, placement: placement, audioDuration: duration, edits: .unchanged),
-            alignment: alignment
+            of: song,
+            alignment: recording.map { heard in .measure(song, against: heard.onsets) },
+            after: last
+        )
+    }
+
+    /// Reads the song of a MIDI file at its place in the recording, without the changes of the drummer.
+    ///
+    /// This takes a few milliseconds, so the main thread can wait for it where nothing may change in the meantime.
+    static func song(in midi: URL, at placement: SongPlacement, drumMap: DrumMap) throws -> Song {
+        Song(
+            file: try score(in: midi, drumMap: drumMap),
+            placement: placement,
+            audioDuration: nil,
+            edits: .unchanged
         )
     }
 

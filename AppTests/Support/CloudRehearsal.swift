@@ -65,7 +65,10 @@ struct CloudRehearsal {
         let beatCount: Int = 32
         let secondsPerBeat: Double = 0.5
         let rests: Set<Int> = Set(0..<beatCount).subtracting(beats)
-        try write(MIDIFile.bytes(bars: bars, keys: [], rests: rests), to: score)
+        try write(
+            MIDIFile.bytes(bars: bars, keys: [], rests: rests, secondsPerBeat: secondsPerBeat),
+            to: score
+        )
         for recording: String in recordings {
             let sound: [UInt8] = WAVFile.bytes(
                 clicks: beats.sorted().map { beat in Double(beat) * secondsPerBeat },

@@ -65,12 +65,24 @@ final class SongShelf {
         if let replaced: EarlierVersion = draft.replaced, draft.ownDrumMap != replaced.drumMap {
             record.drumMap = draft.ownDrumMap
         }
-        if let midi: URL = try earlier.map(store.files)?.midi, Self.isEqual(midi, draft.files.midi) {
-            record.move(with: reading.song)
-        } else {
-            record.replaceFile(with: reading.song)
+        // The drummer can have moved the strokes while the files waited.
+        let new: Song = reading.after(record.placement).song
+        let last: Song? = try earlier.map(store.files).flatMap { files in
+            Self.isEqual(files.midi, draft.files.midi)
+                ? nil
+                : try? SongReader.song(
+                    in: files.midi,
+                    at: record.placement,
+                    drumMap: draft.drumMap(or: drumMap)
+                )
         }
-        let summary: SongSummary = .init(of: reading.song.with(edits: record.edits))
+        if let last: Song {
+            record.follow(new, after: last)
+        } else {
+            // The song has the same strokes as before, or the app cannot read the earlier ones.
+            record.move(with: new)
+        }
+        let summary: SongSummary = .init(of: new.with(edits: record.edits))
         var files: SongFiles = draft.files
         files.album = draft.album
         let id: LibrarySong.ID = earlier ?? changed.addSong(files, summary: summary)
@@ -91,7 +103,7 @@ final class SongShelf {
             }
             throw error
         }
-        nextVersions[id] = reading.song
+        nextVersions[id] = new
         return id
     }
 

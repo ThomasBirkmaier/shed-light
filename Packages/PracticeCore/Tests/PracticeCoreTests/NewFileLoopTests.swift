@@ -28,7 +28,7 @@ struct NewFileLoopTests {
     /// Returns the session with a new MIDI file for its song.
     private static func opened(_ session: PracticeSession, with song: Song) -> PracticeSession {
         var record = session.record
-        record.replaceFile(with: song)
+        record.follow(song, after: session.song)
         return PracticeSession(song: song, record: record, settings: .standard)
     }
 
@@ -118,12 +118,16 @@ struct NewFileLoopTests {
         #expect(new.after(.toggleLoop(.zero)).loopBars == bars)
     }
 
-    @Test("[SR-258566/AK-xbh8] keeps the loops when the song gets another tempo", arguments: [110, 130])
-    func otherTempo(tempo: Int) {
-        let old = Self.looped(Self.sketch.song(startingAt: 6), marking: 6..<9)
+    @Test(
+        "[SR-258566/AK-xbh8] keeps the loops when the song gets another tempo",
+        arguments: [110, 130],
+        [3, 12]
+    )
+    func otherTempo(tempo: Int, emptyBars: Double) {
+        let old = Self.looped(Self.sketch.song(startingAt: emptyBars * 2), marking: 6..<9)
         var sketch = Self.sketch
         sketch.tempos = [0: tempo]
-        let new = Self.opened(old, with: sketch.song(startingAt: 720 / Double(tempo)))
+        let new = Self.opened(old, with: sketch.song(startingAt: emptyBars * 240 / Double(tempo)))
 
         #expect(new.stage == .section)
         #expect(new.sectionIndex == old.sectionIndex)
@@ -166,8 +170,8 @@ struct NewFileLoopTests {
         let song = Self.sketch.song(startingAt: 6)
         var measured = new.record
         measured.move(with: song)
-        var replaced = PracticeSession.placed(Self.sketch.song(startingAt: 0)).record
-        replaced.replaceFile(with: Sketch.laterSections.song(startingAt: -2))
+        let placed = PracticeSession.placed(Self.sketch.song(startingAt: 0))
+        let replaced = Self.opened(placed, with: Sketch.laterSections.song(startingAt: -2))
 
         #expect(PracticeSession(song: song, record: measured, settings: .standard).position == .zero)
         #expect(replaced.position == .zero)

@@ -95,6 +95,9 @@ public struct SongRecord: Hashable, Codable, Sendable {
 
     /// Takes the place of the next version of a song.
     ///
+    /// A new MIDI file has the strokes at the same places of the recording as the old one, so the changes and the loops
+    /// of the drummer stay there. If the file is the same or its place was not known, they go with the strokes.
+    ///
     /// - Parameters:
     ///   - song: The next version.
     ///   - last: The version to which the record belongs.
@@ -103,23 +106,7 @@ public struct SongRecord: Hashable, Codable, Sendable {
             move(with: song)
             return
         }
-        take(FileChange(from: last, to: song), to: song)
-    }
-
-    /// Takes the place of a song that comes from another MIDI file than before.
-    ///
-    /// The new file has the strokes at the same places of the recording as the old one, so the changes and the loops of
-    /// the drummer stay there. If the place of the old file is not known, they go with the strokes.
-    public mutating func replaceFile(with song: Song) {
-        guard placement.isKnown else {
-            move(with: song)
-            return
-        }
-        take(FileChange(from: placement, to: song), to: song)
-    }
-
-    /// Takes what a new file does to the changes, the loops and the place of the drummer.
-    private mutating func take(_ change: FileChange, to song: Song) {
+        let change: FileChange = .init(from: last, to: song)
         edits = change.kept(edits)
         loops = change.kept(loops)
         position = position > .zero ? change.kept(position) ?? .zero : .zero
