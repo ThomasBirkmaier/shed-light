@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Only the keys that no build setting can express; Xcode generates the others. -->
+<plist version="1.0">
+<dict>
+	<!-- Without this key, iPhones with a 120 Hz display draw the app's own animations at 60 Hz. -->
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<!-- The app holds no encryption of its own, so TestFlight needs no export declaration. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!-- The launch screen has the colour of the start screen, so the start shows no flash. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>Stage</string>
+	</dict>
+</dict>
+</plist>
