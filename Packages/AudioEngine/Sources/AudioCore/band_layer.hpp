@@ -15,7 +15,7 @@
 
 namespace shedloop {
 
-/// One of the two stretchers that take turns. Each begins afresh right before an attack,
+/// One of the stretchers that take turns. Each begins afresh right before an attack,
 /// because only a fresh stretcher repeats the recording exactly.
 class BandLayer {
  public:
@@ -53,10 +53,15 @@ class BandLayer {
   /// The place that the layer holds on to.
   [[nodiscard]] auto anchor() const SHEDLOOP_REALTIME -> const Anchor& { return anchor_; }
 
-  /// Names the attack at which the other layer takes over. This one must not let it be
+  /// Names the attack at which the next layer takes over. This one must not let it be
   /// heard early, so it never looks at it.
   void end_at(const AttackMap& map, std::optional<std::size_t> attack,
               double rate) SHEDLOOP_REALTIME;
+
+  /// The attack at which the next layer takes over.
+  [[nodiscard]] auto last_attack() const SHEDLOOP_REALTIME -> std::optional<std::size_t> {
+    return last_attack_;
+  }
 
   /// Writes the next frames.
   void render(const Band& band, const AttackMap& map, const Clock& clock, std::span<float> left,

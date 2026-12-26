@@ -17,6 +17,7 @@ using studio::quarter;
 using studio::quarter_frames;
 using studio::Song;
 using studio::Studio;
+using studio::unique_band;
 
 namespace {
 
@@ -24,17 +25,6 @@ constexpr std::int64_t bar = std::int64_t{4} * quarter;
 constexpr std::int64_t bar_frames = 4 * quarter_frames;
 constexpr double second = studio::sample_rate;
 constexpr double millisecond = 48.0;
-
-/// A recording in which no two places are alike and that stays below a level.
-auto unique_band(std::int64_t frames, float level) -> std::vector<float> {
-  std::vector<float> band;
-  std::uint32_t state = 1;
-  for (std::int64_t frame = 0; frame < frames; ++frame) {
-    state = (state * 48271U) % 2147483647U;
-    band.push_back(level * ((2.0F * static_cast<float>(state) / 2147483647.0F) - 1.0F));
-  }
-  return band;
-}
 
 /// A recording with a stroke on each beat that fades within 0.05 s.
 auto strokes_on(std::int64_t beats) -> std::vector<float> {

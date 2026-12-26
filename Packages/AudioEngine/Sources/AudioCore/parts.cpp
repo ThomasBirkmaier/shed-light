@@ -110,11 +110,16 @@ void append_clicks(const Timeline& timeline, const sl_meter& meter, std::int64_t
   }
 }
 
-/// Copies samples and puts silence where one is no number. A single one of them would stay in
-/// every sound that is calculated from it.
+/// Copies samples and puts silence where one is no number or far louder than any recording. A
+/// single one of them would stay in every sound that is calculated from it.
 auto without_damage(std::span<const float> samples) -> std::vector<float> {
+  // 24 dB beyond full scale.
+  constexpr float loudest = 16.0F;
   std::vector<float> clean(samples.begin(), samples.end());
-  std::ranges::replace_if(clean, [](float sample) -> bool { return !std::isfinite(sample); }, 0.0F);
+  std::ranges::replace_if(
+      clean,
+      [](float sample) -> bool { return !std::isfinite(sample) || std::abs(sample) > loudest; },
+      0.0F);
   return clean;
 }
 

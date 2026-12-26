@@ -6,6 +6,7 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <numbers>
 #include <optional>
 #include <span>
@@ -29,13 +30,17 @@ constexpr double first_attack_seconds = 0.02;
 /// Without an attack, the voice repeats the recording for a moment, so that it can take
 /// over from an exact copy.
 constexpr double first_hold_seconds = 0.015;
+/// A change of the rate may move an attack this far from its place.
+constexpr double most_shift_seconds = 0.001;
+/// A turn this many frames late is still in time. Rounding can make it late by a hair.
+constexpr double most_late = 1.0;
 
 }  // namespace
 
 BandVoice::BandVoice(double sample_rate)
     : sample_rate_{sample_rate},
       map_{sample_rate},
-      layers_{BandLayer{sample_rate}, BandLayer{sample_rate}} {}
+      layers_{BandLayer{sample_rate}, BandLayer{sample_rate}, BandLayer{sample_rate}} {}
 
 void BandVoice::take_band(const Band* band) SHEDLOOP_REALTIME {
   band_ = band;
@@ -64,7 +69,7 @@ void BandVoice::start(double position, double rate) SHEDLOOP_REALTIME {
   if (band_ == nullptr) {
     return;
   }
-  change_.reset();
+  change_count_ = 0;
   layers_[current_].begin(first_anchor(position));
   // The first block is in its middle when the voice becomes audible. What sounds before is
   // thrown away.
@@ -86,19 +91,47 @@ auto BandVoice::change_rate(double position, double rate) SHEDLOOP_REALTIME -> b
     return false;
   }
   if (!is_exact_) {
+    if (!stays_in_time(position, rate)) {
+      return false;
+    }
     rate_ = rate;
     position_ = position;
-    if (!change_.has_value()) {
+    if (change_count_ == 0) {
       plan_turn();
     }
   }
   return true;
 }
 
+auto BandVoice::until_attack(double position, double rate) const SHEDLOOP_REALTIME -> double {
+  const std::span<const double> attacks = map_.attacks();
+  const std::size_t next = map_.first_from(position);
+  return next < attacks.size() ? (attacks[next] - position) / std::max(rate, rate_)
+                               : std::numeric_limits<double>::infinity();
+}
+
+auto BandVoice::stays_in_time(double position, double rate) const SHEDLOOP_REALTIME -> bool {
+  for (std::size_t index = 0; index < change_count_; ++index) {
+    const BandLayer::Anchor& anchor = layers_[changes_[index].layer].anchor();
+    if (std::abs(anchor.frame - frame_ - ((anchor.position - position) / rate)) >
+        most_shift_seconds * sample_rate_) {
+      return false;
+    }
+  }
+  const std::optional<std::size_t> last = layers_[newest()].last_attack();
+  if (!last.has_value()) {
+    return true;
+  }
+  const double busy = change_count_ == changes_.size() ? changes_.front().end - frame_ : 0.0;
+  const double wait = ((map_.attacks()[*last] - position) / rate) - map_.lead(*last, rate) -
+                      layers_[current_].latency();
+  return wait >= busy - most_late;
+}
+
 auto BandVoice::next_turn(double earliest) const SHEDLOOP_REALTIME -> std::optional<Turn> {
   const double latency = layers_[current_].latency();
   const std::span<const double> attacks = map_.attacks();
-  const double anchor = layers_[current_].anchor().position;
+  const double anchor = layers_[newest()].anchor().position;
   for (std::size_t attack = map_.first_from(position_ + ((earliest + latency) * rate_));
        attack < attacks.size(); ++attack) {
     const double lead = map_.lead(attack, rate_);
@@ -113,8 +146,8 @@ auto BandVoice::next_turn(double earliest) const SHEDLOOP_REALTIME -> std::optio
 }
 
 void BandVoice::plan_turn() SHEDLOOP_REALTIME {
-  const std::optional<Turn> turn = next_turn(0.0);
-  layers_[current_].end_at(map_, turn.has_value() ? std::optional{turn->attack} : std::nullopt,
+  const std::optional<Turn> turn = next_turn(-most_late);
+  layers_[newest()].end_at(map_, turn.has_value() ? std::optional{turn->attack} : std::nullopt,
                            rate_);
 }
 
@@ -122,16 +155,24 @@ void BandVoice::begin_turn(const Turn& turn) SHEDLOOP_REALTIME {
   const double lead = map_.lead(turn.attack, rate_);
   const double begin = frame_ + layers_[current_].latency();
   const double attack_frame = frame_ + turn.until_attack;
-  BandLayer& fresh = layers_[1 - current_];
-  fresh.begin({.position = map_.attacks()[turn.attack],
-               .frame = attack_frame,
-               .hold = map_.hold(turn.attack, rate_)});
-  const std::optional<Turn> after = next_turn(turn.until_attack);
-  fresh.end_at(map_, after.has_value() ? std::optional{after->attack} : std::nullopt, rate_);
-  change_ = {
+  std::size_t layer = 0;
+  while (layer == current_ || (change_count_ > 0 && layer == changes_.front().layer)) {
+    ++layer;
+  }
+  changes_[change_count_] = {
+      .layer = layer,
       .begin = begin,
       .end = std::max(begin + shortest_change,
                       attack_frame - std::min(alone_seconds * sample_rate_, alone_share * lead))};
+  ++change_count_;
+  BandLayer& fresh = layers_[layer];
+  fresh.begin({.position = map_.attacks()[turn.attack],
+               .frame = attack_frame,
+               .hold = map_.hold(turn.attack, rate_)});
+  // The layer after this one can begin as soon as one is free.
+  const double until_free = change_count_ < changes_.size() ? 0.0 : changes_.front().end - frame_;
+  const std::optional<Turn> after = next_turn(until_free);
+  fresh.end_at(map_, after.has_value() ? std::optional{after->attack} : std::nullopt, rate_);
 }
 
 void BandVoice::render(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
@@ -150,22 +191,31 @@ void BandVoice::render_stretched(std::span<float> left, std::span<float> right) 
   std::size_t done = 0;
   while (done < left.size()) {
     std::size_t count = std::min(left.size() - done, max_step);
-    if (!change_.has_value()) {
-      if (const std::optional<Turn> turn = next_turn(0.0)) {
-        if (turn->wait < 1.0) {
-          begin_turn(*turn);
-        } else if (turn->wait < static_cast<double>(count)) {
+    while (change_count_ < changes_.size()) {
+      const std::optional<Turn> turn = next_turn(-most_late);
+      if (!turn.has_value()) {
+        break;
+      }
+      if (turn->wait >= 1.0) {
+        if (turn->wait < static_cast<double>(count)) {
           count = static_cast<std::size_t>(turn->wait);
         }
+        break;
       }
+      begin_turn(*turn);
+    }
+    if (change_count_ > 0) {
+      count = std::min(
+          count, static_cast<std::size_t>(std::max(1.0, std::ceil(changes_.front().end - frame_))));
     }
     render_step(left.subspan(done, count), right.subspan(done, count));
     done += count;
     frame_ += static_cast<double>(count);
     position_ += static_cast<double>(count) * rate_;
-    if (change_.has_value() && frame_ >= change_->end) {
-      change_.reset();
-      current_ = 1 - current_;
+    if (change_count_ > 0 && frame_ >= changes_.front().end) {
+      current_ = changes_.front().layer;
+      changes_.front() = changes_.back();
+      --change_count_;
       plan_turn();
     }
   }
@@ -173,15 +223,20 @@ void BandVoice::render_stretched(std::span<float> left, std::span<float> right) 
 
 void BandVoice::render_step(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
   layers_[current_].render(*band_, map_, clock(), left, right);
-  if (!change_.has_value()) {
-    return;
-  }
   const std::span<float> fresh_left = std::span{scratch_left_}.first(left.size());
   const std::span<float> fresh_right = std::span{scratch_right_}.first(left.size());
-  layers_[1 - current_].render(*band_, map_, clock(), fresh_left, fresh_right);
+  if (change_count_ > 1) {
+    // This one is not heard yet.
+    layers_[changes_.back().layer].render(*band_, map_, clock(), fresh_left, fresh_right);
+  }
+  if (change_count_ == 0) {
+    return;
+  }
+  const Change& change = changes_.front();
+  layers_[change.layer].render(*band_, map_, clock(), fresh_left, fresh_right);
   for (std::size_t index = 0; index < left.size(); ++index) {
-    const double passed = frame_ + static_cast<double>(index) - change_->begin;
-    const double share = std::clamp(passed / (change_->end - change_->begin), 0.0, 1.0);
+    const double passed = frame_ + static_cast<double>(index) - change.begin;
+    const double share = std::clamp(passed / (change.end - change.begin), 0.0, 1.0);
     // The two sounds are unlike, so their powers have to add up, not their levels.
     const double angle = share * std::numbers::pi / 2.0;
     const auto falling = static_cast<float>(std::cos(angle));

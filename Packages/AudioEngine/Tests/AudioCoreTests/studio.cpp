@@ -56,9 +56,9 @@ auto Round::view() const -> sl_round {
           .repeats = repeats};
 }
 
-Studio::Studio() {
+Studio::Studio(double frames_per_second) : frames_per_second_{frames_per_second} {
   sl_engine* engine = nullptr;
-  require(sl_engine_create(sample_rate, &engine));
+  require(sl_engine_create(frames_per_second, &engine));
   engine_.reset(engine);
   set_levels(0.0, 0.0, 1.0);
   set_click(SL_CLICK_FIRST, {.timbre = SL_TIMBRE_BEEP, .pitch_hertz = first_hertz, .level = 0.5});
@@ -192,6 +192,16 @@ auto is_grid(std::span<const Onset> onsets, double distance) -> bool {
 
 auto is_near(std::int64_t left, std::int64_t right) -> bool {
   return std::abs(left - right) <= tolerance;
+}
+
+auto unique_band(std::int64_t frames, float level) -> std::vector<float> {
+  std::vector<float> band;
+  std::uint32_t state = 1;
+  for (std::int64_t frame = 0; frame < frames; ++frame) {
+    state = (state * 48271U) % 2147483647U;
+    band.push_back(level * ((2.0F * static_cast<float>(state) / 2147483647.0F) - 1.0F));
+  }
+  return band;
 }
 
 auto peak_of(std::span<const float> samples) -> float {

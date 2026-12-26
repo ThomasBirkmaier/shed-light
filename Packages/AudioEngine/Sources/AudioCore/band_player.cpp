@@ -53,9 +53,16 @@ void BandPlayer::fade_out(std::size_t frames) SHEDLOOP_REALTIME {
 }
 
 void BandPlayer::change_rate(double position, double rate, std::size_t frames) SHEDLOOP_REALTIME {
-  if (!tracks_[current_].voice.change_rate(place_of(position), rate)) {
-    start(position + (static_cast<double>(frames) * rate), rate, frames);
+  const BandVoice& voice = tracks_[current_].voice;
+  if (tracks_[current_].voice.change_rate(place_of(position), rate)) {
+    return;
   }
+  // Within the crossfade, a stroke would sound softly in two places.
+  const std::size_t shortest = frames / 8;
+  const double free = voice.until_attack(place_of(position), rate) - static_cast<double>(shortest);
+  const auto fade = static_cast<std::size_t>(
+      std::clamp(free, static_cast<double>(shortest), static_cast<double>(frames)));
+  start(position + (static_cast<double>(fade) * rate), rate, fade);
 }
 
 void BandPlayer::render(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
