@@ -43,6 +43,7 @@ enum EngineTranslation {
                 )
             },
             click: track(click, between: .off),
+            // No round plays the strokes, but they tell the engine where a slowed-down recording has to stay sharp.
             drumHits: hits(song.notes),
             bandOffsetSeconds: offset
         )
@@ -64,7 +65,7 @@ enum EngineTranslation {
     }
 
     /// Translates strokes.
-    static func hits(_ notes: [DrumNote]) -> [DrumHit] {
+    private static func hits(_ notes: [DrumNote]) -> [DrumHit] {
         notes.map { note in
             DrumHit(
                 tick: note.position.ticks,

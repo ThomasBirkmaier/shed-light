@@ -26,7 +26,6 @@ struct SoundMenu: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             level("Click", of: $app.settings.sound.click)
-            level("Drums", of: $app.settings.sound.drums)
             level("Band", of: $app.settings.sound.band)
             ClickVoiceSection(title: "Beat 1", voice: $app.settings.sound.firstBeat) {
                 app.studio?.tryClick(isFirstBeat: true)

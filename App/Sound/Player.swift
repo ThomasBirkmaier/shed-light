@@ -11,11 +11,8 @@ protocol Player: AnyObject {
     /// Tells which round follows the current one without a gap; without one, the player stops then.
     func setNextRound(_ round: Round?)
 
-    /// Goes on at the same place with the tempo and the drums of another round.
+    /// Goes on at the same place with the tempo of another round.
     func update(_ round: Round)
-
-    /// Changes which strokes the drums play along.
-    func setNotes(_ notes: [DrumNote])
 
     /// Changes what the click counts.
     func setClick(_ click: ClickGrid)

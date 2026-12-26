@@ -119,4 +119,17 @@ struct EnginePlayerTests {
         #expect(model.session.isPlaying)
         #expect(model.session.tempo <= tempo + Tempo.step)
     }
+
+    @Test("[SR-85dd82/AK-z279] sounds none of the strokes", arguments: [0, 1])
+    func leavesOutStrokes(click: Double) throws {
+        let model: PracticeModel = try studio.open(song)
+        try studio.apply(SoundSettings(band: 1, click: click))
+        // The engine takes the levels with its next samples.
+        studio.advance()
+        model.send(.togglePlayback)
+        studio.run(for: 8, following: model)
+
+        #expect(model.follow(at: studio.time).phase == .playing)
+        #expect((studio.peak > 0) == (click > 0))
+    }
 }

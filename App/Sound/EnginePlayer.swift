@@ -88,14 +88,7 @@ final class EnginePlayer: Player {
             return
         }
         rounds[current] = round
-        attempt {
-            try engine.setRate(Double(round.tempo) / Self.fullTempo)
-            try engine.setPlaysDrums(round.playsDrums)
-        }
-    }
-
-    func setNotes(_ notes: [DrumNote]) {
-        attempt { try engine.setDrumHits(EngineTranslation.hits(notes)) }
+        attempt { try engine.setRate(Double(round.tempo) / Self.fullTempo) }
     }
 
     func setClick(_ click: ClickGrid) {
@@ -156,7 +149,7 @@ final class EnginePlayer: Player {
             ranges: round.ranges.map { range in range.lowerBound.ticks..<range.upperBound.ticks },
             rate: Double(round.tempo) / Self.fullTempo,
             countInBeats: round.countInBeats,
-            playsDrums: round.playsDrums,
+            playsDrums: false,
             repeats: round.repeats
         )
     }
