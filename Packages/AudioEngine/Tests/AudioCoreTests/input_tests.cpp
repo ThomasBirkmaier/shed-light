@@ -72,6 +72,7 @@ TEST_CASE("[SR-22bfef/AK-py8v] An unusable round is refused") {
   const Round too_short{.ranges = {{.start = 0, .end = 47}}};
   const sl_round next = too_short.view();
   CHECK(sl_engine_set_next_round(studio.engine(), &next) == SL_STATUS_INVALID_ARGUMENT);
+  CHECK(sl_engine_move(studio.engine(), &next) == SL_STATUS_INVALID_ARGUMENT);
 }
 
 TEST_CASE("[SR-22bfef/AK-gs6p] An unusable setting is refused") {
@@ -110,6 +111,9 @@ TEST_CASE("[SR-22bfef/AK-q7w5] A round needs a song") {
   const Studio studio;
   CHECK(play(studio, {.ranges = {{.start = 0, .end = bar}}}) == SL_STATUS_NO_SONG);
   CHECK(sl_engine_set_band_offset(studio.engine(), 0.0) == SL_STATUS_NO_SONG);
+  const Round round{.ranges = {{.start = 0, .end = bar}}};
+  const sl_round view = round.view();
+  CHECK(sl_engine_move(studio.engine(), &view) == SL_STATUS_NO_SONG);
 }
 
 TEST_CASE("[SR-22bfef/AK-r8cq] Too many waiting requests are refused") {
@@ -135,6 +139,7 @@ TEST_CASE("Calls without an object are refused") {
   CHECK(engine == nullptr);
   CHECK(sl_engine_load_song(studio.engine(), nullptr) == SL_STATUS_INVALID_ARGUMENT);
   CHECK(sl_engine_play(studio.engine(), nullptr, 0) == SL_STATUS_INVALID_ARGUMENT);
+  CHECK(sl_engine_move(studio.engine(), nullptr) == SL_STATUS_INVALID_ARGUMENT);
   CHECK(sl_engine_set_click_track(studio.engine(), nullptr) == SL_STATUS_INVALID_ARGUMENT);
   CHECK(sl_engine_stop(nullptr) == SL_STATUS_INVALID_ARGUMENT);
   CHECK(sl_engine_position(nullptr, 0.0).state == SL_STATE_STOPPED);

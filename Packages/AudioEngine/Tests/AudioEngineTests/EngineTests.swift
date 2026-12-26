@@ -85,12 +85,29 @@ struct EngineTests {
         #expect(engine.position(atFrame: 4_096).state == .countIn(beat: 1, count: 4))
     }
 
+    @Test("A round that changes goes on from where it is")
+    func changedRoundGoesOn() throws {
+        let engine = try Self.makeEngine()
+        try engine.play(Round(identifier: 1, ranges: [0..<960], repeats: true), from: 0)
+        _ = Self.render(engine, frameCount: 24_000, hostTime: 0)
+        let before = engine.position(atFrame: 24_000)
+
+        try engine.move(to: Round(identifier: 2, ranges: [0..<1_920], repeats: true))
+        _ = Self.render(engine, frameCount: 4_096, hostTime: 0)
+
+        let after = engine.position(atFrame: 28_096)
+        #expect(after.roundIdentifier == 2)
+        #expect(after.roundCount == before.roundCount)
+        #expect(after.tick > before.tick)
+    }
+
     @Test("Input that the engine cannot use is refused")
     func refusesUnusableInput() throws {
         let engine = try Self.makeEngine()
         let negative = Round(identifier: 1, ranges: [0..<1_920], countInBeats: -1)
 
         #expect(throws: EngineError.invalidArgument) { try engine.play(negative, from: 0) }
+        #expect(throws: EngineError.invalidArgument) { try engine.move(to: negative) }
         #expect(throws: EngineError.invalidArgument) { try engine.setRate(9) }
         #expect(throws: EngineError.invalidArgument) { try engine.setBandOffset(seconds: 100_000) }
         #expect(throws: EngineError.invalidArgument) { try Engine(sampleRate: 1) }

@@ -41,6 +41,8 @@ class Engine {
   [[nodiscard]] auto set_click_track(const sl_click_track& click) -> sl_status;
   /// Starts a round now.
   [[nodiscard]] auto play(const sl_round& round, std::int64_t start_tick) -> sl_status;
+  /// Puts another round in the place of the one that plays.
+  [[nodiscard]] auto move(const sl_round& round) -> sl_status;
   /// Sets the round that follows.
   [[nodiscard]] auto set_next_round(const sl_round* round) -> sl_status;
   /// Fades out and stops.

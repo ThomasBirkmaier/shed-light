@@ -85,6 +85,11 @@ void Studio::set_click(sl_click_kind kind, const sl_click_sound& sound) const {
   require(sl_engine_set_click_sound(engine(), kind, sound));
 }
 
+void Studio::move(const Round& round) const {
+  const sl_round view = round.view();
+  require(sl_engine_move(engine(), &view));
+}
+
 void Studio::set_next(const Round& round) const {
   const sl_round view = round.view();
   require(sl_engine_set_next_round(engine(), &view));
