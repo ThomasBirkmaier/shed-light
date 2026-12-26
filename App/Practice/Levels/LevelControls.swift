@@ -19,8 +19,8 @@ struct LevelControls: View {
     @Bindable var app: AppModel
     /// Knows on which control a finger lies.
     let held: HeldValueModel
-    /// Opens the settings for the click.
-    let openClick: () -> Void
+    /// Opens the settings for the click, or closes them.
+    let switchClick: () -> Void
 
     var body: some View {
         HStack(spacing: Metrics.buttonSpace) {
@@ -33,7 +33,7 @@ struct LevelControls: View {
                     )
                 }
             }
-            ClickButton(open: openClick)
+            ClickButton(toggle: switchClick)
                 .frame(width: Metrics.buttonWidth, height: Metrics.buttonHeight)
                 .padding(.trailing, -Metrics.overhang)
         }

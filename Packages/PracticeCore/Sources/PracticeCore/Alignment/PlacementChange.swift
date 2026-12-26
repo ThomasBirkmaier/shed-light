@@ -30,16 +30,23 @@ struct PlacementChange {
     /// Returns a stretch of the song after the change.
     ///
     /// What lies in the empty bars stays with the recording as far as the song has such bars. A stretch that ends with
-    /// the empty bars has no stroke, so its end stays with the recording as well.
-    func moved(_ range: PositionRange) -> PositionRange {
-        guard !keepsStrokes else {
-            return range
-        }
-        let start: Position =
-            range.lowerBound.ticks < old ? nearestEmptyBar(to: range.lowerBound) : moved(range.lowerBound)
+    /// the empty bars has no stroke, so its end stays with the recording as well, and it is gone if the song loses all
+    /// of its bars.
+    private func moved(_ range: PositionRange) -> PositionRange? {
+        let start: Position = movedStart(range.lowerBound)
         let end: Position =
             range.upperBound.ticks <= old ? nearestEmptyBar(to: range.upperBound) : moved(range.upperBound)
-        return start..<max(end, start)
+        return start < end ? start..<end : nil
+    }
+
+    /// Returns the start of a stretch after the change; in the empty bars it stays with the recording as well.
+    func movedStart(_ start: Position) -> Position {
+        start.ticks < old && !keepsStrokes ? nearestEmptyBar(to: start) : moved(start)
+    }
+
+    /// Returns what repeats after the change, in the same way.
+    func moved(_ loops: Loops) -> Loops {
+        keepsStrokes ? loops : loops.moved(rangesBy: moved, startsBy: movedPlace)
     }
 
     /// Returns the changes of the drummer after the same file got its new place.

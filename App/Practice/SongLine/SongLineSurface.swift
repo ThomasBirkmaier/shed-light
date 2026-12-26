@@ -6,9 +6,6 @@ import PracticeCore
 ///
 /// It makes no other loop. A finger marks bars above the notes, where the drummer sees each of them.
 final class SongLineSurface: RollingSurface {
-    /// How far a finger moves until it does not tap any more, in points.
-    private static let looseness: Double = 7
-
     var send: (StageGesture) -> Void = { _ in
         // Set by the view that shows the line.
     }
@@ -35,6 +32,14 @@ final class SongLineSurface: RollingSurface {
 
     var songEnd: Double { camera?.layout.end ?? 0 }
     var leftTime: Double { camera?.motion.start ?? 0 }
+
+    /// The part of the song that a tap of the finger on the line would let repeat, or nothing without such a finger.
+    var touchedPart: Range<Double>? {
+        guard case .rests(let touch) = finger, let index: Int = touch.section else {
+            return nil
+        }
+        return session?.song.sections[index].range.sixteenths
+    }
 
     /// Shows a song on a line of some width.
     func show(_ session: PracticeSession, width: Double, scene: SongLineScene) {
@@ -63,6 +68,10 @@ final class SongLineSurface: RollingSurface {
         forgetScrub(unless: scene.isScrubbed)
         camera?.left = -screen.lowerBound
         camera?.follow(scene, after: hasMotion ? time : nil)
+        if case .rests(var touch) = finger {
+            touch.wait(for: time)
+            finger = .rests(touch)
+        }
         rollOn(for: time)
     }
 
@@ -71,7 +80,7 @@ final class SongLineSurface: RollingSurface {
         let stopsRoll: Bool = roll?.isFast == true
         roll = nil
         if fingers.count == 1 {
-            finger = .rests(StageFinger.Resting(start: point, stopsRoll: stopsRoll))
+            finger = .rests(SongLineTouch(at: point, section: stopsRoll ? nil : section(at: point)))
         } else {
             finger = nil
             endScrub()
@@ -88,10 +97,10 @@ final class SongLineSurface: RollingSurface {
             finger = .moves(moving)
             shift(by: way)
 
-        case .rests(let resting):
-            if hypot(point.x - resting.start.x, point.y - resting.start.y) >= Self.looseness {
-                finger = .moves(StageFinger.Moving(x: point.x, time: time))
-            }
+        case .rests(var touch):
+            finger =
+                touch.moves(to: point)
+                ? .moves(StageFinger.Moving(x: point.x, time: time)) : .rests(touch)
 
         case nil:
             break
@@ -110,10 +119,10 @@ final class SongLineSurface: RollingSurface {
                 endScrub()
             }
 
-        case .rests(let resting):
+        case .rests(let touch):
             endScrub()
-            if !resting.stopsRoll {
-                tap(at: resting.start)
+            if let index: Int = touch.section {
+                tap(section: index)
             }
         }
     }
@@ -138,15 +147,19 @@ final class SongLineSurface: RollingSurface {
         }
     }
 
-    /// Loops the section at a place, or lets go of it if it already repeats.
-    private func tap(at point: CGPoint) {
+    /// Returns the index of the section at a place, or nothing beside the song.
+    private func section(at point: CGPoint) -> Int? {
         guard let session: PracticeSession, let place: Double = camera?.place(atX: point.x),
             place >= 0, place < songEnd
         else {
-            return
+            return nil
         }
-        let index: Int = session.song.sectionIndex(at: Position(sixteenths: place))
-        let isLooped: Bool = session.stage == .section && session.sectionIndex == index
-        send(.perform(isLooped ? .setStage(.song) : .selectSection(index)))
+        return session.song.sectionIndex(at: Position(sixteenths: place))
+    }
+
+    /// Loops a section, or lets go of it if it already repeats.
+    private func tap(section index: Int) {
+        let isLooped: Bool = session?.stage == .section && session?.sectionIndex == index
+        send(.perform(isLooped ? .releaseLoop : .selectSection(index)))
     }
 }

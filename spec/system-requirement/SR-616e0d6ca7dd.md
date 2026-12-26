@@ -17,9 +17,7 @@ acceptance-criteria:
   - key: f1v1
     text: Given the open song that is about to open again with new files, when the drummer starts it or marks a loop in this moment, then nothing changes and the app says why.
   - key: n6p5
-    text: Given the open song at a place in a loop, or with a loop that rests, when the library has taken a new version of it, then the new version stands at the same place, and the same bars repeat or rest.
-  - key: jntj
-    text: Given the open song with a loop, when the library has taken a new version that has these bars or this fill no longer, then the whole song repeats.
+    text: Given the open song at a place in a loop, or with bars that wait or rest, when the library has taken a new version of it, then the new version stands at the same place, and the same bars repeat, wait or rest.
 verification-method: test
 derives-from:
   - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }

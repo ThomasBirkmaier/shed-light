@@ -9,8 +9,8 @@ enum StageGesture: Equatable {
     /// Goes on exactly at the place to which the finger moved the song.
     case endScrub
 
-    /// Shows bars, given by their indices, as the loop while a finger at a place marks them.
-    case mark(Range<Int>, finger: CGPoint)
+    /// Shows the bars that an action makes repeat while a finger at a place marks them.
+    case mark(PracticeAction, finger: CGPoint)
 
     /// Does something at once, or does what the finger showed.
     case perform(PracticeAction)
@@ -21,19 +21,16 @@ enum StageGesture: Equatable {
     /// Starts or stops the song, or starts it from its beginning if it follows another tap at once.
     case tap(time: TimeInterval)
 
-    /// Lets go of the loop, or repeats the bars again that repeated before.
-    case toggleLoop
-
     /// Keeps how many times larger than usual the drummer wants the notes of the whole song.
     case zoom(Double)
 
     /// Returns the gesture with the place of its finger in other coordinates.
     func moved(by convert: (CGPoint) -> CGPoint) -> Self {
         switch self {
-        case .mark(let bars, let point):
-            .mark(bars, finger: convert(point))
+        case .mark(let action, let point):
+            .mark(action, finger: convert(point))
 
-        case .cancel, .endScrub, .perform, .scrub, .tap, .toggleLoop, .zoom:
+        case .cancel, .endScrub, .perform, .scrub, .tap, .zoom:
             self
         }
     }

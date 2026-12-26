@@ -34,6 +34,7 @@ struct StorageTests {
     @Test("[SR-223073/AK-gqvz] reads back the changes and the tempo of a song")
     func record() throws {
         var session = PracticeSession.new(Self.song)
+            .after(.loopBars(6..<9), .selectSection(1))
         session.perform(
             .setTempo(beatsPerMinute: 90),
             .toggleTempo,
@@ -103,11 +104,30 @@ struct StorageTests {
         #expect(record.placement == SongPlacement(leadIn: 0, audioOffset: 0.5, source: .unmeasured))
     }
 
+    @Test("[SR-223073/AK-jhdf] opens a song of version 3 as a whole at its start")
+    func recordWithoutLoops() throws {
+        let stored = """
+            {
+                "version": 3, "tempoRatio": 0.75, "otherTempoRatio": 0.75,
+                "placement": {
+                    "leadIn": 184320, "audioOffset": 0.1, "start": 6.1, "source": "measured", "measuredStart": 6.1
+                },
+                "edits": {"addedMarkers": [], "removedMarkers": [], "removedSpots": []}
+            }
+            """
+        let record = try Self.read(SongRecord.self, stored)
+        let session = PracticeSession(song: Self.song, record: record, settings: .standard)
+
+        #expect(session.song.firstStrokeBar == 3)
+        #expect(session.stage == .song)
+        #expect(session.marking == nil)
+        #expect(session.position == .zero)
+        #expect(session.tempoRatio == 0.75)
+    }
+
     @Test("[SR-223073/AK-sjjx] reads back the settings")
     func settings() throws {
         let settings = PracticeSettings.changed { settings in
-            settings.leadBars = 0
-            settings.tailBars = 3
             settings.countInBars = 2
             settings.repetition = .list
             settings.skipsRests = false
@@ -133,9 +153,9 @@ struct StorageTests {
 
     @Test("[SR-223073/AK-r6nh] gives a setting that is not stored its standard value")
     func missingSetting() throws {
-        let settings = try Self.read(PracticeSettings.self, #"{"leadBars": 0}"#)
+        let settings = try Self.read(PracticeSettings.self, #"{"leadBars": 3, "countInBars": 1}"#)
 
-        #expect(settings == .changed { settings in settings.leadBars = 0 })
+        #expect(settings == .changed { settings in settings.countInBars = 1 })
     }
 
     @Test("[SR-223073/AK-gksv] reads whether each song repeats", arguments: [true, false])
@@ -150,10 +170,10 @@ struct StorageTests {
         let stored = [try JSONEncoder().encode(SongRecord.new), try JSONEncoder().encode(Library.empty)]
             .compactMap { data in String(data: data, encoding: .utf8) }
 
-        #expect(stored.count { text in text.contains(#""version":3"#) } == 1)
+        #expect(stored.count { text in text.contains(#""version":4"#) } == 1)
         #expect(stored.count { text in text.contains(#""version":2"#) } == 1)
-        #expect(throws: StoredDataError.newerVersion(4)) {
-            try Self.read(SongRecord.self, #"{"version": 4}"#)
+        #expect(throws: StoredDataError.newerVersion(5)) {
+            try Self.read(SongRecord.self, #"{"version": 5}"#)
         }
         #expect(throws: StoredDataError.newerVersion(9)) {
             try Self.read(Library.self, #"{"version": 9}"#)

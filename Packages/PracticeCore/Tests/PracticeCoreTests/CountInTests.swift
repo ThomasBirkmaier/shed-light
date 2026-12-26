@@ -22,11 +22,10 @@ struct CountInTests {
             settings.countInBars = bars
             settings.repetition = .song
         }
-        for stage in PracticeStage.allCases {
+        for choice in [.goTo(.zero), .loopBars(2..<4), .selectSection(1)] as [PracticeAction] {
             let session = PracticeSession.new(Sketch.threeSections.song, settings: settings)
-                .after(.loopBars(2..<4), .setStage(stage), .togglePlayback)
+                .after(choice, .togglePlayback)
 
-            #expect(session.stage == stage)
             #expect(session.round.countInBeats == beats)
             #expect(session.nextRound?.countInBeats == 0)
             #expect(session.after(.finishRound).round.countInBeats == 0)
@@ -65,9 +64,9 @@ struct CountInTests {
     func changeWhileCounting() {
         let settings = PracticeSettings.changed { settings in settings.countInBars = 2 }
         let silent = PracticeSession.new(Sketch.threeSections.song, settings: settings)
-            .after(.setStage(.fill))
+            .after(.loopBars(6..<9))
         let changes: [(PracticeAction, PlaybackEffect)] = [
-            (.setStage(.song), .move), (.skip(1), .restart), (.goTo(.zero), .restart)
+            (.releaseLoop, .move), (.skip(1), .restart), (.goTo(.zero), .restart)
         ]
         for (change, expected) in changes {
             var counting = silent.after(.togglePlayback)

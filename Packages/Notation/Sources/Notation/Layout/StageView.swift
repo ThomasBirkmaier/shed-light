@@ -13,8 +13,6 @@ public struct StageView: Sendable {
     private static let edgeBars: Double = 0.5
     /// The song.
     private let song: NotedSong
-    /// The width in points from which a sixteenth note of a section is large enough to show all of the section.
-    private let smallestStep: Double
     /// The width in points that a sixteenth note gets in the whole song.
     private let readingStep: Double
     /// The width in points that a sixteenth note of a short loop gets.
@@ -41,7 +39,6 @@ public struct StageView: Sendable {
     ///   - style: The style of the notes; it decides how wide the names are.
     public init(of song: NotedSong, on stage: Stage, style: NotationStyle) {
         self.song = song
-        smallestStep = stage.smallestStep
         readingStep = stage.narrowestStep
         widestStep = stage.widestStep
         margin = style.margin
@@ -65,13 +62,19 @@ public struct StageView: Sendable {
         return kept(start..<start + shown)
     }
 
-    /// Tells whether the stage can show all of a section so that a drummer still reads its notes.
+    /// The part of the song that shows a section as a whole without another size of the notes.
     ///
-    /// - Parameter section: The time of the section.
-    /// - Returns: Whether there is room.
-    public func hasRoom(for section: Range<Double>) -> Bool {
-        let part = window(around: section)
-        return room >= (part.upperBound - part.lowerBound) * smallestStep
+    /// - Parameters:
+    ///   - section: The time of the section, which stands in the middle.
+    ///   - length: The length of the part.
+    /// - Returns: The part, or nothing if the section has no room in it.
+    public func window(around section: Range<Double>, length: Double) -> Range<Double>? {
+        let free = length - (section.upperBound - section.lowerBound)
+        guard free >= -Timing.tolerance else {
+            return nil
+        }
+        let start = section.lowerBound - free.half
+        return kept(start..<start + length)
     }
 
     /// The length of the part that the stage shows while the whole song plays: as much as a drummer can read.
@@ -105,6 +108,22 @@ public struct StageView: Sendable {
         return start..<start + length
     }
 
+    /// Moves a part of the song with a finger, up to the ends of the song.
+    ///
+    /// A part that reaches beyond them, because the notes flow, starts to move from where it is.
+    ///
+    /// - Parameters:
+    ///   - window: The part.
+    ///   - time: How far it moves forward, or back if it is negative.
+    /// - Returns: The new part, which has the same length.
+    public func moved(_ window: Range<Double>, by time: Double) -> Range<Double> {
+        let length = window.upperBound - window.lowerBound
+        let first = min(0, window.lowerBound)
+        let start = (window.lowerBound + time)
+            .clamped(to: first...max(first, song.end - length, window.lowerBound))
+        return start..<start + length
+    }
+
     /// Moves a part of the song so that it lies within the song, and gives it a length that the stage can show.
     ///
     /// - Parameter window: The part.
@@ -112,6 +131,25 @@ public struct StageView: Sendable {
     public func kept(_ window: Range<Double>) -> Range<Double> {
         let length = (window.upperBound - window.lowerBound).clamped(to: lengths)
         let start = window.lowerBound.clamped(to: 0...max(0, song.end - length))
+        return start..<start + length
+    }
+    /// Gives a part of the song another place or another length.
+    ///
+    /// A part that already reaches beyond the ends of the song, because the notes flow, may stay there, so that nothing
+    /// jumps. It never gets further beyond them.
+    ///
+    /// - Parameters:
+    ///   - window: The new part.
+    ///   - old: The part before.
+    /// - Returns: The new part with a length that the stage can show.
+    public func kept(_ window: Range<Double>, after old: Range<Double>) -> Range<Double> {
+        let length = (window.upperBound - window.lowerBound).clamped(to: lengths)
+        guard length < song.end - Timing.tolerance else {
+            return kept(window)
+        }
+        let first = min(0, old.lowerBound)
+        let last = max(first, max(song.end, old.upperBound) - length)
+        let start = window.lowerBound.clamped(to: first...last)
         return start..<start + length
     }
 }

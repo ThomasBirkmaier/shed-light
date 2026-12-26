@@ -28,8 +28,8 @@ struct TapTests {
     }
 
     @Test("[SR-f00c2c/AK-yvxk] plays a loop from its start after two quick taps")
-    func startsOver() throws {
-        table.send(.selectSpot(try #require(table.song.spots.first).id), .togglePlayback)
+    func startsOver() {
+        table.send(.loopBars(2..<5), .togglePlayback)
         let start: PracticeCore.Position = table.session.loop.lowerBound
         #expect(table.model.place.sixteenths > start.sixteenths + 4)
 

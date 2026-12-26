@@ -26,10 +26,8 @@ extension PracticeSession {
         guard isPlaying else {
             return .nothing
         }
-        let last: Position = self.position
+        isCountingIn = isCountingIn && position == self.position
         self.position = position
-        isCountingIn = isCountingIn && position == last
-        followMusic(from: last)
         return .nothing
     }
 
@@ -46,7 +44,6 @@ extension PracticeSession {
         round = next
         position = round.start
         isCountingIn = false
-        followMusic(from: position)
         return .nothing
     }
 
@@ -59,7 +56,6 @@ extension PracticeSession {
         guard isPlaying, ranges.contains(where: { range in range.contains(self.position) }) else {
             return resume()
         }
-        followMusic(from: position)
         guard ranges != round.ranges else {
             return .nothing
         }
@@ -85,7 +81,6 @@ extension PracticeSession {
         round = makeRound(from: place, countsIn: isCountingIn || !isPlaying)
         isCountingIn = isPlaying && round.countInBeats > 0
         position = isPlaying ? round.start : place
-        followMusic(from: position)
         return isPlaying ? .restart : .nothing
     }
 

@@ -1,5 +1,6 @@
 import Foundation
 import PracticeCore
+import SongFolder
 import Testing
 
 @testable import ShedLoop
@@ -95,6 +96,25 @@ struct AppModelTests {
         practice.stop()
     }
 
+    @Test("[SR-085b4c/AK-p3sk] opens a song with its new drum map while it plays")
+    func changesDrumMapOfPlayingSong() async throws {
+        let app: AppModel = try await importSong("Song")
+        let song: LibrarySong.ID = try #require(app.settings.openSong)
+        let old: PracticeModel = try #require(app.practice)
+        old.send(.loopBars(1..<3))
+        old.send(.togglePlayback)
+        let map: DrumMap = .generalMIDI.assigning(.ride, toKey: 100)
+
+        await app.setDrumMap(map, of: song)
+        old.send(.togglePlayback)
+        old.stop()
+
+        #expect(app.practice !== old)
+        #expect(app.practice?.session.record.drumMap == map)
+        #expect(app.practice?.session.loopBars == 1..<3)
+        #expect(app.drumMap(of: song) == map)
+    }
+
     @Test("does not close the list when new files have come in")
     func keepsListOpen() async throws {
         let app: AppModel = try await importSong("Song")
@@ -122,9 +142,32 @@ struct AppModelTests {
         #expect(app.shelf?.library.songs.map(\.id) == [song])
         #expect(app.practice?.title == "Song")
         #expect(app.practice?.session.song.practiceBars.count == bars)
-        #expect(app.practice?.session.stage == .bars)
+        #expect(app.practice?.session.stage == .marking)
         #expect(app.practice?.session.loopBars == 1..<3)
         #expect(!app.isLibraryOpen)
+    }
+
+    @Test("[SR-085b4c/AK-p3sk] opens the new files of a song when another song cannot come in with them")
+    func opensNewFilesAfterFailure() async throws {
+        let bars: Int = 12
+        let app: AppModel = try await importSong("Song")
+        app.isLibraryOpen = true
+        await app.receive([
+            try folder.write(MIDIFile.bytes(bars: bars, keys: []), to: "Song.mid"),
+            try folder.write(MIDIFile.bytes(bars: bars, keys: []), to: "Zone.mid")
+        ])
+        let ready: [ImportDraft] = try #require(app.tray?.ready)
+        #expect(ready.map(\.title) == ["Song", "Zone"])
+        try FileManager.default.removeItem(at: try #require(ready.last?.files.midi))
+
+        await app.takeSongs()
+
+        #expect(app.problem != nil)
+        #expect(app.practice?.session.song.practiceBars.count == bars)
+        app.practice?.send(.loopBars(1..<3))
+        let song: LibrarySong.ID = try #require(app.settings.openSong)
+        let kept: SongRecord? = try app.shelf?.record(of: song)
+        #expect(kept == app.practice?.session.record)
     }
 
     @Test("[SR-6ca7dd/AK-n6p5] keeps the loop when the drummer picks the open song while it gets new files")
@@ -168,7 +211,7 @@ struct AppModelTests {
         await keeper.finish()
         #expect(app.practice?.title == "Song")
         #expect(app.practice?.session.song.practiceBars.count == bars)
-        #expect(app.practice?.session.stage == .bars)
+        #expect(app.practice?.session.stage == .marking)
         #expect(app.practice?.session.loopBars == 1..<3)
         #expect(app.practice?.news == "New version")
         app.practice?.send(.togglePlayback)

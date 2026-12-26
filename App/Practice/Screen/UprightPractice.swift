@@ -7,7 +7,9 @@ struct UprightPractice: View {
         static let titleHeight: CGFloat = 40
         static let titleSpace: CGFloat = 10
         static let songLineHeight: CGFloat = 138
-        static let levelsHeight: CGFloat = 64
+        /// The space between the ground of the song and the number of the tempo.
+        static let tempoSpace: CGFloat = 12
+        static let levelsHeight: CGFloat = 60
         /// The least distance of the content from the lower edge.
         static let bottom: CGFloat = 12
     }
@@ -16,8 +18,8 @@ struct UprightPractice: View {
     let app: AppModel
     /// What the drummer practices.
     let model: PracticeModel
-    /// Opens the settings for the click.
-    let openClick: () -> Void
+    /// Opens the settings for the click, or closes them.
+    let switchClick: () -> Void
     /// Opens the measurement of the sound.
     let openSync: () -> Void
 
@@ -39,13 +41,15 @@ struct UprightPractice: View {
             .frame(height: Metrics.titleHeight)
             NotesStage(model: model)
                 .padding(.leading, Theme.screenMargin)
-            SongLine(model: model)
+            SongLine(model: model, foot: 0)
                 .frame(height: Metrics.songLineHeight)
-                .overlay(alignment: .bottom) { HairlineView() }
+                .background { SongGround(height: Metrics.songLineHeight) }
+                // The soft edge of the ground lies behind the notes.
+                .zIndex(-1)
             Group {
                 TempoControl(model: model, sound: app.settings.sound)
-                    .overlay(alignment: .bottom) { HairlineView() }
-                LevelControls(app: app, held: model.held, openClick: openClick)
+                    .padding(.top, Metrics.tempoSpace)
+                LevelControls(app: app, held: model.held, switchClick: switchClick)
                     .frame(height: Metrics.levelsHeight)
             }
             .padding(.horizontal, Theme.screenMargin)

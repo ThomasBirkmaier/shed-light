@@ -20,8 +20,8 @@ struct IslandContent: View {
     let model: PracticeModel
     /// Where everything stands.
     let geometry: IslandGeometry
-    /// Opens the settings for the click.
-    let openClick: () -> Void
+    /// Opens the settings for the click, or closes them.
+    let switchClick: () -> Void
 
     var body: some View {
         let parts: [LevelPart] = app.levelParts
@@ -32,7 +32,7 @@ struct IslandContent: View {
                 level(part)
                     .placed(in: geometry.level(index, of: parts.count))
             }
-            ClickButton(open: openClick)
+            ClickButton(toggle: switchClick)
                 .placed(in: geometry.button(below: parts.count))
             Capsule()
                 .fill(.white.opacity(Metrics.gripOpacity))

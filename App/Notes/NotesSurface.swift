@@ -100,11 +100,15 @@ final class NotesSurface: RollingSurface {
     ///   - time: The time since the last frame in seconds.
     ///   - hasMotion: Whether the notes glide to another part of the song.
     func follow(_ scene: NotesCamera.Scene, after time: TimeInterval, hasMotion: Bool) {
+        if scrubbedPlace == nil, let old: NotesCamera.Scene = self.scene, scene.hasOtherView(than: old) {
+            // The notes go to another place now and do not roll away from it.
+            roll = nil
+        }
         self.scene = scene
         forgetScrub(unless: scene.isScrubbed)
         camera?.isHeld = holdsNotes
         camera?.follow(scene, after: hasMotion ? time : nil)
-        if case .marks(let marking) = finger, marking.bars != nil {
+        if case .marks(let marking) = finger, marking.action != nil {
             mark(with: marking, after: time)
         }
         rollOn(for: time)
@@ -120,7 +124,7 @@ final class NotesSurface: RollingSurface {
                 ? .marks(StageFinger.Marking(start: point, point: point))
                 : .rests(StageFinger.Resting(start: point, stopsRoll: stopsRoll))
         } else if let pinch: Pinch = fingers.pinch {
-            if case .marks(let marking) = finger, marking.bars != nil {
+            if case .marks(let marking) = finger, marking.action != nil {
                 send(.cancel)
             }
             endScrub()
@@ -179,10 +183,7 @@ final class NotesSurface: RollingSurface {
             }
 
         case .pinches, .zooms:
-            camera?.endZoom()
-            if let zoom: Double = camera?.zoom {
-                send(.zoom(zoom))
-            }
+            endZoom()
 
         case .rests(let resting):
             if resting.stopsRoll {
@@ -194,8 +195,15 @@ final class NotesSurface: RollingSurface {
     }
 
     func cancel() {
-        if case .marks(let marking) = finger, marking.bars != nil {
+        switch finger {
+        case .marks(let marking) where marking.action != nil:
             send(.cancel)
+
+        case .pinches, .zooms:
+            endZoom()
+
+        default:
+            break
         }
         fingers.removeAll()
         finger = nil
@@ -210,6 +218,14 @@ final class NotesSurface: RollingSurface {
             camera?.startZoom()
         }
         finger = next
+    }
+
+    /// Keeps the size that the fingers gave the notes.
+    private func endZoom() {
+        camera?.endZoom()
+        if let zoom: Double = camera?.zoom {
+            send(.zoom(zoom))
+        }
     }
 
     /// Makes the notes larger or smaller with two fingers.
@@ -243,27 +259,29 @@ final class NotesSurface: RollingSurface {
             next.pull = line.pull(by: marking, in: scene, through: camera)
         }
         let margin: Double = camera.view.margin
-        next.pull?.move(
+        next.pull?.pull.move(
             to: marking.point.x - margin,
             on: screen.lowerBound - margin...screen.upperBound - margin,
             after: time
         )
-        if let part: Range<Double> = next.pull?.view {
+        if let part: Range<Double> = next.pull?.pull.view {
             self.camera?.pull(to: part)
         }
-        if let bars: Range<Int> = next.bars, bars != marking.bars {
+        if let action: PracticeAction = next.action, action != marking.action {
             tick()
-            send(.mark(bars, finger: next.point))
+            send(.mark(action, finger: next.point))
         }
         finger = .marks(next)
     }
 
     /// Loops the bars that a finger marked on the line above the notes, or does what its tap means.
     private func endMarking(_ marking: StageFinger.Marking) {
-        if let bars: Range<Int> = marking.bars {
-            send(.perform(.loopBars(bars)))
-        } else if !marking.hasMoved, let camera: NotesCamera, let scene: NotesCamera.Scene {
-            send(line.tap(atX: marking.start.x, in: scene, through: camera))
+        if marking.pull?.pull.isUnchanged == true {
+            send(.cancel)
+        } else if let action: PracticeAction = marking.action {
+            send(.perform(action))
+        } else if !marking.hasMoved, let camera: NotesCamera {
+            send(.perform(.toggleLoop(line.place(atX: marking.start.x, through: camera))))
         }
     }
 

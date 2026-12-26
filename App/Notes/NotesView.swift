@@ -63,14 +63,19 @@ final class NotesView: FingerView {
     private var laidOutSize: CGSize = .zero
 
     /// The place where the notes stand.
-    private var stage: Stage { Stage(width: bounds.width, height: bounds.height) }
+    private var stage: Stage {
+        Stage(
+            width: bounds.width,
+            height: bounds.height,
+            isWide: traitCollection.verticalSizeClass == .compact
+        )
+    }
 
     /// Creates an empty stage.
     init() {
         let fingers: NotesSurface = .init()
         surface = fingers
         super.init(fingers: fingers)
-        backgroundColor = .stage
         board.isUserInteractionEnabled = false
         board.clipsToBounds = true
         for view: UIView in [sign, sections] {
@@ -80,7 +85,9 @@ final class NotesView: FingerView {
         for view: UIView in [board, names] {
             addSubview(view)
         }
-        let looks: [UITrait] = [UITraitUserInterfaceStyle.self, UITraitDisplayScale.self]
+        let looks: [UITrait] = [
+            UITraitUserInterfaceStyle.self, UITraitDisplayScale.self, UITraitVerticalSizeClass.self
+        ]
         registerForTraitChanges(looks) { (view: Self, _: UITraitCollection) in
             view.rebuild(isNewSong: false)
         }

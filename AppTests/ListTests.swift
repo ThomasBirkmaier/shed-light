@@ -116,7 +116,7 @@ struct ListTests {
         #expect(app.practice?.session.isPlaying == false)
     }
 
-    @Test("[SR-c21cc4/AK-x8dn] comes back to the bars and the place that the drummer left in a song")
+    @Test("[SR-085b4c/AK-y68s] comes back to the bars and the place that the drummer left in a song")
     func keepsPlace() async throws {
         let place: Position = .init(sixteenths: 50)
         app.practice?.send(.loopBars(2..<4))
@@ -130,10 +130,12 @@ struct ListTests {
         await app.pick(songs.first, from: nil)
 
         #expect(left.position == place)
-        #expect(app.practice?.session == left)
+        #expect(app.practice?.session.stage == .marking)
+        #expect(app.practice?.session.loopBars == left.loopBars)
+        #expect(app.practice?.session.position == place)
     }
 
-    @Test("[SR-c21cc4/AK-w9rn] comes back to the same bars after the song got new files")
+    @Test("[SR-085b4c/AK-w9rn] comes back to the same bars after the song got new files")
     func keepsPlaceInNewFiles() async throws {
         let bars: Int = 12
         app.practice?.send(.loopBars(2..<4))

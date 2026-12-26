@@ -99,15 +99,25 @@ struct StageViewTests {
         #expect(Self.view().flow(at: 100, length: 144) == Self.song.range)
     }
 
-    @Test("[SR-381791/AK-c4ts] has room for a section while its notes stay large", arguments: [true, false])
-    func roomForSection(isWide: Bool) {
-        let longSong = TabSong(Array(repeating: Self.calmBar, count: 20))
-        let stage = isWide ? Self.wideStage : Self.uprightStage
-        let view = StageView(of: longSong.noted, on: stage, style: .blocks)
-        let longest = isWide ? 11 : 8
+    @Test("[SR-381791/AK-c4ts] shows a section as a whole only if it has room")
+    func sectionWithRoom() {
+        let view = Self.view()
 
-        #expect(view.hasRoom(for: 32..<Double(2 + longest) * Self.barLength))
-        #expect(!view.hasRoom(for: 32..<Double(3 + longest) * Self.barLength))
+        #expect(view.window(around: 48..<80, length: 40) == 44..<84)
+        #expect(view.window(around: 0..<32, length: 40) == 0..<40)
+        #expect(view.window(around: 48..<80, length: 30) == nil)
+    }
+
+    @Test("[SR-79280c/AK-nf62] moves a part up to the ends of the song, also from beyond them")
+    func movedPart() {
+        let view = Self.view()
+
+        #expect(view.moved(20..<60, by: 10) == 30..<70)
+        #expect(view.moved(20..<60, by: -30) == 0..<40)
+        #expect(view.moved(20..<60, by: 200) == 104..<144)
+        #expect(view.moved(-12..<28, by: 2) == -10..<30)
+        #expect(view.moved(-12..<28, by: -5) == -12..<28)
+        #expect(view.moved(116..<156, by: 5) == 116..<156)
     }
 
     @Test("[SR-d8d41f/AK-mdk1] shows a bar at least and the whole song at most")
@@ -117,5 +127,17 @@ struct StageViewTests {
         #expect(view.kept(20..<22) == 20..<36)
         #expect(view.kept(-100..<500) == Self.song.range)
         #expect(view.kept(-8..<40) == 0..<48)
+    }
+
+    @Test("[SR-d42de5/AK-tnhs] leaves a part beyond the ends of the song where it is")
+    func partBeyondEnds() {
+        let view = Self.view()
+
+        #expect(view.kept(-8..<32, after: -12..<28) == -8..<32)
+        #expect(view.kept(-16..<44, after: -12..<28) == -12..<48)
+        #expect(view.kept(110..<150, after: 116..<156) == 110..<150)
+        #expect(view.kept(130..<170, after: 116..<156) == 116..<156)
+        #expect(view.kept(-8..<32, after: 4..<44) == 0..<40)
+        #expect(view.kept(-12..<200, after: -12..<28) == Self.song.range)
     }
 }

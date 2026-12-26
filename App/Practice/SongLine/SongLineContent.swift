@@ -15,20 +15,7 @@ struct SongLineContent {
     /// - Parameter position: The place that plays.
     /// - Returns: The index.
     func currentSection(at position: Position) -> Int {
-        let song: Song = session.song
-        switch session.stage {
-        case .bars:
-            return song.sectionIndex(at: session.loop.lowerBound)
-
-        case .fill:
-            return song.sectionIndex(at: session.spot?.range.lowerBound ?? session.loop.lowerBound)
-
-        case .section:
-            return session.sectionIndex
-
-        case .song:
-            return song.sectionIndex(at: position)
-        }
+        session.stage == .song ? session.song.sectionIndex(at: position) : session.sectionIndex
     }
 
     /// Returns the bar that plays and the number of bars of its section, such as `3 / 8`.

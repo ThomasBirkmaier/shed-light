@@ -5,11 +5,11 @@ struct ClickButton: View {
     /// The size of the sign in points.
     private static let symbolSize: CGFloat = 20
 
-    /// Opens the settings.
-    let open: () -> Void
+    /// Opens the settings, or closes them.
+    let toggle: () -> Void
 
     var body: some View {
-        Button(action: open) {
+        Button(action: toggle) {
             Label("Click settings", systemImage: "metronome")
                 .labelStyle(.iconOnly)
                 .font(.system(size: Self.symbolSize, weight: .light))

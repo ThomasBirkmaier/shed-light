@@ -5,14 +5,17 @@ import UIKit
 /// The name of the current section always stands there in full, with the bar beside it if there is room. The other
 /// names make way for it.
 final class SongLineLabels: UIView {
-    /// The measures of the labels in points.
+    /// The measures of the labels in points unless a comment says otherwise.
     private enum Metrics {
         static let nameSize: CGFloat = 13
+        /// The size of the names in a song in which more than this share of them has no room.
+        static let smallNameSize: CGFloat = 11.5
+        static let cutShare: Double = 0.2
         static let barSize: CGFloat = 12
-        /// The height of the names, which stand at the bottom.
+        /// The height of the names.
         static let nameHeight: CGFloat = 20
         /// The space between a name and the start and the end of its section.
-        static let nameLead: CGFloat = 4
+        static let nameLead: CGFloat = 5
         static let nameSpace: CGFloat = 4
         /// The space between the name of the current section and what stands beside it: the bar, or another name.
         static let barSpace: CGFloat = 7
@@ -33,6 +36,9 @@ final class SongLineLabels: UIView {
         let width: CGFloat
     }
 
+    /// The size of all names, and their lower edge in points.
+    private var nameSize: CGFloat = Metrics.nameSize
+    private var end: CGFloat = 0
     /// The names from left to right.
     private var names: [Name] = []
     /// The bar that plays, beside the name of its section.
@@ -51,21 +57,43 @@ final class SongLineLabels: UIView {
         (label.font.ascender + label.font.descender).half
     }
 
+    /// Returns the width of a name in points if it is the current one, which is the widest form.
+    private static func width(of name: String, size: CGFloat) -> CGFloat {
+        let label: UILabel = .init()
+        label.text = name
+        style(label, size: size, isChosen: true)
+        return label.intrinsicContentSize.width.rounded(.up)
+    }
+
     /// Takes the names of another song.
-    func setSections(_ sections: [SongPicture.NamedSection]) {
+    ///
+    /// - Parameters:
+    ///   - sections: The sections with their names.
+    ///   - scale: The width of a sixteenth note in points.
+    ///   - end: The lower edge of the names.
+    func setSections(_ sections: [SongPicture.NamedSection], scale: Double, end: CGFloat) {
         for view: UIView in subviews {
             view.removeFromSuperview()
         }
+        self.end = end
         current = nil
+        let cut: Int = sections.count { section in
+            Self.width(of: section.name, size: Metrics.nameSize)
+                > section.range.length * scale - Metrics.nameLead - Metrics.nameSpace
+        }
+        nameSize =
+            Double(cut) > Double(sections.count) * Metrics.cutShare
+            ? Metrics.smallNameSize : Metrics.nameSize
         names = sections.map { section in
             let label: UILabel = .init()
             label.text = section.name
             label.lineBreakMode = .byClipping
-            // The bold name is the widest one.
-            Self.style(label, size: Metrics.nameSize, isChosen: true)
-            let width: CGFloat = label.intrinsicContentSize.width.rounded(.up)
-            Self.style(label, size: Metrics.nameSize, isChosen: false)
-            return Name(place: section.range, label: label, width: width)
+            Self.style(label, size: nameSize, isChosen: false)
+            return Name(
+                place: section.range,
+                label: label,
+                width: Self.width(of: section.name, size: nameSize)
+            )
         }
         Self.style(bar, size: Metrics.barSize, isChosen: false)
         for label: UILabel in names.map(\.label) + [bar] {
@@ -114,7 +142,7 @@ final class SongLineLabels: UIView {
         }
         current = index
         for (other, name): (Int, Name) in names.enumerated() {
-            Self.style(name.label, size: Metrics.nameSize, isChosen: other == index)
+            Self.style(name.label, size: nameSize, isChosen: other == index)
         }
     }
 
@@ -130,7 +158,7 @@ final class SongLineLabels: UIView {
     }
 
     /// Shows the bar that plays beside the name of its section if there is room.
-    private func show(bar text: String?, beside name: Range<CGFloat>, until end: CGFloat) {
+    private func show(bar text: String?, beside name: Range<CGFloat>, until right: CGFloat) {
         guard let text: String else {
             bar.isHidden = true
             return
@@ -140,9 +168,9 @@ final class SongLineLabels: UIView {
             bar.sizeToFit()
         }
         let left: CGFloat = name.upperBound + Metrics.barSpace
-        bar.isHidden = left + bar.bounds.width > end
+        bar.isHidden = left + bar.bounds.width > right
         // Both stand on the same line although their letters differ in size.
-        let middle: CGFloat = bounds.height - Metrics.nameHeight.half
+        let middle: CGFloat = end - Metrics.nameHeight.half
         let shift: CGFloat = (names.first?.label).map(Self.baseline) ?? 0
         bar.frame.origin = CGPoint(
             x: left,
@@ -154,7 +182,7 @@ final class SongLineLabels: UIView {
     private func place(_ label: UILabel, atX x: CGFloat, width: CGFloat) {
         label.frame = CGRect(
             x: x,
-            y: bounds.height - Metrics.nameHeight,
+            y: end - Metrics.nameHeight,
             width: width,
             height: Metrics.nameHeight
         )

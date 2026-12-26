@@ -1,4 +1,5 @@
 import Foundation
+import PracticeCore
 
 /// What the fingers on the stage do; every place and every direction has one job.
 enum StageFinger {
@@ -27,12 +28,12 @@ enum StageFinger {
         /// The place of the finger.
         var point: CGPoint
         /// What the finger pulls, or nothing if it only taps or misses the ends of the loop.
-        var pull: LoopPull?
+        var pull: MarkPull?
         /// Tells whether the finger has moved to the side, so that it does not tap.
         var hasMoved: Bool = false
 
-        /// The indices of the marked bars, or nothing if there are none.
-        var bars: Range<Int>? { pull?.marked }
+        /// What makes the marked bars repeat, or nothing if there are none.
+        var action: PracticeAction? { pull?.action }
         /// Tells whether the finger marks bars at its present place.
         var isMarking: Bool { hasMoved || abs(point.x - start.x) >= Self.looseness }
 

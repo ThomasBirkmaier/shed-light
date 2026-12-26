@@ -65,6 +65,20 @@ extension Sketch {
         )
     }()
 
+    /// The same song with another bar of the beat before it.
+    static let laterSections: Self = threeSections.behind([groove])
+
+    /// The same song behind a bar of 3/4.
+    static let pickedUpSections: Self = threeSections.behind([waltz])
+
+    /// The same song behind 8 bars of 2.5 seconds.
+    static let slowlyStartedSections: Self = {
+        let tempo: Int = 96
+        var song: Self = threeSections.behind(plainPhrase)
+        song.tempos[0] = tempo
+        return song
+    }()
+
     /// The same song with bars of 1.5 seconds.
     static let fastSections: Self = {
         let tempo: Int = 160

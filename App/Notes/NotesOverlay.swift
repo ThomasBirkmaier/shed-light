@@ -42,8 +42,14 @@ final class NotesOverlay {
         if let loop: Range<Double> = scene.loop {
             let line: Range<Double> = camera.x(of: loop)
             marks = frame.veils(beside: line) + marks + frame.line(over: line)
-        } else if let loop: Range<Double> = scene.restingLoop {
-            marks += frame.restingLine(over: camera.x(of: loop), from: camera.view.margin)
+        }
+        for loop: RestingLoop in scene.restingLoops {
+            marks += frame.restingLine(
+                over: camera.x(of: loop.range),
+                from: camera.view.margin,
+                isLifted: loop.isLifted,
+                isWaiting: loop.isWaiting
+            )
         }
         frameLayer.show(marks, in: appearance)
         stickLayer.show(frame.stick(atX: 0), in: appearance)

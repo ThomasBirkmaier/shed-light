@@ -14,7 +14,6 @@ struct NotesStage: UIViewRepresentable {
         }
         view.handle = { [model] gesture in model.handle(gesture) }
         view.released = { [model] in model.island.setOpen(false) }
-        view.openingZoom = model.zoom
         view.isAccessibilityElement = true
         view.accessibilityIdentifier = "stage"
         view.accessibilityLabel = "Notes"
@@ -24,6 +23,8 @@ struct NotesStage: UIViewRepresentable {
 
     func updateUIView(_ view: NotesView, context: Context) {
         view.hasMotion = !context.environment.accessibilityReduceMotion
+        // Another picture of the song keeps the size of the notes.
+        view.openingZoom = model.zoom
         view.content = model.notes
         view.accessibilityHint =
             model.session.isPlaying

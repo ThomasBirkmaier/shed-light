@@ -37,9 +37,9 @@ struct PracticeScreen: View {
             Pedal(model: model, isActive: !app.isLibraryOpen)
                 .frame(width: 0, height: 0)
             if isWide {
-                WidePractice(app: app, model: model, openClick: openClick, openSync: openSync)
+                WidePractice(app: app, model: model, switchClick: switchClick, openSync: openSync)
             } else {
-                UprightPractice(app: app, model: model, openClick: openClick, openSync: openSync)
+                UprightPractice(app: app, model: model, switchClick: switchClick, openSync: openSync)
             }
             if isClickOpen {
                 if isWide {
@@ -94,9 +94,9 @@ struct PracticeScreen: View {
         }
     }
 
-    /// Opens the settings for the click.
-    private func openClick() {
-        isClickOpen = true
+    /// Opens the settings for the click, or closes them.
+    private func switchClick() {
+        isClickOpen.toggle()
     }
 
     /// Opens the measurement of the sound.

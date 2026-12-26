@@ -103,11 +103,28 @@ struct ZoomTests {
         #expect(abs(table.camera.x(of: time) - Self.place.x) < 0.5)
     }
 
+    @Test("[SR-d42de5/AK-tnhs] enlarges the first section around the finger")
+    func enlargesFirstSection() {
+        moveUp(by: 60, on: table, from: Self.place)
+        table.send(.selectSection(0))
+        table.run(for: 1)
+        #expect(table.camera.window.lowerBound < 0)
+        let time: Double = table.camera.position(atX: Self.place.x)
+
+        table.press(table.notes, at: Self.place)
+        table.move(table.notes, from: Self.place, by: CGSize(width: 0, height: -40), for: 0.1)
+
+        #expect(abs(table.camera.x(of: time) - Self.place.x) < 0.5)
+        table.lift(table.notes)
+    }
+
     @Test(
         "[SR-d42de5/AK-m1x7] opens a song with the size from before, unless its notes were too small",
         arguments: [(1.7, 1.7), (0.41, 0.41), (0.39, 1)])
     func opensWithSize(zoom: Double, opened: Double) {
-        #expect(NotesCamera(view: table.camera.view, scene: .start, zoom: zoom).zoom == opened)
+        var settings: AppSettings = .standard
+        settings.zoom = zoom
+        #expect(settings.openingZoom == opened)
     }
 
     @Test("[SR-d42de5/AK-m1x7] tells the app the size that the drummer chose")
@@ -161,16 +178,6 @@ struct ZoomTests {
         #expect(table.camera.window.length >= loop.length)
         #expect(table.camera.window.lowerBound <= loop.lowerBound)
         #expect(table.camera.window.upperBound >= loop.upperBound)
-    }
-
-    @Test("[SR-d42de5/AK-dv7k] shows a loop out of the whole song in the usual size")
-    func resetsSize() {
-        table.showWholeSong()
-        #expect(table.camera.zoom < 0.4)
-
-        table.send(.loopBars(4..<6))
-
-        #expect(table.camera.zoom == 1)
     }
 
     @Test("[SR-d42de5/AK-hs3n] changes the size with a finger that moves down from the line above the notes")

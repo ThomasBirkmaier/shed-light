@@ -70,14 +70,14 @@ struct NotesViewTests {
         #expect(rehearsal.model.session.isPlaying)
     }
 
-    @Test("[SR-c98503/AK-qq03] goes from the loop of a fill to that of the next one")
+    @Test("[SR-c98503/AK-qq03] goes from a section that repeats to the next one")
     func goesOnWithPedal() throws {
-        rehearsal.model.send(.selectSpot(try #require(rehearsal.model.session.song.spots.first).id))
+        rehearsal.model.send(.selectSection(1))
 
         try press(UIKeyCommand.inputRightArrow)
 
-        #expect(rehearsal.model.session.stage == .fill)
-        #expect(rehearsal.model.session.spot?.number == 2)
+        #expect(rehearsal.model.session.stage == .section)
+        #expect(rehearsal.model.session.sectionIndex == 2)
     }
 
     @Test("[SR-c98503/AK-yt6y] makes the song slower with the down arrow")

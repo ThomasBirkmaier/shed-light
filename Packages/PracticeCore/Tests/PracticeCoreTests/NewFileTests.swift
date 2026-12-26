@@ -10,42 +10,14 @@ struct NewFileTests {
 
     private static let sketch: Sketch = .threeSections
 
-    /// The same music with another bar before it.
-    private static let longer: Sketch = .init(
-        bars: [Sketch.groove] + sketch.bars,
-        markers: [1: "Verse", 9: "Chorus"]
-    )
-
-    /// The same music behind a bar of 3/4.
-    private static let pickedUp: Sketch = .init(
-        bars: [Sketch.waltz] + sketch.bars,
-        markers: [1: "Verse", 9: "Chorus", 17: "Verse"]
-    )
-
-    /// The same music behind 8 bars of 2.5 seconds.
-    private static let slowlyStarted: Sketch = .init(
-        bars: Sketch.plainPhrase + sketch.bars,
-        markers: [8: "Verse", 16: "Chorus", 24: "Verse"],
-        tempos: [0: 96, 8: 120]
-    )
-
     private static let sure: AudioAlignment = .init(offset: 6, isFound: true, isReliable: true)
 
     private static let likely: AudioAlignment = .init(offset: 6, isFound: true, isReliable: false)
 
-    /// Returns the song of a MIDI file that a sure comparison found at the given second of the recording.
-    private static func song(of sketch: Sketch, startingAt second: Double) -> Song {
-        let found = AudioAlignment(offset: second, isFound: true, isReliable: true)
-        let placement = SongPlacement(of: found, for: sketch.song)
-        return Song(file: sketch.score, placement: placement, audioDuration: nil, edits: .unchanged)
-    }
-
     /// Returns the song without its first fill and with a section that starts four bars after the first marker.
     private static func changed(_ song: Song) -> PracticeSession {
-        var record = SongRecord.new
-        record.placement = song.placement
         let verse = song.score.markers[0].position
-        return PracticeSession(song: song, record: record, settings: .standard).after(
+        return PracticeSession.placed(song).after(
             .addSectionStart(verse.advanced(by: sketch.start(ofBar: 4).ticks), name: "Quiet"),
             .removeSpot(song.spots[0].id)
         )
@@ -71,8 +43,8 @@ struct NewFileTests {
         arguments: [(4.1, 2.1), (4.1, 2.16), (4.2, 2.14), (1, -1), (0, -2), (-3, -5)] as [(Double, Double)]
     )
     func longerFile(oldStart: Double, newStart: Double) {
-        let old = Self.changed(Self.song(of: Self.sketch, startingAt: oldStart))
-        let new = Self.replaced(old, with: Self.song(of: Self.longer, startingAt: newStart))
+        let old = Self.changed(Self.sketch.song(startingAt: oldStart))
+        let new = Self.replaced(old, with: Sketch.laterSections.song(startingAt: newStart))
         let pairs = zip(Self.places(in: old.song), Self.places(in: new))
 
         #expect(old.song.spots.count == 1)
@@ -84,9 +56,9 @@ struct NewFileTests {
     @Test(
         "[SR-258566/AK-q3ps] keeps the changes at their bars whatever comes before the first bar",
         arguments: [
-            (song(of: sketch, startingAt: 2), song(of: pickedUp, startingAt: 0.5)),
-            (song(of: pickedUp, startingAt: 0.5), song(of: sketch, startingAt: 2)),
-            (song(of: sketch, startingAt: 20), song(of: slowlyStarted, startingAt: 0))
+            (sketch.song(startingAt: 2), Sketch.pickedUpSections.song(startingAt: 0.5)),
+            (Sketch.pickedUpSections.song(startingAt: 0.5), sketch.song(startingAt: 2)),
+            (sketch.song(startingAt: 20), Sketch.slowlyStartedSections.song(startingAt: 0))
         ] as [(Song, Song)]
     )
     func otherStart(song: Song, later: Song) {
@@ -100,10 +72,10 @@ struct NewFileTests {
 
     @Test("[SR-258566/AK-xbh8] keeps the sections when the song gets another tempo", arguments: [110, 130])
     func otherTempo(tempo: Int) {
-        let old = Self.changed(Self.song(of: Self.sketch, startingAt: 6)).after(.removeSectionStart(4))
+        let old = Self.changed(Self.sketch.song(startingAt: 6)).after(.removeSectionStart(4))
         var sketch = Self.sketch
         sketch.tempos = [0: tempo]
-        let new = Self.replaced(old, with: Self.song(of: sketch, startingAt: 720 / Double(tempo)))
+        let new = Self.replaced(old, with: sketch.song(startingAt: 720 / Double(tempo)))
 
         #expect(new.sections.map(\.name) == [nil, "Verse", "Quiet", "Chorus"])
         #expect(new.sections.map(\.bars) == old.song.sections.map(\.bars))
@@ -119,7 +91,7 @@ struct NewFileTests {
         }
         let song = Self.sketch.song.with(edits: .unchanged, placement: placement)
         let old = Self.changed(song)
-        let new = Self.replaced(old, with: Self.song(of: Self.longer, startingAt: 4))
+        let new = Self.replaced(old, with: Sketch.laterSections.song(startingAt: 4))
 
         #expect(new.spots.map(\.id) == old.song.spots.map(\.id))
         #expect(new.sections.first { section in section.name == "Quiet" }?.bars.lowerBound == 7)
@@ -129,7 +101,7 @@ struct NewFileTests {
     func placeByHand() {
         let moved = PracticeSession.new(Self.sketch.song).after(.moveStrokes(.bars(3))).song
         let old = Self.changed(moved)
-        let new = Self.replaced(old, with: Self.song(of: Self.longer, startingAt: 4))
+        let new = Self.replaced(old, with: Sketch.laterSections.song(startingAt: 4))
 
         #expect(new.spots.map(\.id) == old.song.spots.map(\.id))
     }
@@ -141,7 +113,7 @@ struct NewFileTests {
     func unknownPlace(source: PlacementSource) {
         let placement = SongPlacement(leadIn: 0, audioOffset: 0.11, source: source)
         let old = Self.changed(Self.sketch.song.with(edits: .unchanged, placement: placement))
-        let new = Self.replaced(old, with: Self.song(of: Self.sketch, startingAt: 6))
+        let new = Self.replaced(old, with: Self.sketch.song(startingAt: 6))
 
         #expect(old.song.spots.map(\.barIndex) == [15])
         #expect(new.spots.map(\.barIndex) == [18])
@@ -150,11 +122,11 @@ struct NewFileTests {
 
     @Test("[SR-258566/AK-pg02] forgets a section start that comes before the song")
     func lostBar() {
-        let session = Self.changed(Self.song(of: Self.sketch, startingAt: -10))
+        let session = Self.changed(Self.sketch.song(startingAt: -10))
         var shorter = Self.sketch
         shorter.bars.removeFirst(6)
         shorter.markers = [2: "Chorus"]
-        let new = Self.replaced(session, with: Self.song(of: shorter, startingAt: 2))
+        let new = Self.replaced(session, with: shorter.song(startingAt: 2))
 
         #expect(new.sections.map(\.name) == [nil, "Chorus"])
     }

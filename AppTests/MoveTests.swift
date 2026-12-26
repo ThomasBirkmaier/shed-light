@@ -105,8 +105,8 @@ struct MoveTests {
     }
 
     @Test("[SR-79280c/AK-nf62] only looks around while a loop repeats")
-    func looksAround() throws {
-        table.send(.selectSpot(try #require(table.song.spots.first).id))
+    func looksAround() {
+        table.send(.loopBars(2..<5))
         let session: PracticeSession = table.session
         let window: Range<Double> = table.camera.window
 

@@ -15,8 +15,8 @@ struct IslandControls: View {
     let model: PracticeModel
     /// Where everything stands.
     let geometry: IslandGeometry
-    /// Opens the settings for the click.
-    let openClick: () -> Void
+    /// Opens the settings for the click, or closes them.
+    let switchClick: () -> Void
 
     /// Tells whether a finger pulls or pushes the shape.
     @GestureState private var isPulled: Bool = false
@@ -55,7 +55,7 @@ struct IslandControls: View {
                     app: app,
                     model: model,
                     geometry: geometry,
-                    openClick: openClick
+                    switchClick: switchClick
                 )
                 .opacity(geometry.contentOpacity)
                 .allowsHitTesting(isUsable)

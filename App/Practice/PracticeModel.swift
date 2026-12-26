@@ -15,8 +15,6 @@ final class PracticeModel {
     private(set) var session: PracticeSession
     /// What the finger of the drummer shows and does not do yet, or nothing if none shows anything.
     private(set) var preview: Preview?
-    /// The loop of which the drummer let go last, or nothing while one repeats.
-    var restingLoop: RestingLoop?
     /// The song in the terms of the package that draws the notes.
     private(set) var picture: SongPicture
     /// Tells the picture from all others, also from those of other songs.
@@ -53,7 +51,7 @@ final class PracticeModel {
     /// Plays what the session asks for.
     @ObservationIgnored private let player: any Player
     /// Keeps the changes of the drummer.
-    @ObservationIgnored private let save: (PracticeSession) -> Void
+    @ObservationIgnored private var save: (PracticeSession) -> Void
     /// The place that the drummer heard last while the song played.
     @ObservationIgnored private(set) var heardPosition: PracticeCore.Position?
     /// The number of rounds that the session knows to be finished since the player started.
@@ -100,7 +98,6 @@ final class PracticeModel {
         heardPosition = nil
         let old: PracticeSession = session
         play(session.handle(action))
-        restingLoop = .after(old, resting: restingLoop, now: session)
         if session.isPlaying, !old.isPlaying || action == .startOver {
             startCount += 1
             news = nil
@@ -114,6 +111,13 @@ final class PracticeModel {
         }
         if session.record != old.record || session.settings != old.settings {
             save(session)
+        }
+    }
+
+    /// Keeps no more changes, because the library has another version of the song by now.
+    func retire() {
+        save = { _ in
+            // The other version keeps what the drummer does from now on.
         }
     }
 
@@ -153,8 +157,8 @@ final class PracticeModel {
         case .endScrub:
             endScrub()
 
-        case .mark(let bars, let point):
-            show(.loopBars(bars), as: .mark)
+        case .mark(let action, let point):
+            show(action, as: .mark)
             showBarCount(at: point)
 
         case .perform(let action):
@@ -165,10 +169,6 @@ final class PracticeModel {
 
         case .tap(let time):
             tap(at: time)
-
-        case .toggleLoop:
-            let resting: PracticeAction? = session.stage == .song ? restingLoop?.action : .setStage(.song)
-            resting.map(perform)
 
         case .zoom(let size):
             zoom = size
@@ -206,7 +206,7 @@ final class PracticeModel {
                 position: moment.position.sixteenths,
                 loop: shownLoop?.sixteenths,
                 isSection: shown.stage == .section,
-                restingLoop: shownRestingLoop?.sixteenths,
+                restingLoops: shown.restingLoops,
                 isPlaying: session.isPlaying,
                 startCount: startCount,
                 isScrubbed: preview?.kind == .scrub
@@ -328,6 +328,8 @@ final class PracticeModel {
         heardPosition = nil
         guard session.handle(.finishRound) != .stop else {
             player.stop()
+            // The song starts anew when the drummer comes back to it.
+            save(session)
             songEnded()
             return true
         }

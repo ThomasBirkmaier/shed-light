@@ -30,7 +30,7 @@ extension AppModel {
                 return
             }
         }
-        practice?.send(.setStage(.song))
-        practice?.send(.startOver)
+        practice?.send(.goTo(.zero))
+        practice?.send(.togglePlayback)
     }
 }

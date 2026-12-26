@@ -1,41 +1,11 @@
-import PracticeCore
-
-/// A loop of which the drummer let go, so that the song goes on.
-///
-/// It comes back as it was.
+/// Bars of which the drummer let go, and that a touch can bring back.
 struct RestingLoop: Equatable {
-    /// The bars that repeated.
-    let range: PositionRange
-    /// What makes them repeat again.
-    let action: PracticeAction
-
-    /// Describes what a loop repeats, or nothing if the whole song repeats.
-    init?(_ session: PracticeSession) {
-        switch session.stage {
-        case .bars:
-            action = .loopBars(session.loopBars)
-
-        case .fill:
-            guard let spot: Spot = session.spot else {
-                return nil
-            }
-            action = .selectSpot(spot.id)
-
-        case .section:
-            action = .selectSection(session.sectionIndex)
-
-        case .song:
-            return nil
-        }
-        range = session.loop
-    }
-
-    /// Returns the loop that rests after something changed: the last one before the whole song, until another one
-    /// repeats or the bars of the song change.
-    static func after(_ old: PracticeSession, resting: Self?, now new: PracticeSession) -> Self? {
-        guard new.stage == .song, new.song == old.song else {
-            return nil
-        }
-        return old.stage == .song ? resting : Self(old)
-    }
+    /// The bars in sixteenth notes from the start of the song.
+    let range: Range<Double>
+    /// Tells whether the drummer marked these bars, so that they are no section.
+    let isMarking: Bool
+    /// Tells whether other bars that lie at the same place repeat, so that this line needs a height of its own.
+    let isLifted: Bool
+    /// Tells whether these bars repeat again as soon as the others do not.
+    let isWaiting: Bool
 }
