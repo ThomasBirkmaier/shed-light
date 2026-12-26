@@ -18,11 +18,11 @@ public struct ImportFile: Hashable, Sendable {
     public let kind: Kind
     /// The name of the folder that the file came in, or nothing if the drummer chose the file itself.
     public let album: String?
-    /// The part of the song that the drummer chose for the file, or nothing as long as its name decides.
-    public var chosenPart: RecordingPart?
+    /// What the app heard in the file, or nothing if it does not know that.
+    var content: RecordingContent?
 
     /// The part of the song that the file holds, or nothing if nobody said it.
-    public var part: RecordingPart? { chosenPart ?? PartName(name).part }
+    public var part: RecordingPart? { content?.part ?? PartName(name).part }
     /// The name without the extension.
     public var name: String { url.deletingPathExtension().lastPathComponent }
 

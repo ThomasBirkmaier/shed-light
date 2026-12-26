@@ -22,6 +22,8 @@ nonisolated extension SongFiles {
     ///
     /// Of a file from earlier times, the app only knows the format.
     func fileName(for part: SongPart) -> String? {
-        file(for: part).map { file in originalNames[part] ?? "\(file.pathExtension.uppercased()) file" }
+        file(for: part).map { file in
+            originalNames[part]?.shownFileName ?? "\(file.pathExtension.uppercased()) file"
+        }
     }
 }

@@ -82,7 +82,7 @@ final class FolderIntake {
                 try skip(change)
                 return
             }
-            await draft.read(with: map ?? shelf.library.drumMap)
+            await draft.read(with: map ?? shelf.library.drumMap, by: RecordingEar())
             guard draft.reading != nil else {
                 // Each file starts well, so the recording that the app listened to ends early.
                 try refuse(change, for: files[.drums] == nil ? .band : .drums)
@@ -151,13 +151,21 @@ final class FolderIntake {
     /// Prepares the new files of a song for the library, or returns nothing if they do not make a song.
     private func draft(for change: SongChange, files: [SongPart: URL]) async -> ImportDraft? {
         if let song: LibrarySong.ID = change.song {
-            let new: [ImportFile] = files.map { part, file in
-                var new: ImportFile = .init(url: file, kind: part == .score ? .midi : .audio, album: nil)
-                new.chosenPart = part == .drums ? .drums : .band
-                return new
+            guard let earlier: EarlierVersion = shelf.earlierVersion(of: song),
+                let score: URL = files[.score] ?? earlier.files?.midi
+            else {
+                return nil
             }
-            return shelf.earlierVersion(of: song)
-                .flatMap { song in ImportDraft(newVersionOf: song, files: new) }
+            return ImportDraft(
+                files: SongFiles(
+                    name: change.name,
+                    album: nil,
+                    midi: score,
+                    audio: files[.band],
+                    drums: files[.drums]
+                ),
+                earlier: earlier
+            )
         }
         guard let score: URL = files[.score] else {
             return nil

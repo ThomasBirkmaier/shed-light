@@ -1,3 +1,4 @@
+import SongFolder
 import SwiftUI
 
 /// A song that waits: its title and what the app read in its files.
@@ -26,15 +27,11 @@ struct DraftSection: View {
                 }
                 .buttonStyle(IconButtonStyle(size: Theme.TextSize.button, color: .mutedInk))
             }
-            VStack(alignment: .leading) {
-                ForEach(draft.fileLines, id: \.self) { line in Text(line) }
+            ForEach(SongPart.inOrder, id: \.self) { part in
+                DraftFileRow(tray: tray, draft: draft, part: part)
             }
-            .foregroundStyle(.mutedInk)
-            if let title: String = draft.swapTitle {
-                Button(title) {
-                    Task { await tray.swapRecordings(of: draft) }
-                }
-                .disabled(tray.isBusy)
+            if draft.hasDrumsTwice {
+                remark("The song has the drums in it, too, so you hear them twice.", isFine: false)
             }
             replacement
             state
@@ -79,13 +76,18 @@ struct DraftSection: View {
 
         case .ready(let reading):
             ForEach(ImportFindings(reading).list) { finding in
-                Label {
-                    Text(finding.text)
-                } icon: {
-                    Image(systemName: finding.isFine ? "checkmark" : "questionmark")
-                        .foregroundStyle(finding.isFine ? .mutedInk : .ink)
-                }
+                remark(finding.text, isFine: finding.isFine)
             }
+        }
+    }
+
+    /// Something that the app found out about the files.
+    private func remark(_ text: String, isFine: Bool) -> some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: isFine ? "checkmark" : "questionmark")
+                .foregroundStyle(isFine ? .mutedInk : .ink)
         }
     }
 }

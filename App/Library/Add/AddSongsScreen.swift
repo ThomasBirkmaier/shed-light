@@ -1,4 +1,3 @@
-import SongFolder
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -10,8 +9,8 @@ struct AddSongsScreen: View {
     private static let newSongs: (title: String, text: String) = (
         "Choose the audio files and the MIDI file of a song together.",
         """
-        If the drums have an audio file of their own, call it like the song with “Drums” at the end. \
-        You can choose several songs at once: files with the same name belong together. \
+        The drums can have an audio file of their own. The app shows what it takes each file for, and you can \
+        change that. You can choose several songs at once: files with the same name belong together. \
         A folder becomes an album. A drum map of Addictive Drums 2 works, too.
 
         AirDrop also works: send the files to this iPhone and open them with ShedLoop.
@@ -86,7 +85,7 @@ struct AddSongsScreen: View {
                 )
             }
             ForEach(tray.leftovers, id: \.self) { file in
-                note("“\(file.name)” has no MIDI file yet. Please add the one that belongs to it.")
+                note(tray.advice(for: file))
             }
             chooseButton
         }

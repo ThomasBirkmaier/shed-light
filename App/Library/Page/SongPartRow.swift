@@ -25,7 +25,7 @@ struct SongPartRow: View {
         ) { isChoosing = true }
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [part.type]) { result in
             if case .success(let file) = result {
-                Task { await app.openTray(replacing: song)?.add([file], as: part.recording) }
+                Task { await app.openTray(replacing: song)?.add(file, as: part, for: nil) }
             }
         }
     }

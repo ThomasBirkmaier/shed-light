@@ -5,6 +5,8 @@ import SongFolder
 struct EarlierVersion: Equatable {
     /// The identity of the song.
     let id: LibrarySong.ID
+    /// The name that the files of the song had when it came into the library.
+    let name: String
     /// The title of the song.
     let title: String
     /// The files of the song, or nothing if the app cannot find them.
