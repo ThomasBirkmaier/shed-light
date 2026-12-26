@@ -12,6 +12,10 @@ final class FolderIntake {
     weak var stage: (any FolderStage)?
     /// What the library took.
     private(set) var memory: FolderMemory
+    /// What the app heard in the recordings whose names do not say which song they belong to.
+    var heard: [Comparison: RecordingFacts] = [:]
+    /// The songs that the app found by listening.
+    var matches: [SongChange] = []
 
     /// Gets ready for a folder.
     ///
@@ -54,7 +58,12 @@ final class FolderIntake {
     func plan(for look: FolderLook) -> FolderPlan {
         var followed: FolderMemory = memory
         _ = followed.follow(look.files)
-        return FolderPlan(look.files, memory: followed, songs: Set(shelf.library.songs.map(\.id)))
+        return FolderPlan(
+            look.files,
+            memory: followed,
+            songs: Set(shelf.library.songs.map(\.id)),
+            matches: matches
+        )
     }
 
     /// Waits until no song plays, because new files would stop it.

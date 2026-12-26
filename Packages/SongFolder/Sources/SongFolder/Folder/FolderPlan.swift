@@ -14,6 +14,8 @@ public struct FolderPlan: Sendable {
     public let missing: [FilePlace]
     /// The files that are not in the library, in the order of their paths.
     public let waiting: [WaitingFile]
+    /// The files on the iPhone that belong together in a way that their names do not say.
+    public let puzzles: [PuzzlingFiles]
 
     /// The files that a song does not need because it uses a better one, by the song.
     let needless: [UUID: [FileOffer]]
@@ -24,14 +26,25 @@ public struct FolderPlan: Sendable {
     ///   - files: All files in the folder.
     ///   - memory: What the library took.
     ///   - songs: The songs of the library.
-    public init(_ files: [FolderFile], memory: FolderMemory, songs: Set<UUID>) {
-        let sorter: FolderSorter = .init(files, memory: memory, songs: songs)
+    ///   - matches: The songs that the app found by what their files hold.
+    public init(
+        _ files: [FolderFile],
+        memory: FolderMemory,
+        songs: Set<UUID>,
+        matches: [SongChange]
+    ) {
+        let sorter: FolderSorter = .init(files, memory: memory, songs: songs, matches: matches)
+        let open: [PuzzlingFiles] = PuzzlingFiles.all(in: sorter.waiting, of: files)
+        let puzzling: [FolderFile] = open.flatMap(\.files)
         let new: [FolderFile] = Self.newDrumMaps(in: files, memory: memory)
         let late: [FolderFile] = sorter.changes.filter { change in !change.isHere }.flatMap(\.files.values)
         changes = sorter.changes.filter(\.isHere)
         needless = sorter.needless
         drumMaps = new.filter(\.isHere)
-        missing = (late + new).filter { file in !file.isHere }.map(\.place).sorted(by: FilePlace.areInOrder)
+        puzzles = open.filter { puzzle in puzzle.files.allSatisfy(\.isHere) }
+        missing = (late + new + puzzling).filter { file in !file.isHere }
+            .map(\.place)
+            .sorted(by: FilePlace.areInOrder)
         waiting =
             (sorter.waiting
             + (late + new.filter { file in !file.isHere }).map { file in

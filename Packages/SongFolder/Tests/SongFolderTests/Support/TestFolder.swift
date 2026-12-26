@@ -10,6 +10,8 @@ struct TestFolder {
     private(set) var library: [UUID: [SongPart: String]] = [:]
     /// What the library took.
     var memory: FolderMemory = .init()
+    /// The songs that the app found by what their files hold.
+    var matches: [SongChange] = []
 
     /// The files by their paths.
     private var files: [String: FolderFile] = [:]
@@ -17,7 +19,9 @@ struct TestFolder {
     private var second: Double = 0
 
     /// What the library should take now.
-    var plan: FolderPlan { FolderPlan(Array(files.values), memory: memory, songs: Set(library.keys)) }
+    var plan: FolderPlan {
+        FolderPlan(Array(files.values), memory: memory, songs: Set(library.keys), matches: matches)
+    }
 
     /// The paths of the MIDI file, the band and the drums of each song, in the order of the MIDI files.
     var songs: [[String?]] {

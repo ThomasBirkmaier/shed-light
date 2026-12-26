@@ -53,9 +53,36 @@ struct CloudRehearsal {
         try write(MIDIFile.bytes(bars: bars, keys: keys), to: path)
     }
 
+    /// Writes a MIDI file with one stroke on some beats and a recording with a click for each of them.
+    ///
+    /// - Parameters:
+    ///   - beats: The beats with a stroke, counted from 0.
+    ///   - score: The path of the MIDI file.
+    ///   - recordings: The paths of the recordings, which all hold the same.
+    /// - Throws: An error that fails the test.
+    func writeStrokes(on beats: Set<Int>, to score: String, _ recordings: String...) throws {
+        let bars: Int = 8
+        let beatCount: Int = 32
+        let secondsPerBeat: Double = 0.5
+        let rests: Set<Int> = Set(0..<beatCount).subtracting(beats)
+        try write(MIDIFile.bytes(bars: bars, keys: [], rests: rests), to: score)
+        for recording: String in recordings {
+            let sound: [UInt8] = WAVFile.bytes(
+                clicks: beats.sorted().map { beat in Double(beat) * secondsPerBeat },
+                duration: Double(beatCount) * secondsPerBeat
+            )
+            try write(sound, to: recording)
+        }
+    }
+
     /// Writes a file into the folder.
     func write(_ bytes: [UInt8], to path: String) throws {
         try files.write(bytes, to: "\(Self.folder)/\(path)")
+    }
+
+    /// Puts a file from outside into the folder.
+    func put(_ file: URL, as path: String) throws {
+        try write([UInt8](Data(contentsOf: file)), to: path)
     }
 
     /// Puts a file or a folder at another place in the folder.
@@ -77,6 +104,23 @@ struct CloudRehearsal {
     /// Lets the library follow the folder.
     func sync() async throws {
         await keeper.take(try await look())
+        await keeper.finish()
+    }
+
+    /// Lets the library follow the folder, into which another file comes as soon as the library reads the first one.
+    func sync(whileAdding file: URL, as path: String) async throws {
+        var newer: Task<Void, any Error>?
+        let old: FolderLook = try await look {
+            if newer == nil {
+                newer = Task {
+                    try put(file, as: path)
+                    await keeper.take(try await look())
+                }
+            }
+        }
+        await keeper.take(old)
+        await keeper.finish()
+        try await newer?.value
         await keeper.finish()
     }
 
