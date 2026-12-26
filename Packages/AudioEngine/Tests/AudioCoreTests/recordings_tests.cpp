@@ -172,6 +172,29 @@ TEST_CASE("[SR-c4635a/AK-jq3z] A song can have only one of the two recordings") 
   CHECK(peak_of(has_band ? right : left) <= 0.0F);
 }
 
+TEST_CASE("[SR-c4635a/AK-zhfc] A song with fewer recordings can follow one with both") {
+  const bool has_band = GENERATE(false, true);
+  const bool has_drums = GENERATE(false, true);
+  const auto recording = strokes_each(6000);
+  Studio studio = studio_with(song_apart(recording, recording));
+  // Each pass uses another one of the voices, so all of them have played something slowed.
+  studio.play({.ranges = {{.start = 0, .end = quarter}}, .rate = 0.5, .repeats = true});
+  studio.render(8 * quarter_frames);
+  studio.load(song_apart(has_band ? recording : std::vector<float>{},
+                         has_drums ? recording : std::vector<float>{}));
+  studio.play({.ranges = {{.start = 0, .end = beats * quarter}}, .rate = 0.5});
+  studio.render(quarter_frames);
+  for (const double rate : {0.6, 0.4, 1.0, 0.7}) {
+    studio.set_rate(rate);
+    studio.render(quarter_frames);
+  }
+  const auto& [left, right] = studio.sound();
+  const auto end = static_cast<std::int64_t>(left.size());
+  const std::int64_t begin = end - (4 * quarter_frames);
+  CHECK((peak_of(part_of(left, begin, end)) >= 0.9F * stroke_level) == has_band);
+  CHECK((peak_of(part_of(right, begin, end)) >= 0.9F * stroke_level) == has_drums);
+}
+
 TEST_CASE("[SR-c4635a/AK-q0n8] A recording plays on after the end of the other one") {
   const double rate = GENERATE(0.5, 1.0);
   const bool is_band_short = GENERATE(false, true);
