@@ -1,0 +1,62 @@
+#include "band_player.hpp"
+
+#include <algorithm>
+#include <cstddef>
+#include <span>
+
+#include "parts.hpp"
+#include "realtime.hpp"
+
+namespace shedloop {
+
+void BandPlayer::take_band(const Band* band) SHEDLOOP_REALTIME {
+  for (Track& track : tracks_) {
+    track.voice.take_band(band);
+  }
+}
+
+auto BandPlayer::silent_track() SHEDLOOP_REALTIME -> std::size_t {
+  std::size_t index = (current_ + 1) % track_count;
+  while (index != current_ && !tracks_[index].level.is_silent()) {
+    index = (index + 1) % track_count;
+  }
+  return index;
+}
+
+void BandPlayer::start(double position, double rate, std::size_t frames) SHEDLOOP_REALTIME {
+  const std::size_t next = silent_track();
+  tracks_[current_].level.move(0.0F, frames);
+  current_ = next;
+  tracks_[current_].voice.start(position - (static_cast<double>(frames) * rate), rate);
+  tracks_[current_].level.move(1.0F, frames);
+  crossfade_frames_ = frames;
+}
+
+void BandPlayer::fade_out(std::size_t frames) SHEDLOOP_REALTIME {
+  tracks_[current_].level.move(0.0F, frames);
+}
+
+void BandPlayer::change_rate(double rate) SHEDLOOP_REALTIME {
+  tracks_[current_].voice.change_rate(rate);
+}
+
+void BandPlayer::render(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
+  std::ranges::fill(left, 0.0F);
+  std::ranges::fill(right, 0.0F);
+  const std::span<float> track_left = std::span{scratch_left_}.first(left.size());
+  const std::span<float> track_right = std::span{scratch_right_}.first(left.size());
+  for (Track& track : tracks_) {
+    if (track.level.is_silent()) {
+      continue;
+    }
+    track.voice.render(track_left, track_right);
+    for (std::size_t index = 0; index < left.size(); ++index) {
+      const float gain = track.level.next();
+      left[index] += track_left[index] * gain;
+      right[index] += track_right[index] * gain;
+    }
+  }
+  crossfade_frames_ -= std::min(crossfade_frames_, left.size());
+}
+
+}  // namespace shedloop

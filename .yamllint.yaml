@@ -4,6 +4,8 @@
 extends: default
 ignore:
   - node_modules/
+  # What a build writes; the repository does not hold it.
+  - build/
   # Fetched practices; ReqSeq checks them.
   - reqseq-practices/
   # Files that ReqSeq writes and checks.

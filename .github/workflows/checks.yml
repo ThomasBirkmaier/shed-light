@@ -274,7 +274,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [PracticeCore]
+        package: [AudioEngine, PracticeCore]
     env:
       SWIFT_IMAGE: swift:6.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64
       SWIFTLINT_VERSION: 0.65.1
@@ -298,6 +298,36 @@ jobs:
           docker run --rm --volume "${GITHUB_WORKSPACE}:/repository" --workdir /repository \
             --volume "${RUNNER_TEMP}/swiftlint:/usr/local/bin/swiftlint:ro" \
             "${SWIFT_IMAGE}" scripts/test-package.sh "${PACKAGE}"
+
+  audio-core:
+    name: Audio core, ${{ matrix.run }}
+    needs: scope
+    if: needs.scope.outputs.app != 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read  # Check out the repository.
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [lint, gcc, address, thread, realtime, memory]
+    env:
+      IMAGE: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the C++ code of the audio core
+        env:
+          RUN: ${{ matrix.run }}
+        run: |
+          docker run --rm --volume "${GITHUB_WORKSPACE}:/repository" --workdir /repository \
+            --env RUN "${IMAGE}" bash -c '
+              set -e
+              scripts/install-cpp-tools.sh > /dev/null
+              scripts/test-audio-core.sh "${RUN}"
+            '
 
   app:
     name: App
@@ -358,7 +388,7 @@ jobs:
     name: All checks passed
     # Runs even after a failure: GitHub counts a skipped required check as passed.
     if: always()
-    needs: [commits, texts, practices, secrets, dependencies, scope, packages, app]
+    needs: [commits, texts, practices, secrets, dependencies, scope, packages, audio-core, app]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -374,6 +404,9 @@ jobs:
             | all(
                 to_entries[];
                 .value.result == "success"
-                or ((.key | IN("app", "packages")) and $unchanged and .value.result == "skipped")
+                or (
+                  (.key | IN("app", "packages", "audio-core"))
+                  and $unchanged and .value.result == "skipped"
+                )
               )
           ' <<< "${NEEDS}"

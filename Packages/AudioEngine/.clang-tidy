@@ -1,0 +1,43 @@
+---
+# Every check of clang-tidy is on. Each one left out has its reason next to it. The groups
+# left out first hold rules of other projects or of libraries that this package does not use.
+Checks:
+  - "*"
+  - "-abseil-*"
+  - "-altera-*"
+  - "-android-*"
+  - "-boost-*"
+  - "-darwin-*"
+  - "-fuchsia-*"
+  - "-linuxkernel-*"
+  - "-llvm-*"
+  - "-llvmlibc-*"
+  - "-mpi-*"
+  - "-objc-*"
+  - "-openmp-*"
+  - "-qt-*"
+  - "-zircon-*"
+  # at() throws, which the audio callback must not do. The hardened standard library
+  # checks every index instead, in the tests and in the app.
+  - "-cppcoreguidelines-pro-bounds-avoid-unchecked-container-access"
+  - "-cppcoreguidelines-pro-bounds-constant-array-index"
+  # Places, lengths and levels are all numbers, so nearly every function has two such
+  # parameters; the check cannot tell which of them somebody could mix up.
+  - "-bugprone-easily-swappable-parameters"
+  # Contradicts the compiler warning about members without an initializer.
+  - "-readability-redundant-member-init"
+WarningsAsErrors: "*"
+HeaderFilterRegex: ".*"
+# A C header: the check of the C file that includes it covers it.
+ExcludeHeaderFilterRegex: 'include/AudioCore\.h$'
+FormatStyle: file
+CheckOptions:
+  # A struct without private members has nothing to protect.
+  misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic: true
+  # Halves and doubles explain themselves.
+  readability-magic-numbers.IgnoredFloatingPointValues: "0.5;1.0;2.0"
+  cppcoreguidelines-avoid-magic-numbers.IgnoredFloatingPointValues: "0.5;1.0;2.0"
+  # A cast to void says that a value is ignored on purpose.
+  bugprone-unused-return-value.AllowCastToVoid: true
+  # The macros of the test library hide branches that nobody reads.
+  readability-function-cognitive-complexity.IgnoreMacros: true
