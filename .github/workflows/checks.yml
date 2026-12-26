@@ -91,11 +91,13 @@ jobs:
         run: |
           mkdir "${RUNNER_TEMP}/bin"
           cd "${RUNNER_TEMP}"
-          curl --fail --silent --show-error --location --output actionlint.tar.gz \
+          curl --fail --silent --show-error --location \
+            --retry 5 --retry-all-errors --output actionlint.tar.gz \
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           echo "${ACTIONLINT_SHA256}  actionlint.tar.gz" | sha256sum --check --strict
           tar --extract --gzip --file actionlint.tar.gz --directory bin actionlint
-          curl --fail --silent --show-error --location --output shellcheck.tar.xz \
+          curl --fail --silent --show-error --location \
+            --retry 5 --retry-all-errors --output shellcheck.tar.xz \
             "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
           echo "${SHELLCHECK_SHA256}  shellcheck.tar.xz" | sha256sum --check --strict
           tar --extract --xz --file shellcheck.tar.xz --directory bin --strip-components 1 \
@@ -136,7 +138,8 @@ jobs:
       - name: Install ReqSeq
         run: |
           cd "${RUNNER_TEMP}"
-          curl --fail --silent --show-error --location --output reqseq.tgz \
+          curl --fail --silent --show-error --location \
+            --retry 5 --retry-all-errors --output reqseq.tgz \
             "https://github.com/ThomasBirkmaier/ReqSeq/releases/download/v${REQSEQ_VERSION}/reqseq-cli-${REQSEQ_VERSION}.tgz"
           echo "${REQSEQ_SHA256}  reqseq.tgz" | sha256sum --check --strict
           tar --extract --gzip --file reqseq.tgz
@@ -176,7 +179,8 @@ jobs:
         run: |
           mkdir "${RUNNER_TEMP}/bin"
           cd "${RUNNER_TEMP}"
-          curl --fail --silent --show-error --location --output gitleaks.tar.gz \
+          curl --fail --silent --show-error --location \
+            --retry 5 --retry-all-errors --output gitleaks.tar.gz \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check --strict
           tar --extract --gzip --file gitleaks.tar.gz --directory bin gitleaks
@@ -185,7 +189,8 @@ jobs:
         # The default configuration skips lock files, PDF files and more.
         run: |
           cd "${RUNNER_TEMP}"
-          curl --fail --silent --show-error --location --output default.toml \
+          curl --fail --silent --show-error --location \
+            --retry 5 --retry-all-errors --output default.toml \
             "https://raw.githubusercontent.com/gitleaks/gitleaks/v${GITLEAKS_VERSION}/config/gitleaks.toml"
           echo "${GITLEAKS_CONFIG_SHA256}  default.toml" | sha256sum --check --strict
           sed '1,/^]$/{/^paths = \[$/,/^]$/d}' default.toml > gitleaks.toml
@@ -226,7 +231,8 @@ jobs:
         run: |
           mkdir "${RUNNER_TEMP}/bin"
           cd "${RUNNER_TEMP}"
-          curl --fail --silent --show-error --location --output bin/osv-scanner \
+          curl --fail --silent --show-error --location \
+            --retry 5 --retry-all-errors --output bin/osv-scanner \
             "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
           echo "${OSV_SCANNER_SHA256}  bin/osv-scanner" | sha256sum --check --strict
           chmod +x bin/osv-scanner
@@ -287,7 +293,8 @@ jobs:
       - name: Download SwiftLint
         run: |
           cd "${RUNNER_TEMP}"
-          curl --fail --silent --show-error --location --output swiftlint.zip \
+          curl --fail --silent --show-error --location \
+            --retry 5 --retry-all-errors --output swiftlint.zip \
             "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/swiftlint_linux_amd64.zip"
           echo "${SWIFTLINT_SHA256}  swiftlint.zip" | sha256sum --check --strict
           unzip -q swiftlint.zip swiftlint
@@ -357,7 +364,8 @@ jobs:
         run: |
           mkdir "${RUNNER_TEMP}/bin"
           cd "${RUNNER_TEMP}"
-          curl --fail --silent --show-error --location --output swiftlint.zip \
+          curl --fail --silent --show-error --location \
+            --retry 5 --retry-all-errors --output swiftlint.zip \
             "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/portable_swiftlint.zip"
           echo "${SWIFTLINT_SHA256}  swiftlint.zip" | shasum --algorithm 256 --check --strict
           unzip -q swiftlint.zip swiftlint -d bin
