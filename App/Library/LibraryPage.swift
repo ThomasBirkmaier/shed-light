@@ -14,6 +14,12 @@ enum LibraryPage: Hashable {
     /// The songs of a performance.
     case playlist(Gig.ID)
 
+    /// The settings that hold for every song.
+    case settings
+
     /// The title, the album and the playlists of a song.
     case song(LibrarySong.ID)
+
+    /// The measurement of how late the sound arrives.
+    case sync
 }

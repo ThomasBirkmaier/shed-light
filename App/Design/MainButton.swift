@@ -17,7 +17,7 @@ struct MainButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.narrow(Theme.TextSize.button, weight: .heavy))
+                .font(.system(size: Theme.TextSize.button, weight: .semibold))
                 .foregroundStyle(.inkOnHighlight)
                 .frame(maxWidth: .infinity)
                 .frame(height: Self.height)

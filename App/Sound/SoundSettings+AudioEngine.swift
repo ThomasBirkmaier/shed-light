@@ -2,7 +2,7 @@ import AudioEngine
 
 extension SoundSettings {
     /// The loudness of everything in the terms of the engine.
-    var levels: Levels { Levels(band: band, drums: 0, click: click) }
+    var levels: Levels { Levels(band: band.heard, drums: 0, click: click.heard) }
 
     /// When the click also counts between the beats, in the terms of the engine.
     var between: ClickTrack.Between {

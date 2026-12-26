@@ -1,7 +1,20 @@
 import PracticeCore
 
-/// The changes of the library.
+/// What the drummer does in the library.
 extension AppModel {
+    /// Shows a song that the drummer picks from the library, and lets it play on if it is open already.
+    ///
+    /// - Parameter id: The song, or nothing for the one that comes with the app.
+    func pick(_ id: LibrarySong.ID?) async {
+        if practice != nil, openingSong == nil, settings.openSong == id {
+            closeLibrary()
+        } else if let id: LibrarySong.ID {
+            await open(id)
+        } else {
+            await openDemo()
+        }
+    }
+
     /// Takes all songs that are ready out of the tray into the library and opens the first one.
     func takeSongs() async {
         guard let shelf: SongShelf, let tray: ImportTray else {

@@ -18,15 +18,14 @@ struct SongShelfTests {
         store = FileStore(folder: folder.url.appending(path: "Store"))
     }
 
-    @Test("[SR-be3d20/AK-kqnt] opens a song with its places and its progress after a new start")
+    @Test("[SR-be3d20/AK-kqnt] opens a song with what the drummer changed in it after a new start")
     func keepsSong() async throws {
         let first: SongShelf = try .init(store: store)
         let id: LibrarySong.ID = try await folder.importSong(keys: [], into: first)
         let opened: SongShelf.OpenedSong = try await first.open(id)
         var session: PracticeSession = .init(song: opened.song, record: opened.record, settings: .standard)
-        let bars: [PracticeBar] = opened.song.practiceBars
-        let loop: PositionRange = bars[2].range.lowerBound..<bars[3].range.upperBound
-        _ = session.handle(.addLoop(loop))
+        let start: PracticeCore.Position = opened.song.practiceBars[2].range.lowerBound
+        _ = session.handle(.addSectionStart(start, name: "Riff"))
         try first.save(session, of: id)
 
         let second: SongShelf = try .init(store: store)
@@ -34,7 +33,7 @@ struct SongShelfTests {
 
         #expect(second.library.song(id)?.title == "Song")
         #expect(again.record == session.record)
-        #expect(again.song.spots.map(\.range).contains(loop))
+        #expect(again.song.sections.contains { section in section.range.lowerBound == start })
     }
 
     /// Puts files into a new tray and returns the first song.
@@ -44,8 +43,10 @@ struct SongShelfTests {
         return (try #require(tray.ready.first), tray)
     }
 
-    @Test("[SR-887067/AK-dm5b] keeps the progress and the recording after a new export of the drums")
-    func keepsProgress() async throws {
+    @Test(
+        "[SR-887067/AK-dm5b] keeps the changes of the drummer and the recording after a new export of the drums"
+    )
+    func keepsChanges() async throws {
         let shelf: SongShelf = try .init(store: store)
         let song: URL = try folder.writeSong("Song", lateBy: 0.11)
         let (first, tray): (ImportDraft, ImportTray) = try await draft(
@@ -55,7 +56,7 @@ struct SongShelfTests {
         let id: LibrarySong.ID = try #require(try shelf.add(first, drumMap: tray.drumMap))
         let opened: SongShelf.OpenedSong = try await shelf.open(id)
         var session: PracticeSession = .init(song: opened.song, record: opened.record, settings: .standard)
-        _ = session.handle(.addLoop(opened.song.practiceBars[2].range))
+        _ = session.handle(.addSectionStart(opened.song.practiceBars[2].range.lowerBound, name: "Riff"))
         try shelf.save(session, of: id)
 
         let (second, nextTray): (ImportDraft, ImportTray) = try await draft(

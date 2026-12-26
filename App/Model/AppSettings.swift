@@ -11,8 +11,10 @@ struct AppSettings: Equatable {
     var practice: PracticeSettings = .standard
     /// The way in which the notes are drawn.
     var style: NotationStyle = .blocks
-    /// The number of bars that the drummer wants in a row, or nothing if the size of the stage decides.
-    var barsPerRow: Int?
+    /// How many times larger than usual the drummer wants the notes of a whole song.
+    var zoom: Double = 1
+    /// Whether the app is light or dark.
+    var brightness: Brightness = .automatic
     /// Tells whether the screen stays on its side, however the iPhone is held.
     var staysOnItsSide: Bool = false
     /// How loud everything is and what the click sounds like.

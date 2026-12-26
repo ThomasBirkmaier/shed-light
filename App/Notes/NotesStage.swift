@@ -8,11 +8,11 @@ struct NotesStage: UIViewRepresentable {
     func makeUIView(context _: Context) -> NotesView {
         let view: NotesView = .init()
         view.follow = { [model] time in model.follow(at: time) }
-        view.count = { [model] time, interval, isPlaying in
-            model.count(time: time, interval: interval, isPlaying: isPlaying)
+        view.showed = { [model] camera, time, interval, isSounding in
+            model.showed(through: camera, at: time, after: interval, isSounding: isSounding)
         }
-        view.gestures?.send = { [model] gesture in model.handle(gesture) }
-        view.pressed = { [model] gesture in model.handle(gesture) }
+        view.handle = { [model] gesture in model.handle(gesture) }
+        view.openingZoom = model.zoom
         view.isAccessibilityElement = true
         view.accessibilityIdentifier = "stage"
         view.accessibilityLabel = "Notes"
@@ -24,7 +24,6 @@ struct NotesStage: UIViewRepresentable {
     func updateUIView(_ view: NotesView, context: Context) {
         view.hasMotion = !context.environment.accessibilityReduceMotion
         view.content = model.notes
-        view.select(model.markedBars)
-        view.accessibilityValue = PracticeWording(session: model.session).stagePlace
+        view.accessibilityValue = PracticeWording(session: model.session).place
     }
 }

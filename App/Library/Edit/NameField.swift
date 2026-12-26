@@ -16,7 +16,7 @@ struct NameField: View {
 
     var body: some View {
         TextField(prompt, text: $text)
-            .font(.narrow(Theme.TextSize.title, weight: .bold))
+            .font(.system(size: Theme.TextSize.title, weight: .semibold))
             .focused($isFocused)
             .submitLabel(.done)
             .onChange(of: name, initial: true) { text = name }

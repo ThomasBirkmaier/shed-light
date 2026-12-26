@@ -81,7 +81,7 @@ struct SongEditor: View {
         } header: {
             Text("Files")
         } footer: {
-            Text("Choose one new file or both. Your loops, your sections and your progress stay.")
+            Text("Choose one new file or both. Your loops, your sections and your settings stay.")
         }
         .listRowBackground(Color.panel)
     }

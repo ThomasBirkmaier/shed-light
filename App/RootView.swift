@@ -11,6 +11,20 @@ struct RootView: View {
     @Environment(\.scenePhase)
     private var scenePhase: ScenePhase
 
+    /// The look of the app, or nothing if the iPhone decides.
+    private var colorScheme: ColorScheme? {
+        switch app.settings.brightness {
+        case .automatic:
+            nil
+
+        case .dark:
+            .dark
+
+        case .light:
+            .light
+        }
+    }
+
     var body: some View {
         Group {
             if let practice: PracticeModel = app.practice {
@@ -53,5 +67,6 @@ struct RootView: View {
             }
         }
         .modifier(ProblemAlert(app: app, isCovered: app.isLibraryOpen))
+        .preferredColorScheme(colorScheme)
     }
 }

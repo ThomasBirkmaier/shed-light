@@ -1,11 +1,8 @@
 import PracticeCore
 import SwiftUI
 
-/// A song in the list: its title, its length, and how far the drummer is.
+/// A song in the list: its title, its length and the number of its fills.
 struct SongRow: View {
-    /// The height of the line that shows the progress.
-    private static let lineHeight: CGFloat = 3
-
     /// The title of the song.
     let title: String
     /// What the list tells about the song, or nothing for the song that comes with the app.
@@ -27,25 +24,12 @@ struct SongRow: View {
         Button {
             Task { await open() }
         } label: {
-            HStack(spacing: Theme.margin) {
-                VStack(alignment: .leading, spacing: Theme.smallSpacing) {
-                    Text(title)
-                        .font(.narrow(Theme.TextSize.button, weight: .bold))
-                        .foregroundStyle(isOpen ? .highlight : .ink)
-                    if let facts: String {
-                        Text(facts)
-                            .font(.system(size: Theme.TextSize.note))
-                            .foregroundStyle(.mutedInk)
-                    }
-                    if let progress: Int = summary?.progress, progress > 0 {
-                        ProgressView(value: Double(progress), total: Double(Tempo.original))
-                            .tint(.success)
-                            .frame(height: Self.lineHeight)
-                    }
-                }
-                if let progress: Int = summary?.progress, progress > 0 {
-                    Text("fills at \(progress)%")
-                        .font(.narrow(Theme.TextSize.detail, weight: .semibold))
+            VStack(alignment: .leading, spacing: Theme.smallSpacing) {
+                Text(title)
+                    .font(.system(size: Theme.TextSize.body, weight: .semibold))
+                if let facts: String {
+                    Text(facts)
+                        .font(.system(size: Theme.TextSize.detail))
                         .foregroundStyle(.mutedInk)
                 }
             }

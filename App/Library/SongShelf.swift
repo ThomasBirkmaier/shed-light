@@ -50,7 +50,7 @@ final class SongShelf {
         if record.drumMap != nil {
             record.drumMap = draft.ownDrumMap
         }
-        let summary: SongSummary = .init(of: reading.song.with(edits: record.edits), record: record)
+        let summary: SongSummary = .init(of: reading.song.with(edits: record.edits))
         let id: LibrarySong.ID = earlier ?? changed.addSong(draft.files, summary: summary)
         changed.update(id, summary: summary)
         let title: String = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -116,7 +116,7 @@ final class SongShelf {
     /// Keeps the changes and the progress in a song.
     func save(_ session: PracticeSession, of id: LibrarySong.ID) throws {
         try store.save(session.record, of: id)
-        let summary: SongSummary = .init(of: session.song, record: session.record)
+        let summary: SongSummary = .init(of: session.song)
         guard library.song(id)?.summary != summary else {
             return
         }

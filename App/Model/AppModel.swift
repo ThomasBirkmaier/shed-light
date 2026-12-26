@@ -132,7 +132,7 @@ final class AppModel {
     }
 
     /// Shows the practice screen, unless new songs came in while the app was opening one.
-    private func closeLibrary() {
+    func closeLibrary() {
         if tray == nil {
             isLibraryOpen = false
         }
@@ -252,11 +252,12 @@ final class AppModel {
             do {
                 try save(session)
             } catch {
-                self?.problem = Problem(title: "Your progress could not be saved", error: error)
+                self?.problem = Problem(title: "Your changes could not be saved", error: error)
             }
         }
         practice?.style = settings.style
-        practice?.barsPerRow = settings.barsPerRow
+        practice?.zoom = settings.zoom
+        practice?.zoomChanged = { [weak self] zoom in self?.settings.zoom = zoom }
     }
 
     /// Keeps changed settings and hands them to those who need them.
@@ -265,7 +266,6 @@ final class AppModel {
             studio?.apply(settings.sound)
         }
         practice?.style = settings.style
-        practice?.barsPerRow = settings.barsPerRow
         do {
             try store.save(settings: settings)
         } catch {

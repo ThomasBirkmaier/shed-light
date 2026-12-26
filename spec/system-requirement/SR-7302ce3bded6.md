@@ -1,7 +1,7 @@
 ---
 id: a9ef5ed2-41fe-44a0-90c2-7302ce3bded6
 type: system-requirement
-status: draft
+status: obsolete
 title: Recognise a fill in the list
 rationale: Fills have only numbers, and a drummer remembers them by what they look like.
 requirement-type: functional

@@ -20,7 +20,7 @@ struct DraftSection: View {
         Section {
             HStack {
                 TextField("Title", text: $draft.title)
-                    .font(.narrow(Theme.TextSize.title, weight: .bold))
+                    .font(.system(size: Theme.TextSize.title, weight: .semibold))
                 Button("Remove \(draft.title)", systemImage: "xmark") {
                     Task { await tray.remove(draft) }
                 }
@@ -41,7 +41,7 @@ struct DraftSection: View {
             } else if let earlier: EarlierVersion = draft.earlier {
                 Toggle(isOn: replacesEarlier) {
                     Text("New version of “\(earlier.title)”")
-                    Text("Your loops and your progress stay.")
+                    Text("Your loops and your settings stay.")
                 }
                 .tint(.success)
             }

@@ -23,16 +23,16 @@ final class PracticeScreenTests: CheckedTestCase {
         }
     }
 
-    /// `[SR-344672/AK-fsr6]` The menu with more settings names the version and the build number.
+    /// `[SR-344672/AK-fsr6]` The settings name the version and the build number.
     @MainActor
     func testNamesTheInstalledBuild() throws {
         let app = openApp(turnedTo: .portrait)
 
-        app.buttons["More settings"].tap()
+        openSettings(of: app)
 
         let buildLine = try app.buttons[expectedBuildLine]
-        check(buildLine.waitForExistence(timeout: patience), "The menu does not name the build.")
-        keepScreenshot(named: "More settings")
+        check(buildLine.waitForExistence(timeout: patience), "The settings do not name the build.")
+        keepScreenshot(named: "Settings")
     }
 
     /// `[SR-3f77c2/AK-sb5c]` `[SR-f00c2c/AK-jwhw]` A new installation shows notes, and a tap on them starts the song.
@@ -77,12 +77,12 @@ final class PracticeScreenTests: CheckedTestCase {
     func testStaysOnItsSide() {
         let app = openApp(turnedTo: .landscapeLeft)
         check(waitForWindow(of: app, toBeWide: true), "The app did not open in landscape.")
-        app.buttons["More settings"].tap()
+        openSettings(of: app)
         let rotation = app.descendants(matching: .any)
             .matching(identifier: "Rotation")
             .containing(.button, identifier: "Landscape")
             .firstMatch
-        check(rotation.waitForExistence(timeout: patience), "The menu has no setting for the rotation.")
+        check(rotation.waitForExistence(timeout: patience), "The settings have none for the rotation.")
 
         rotation.buttons["Landscape"].tap()
         XCUIDevice.shared.orientation = .portrait
@@ -109,6 +109,15 @@ final class PracticeScreenTests: CheckedTestCase {
         app.launch()
         check(stage(of: app).waitForExistence(timeout: patience), "The app shows no notes.")
         return app
+    }
+
+    /// Opens the settings by way of the songs.
+    @MainActor
+    private func openSettings(of app: XCUIApplication) {
+        app.buttons["songs"].tap()
+        let settings = app.buttons["Settings"].firstMatch
+        check(settings.waitForExistence(timeout: patience), "The songs do not lead to the settings.")
+        settings.tap()
     }
 
     /// Turns the iPhone from portrait to a landscape position and checks that the screen follows.

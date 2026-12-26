@@ -1,64 +1,83 @@
 import Notation
-import PracticeCore
 import UIKit
 
-/// The stage: it shows the row of notes that plays and follows the music with every frame of the display.
-final class NotesView: PedalView {
-    /// Tells what the drummer hears at a time on the clock of the display.
-    var follow: (TimeInterval) -> Moment = { _ in
-        Moment(phase: .stopped, position: .zero, finishedRounds: 0, round: nil)
+/// The stage: it shows the notes that play and follows the music with every frame of the display.
+final class NotesView: FingerView {
+    /// The space between the names of the drums and the notes, in points.
+    private static let nameGap: CGFloat = 4
+    /// The part of the present view that the stage draws in advance on both sides.
+    private static let nearBefore: Double = 0.3
+    private static let nearAfter: Double = 1
+    /// The difference of two sizes of the notes below which their images look the same.
+    private static let smallestStretch: Double = 0.001
+
+    /// Tells what the stage shows at a time on the clock of the display.
+    var follow: (TimeInterval) -> StageMoment = { _ in
+        StageMoment(scene: .start, isSounding: false)
     }
-    /// Counts each frame: its time, the time between two frames, and whether the song plays.
-    var count: (TimeInterval, TimeInterval, Bool) -> Void = { _, _, _ in
+    /// Takes what each frame showed: the view of the song, the time of the frame, the time between two frames, and
+    /// whether the song sounds.
+    var showed: (NotesCamera, TimeInterval, TimeInterval, Bool) -> Void = { _, _, _, _ in
         // Set by the screen that shows the stage.
     }
     /// What the stage shows.
     var content: NotesContent? {
         didSet {
             if content != oldValue {
-                rebuild()
+                rebuild(isNewSong: content?.version != oldValue?.version)
             }
         }
     }
-
-    /// Tells whether the next row slides onto the stage instead of appearing there.
+    /// How many times larger than usual the drummer wanted the notes of a whole song the last time.
+    var openingZoom: Double = 1
+    /// Tells whether the notes glide to another part of the song instead of appearing there.
     var hasMotion: Bool = true
 
-    /// Reads the touches on the stage.
-    private(set) var gestures: StageGestureReader?
+    /// Turns the touches into a view of the song and into what the drummer wants.
+    private let surface: NotesSurface
 
-    /// The row that stands on the stage.
-    private var rowView: RowView = .init()
-    /// The row that leaves the stage while the next one enters.
-    private var leavingView: RowView = .init()
-    /// The names of the drums, which stand still when the row changes.
-    private let namesView: NamesView = .init()
-    /// The way of the rows while the row changes.
-    private var slide: RowSlide?
+    /// The part of the stage beside the names of the drums.
+    private let board: UIView = .init()
+    /// The names of the sections.
+    private let sections: SectionNames = .init()
+    /// The names of the drums.
+    private let names: NamesView = .init()
+    /// The line for the loop, the veils and the stick.
+    private let overlay: NotesOverlay = .init()
     /// Wakes the stage for every frame.
     private lazy var clock: FrameClock = .init { [weak self] time, interval in
         self?.showFrame(at: time, after: interval)
     }
-    /// The rows of the content for the present size.
-    private var layout: StageLayout?
-    /// The index of the row on the stage.
-    private var rowIndex: Int?
-    /// The rows that are already drawn, by their index.
-    private var canvases: [Int: RowCanvas] = [:]
-    /// The size for which the rows are laid out.
-    private var laidOutSize: CGSize = .zero
-    /// Counts how often the content was split into rows, so that a late drawing can tell that it is outdated.
+    /// The images of the notes, or nothing without a song.
+    private var sheet: NotesSheet?
+    /// Draws the images.
+    private var plan: NotesPlan?
+    /// Counts how often the plan changed, so that a late drawing can tell that it is outdated.
     private var generation: Int = 0
+    /// Tells whether the notes are drawn in another size at the moment.
+    private var isRedrawing: Bool = false
+    /// The time at which the last frame appeared or will appear.
+    private var lastFrameTime: TimeInterval = 0
+    /// The size for which everything is laid out.
+    private var laidOutSize: CGSize = .zero
 
     /// Creates an empty stage.
     init() {
-        super.init(frame: .zero)
-        backgroundColor = UIColor(resource: .stage)
-        clipsToBounds = true
-        for view: UIView in [leavingView, rowView, namesView] {
+        let fingers: NotesSurface = .init()
+        surface = fingers
+        super.init(fingers: fingers)
+        backgroundColor = .stage
+        board.isUserInteractionEnabled = false
+        board.clipsToBounds = true
+        board.addSubview(sections)
+        board.layer.addSublayer(overlay.layer)
+        for view: UIView in [board, names] {
             addSubview(view)
         }
-        gestures = StageGestureReader(stage: self)
+        let looks: [UITrait] = [UITraitUserInterfaceStyle.self, UITraitDisplayScale.self]
+        registerForTraitChanges(looks) { (view: Self, _: UITraitCollection) in
+            view.rebuild(isNewSong: false)
+        }
     }
 
     @available(*, unavailable)
@@ -66,20 +85,10 @@ final class NotesView: PedalView {
         nil
     }
 
-    /// Draws a row away from the main thread, so that no frame waits for it.
-    @concurrent
-    nonisolated private static func draw(
-        _ row: Row,
-        style: NotationStyle,
-        scale: CGFloat
-    ) async -> RowCanvas {
-        RowCanvas(row: row, style: style, scale: scale)
-    }
-
     override func layoutSubviews() {
         super.layoutSubviews()
         if bounds.size != laidOutSize {
-            rebuild()
+            rebuild(isNewSong: false)
         }
     }
 
@@ -94,117 +103,139 @@ final class NotesView: PedalView {
     ///   - time: The time on the clock of the display at which the frame appears.
     ///   - interval: The time between two frames.
     func showFrame(at time: TimeInterval, after interval: TimeInterval) {
-        let moment: Moment = follow(time)
-        show(moment, at: time)
-        count(time, interval, moment.phase == .playing)
-    }
-
-    /// Returns the time of the song at a place on the stage.
-    func position(at point: CGPoint) -> PracticeCore.Position? {
-        guard let rowIndex: Int else {
-            return nil
-        }
-        return layout?.position(atX: point.x, inRow: rowIndex).map(Position.init(sixteenths:))
-    }
-
-    /// Marks a stretch of the song, or nothing.
-    func select(_ range: PositionRange?) {
-        rowView.select(range?.sixteenths)
-    }
-
-    /// Shows one moment of the song.
-    ///
-    /// - Parameters:
-    ///   - moment: What the drummer hears.
-    ///   - time: The time on the clock of the display at which the frame appears.
-    private func show(_ moment: Moment, at time: TimeInterval) {
-        guard let layout: StageLayout, !layout.rows.isEmpty else {
+        lastFrameTime = time
+        let moment: StageMoment = follow(time)
+        surface.follow(moment.scene, after: interval, hasMotion: hasMotion)
+        guard let camera: NotesCamera = surface.camera, let sheet: NotesSheet else {
             return
         }
-        let position: Double = min(
-            max(moment.position.sixteenths, layout.rows[0].range.lowerBound),
-            layout.rows[layout.rows.count - 1].range.upperBound
-        )
-        let index: Int = layout.row(at: position)
-        if index != rowIndex {
-            turn(to: index, of: layout, at: moment.phase == .playing ? time : nil)
+        showed(camera, time, interval, moment.isSounding)
+        redraw(for: camera)
+        if !isRedrawing {
+            sheet.keep(camera.window, near: near(camera, loop: moment.scene.loop))
         }
-        rowView.show(position, isPlaying: moment.phase == .playing)
-        move(at: time)
+        show(moment, through: camera)
     }
 
-    /// Splits the content into rows again.
-    private func rebuild() {
+    /// Shows a moment through the present sheet.
+    private func show(_ moment: StageMoment, through camera: NotesCamera) {
+        guard let sheet: NotesSheet, let plan: NotesPlan else {
+            return
+        }
+        let top: Double = surface.top
+        let position: Double = moment.scene.position
+        CATransaction.withoutAnimation {
+            sheet.show(
+                through: camera,
+                top: top,
+                position: camera.window.contains(position) ? position : nil,
+                isSounding: moment.isSounding
+            )
+            overlay.show(
+                moment.scene,
+                through: camera,
+                frame: StageFrame(limits: Double(board.frame.minX)...bounds.width, height: sheet.height),
+                top: top,
+                appearance: plan.look.appearance
+            )
+            sections.place(below: top) { time in camera.x(of: time) }
+        }
+    }
+
+    /// The parts of the song that may come into view next: those beside the present view, and the start of the loop.
+    private func near(_ camera: NotesCamera, loop: Range<Double>?) -> [Range<Double>] {
+        let shown: Range<Double> = camera.restingWindow
+        let beside: Range<Double> =
+            shown.lowerBound - Self.nearBefore * shown.length..<shown.upperBound + Self.nearAfter
+            * shown.length
+        let start: Double = loop?.lowerBound ?? shown.lowerBound
+        return [beside, start..<start + shown.length]
+    }
+
+    /// Draws the notes anew if they got another size; until then their images are stretched.
+    private func redraw(for camera: NotesCamera) {
+        guard let plan: NotesPlan, let sheet: NotesSheet, !isRedrawing,
+            abs(camera.scale / sheet.scale - 1) > Self.smallestStretch
+        else {
+            return
+        }
+        isRedrawing = true
+        let start: Int = generation
+        let margin: Double = camera.window.length * Self.nearBefore
+        let range: Range<Double> = camera.window.lowerBound - margin..<camera.window.upperBound + margin
+        Task { [weak self] in
+            let drawing: (layout: StageLayout, canvases: [Int: RowCanvas]) = await plan.drawAside(
+                scale: camera.scale,
+                range: range
+            )
+            guard let self, generation == start else {
+                return
+            }
+            isRedrawing = false
+            show(NotesSheet(plan: plan, layout: drawing.layout, canvases: drawing.canvases))
+        }
+    }
+
+    /// Puts a sheet on the stage in the place of the present one.
+    private func show(_ new: NotesSheet) {
+        CATransaction.withoutAnimation {
+            sheet?.remove()
+            board.layer.insertSublayer(new.groundLayer, at: 0)
+            board.layer.insertSublayer(new.hitsLayer, above: new.groundLayer)
+        }
+        sheet = new
+        surface.top = max(0, (bounds.height - new.height).half)
+        if let camera: NotesCamera = surface.camera {
+            show(follow(max(CACurrentMediaTime(), lastFrameTime)), through: camera)
+        }
+    }
+
+    /// Prepares everything for another song, another size, another style or another look of the screen.
+    private func rebuild(isNewSong: Bool) {
         laidOutSize = bounds.size
         generation += 1
-        rowIndex = nil
-        canvases = [:]
+        isRedrawing = false
         guard let content: NotesContent, bounds.width > 0, bounds.height > 0 else {
-            layout = nil
+            sheet?.remove()
+            sheet = nil
+            plan = nil
             return
         }
-        layout = content.layout(width: bounds.width, height: bounds.height)
-        let time: TimeInterval = CACurrentMediaTime()
-        show(follow(time), at: time)
-    }
-
-    /// Puts another row on the stage.
-    ///
-    /// - Parameters:
-    ///   - index: The index of the row.
-    ///   - layout: The rows.
-    ///   - time: The time at which the song plays on into the row, or nothing if the drummer jumps there.
-    private func turn(to index: Int, of layout: StageLayout, at time: TimeInterval?) {
-        guard let style: NotationStyle = content?.style else {
+        let stage: Stage = .init(width: bounds.width, height: bounds.height)
+        let left: CGFloat = content.style.namesWidth - Self.nameGap
+        board.frame = CGRect(x: left, y: 0, width: bounds.width - left, height: bounds.height)
+        board.bounds.origin.x = left
+        sections.frame = bounds
+        let moment: StageMoment = follow(max(CACurrentMediaTime(), lastFrameTime))
+        surface.show(
+            content.picture.song,
+            on: stage,
+            style: content.style,
+            scene: moment.scene,
+            zoom: isNewSong || surface.camera == nil ? openingZoom : nil
+        )
+        guard let camera: NotesCamera = surface.camera else {
             return
         }
-        let row: Row = layout.rows[index]
-        let canvas: RowCanvas =
-            canvases[index] ?? RowCanvas(row: row, style: style, scale: traitCollection.displayScale)
-        slide = nil
-        if hasMotion, index - 1 == rowIndex, let time: TimeInterval, let old: RowCanvas = rowView.canvas {
-            let start: Double = row.range.lowerBound
-            slide = RowSlide(start: time, distance: old.picture.x(of: start) - canvas.picture.x(of: start))
-            swap(&rowView, &leavingView)
-            bringSubviewToFront(rowView)
-            bringSubviewToFront(namesView)
+        let newPlan: NotesPlan = .init(
+            song: content.picture.song,
+            visibility: content.visibility,
+            style: content.style,
+            stage: stage,
+            look: Look(traitCollection)
+        )
+        plan = newPlan
+        let drawing: (layout: StageLayout, canvases: [Int: RowCanvas]) = newPlan.draw(
+            scale: camera.scale,
+            range: camera.window
+        )
+        show(NotesSheet(plan: newPlan, layout: drawing.layout, canvases: drawing.canvases))
+        if isNewSong {
+            sections.setSections(of: content.picture)
         }
-        rowIndex = index
-        rowView.show(canvas)
-        namesView.show(canvas)
-        drawRow(after: index, of: layout, style: style)
-    }
-
-    /// Draws the row that follows another one in advance and forgets all rows but these two.
-    private func drawRow(after index: Int, of layout: StageLayout, style: NotationStyle) {
-        let next: Int = (index + 1) % layout.rows.count
-        canvases = canvases.filter { drawn in drawn.key == next }
-        canvases[index] = rowView.canvas
-        guard canvases[next] == nil else {
-            return
-        }
-        let row: Row = layout.rows[next]
-        let scale: CGFloat = traitCollection.displayScale
-        let start: Int = generation
-        Task {
-            let canvas: RowCanvas = await Self.draw(row, style: style, scale: scale)
-            if rowIndex == index, generation == start {
-                canvases[next] = canvas
-            }
-        }
-    }
-
-    /// Puts the rows where they are at a time: the new one follows the old one to the left.
-    private func move(at time: TimeInterval) {
-        let shift: CGFloat = slide?.shift(at: time) ?? 0
-        rowView.isHidden = false
-        rowView.place(in: bounds, shift: shift)
-        namesView.place(in: bounds)
-        leavingView.isHidden = shift <= 0
-        if let slide: RowSlide, shift > 0 {
-            leavingView.place(in: bounds, shift: shift - slide.distance)
-        } else {
-            slide = nil
+        if let canvas: RowCanvas = sheet?.canvas {
+            names.show(canvas)
+            names.place(below: surface.top)
         }
     }
 }

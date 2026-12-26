@@ -35,16 +35,40 @@ struct AppSettingsTests {
 
         let settings: SoundSettings = try JSONDecoder().decode(SoundSettings.self, from: Data(old.utf8))
 
-        #expect(settings == SoundSettings(band: 1, click: 0.4))
-        #expect(AppSettings.standard.sound.band == 1)
+        #expect(settings == SoundSettings(band: SoundLevel(value: 1), click: SoundLevel(value: 0.4)))
+        #expect(AppSettings.standard.sound.band == SoundLevel(value: 1))
     }
 
     @Test("[SR-85dd82/AK-r4dk] keeps the loudness that the drummer sets")
     func keepsLoudness() throws {
         var settings: AppSettings = .standard
-        settings.sound = SoundSettings(band: 0.3, click: 0.2)
+        settings.sound = SoundSettings(band: SoundLevel(value: 0.3), click: SoundLevel(value: 0.2))
         try FileStore(folder: folder.url).save(settings: settings)
 
         #expect(try FileStore(folder: folder.url).settings()?.sound == settings.sound)
+    }
+
+    @Test(
+        "[SR-11ca00/AK-b0ws] is light or dark like the iPhone until the drummer decides, and keeps the decision"
+    )
+    func keepsBrightness() throws {
+        #expect(AppSettings.standard.brightness == .automatic)
+
+        var settings: AppSettings = .standard
+        settings.brightness = .light
+        try FileStore(folder: folder.url).save(settings: settings)
+
+        #expect(try FileStore(folder: folder.url).settings()?.brightness == .light)
+    }
+
+    @Test("[SR-d42de5/AK-m1x7] keeps the size of the notes")
+    func keepsZoom() throws {
+        #expect(AppSettings.standard.zoom == 1)
+
+        var settings: AppSettings = .standard
+        settings.zoom = 0.4
+        try FileStore(folder: folder.url).save(settings: settings)
+
+        #expect(try FileStore(folder: folder.url).settings()?.zoom == 0.4)
     }
 }

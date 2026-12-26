@@ -30,6 +30,8 @@ final class SilentPlayer: Player {
     private var restingPlace: Position = .zero
     /// The number of rounds that ended before the player stopped.
     private var restingCount: Int = 0
+    /// How often the player started a round with a gap before it.
+    private(set) var startCount: Int = 0
 
     /// Creates a player for a song.
     ///
@@ -42,7 +44,24 @@ final class SilentPlayer: Player {
     }
 
     func play(_ round: Round) {
-        run = Run(timeline: RoundTimeline(round: round, song: song), start: now(), finishedRounds: 0)
+        run = Run(
+            timeline: RoundTimeline(round: round, song: song, movingTo: nil), start: now(), finishedRounds: 0
+        )
+        nextRound = nil
+        startCount += 1
+    }
+
+    func move(to round: Round) {
+        let time: TimeInterval = now()
+        let moment: Moment = moment(at: time)
+        guard moment.phase == .playing,
+            round.ranges.contains(where: { range in range.contains(moment.position) })
+        else {
+            play(round)
+            return
+        }
+        let timeline: RoundTimeline = .init(round: round, song: song, movingTo: moment.position)
+        run = Run(timeline: timeline, start: time, finishedRounds: 0)
         nextRound = nil
     }
 
@@ -56,7 +75,7 @@ final class SilentPlayer: Player {
         guard let run: Run else {
             return
         }
-        let timeline: RoundTimeline = .init(round: round, song: song)
+        let timeline: RoundTimeline = .init(round: round, song: song, movingTo: nil)
         let passed: Double = time - run.start
         let isCountingIn: Bool = run.timeline.countIn(at: passed) != nil
         let place: Double =
@@ -92,15 +111,14 @@ final class SilentPlayer: Player {
     /// Goes on to the round that plays at a time.
     private func advance(to time: TimeInterval) {
         while let run: Run, run.end <= time {
-            guard let round: Round = nextRound ?? (run.timeline.round.repeats ? run.timeline.round : nil)
-            else {
+            guard let round: Round = nextRound else {
                 rest()
                 restingCount = run.finishedRounds + 1
                 return
             }
             nextRound = nil
             self.run = Run(
-                timeline: RoundTimeline(round: round, song: song),
+                timeline: RoundTimeline(round: round, song: song, movingTo: nil),
                 start: run.end,
                 finishedRounds: run.finishedRounds + 1
             )

@@ -53,6 +53,21 @@ struct AppModelTests {
         #expect(app.practice?.title == "Song")
     }
 
+    @Test("[SR-3f77c2/AK-p4xo] lets the open song play on when the drummer picks it again")
+    func keepsOpenSong() async throws {
+        let app: AppModel = try await importSong("Song")
+        let practice: PracticeModel = try #require(app.practice)
+        practice.send(.togglePlayback)
+        app.isLibraryOpen = true
+
+        await app.pick(app.settings.openSong)
+
+        #expect(!app.isLibraryOpen)
+        #expect(app.practice === practice)
+        #expect(practice.session.isPlaying)
+        practice.stop()
+    }
+
     @Test("does not close the list when new files have come in")
     func keepsListOpen() async throws {
         let app: AppModel = try await importSong("Song")
