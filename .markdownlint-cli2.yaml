@@ -1,0 +1,15 @@
+---
+# Every rule of the linter is on, at its default setting.
+config:
+  default: true
+globs:
+  - "**/*.md"
+ignores:
+  - "node_modules/**"
+  # Fetched practices; ReqSeq checks them.
+  - "reqseq-practices/**"
+  # Elements that ReqSeq writes and checks.
+  - "spec/**"
+  # Skill files that ReqSeq generates and guards with a checksum.
+  - ".agents/skills/**"
+  - ".claude/skills/**"

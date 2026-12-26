@@ -1,0 +1,20 @@
+---
+# Every rule of the default set is on, with three stricter ones; an exception
+# stands here with its reason.
+extends: default
+ignore:
+  - node_modules/
+  # Fetched practices; ReqSeq checks them.
+  - reqseq-practices/
+  # Files that ReqSeq writes and checks.
+  - spec/
+rules:
+  empty-values: enable
+  float-values:
+    require-numeral-before-decimal: true
+  # A pinned action with its version comment does not fit into 80 characters,
+  # and the comment must stay on its line for Dependabot to update it.
+  line-length:
+    max: 100
+    allow-non-breakable-inline-mappings: true
+  octal-values: enable

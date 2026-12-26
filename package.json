@@ -1,0 +1,21 @@
+{
+  "name": "shed-loop-tools",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Checks for the texts and commits of the ShedLoop repository; nothing here is part of the app.",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "lint:commits": "commitlint --from origin/main --to HEAD --strict --verbose",
+    "lint:markdown": "markdownlint-cli2"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "markdownlint-cli2": "0.25.0"
+  },
+  "overrides": {
+    "katex": "0.18.11"
+  }
+}
