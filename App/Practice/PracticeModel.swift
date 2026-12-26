@@ -130,9 +130,6 @@ final class PracticeModel {
             picture = SongPicture(session.song)
             pictureVersion = UUID()
         }
-        if session.audibleNotes != old.audibleNotes {
-            player.setNotes(session.audibleNotes)
-        }
         if session.settings.announcement != old.settings.announcement {
             player.setClick(session.song.clickGrid(announcing: session.settings.announcement))
         }

@@ -1,0 +1,32 @@
+extension SoundSettings: Codable {
+    /// The names under which the settings are stored.
+    private enum CodingKeys: String, CodingKey {
+        // An older version stored "band", which left room for drum sounds that are gone.
+        case band = "recording"
+        case click
+        case firstBeat
+        case offbeats
+        case otherBeats
+    }
+
+    /// Reads stored settings; one that an older version of the app did not know keeps its standard value.
+    init(from decoder: any Decoder) throws {
+        self.init()
+        let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+        band = try container.decodeIfPresent(Double.self, forKey: .band) ?? band
+        click = try container.decodeIfPresent(Double.self, forKey: .click) ?? click
+        firstBeat = try container.decodeIfPresent(ClickVoice.self, forKey: .firstBeat) ?? firstBeat
+        otherBeats = try container.decodeIfPresent(ClickVoice.self, forKey: .otherBeats) ?? otherBeats
+        offbeats = try container.decodeIfPresent(OffbeatClick.self, forKey: .offbeats) ?? offbeats
+    }
+
+    /// Stores the settings.
+    func encode(to encoder: any Encoder) throws {
+        var container: KeyedEncodingContainer<CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(band, forKey: .band)
+        try container.encode(click, forKey: .click)
+        try container.encode(firstBeat, forKey: .firstBeat)
+        try container.encode(otherBeats, forKey: .otherBeats)
+        try container.encode(offbeats, forKey: .offbeats)
+    }
+}

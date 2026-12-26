@@ -64,7 +64,7 @@ struct PracticeScreen: View {
             if let overview: OverviewModel = model.overview {
                 OverviewButtons(model: model, overview: overview)
             } else {
-                PlaybackChips(model: model, menu: $menu)
+                LoopButton(model: model, menu: $menu)
                     .padding(.leading, Theme.margin + Theme.margin)
                 // The space sets the menus apart from what the words before them switch.
                 MenuButtons(model: model, menu: $menu, spacing: Theme.spacing)
@@ -109,9 +109,7 @@ struct PracticeScreen: View {
             OverviewPlace(model: model, overview: overview)
         } else {
             StageTabs(model: model)
-            HStack {
-                PlaybackChips(model: model, menu: $menu)
-            }
+            LoopButton(model: model, menu: $menu)
         }
         TempoControl(model: model)
             // A finger on the tempo must not reach the button below.

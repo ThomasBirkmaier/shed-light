@@ -55,7 +55,7 @@ struct DraftSection: View {
             return "\(audio) and \(midi)"
         }
         return draft.audio == nil
-            ? "\(midi), without audio: the app plays the drums and the click"
+            ? "\(midi), without audio: the app plays only the click"
             : "\(midi) with the audio that is in the library"
     }
 

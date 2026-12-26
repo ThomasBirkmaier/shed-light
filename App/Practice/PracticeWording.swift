@@ -119,23 +119,6 @@ struct PracticeWording {
         }
     }
 
-    /// Whether the drums play along; while they alternate, whether they play in this round.
-    var drums: String {
-        switch session.settings.drums {
-        case .alternating where session.isPlaying:
-            session.round.playsDrums ? "Now with drums" : "Now without drums"
-
-        case .alternating:
-            "Drums every other time"
-
-        case .always:
-            "Drums on"
-
-        case .never:
-            "Drums off"
-        }
-    }
-
     /// The name of a stage, as the drummer chooses it.
     func name(of stage: PracticeStage) -> String {
         switch stage {

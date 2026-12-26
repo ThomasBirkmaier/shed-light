@@ -18,6 +18,8 @@ final class SilentStudio {
     private(set) var errors: [any Error] = []
     /// The time on the clock of the display.
     private(set) var time: TimeInterval = 100
+    /// The largest sample so far.
+    private(set) var peak: Float = 0
 
     /// Creates an engine without a song.
     init(delay: TimeInterval) throws {
@@ -47,6 +49,11 @@ final class SilentStudio {
         return PracticeModel(title: "", session: session, player: player) { _ in
             // The tests keep nothing.
         }
+    }
+
+    /// Changes how loud everything is.
+    func apply(_ settings: SoundSettings) throws {
+        try engine.setLevels(settings.levels)
     }
 
     /// Lets time pass while the screen follows the song.
@@ -81,6 +88,7 @@ final class SilentStudio {
                 )
             }
         }
+        peak = max(peak, left.max() ?? 0, right.max() ?? 0)
         time += Double(Self.blockLength) / Recording.sampleRate
     }
 }

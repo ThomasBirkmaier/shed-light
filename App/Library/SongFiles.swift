@@ -8,6 +8,6 @@ nonisolated struct SongFiles: Hashable, Sendable {
     let album: String?
     /// The file with the drums, the tempo and the sections.
     let midi: URL
-    /// The file with the band, or nothing if the song has only drums and a click.
+    /// The file with the band, or nothing if only the click plays.
     let audio: URL?
 }

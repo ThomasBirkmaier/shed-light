@@ -3,12 +3,6 @@ import SwiftUI
 
 /// The settings for the loop.
 struct LoopMenu: View {
-    /// What the menu offers for the drums of the recording.
-    private static let drums: [Choice<DrumPlayback>] = [
-        Choice(title: "On", value: .always),
-        Choice(title: "Off", value: .never),
-        Choice(title: "Every other round", value: .alternating)
-    ]
     /// What the menu offers for the time after some rounds.
     private static let automation: [Choice<LoopAutomation>] = [
         Choice(title: "Keep going", value: .off),
@@ -47,7 +41,6 @@ struct LoopMenu: View {
             SettingRow(name: "Bars after") {
                 control(\.tailBars, PracticeSettings.tailChoices.map(Self.count))
             }
-            SettingRow(name: "Drums") { control(\.drums, Self.drums) }
             SettingRow(name: "After 4 rounds") { control(\.automation, Self.automation) }
             SettingRow(name: "Count-in") { control(\.countIn, Self.countIn) }
             SettingRow(name: "Long rests") { control(\.skipsRests, Self.rests) }

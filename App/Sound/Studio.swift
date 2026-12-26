@@ -109,7 +109,6 @@ final class Studio {
             delay: { [weak self] in self?.delay ?? 0 },
             report: { [weak self] error in self?.report(error) }
         )
-        next.setNotes(session.audibleNotes)
         next.setClick(click)
         next.setOffbeats(settings.between)
         player = next

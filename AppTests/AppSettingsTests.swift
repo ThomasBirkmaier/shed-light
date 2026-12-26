@@ -1,3 +1,4 @@
+import Foundation
 import Notation
 import Testing
 
@@ -26,5 +27,24 @@ struct AppSettingsTests {
         try FileStore(folder: folder.url).save(settings: settings)
 
         #expect(try FileStore(folder: folder.url).settings()?.style == .handPath)
+    }
+
+    @Test("[SR-85dd82/AK-r6fg] plays the recording as loud as its file after an update and keeps the click")
+    func playsFullBand() throws {
+        let old: String = #"{"band":0.55,"drums":0.8,"click":0.4}"#
+
+        let settings: SoundSettings = try JSONDecoder().decode(SoundSettings.self, from: Data(old.utf8))
+
+        #expect(settings == SoundSettings(band: 1, click: 0.4))
+        #expect(AppSettings.standard.sound.band == 1)
+    }
+
+    @Test("[SR-85dd82/AK-r4dk] keeps the loudness that the drummer sets")
+    func keepsLoudness() throws {
+        var settings: AppSettings = .standard
+        settings.sound = SoundSettings(band: 0.3, click: 0.2)
+        try FileStore(folder: folder.url).save(settings: settings)
+
+        #expect(try FileStore(folder: folder.url).settings()?.sound == settings.sound)
     }
 }

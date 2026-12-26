@@ -66,10 +66,6 @@ final class SilentPlayer: Player {
         self.run = Run(timeline: timeline, start: time - place, finishedRounds: run.finishedRounds)
     }
 
-    func setNotes(_: [DrumNote]) {
-        // Nothing sounds, so it does not matter.
-    }
-
     func setClick(_: ClickGrid) {
         // Nothing sounds, so it does not matter.
     }
