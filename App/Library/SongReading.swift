@@ -2,8 +2,8 @@ import PracticeCore
 
 /// What the app reads in the files of a song.
 nonisolated struct SongReading: Sendable {
-    /// The song.
+    /// The song, with the bars that its recording has before the MIDI file.
     let song: Song
-    /// How the recording lies to the MIDI file, or nothing for a song without a recording.
+    /// Where the MIDI file starts in the recording, or nothing for a song without a recording.
     let alignment: AudioAlignment?
 }

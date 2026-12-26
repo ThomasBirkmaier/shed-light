@@ -46,7 +46,8 @@ public struct PracticeSession: Hashable, Sendable {
 
     /// Starts to practise a song as a whole.
     public init(song: Song, record: SongRecord, settings: PracticeSettings) {
-        self.song = song.edits == record.edits ? song : song.with(edits: record.edits)
+        let isUpToDate: Bool = song.edits == record.edits && song.placement == record.placement
+        self.song = isUpToDate ? song : song.with(edits: record.edits, placement: record.placement)
         self.record = record
         self.settings = settings
         round = Round(ranges: [], start: .zero, tempoRatio: Tempo.original, countInBeats: 0)
@@ -69,6 +70,9 @@ public struct PracticeSession: Hashable, Sendable {
 
         case .loopBars(let bars):
             loopBars(bars)
+
+        case .moveStrokes(let shift):
+            moveStrokes(by: shift)
 
         case .reach(let position):
             reach(position)

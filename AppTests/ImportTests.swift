@@ -79,9 +79,9 @@ struct ImportTests {
         #expect(words.contains("120 BPM all the way"))
     }
 
-    @Test("[SR-6c4176/AK-j3jc] names how late the audio starts")
+    @Test("[SR-6c4176/AK-j3jc] names where the MIDI file starts in the audio")
     func namesDistance() async throws {
-        let delay: Double = 0.11
+        let delay: Double = 4.11
         let song: URL = try folder.writeSong("Song", lateBy: delay)
 
         await tray.add([song.appendingPathExtension("mid"), song.appendingPathExtension("wav")])
@@ -89,9 +89,10 @@ struct ImportTests {
         let reading: SongReading = try #require(tray.drafts.first?.reading)
         let distance: Double = try #require(reading.alignment).offset
         #expect(abs(distance - delay) < 0.005)
-        let milliseconds: Int = .init((distance * 1_000).rounded())
-        let words: String = "The audio starts \(milliseconds) ms late; the app makes up for it"
-        #expect(ImportFindings(reading).list.map(\.text).contains(words))
+        let words: [String] = ImportFindings(reading).list.map(\.text)
+        let seconds: String = distance.formatted(.number.precision(.fractionLength(2)))
+        #expect(words.contains("The MIDI file starts \(seconds) seconds into the audio"))
+        #expect(words.contains { text in text.hasPrefix("The first stroke is on beat 1 of bar 3") })
     }
 
     @Test("[SR-6c4176/AK-m1f2] names the reason for a damaged file")

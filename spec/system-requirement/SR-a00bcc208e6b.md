@@ -7,9 +7,9 @@ rationale: A stroke at another place would no longer fit the recording.
 requirement-type: functional
 acceptance-criteria:
   - key: n5px
-    text: Given a file with 480 ticks in a quarter note and a snare stroke at tick 720, when the app imports it, then the song has one snare stroke 1.5 quarter notes after its start.
+    text: Given a file with 480 ticks in a quarter note and a snare stroke at tick 720, when the app imports it, then the song has one snare stroke 1.5 quarter notes after the start of the file.
   - key: k3z2
-    text: Given a file whose first stroke is 4 quarter notes after its start, when the app imports it, then the song has that stroke 4 quarter notes after its start.
+    text: Given a file whose first stroke is 4 quarter notes after its start, when the app imports it, then the song has that stroke 4 quarter notes after the start of the file.
   - key: bvnf
     text: Given a file with tempo, time signature and marker in one track and strokes in two others, when the app imports it, then the song has all of them.
   - key: dp79
@@ -23,4 +23,4 @@ derives-from:
   - { id: 0be16d21-160c-451c-b5ce-3fca846d363a, version: n2:e9f0d5b1c3a6c4bf, title: Practise a song from the own music program }
 ---
 
-The app must place every stroke, tempo, time signature and marker of a MIDI file at the time that the file gives it.
+The app must place every stroke, tempo, time signature and marker of a MIDI file as far from the start of the file as the file says.

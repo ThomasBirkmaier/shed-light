@@ -5,6 +5,9 @@ import Testing
 @testable import ShedLoop
 
 extension WorkFolder {
+    /// The beats without a stroke; if there were none, the strokes would fit the clicks at more than one distance.
+    static let rests: Set<Int> = [3, 6, 7, 13, 18, 21] // swiftlint:disable:this no_magic_numbers - See above.
+
     /// Returns an empty tray for new songs.
     func tray(for shelf: SongShelf) -> ImportTray { tray(for: shelf, replacing: nil) }
 
@@ -30,13 +33,11 @@ extension WorkFolder {
         let bars: Int = 8
         let beatCount: Int = 32
         let secondsPerBeat: Double = 0.5
-        // Without gaps, the strokes would fit the clicks at more than one distance.
-        let rests: Set<Int> = [3, 6, 7, 13, 18, 21] // swiftlint:disable:this no_magic_numbers - See above.
         let clicks: [Double] = (0..<beatCount)
-            .filter { beat in !rests.contains(beat) }
+            .filter { beat in !Self.rests.contains(beat) }
             .map { beat in Double(beat) * secondsPerBeat + delay }
-        let duration: Double = .init(beatCount) * secondsPerBeat
-        try write(MIDIFile.bytes(bars: bars, keys: [], rests: rests), to: "\(name).mid")
+        let duration: Double = .init(beatCount) * secondsPerBeat + delay
+        try write(MIDIFile.bytes(bars: bars, keys: [], rests: Self.rests), to: "\(name).mid")
         try write(WAVFile.bytes(clicks: clicks, duration: duration), to: "\(name).wav")
         return url.appending(path: name)
     }

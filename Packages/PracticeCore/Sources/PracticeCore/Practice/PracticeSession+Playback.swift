@@ -56,9 +56,8 @@ extension PracticeSession {
     /// runs goes on or starts anew. Without music, the place stays if what repeats has it.
     mutating func changeLoop() -> PlaybackEffect {
         let ranges: [PositionRange] = loopRanges
-        let isInside: Bool = ranges.contains { range in range.contains(self.position) }
-        guard isPlaying, isInside else {
-            return start(at: isInside || stage == .song ? position : loopStart)
+        guard isPlaying, ranges.contains(where: { range in range.contains(self.position) }) else {
+            return resume()
         }
         followMusic(from: position)
         guard ranges != round.ranges else {
@@ -71,6 +70,12 @@ extension PracticeSession {
             countInBeats: isCountingIn ? round.countInBeats : 0
         )
         return .move
+    }
+
+    /// Starts what repeats at the place of the session if it has this place, else at its start.
+    mutating func resume() -> PlaybackEffect {
+        let isInside: Bool = loopRanges.contains { range in range.contains(self.position) }
+        return start(at: isInside || stage == .song ? position : loopStart)
     }
 
     /// Prepares the round that starts at the given place of what repeats, and plays it if the player plays.

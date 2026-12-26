@@ -10,10 +10,11 @@ them.
 
 A song needs its audio file and the MIDI file with its drums. The drums can also
 have an audio file of their own, which is called like the song with "Drums" at
-the end; they then have a loudness of their own. All files start at the same
-moment. In the app, tap the list of the songs at the top left, then the plus, and
-choose the files together. Files with the same name belong together, and a folder
-becomes an album. AirDrop works as well.
+the end; they then have a loudness of their own. Both audio files start at the
+same moment. The MIDI file can start later: the app finds its place and puts
+empty bars before it. In the app, tap the list of the songs at the top left, then
+the plus, and choose the files together. Files with the same name belong
+together, and a folder becomes an album. AirDrop works as well.
 
 Markers in the MIDI file become the sections of the song. The app suggests the
 fills, and it reads drum maps of Addictive Drums 2.

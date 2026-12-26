@@ -1,6 +1,6 @@
 /// What a song is made of before anything is derived from it: strokes, tempo, time signatures and markers.
 ///
-/// The start of the score is the start of the audio.
+/// It starts with the MIDI file, or with the empty bars that a `SongPlacement` puts before the file.
 public struct Score: Hashable, Sendable {
     /// The strokes in the order of their positions.
     public let notes: [DrumNote]

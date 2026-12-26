@@ -1,6 +1,6 @@
 /// A place in a song as a music program shows it.
 public struct ReportedPlace: Hashable, Sendable {
-    /// The number of the bar in the MIDI file, counted from 1.
+    /// The number of the bar in the song, counted from 1.
     public let bar: Int
 
     /// The number of the beat in that bar, counted from 1.

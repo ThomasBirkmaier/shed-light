@@ -10,7 +10,12 @@ struct EnginePlayerTests {
     /// The engine, with the delay of wireless headphones.
     private let studio: SilentStudio
     /// The song that comes with the app.
-    private let song: Song = .init(score: DemoSong.score, audioDuration: nil, edits: .unchanged)
+    private let song: Song = .init(
+        file: DemoSong.score,
+        placement: .unmeasured,
+        audioDuration: nil,
+        edits: .unchanged
+    )
 
     /// Prepares the engine.
     init() throws {

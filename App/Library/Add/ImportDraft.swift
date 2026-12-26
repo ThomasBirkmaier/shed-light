@@ -136,7 +136,8 @@ final class ImportDraft: Identifiable {
             let song: SongReading = try await SongReader.read(
                 files.midi,
                 recording: analysis,
-                drumMap: drumMap
+                drumMap: drumMap,
+                after: replaced?.placement ?? .unmeasured
             )
             unknownKeys.merge(song.song.score.source.unknownKeys) { _, new in new }
             state = .ready(song)

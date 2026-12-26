@@ -1,4 +1,4 @@
-/// Tells how far a recording is shifted against the MIDI file of the same song.
+/// Tells how far a recording is shifted against its song.
 ///
 /// A music program puts the start of the exported drums at the start of the MIDI file, even if the recording starts
 /// many bars earlier. Audio formats also add a little silence at the start of a recording.
@@ -11,7 +11,7 @@ public struct AudioAlignment: Hashable, Sendable {
     }
 
     /// The result if the recording and the song do not show any connection.
-    public static let unknown: Self = .init(offset: 0, isReliable: false)
+    public static let unknown: Self = .init(offset: 0, isFound: false, isReliable: false)
 
     /// Drums and cymbals that sound alike and therefore have the same strength in a recording.
     private static let families: [Set<DrumLane>] = [
@@ -58,10 +58,13 @@ public struct AudioAlignment: Hashable, Sendable {
     /// Two shifts that are at most this number of seconds apart are the same one.
     private static let samePlace: Double = 0.025
 
-    /// The second of the recording at which the MIDI file starts; it is negative if the recording starts later.
+    /// The second of the recording at which the song starts; it is negative if the recording starts later.
     ///
     /// If the comparison is not sure, this is the most likely one, or 0 if the recording does not have the strokes.
     public let offset: Double
+
+    /// Tells whether the recording has the strokes at all.
+    public let isFound: Bool
 
     /// Tells whether the recording leaves little doubt about the shift.
     public let isReliable: Bool
@@ -87,7 +90,11 @@ public struct AudioAlignment: Hashable, Sendable {
             abs(other.offset - best.offset) > Self.samePlace
                 && other.share * (1 + Self.minimumLead) >= best.share
         }
-        return Self(offset: best.offset, isReliable: !hasRival && heardShare > Self.clearHeardShare)
+        return Self(
+            offset: best.offset,
+            isFound: true,
+            isReliable: !hasRival && heardShare > Self.clearHeardShare
+        )
     }
 
     /// Returns the exact shifts near one that the rough search found.

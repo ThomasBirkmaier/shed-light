@@ -64,4 +64,10 @@ extension Sketch {
             markers: Dictionary(uniqueKeysWithValues: zip(starts, names))
         )
     }()
+
+    /// The same song with bars of 1.5 seconds.
+    static let fastSections: Self = {
+        let tempo: Int = 160
+        return Self(bars: threeSections.bars, markers: threeSections.markers, tempos: [0: tempo])
+    }()
 }

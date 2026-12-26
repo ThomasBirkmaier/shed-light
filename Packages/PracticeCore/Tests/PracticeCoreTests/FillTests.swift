@@ -150,6 +150,20 @@ struct FillTests {
         )
     }
 
+    @Test("[SR-993de2/AK-y230] finds the same fill behind silent bars", arguments: [1, 2, 8, 20])
+    func silenceBefore(bars: Int) {
+        let beat: Sketch.Bar = [.floorTom: "X-XXX-XXX-XXX-XX", .kick: "X-------X-------"]
+        let fill: Sketch.Bar = [
+            .floorTom: "X-XXX-XX--------", .snare: "--------XXXXXXXX", .kick: "X---------------"
+        ]
+        let song = [Sketch.Bar](repeating: beat, count: 7) + [fill]
+
+        #expect(Self.fills(of: song) == [[7, 3, 2]])
+        #expect(
+            Self.fills(of: [Sketch.Bar](repeating: Sketch.rest, count: bars) + song) == [[bars + 7, 3, 2]]
+        )
+    }
+
     @Test("[SR-993de2/AK-c261] finds a fill of two bars in a section of three")
     func shortSection() {
         let fill: [Sketch.Bar] = [

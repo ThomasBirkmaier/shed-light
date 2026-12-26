@@ -1,6 +1,6 @@
-/// A bar as the MIDI file counts it.
+/// A bar with a time signature of the MIDI file.
 public struct Bar: Hashable, Sendable {
-    /// The number of the bar in the MIDI file, counted from 1.
+    /// The number of the bar in the song, counted from 1.
     public let number: Int
 
     /// The stretch of the song that the bar covers.

@@ -11,7 +11,12 @@ struct Rehearsal {
 
     /// Opens the song.
     init() {
-        let song: Song = .init(score: DemoSong.score, audioDuration: nil, edits: .unchanged)
+        let song: Song = .init(
+            file: DemoSong.score,
+            placement: .unmeasured,
+            audioDuration: nil,
+            edits: .unchanged
+        )
         let time: TestClock = .init()
         clock = time
         model = PracticeModel(

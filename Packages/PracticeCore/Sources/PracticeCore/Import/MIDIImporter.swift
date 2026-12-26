@@ -1,6 +1,7 @@
 /// Turns a MIDI file into a score.
 ///
-/// The first tick of the file is the start of the audio, so every stroke keeps the place that the file gives it.
+/// The first tick of the file is the start of the score, so every stroke keeps the place that the file gives it. Where
+/// the score starts in the recording is up to the `SongPlacement`.
 public struct MIDIImporter: Sendable {
     /// The keys that a part must use at least once to count as drums away from the channel for drums.
     private static let coreLanes: Set<DrumLane> = [.crashLeft, .crashRight, .hiHat, .kick, .ride, .snare]
