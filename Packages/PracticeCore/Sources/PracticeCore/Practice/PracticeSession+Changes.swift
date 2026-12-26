@@ -1,10 +1,13 @@
 extension PracticeSession {
     /// Changes the settings.
+    ///
+    /// Without music, what waits at its start still does so if it starts at another bar now.
     mutating func setSettings(_ settings: PracticeSettings) -> PlaybackEffect {
         let old: [PositionRange] = loopRanges
+        let waitsAtStart: Bool = !isPlaying && position == loopStart
         self.settings = settings
         guard isPlaying, loopRanges == old else {
-            return changeLoop()
+            return waitsAtStart ? start(at: loopStart) : changeLoop()
         }
         return .nothing
     }

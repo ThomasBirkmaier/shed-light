@@ -99,4 +99,18 @@ struct LoopChangeTests {
             #expect(session.position == wanted)
         }
     }
+
+    @Test("[SR-619df8/AK-ynfb] waits at the start of a fill if the bars before it change")
+    func changeWhileWaiting() {
+        let wide = PracticeSettings.changed { settings in settings.leadBars = 3 }
+        let place = Self.sketch.start(ofBar: 7).advanced(by: 40_000)
+        let waiting = PracticeSession.new(Self.sketch.song).after(.selectSpot(Self.sketch.song.spots[0].id))
+        let stopped = waiting.after(.togglePlayback, .reach(place), .togglePlayback)
+        let changed = waiting.after(.setSettings(wide))
+
+        #expect(waiting.position == Self.sketch.start(ofBar: 6))
+        #expect(changed.position == Self.sketch.start(ofBar: 4))
+        #expect(changed.after(.togglePlayback).round.start == changed.position)
+        #expect(stopped.after(.setSettings(wide)).position == place)
+    }
 }
