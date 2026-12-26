@@ -274,7 +274,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [AudioEngine, PracticeCore]
+        package: [AudioEngine, Notation, PracticeCore]
     env:
       SWIFT_IMAGE: swift:6.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64
       SWIFTLINT_VERSION: 0.65.1

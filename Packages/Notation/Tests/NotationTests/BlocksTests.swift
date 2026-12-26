@@ -1,0 +1,154 @@
+import Testing
+
+@testable import Notation
+
+/// Checks what a drummer reads from a row in the style with blocks.
+@Suite
+struct BlocksTests {
+    /// A stage on which the rows have their usual size.
+    private static let stage = Stage(width: 412, height: 520)
+    /// The time of a hit on the second beat, in sixteenth notes.
+    private static let hitTime: Double = 4
+    /// How far two marks of one moment may start from each other, in points.
+    private static let sameStart: Double = 0.1
+
+    /// The pictures of the bars of a song, each in a row of its own.
+    private static func pictures(_ tabs: Tab...) -> [any RowPicture] {
+        let song = TabSong(tabs)
+        return song.measures.flatMap { song.layout(of: $0.range, visibility: .all, stage: stage).rows }
+            .map(NotationStyle.blocks.picture)
+    }
+
+    @Test("[SR-21fe4d/AK-p03b] stacks the drums from the kick up to the cymbals")
+    func order() throws {
+        let picture = try #require(
+            Self.pictures(
+                .groove([
+                    .china: "------------X---",
+                    .splash: "-----------X----",
+                    .rightCrash: "----------X-----",
+                    .leftCrash: "---------X------",
+                    .other: "--------X-------",
+                    .ride: "-------X--------",
+                    .hiHat: "------X---------",
+                    .highTom: "-----X----------",
+                    .middleTom: "----X-----------",
+                    .lowTom: "---X------------",
+                    .floorTom: "--X-------------",
+                    .snare: "-X--------------",
+                    .kick: "X---------------"
+                ])
+            ).first
+        )
+        let middles = picture.hitBoxes.map { $0.y + $0.height.half }
+        let drums = middles.prefix(Drum.leftCrash.rawValue)
+        let cymbals = middles.dropFirst(Drum.leftCrash.rawValue)
+
+        #expect(middles.count == Drum.allCases.count)
+        #expect(zip(drums, drums.dropFirst()).allSatisfy { $0 > $1 })
+        #expect(try #require(cymbals.max()) < #require(drums.last))
+    }
+
+    @Test("[SR-3e31e1/AK-fg65] keeps the snare at one height in all rows")
+    func snareHeight() {
+        let tops = Self.pictures(
+            .groove([.hiHat: "X-X-X-X-X-X-X-X-", .snare: "----X-------X---"]),
+            .fill([.highTom: "--------XXXX----", .floorTom: "------------XXXX", .snare: "XXXX------------"])
+        )
+        .map { $0.hitBoxes(on: .snare).first?.y }
+
+        #expect(tops.first != .some(nil))
+        #expect(Set(tops).count == 1)
+    }
+
+    @Test("[SR-3e31e1/AK-p23r] keeps the kick at one height in all rows")
+    func kickHeight() {
+        let tops = Self.pictures(
+            .groove([.hiHat: "X-X-X-X-X-X-X-X-", .kick: "X-------X-------"]),
+            .fill([.highTom: "--------XXXX----", .floorTom: "------------XXXX", .kick: "X---X---X---X---"])
+        )
+        .map { $0.hitBoxes(on: .kick).first?.y }
+
+        #expect(tops.first != .some(nil))
+        #expect(Set(tops).count == 1)
+    }
+
+    @Test("[SR-fee827/AK-twcw] starts the marks of one moment in one line")
+    func start() throws {
+        let hit = "----X-----------"
+        let picture = try #require(Self.pictures(.groove([.leftCrash: hit, .snare: hit, .kick: hit])).first)
+        let starts = picture.hitBoxes.map(\.x)
+
+        #expect(starts.count == [Drum.leftCrash, .snare, .kick].count)
+        #expect(try #require(starts.last) - #require(starts.first) < Self.sameStart)
+    }
+
+    @Test("[SR-61f6a3/AK-f151] joins four sixteenth notes to one block")
+    func block() throws {
+        let picture = try #require(Self.pictures(.fill([.snare: "XXXX------------"])).first)
+        let boxes = picture.hitBoxes(on: .snare)
+
+        #expect(boxes.count == "XXXX".count)
+        #expect(zip(boxes, boxes.dropFirst()).allSatisfy { picture.areJoined($0, $1) })
+    }
+
+    @Test("[SR-61f6a3/AK-y2sh] parts a block at every quarter note")
+    func pulse() throws {
+        let picture = try #require(Self.pictures(.fill([.snare: "XXXXXXXX--------"])).first)
+        let boxes = picture.hitBoxes(on: .snare)
+        let first = boxes.prefix("XXXX".count)
+        let second = boxes.dropFirst(first.count)
+
+        #expect(first.count == second.count)
+        #expect(!picture.areJoined(try #require(first.last), try #require(second.first)))
+        #expect(zip(second, second.dropFirst()).allSatisfy { picture.areJoined($0, $1) })
+    }
+
+    @Test("[SR-61f6a3/AK-qg3z] joins a triplet of eighth notes to one block")
+    func triplet() throws {
+        let picture = try #require(Self.pictures(.fill([.lowTom: "XXX---------"])).first)
+        let boxes = picture.hitBoxes(on: .lowTom)
+
+        #expect(boxes.count == "XXX".count)
+        #expect(zip(boxes, boxes.dropFirst()).allSatisfy { picture.areJoined($0, $1) })
+    }
+
+    @Test("[SR-61f6a3/AK-prhj] keeps eighth notes apart")
+    func eighths() throws {
+        let picture = try #require(Self.pictures(.fill([.snare: "X-X-X-X---------"])).first)
+        let boxes = picture.hitBoxes(on: .snare)
+
+        #expect(boxes.count == "XXXX".count)
+        #expect(zip(boxes, boxes.dropFirst()).allSatisfy { !picture.areJoined($0, $1) })
+    }
+
+    @Test("[SR-15d17d/AK-rrvm] draws a soft hit flat")
+    func loudness() throws {
+        let picture = try #require(Self.pictures(.groove([.snare: "o-------X-------"])).first)
+        let heights = picture.hitBoxes(on: .snare).map(\.height)
+
+        #expect(try #require(heights.first) <= #require(heights.last).half)
+    }
+
+    @Test("[SR-4f42f3/AK-pcpm] covers a hit with white while it sounds")
+    func sound() throws {
+        let picture = try #require(Self.pictures(.groove([.snare: "----X-----------"])).first)
+        let hit = try #require(picture.hitBoxes(on: .snare).first)
+        let marks = picture.soundingHits(at: Self.hitTime)
+        let light = try #require(marks.first?.bounds)
+
+        #expect(marks.map(\.tint) == [Palette.now.tint])
+        #expect(light.x <= hit.x)
+        #expect(light.x + light.width >= hit.x + hit.width)
+        #expect(light.y <= hit.y)
+        #expect(light.y + light.height >= hit.y + hit.height)
+    }
+
+    @Test("[SR-4f42f3/AK-h53c] shows no light after the hit")
+    func silence() throws {
+        let picture = try #require(Self.pictures(.groove([.snare: "----X-----------"])).first)
+        let justAfter = Self.hitTime + 1 + Timing.tolerance
+
+        #expect(picture.soundingHits(at: justAfter).isEmpty)
+    }
+}

@@ -1,0 +1,62 @@
+/// One bar as a drummer counts it.
+public struct Measure: Equatable, Sendable {
+    /// The longest beat in sixteenth notes that a drummer counts in groups.
+    private static let longestGroupedBeat: Double = 2
+    /// The number of short beats that form one pulse in a compound meter such as 6/8.
+    private static let compoundGroup: Int = 3
+    /// The number of short beats that form one pulse in every other meter.
+    private static let simpleGroup: Int = 2
+
+    /// The start of the bar, in sixteenth notes from the start of the song.
+    public let start: Double
+    /// The end of the bar, in sixteenth notes from the start of the song.
+    public let end: Double
+    /// The length of one beat in sixteenth notes, such as 4 for a quarter note.
+    public let beatLength: Double
+
+    /// The number of beats that are counted; the last one can be cut short.
+    private var beatCount: Int {
+        Int(((end - start) / beatLength - Timing.tolerance).rounded(.up))
+    }
+
+    /// The time from the start to the end of the bar.
+    public var range: Range<Double> { start..<end }
+
+    /// The beats of the bar in the order in which they are counted.
+    var beats: [Beat] {
+        (0..<beatCount).map { index in
+            let place = start + Double(index) * beatLength
+            return Beat(number: index + 1, start: place, length: min(beatLength, end - place))
+        }
+    }
+
+    /// The times that a drummer feels as a pulse: every quarter note, or two or three eighth notes.
+    var pulses: [Double] {
+        let isCompound = beatCount.isMultiple(of: Self.compoundGroup)
+        let group = isCompound ? Self.compoundGroup : Self.simpleGroup
+        let isGrouped = beatLength <= Self.longestGroupedBeat
+        return beats.filter { !isGrouped || ($0.number - 1).isMultiple(of: group) }.map(\.start)
+    }
+
+    /// Describes a bar.
+    ///
+    /// - Parameters:
+    ///   - start: The start of the bar, in sixteenth notes from the start of the song.
+    ///   - end: The end of the bar; it lies within a beat if the next bar starts too early.
+    ///   - beatLength: The length of one beat in sixteenth notes, such as 4 for a quarter note.
+    public init(start: Double, end: Double, beatLength: Double) {
+        self.start = start
+        self.end = end
+        self.beatLength = beatLength
+    }
+
+    /// Whether a hit belongs to the bar.
+    func contains(_ position: Double) -> Bool {
+        Timing.isInside(position, of: range)
+    }
+
+    /// Whether a drummer feels a pulse at a time.
+    func hasPulse(at position: Double) -> Bool {
+        pulses.contains { $0.isTogether(with: position) }
+    }
+}

@@ -60,6 +60,9 @@ assumed.
   calls `AudioEngine`.
 - Everything that the audio callback reaches carries `SHEDLOOP_REALTIME`. Clang
   then refuses each call in it that can wait or allocate.
+- `Packages/Notation` turns the notes of a song into pictures. A picture test
+  compares them with an approved SVG file. After a wanted change, run the tests
+  with `RECORD_PICTURES=1` and look at every changed picture before the commit.
 - A test names the acceptance criterion that it checks in its comment, such as
   `[SR-344672/AK-fsr6]`, because a Swift function name cannot hold the brackets.
   In the packages, the name of the test holds it.
