@@ -1,5 +1,3 @@
-import Foundation
-
 /// Writes a small audio file with short clicks.
 enum WAVFile {
     /// The number of samples per second.

@@ -1,4 +1,5 @@
-import UIKit
+import Foundation
+import QuartzCore
 
 /// Calls a view for every frame of the display.
 final class FrameClock: NSObject {

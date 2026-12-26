@@ -105,6 +105,6 @@ These need a Mac with the Xcode version that the workflow names:
 - `swiftlint lint --strict` and
   `xcrun swift-format lint --strict --recursive App AppTests AppUITests Packages`;
   `.swift-format` turns on every rule
-- `scripts/build-app.sh test build`, then
-  `swiftlint analyze --strict --compiler-log-path build/build-for-testing.log`
-- `scripts/build-app.sh archive build 1`
+- `scripts/build-app.sh test build/test`
+- `scripts/build-app.sh analyze build/analyze`
+- `scripts/build-app.sh archive build/archive 1`

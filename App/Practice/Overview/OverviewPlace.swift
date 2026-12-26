@@ -1,4 +1,3 @@
-import PracticeCore
 import SwiftUI
 
 /// Says which bars are marked in the overview, with the button that takes the mark away.

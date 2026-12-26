@@ -1,5 +1,5 @@
 import Notation
-import UIKit
+import QuartzCore
 
 /// A layer for a few shapes that change from frame to frame.
 nonisolated final class MarkLayer: CALayer {

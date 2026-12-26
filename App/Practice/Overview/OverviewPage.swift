@@ -1,5 +1,4 @@
 import Notation
-import SwiftUI
 import UIKit
 
 /// The page of the overview: the bars of the song, the names of the lines, the mark and the line that plays.

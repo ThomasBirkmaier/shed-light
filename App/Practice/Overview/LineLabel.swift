@@ -1,4 +1,3 @@
-import Notation
 import UIKit
 
 /// The words to the left of a line in the overview: the name of a section, or the number of the first bar.

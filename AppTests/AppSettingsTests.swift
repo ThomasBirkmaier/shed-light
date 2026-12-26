@@ -1,4 +1,3 @@
-import Foundation
 import Notation
 import Testing
 

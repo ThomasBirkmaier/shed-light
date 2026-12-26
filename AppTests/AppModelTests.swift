@@ -44,9 +44,11 @@ struct AppModelTests {
         let app: AppModel = try await importSong("Song")
         let song: LibrarySong.ID = try #require(app.shelf?.library.songs.first?.id)
 
-        async let first: Void = app.openDemo()
-        async let second: Void = app.open(song)
-        _ = await (first, second)
+        // Both wait in the order in which they are made here, as two taps would.
+        let first: Task<Void, Never> = .init { await app.openDemo() }
+        let second: Task<Void, Never> = .init { await app.open(song) }
+        await first.value
+        await second.value
 
         #expect(app.practice?.title == "Song")
     }

@@ -1,4 +1,4 @@
-import SwiftUI
+import CoreFoundation
 
 /// The measures of the screens in points, so that the look of the app changes in one place.
 ///

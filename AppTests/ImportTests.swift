@@ -169,9 +169,10 @@ struct ImportTests {
         let song: URL = try folder.write(MIDIFile.bytes(bars: 2, keys: []), to: "Song.mid")
         let missing: URL = folder.url.appending(path: "Missing.mid")
 
-        async let first: Void = tray.add([missing])
-        async let second: Void = tray.add([song])
-        _ = await (first, second)
+        let first: Task<Void, Never> = .init { await tray.add([missing]) }
+        let second: Task<Void, Never> = .init { await tray.add([song]) }
+        await first.value
+        await second.value
         #expect(tray.ready.map(\.title) == ["Song"])
         #expect(tray.problems.count == 1)
 

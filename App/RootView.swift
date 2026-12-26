@@ -1,4 +1,3 @@
-import PracticeCore
 import SwiftUI
 
 /// The whole screen of the app: the song, or the name of the app until the song is ready.

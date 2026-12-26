@@ -179,9 +179,10 @@ final class Studio {
         guard !output.isRunning else {
             return
         }
-        waking = Task { [output, weak self] in
+        let starting: SoundOutput = output
+        waking = Task { [weak self] in
             do {
-                try await output.start()
+                try await starting.start()
             } catch is CancellationError {
                 // The app went to the background and needs no sound any more.
             } catch {

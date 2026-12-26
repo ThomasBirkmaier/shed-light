@@ -40,38 +40,46 @@ struct MenuPanel: View {
                 .contentShape(.rect)
                 .onTapGesture(perform: close)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 0) {
-                head
-                // A menu is as high as its content, and scrolls only if the screen is too low for it.
-                ViewThatFits(in: .vertical) {
-                    paddedContent
-                    ScrollView { paddedContent }
+            panel
+                .onChange(of: menu, initial: true) {
+                    sync = menu == .sync ? app.makeSync() : nil
                 }
-            }
-            .frame(maxWidth: Theme.menuWidth)
-            .background {
-                // A touch between two controls belongs to the menu and must not close it.
-                Color.clear
-                    .contentShape(.rect)
-                    .onTapGesture {
-                        // The menu stays as it is.
-                    }
-                    .accessibilityHidden(true)
-            }
-            .glassEffect(
-                .regular.tint(.panel.opacity(Self.groundOpacity)),
-                in: .rect(cornerRadius: Theme.menuRadius)
-            )
-            .padding(Theme.spacing)
-            .accessibilityAddTraits(.isModal)
-            .onChange(of: menu, initial: true) {
-                sync = menu == .sync ? app.makeSync() : nil
-            }
         }
         .transition(
             OpacityTransition()
                 .combined(with: ScaleTransition(Self.closedScale, anchor: isWide ? .topTrailing : .bottom))
         )
+    }
+
+    /// The menu itself.
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            head
+            // A menu is as high as its content, and scrolls only if the screen is too low for it.
+            ViewThatFits(in: .vertical) {
+                paddedContent
+                ScrollView { paddedContent }
+            }
+        }
+        .frame(maxWidth: Theme.menuWidth)
+        .background {
+            // A touch between two controls belongs to the menu and must not close it.
+            Color.clear
+                .contentShape(.rect)
+                .onTapGesture {
+                    // The menu stays as it is.
+                }
+                .accessibilityHidden(true)
+        }
+        .glassEffect(
+            .regular.tint(.panel.opacity(Self.groundOpacity)),
+            in: .rect(cornerRadius: Theme.menuRadius)
+        )
+        .padding(Theme.spacing)
+        // Without an element of its own, the menu would hand the trait on to each group of controls in it.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(menu.rawValue)
+        .accessibilityAddTraits(.isModal)
     }
 
     /// The title and the buttons at the top.

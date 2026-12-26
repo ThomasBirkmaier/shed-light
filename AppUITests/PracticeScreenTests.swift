@@ -78,7 +78,10 @@ final class PracticeScreenTests: CheckedTestCase {
         let app = openApp(turnedTo: .landscapeLeft)
         check(waitForWindow(of: app, toBeWide: true), "The app did not open in landscape.")
         app.buttons["More settings"].tap()
-        let rotation = app.otherElements["Rotation"].firstMatch
+        let rotation = app.descendants(matching: .any)
+            .matching(identifier: "Rotation")
+            .containing(.button, identifier: "Landscape")
+            .firstMatch
         check(rotation.waitForExistence(timeout: patience), "The menu has no setting for the rotation.")
 
         rotation.buttons["Landscape"].tap()

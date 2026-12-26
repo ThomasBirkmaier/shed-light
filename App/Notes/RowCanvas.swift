@@ -1,5 +1,5 @@
+import CoreGraphics
 import Notation
-import UIKit
 
 /// The images of one row, drawn once so that a frame only has to move them.
 nonisolated final class RowCanvas: Sendable {

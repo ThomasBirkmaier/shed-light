@@ -1,4 +1,4 @@
-import CoreGraphics
+import CoreFoundation
 
 extension CGFloat {
     /// Half of the value.

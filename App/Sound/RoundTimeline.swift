@@ -1,4 +1,3 @@
-import Foundation
 import PracticeCore
 
 /// The course of one round in seconds from its start.

@@ -1,4 +1,3 @@
-import PracticeCore
 import SwiftUI
 
 /// The notes of the song on the practice screen.
