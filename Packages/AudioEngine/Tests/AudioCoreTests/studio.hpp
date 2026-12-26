@@ -107,6 +107,8 @@ class Studio {
   void set_click(sl_click_kind kind, const sl_click_sound& sound) const;
   /// Sets the levels.
   void set_levels(double band, double drums, double click) const;
+  /// Puts a round in the place of the one that plays.
+  void move(const Round& round) const;
   /// Follows with a round.
   void set_next(const Round& round) const;
   /// Changes the rate.

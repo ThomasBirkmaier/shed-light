@@ -117,6 +117,25 @@ public final class Engine: @unchecked Sendable {
         )
     }
 
+    /// Puts another round in the place of the one that plays, such as the same loop with another
+    /// end, and drops the next round.
+    ///
+    /// If a range of the new round holds the place that sounds, the song goes on there without a
+    /// gap and `Position.roundCount` stays; the first such range counts. Otherwise, or if less than
+    /// 0.008 s of that range are left, the first range starts at once, without a count-in. A
+    /// count-in that leads to a place in the new ranges goes on. In the last 0.008 s of a pass, the
+    /// call takes effect after it, so a round that does not repeat ends. While nothing plays, the
+    /// call has no effect.
+    ///
+    /// About ten calls a second are enough for an end that a finger drags; the last one holds.
+    public func move(to round: Round) throws(EngineError) {
+        try Self.check(
+            unsafe Self.withRound(round) { view in
+                unsafe sl_engine_move(core, view)
+            }
+        )
+    }
+
     /// Sets the round that follows the one that plays, or none.
     ///
     /// In the last 0.02 s of a round, the call counts for the end of the round after it. While

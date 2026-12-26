@@ -100,6 +100,8 @@ void Player::carry_out(const Command& command) SHEDLOOP_REALTIME {
     set_band_offset(offset->frames);
   } else if (const auto* const play_round = std::get_if<Play>(&command)) {
     play(play_round->round);
+  } else if (const auto* const moved = std::get_if<Move>(&command)) {
+    move(moved->round);
   } else if (const auto* const next = std::get_if<SetNextRound>(&command)) {
     give_back(next_round_);
     next_round_ = next->round;
@@ -124,10 +126,60 @@ void Player::carry_out(const Command& command) SHEDLOOP_REALTIME {
 }
 
 void Player::play(const RoundPlan* round) SHEDLOOP_REALTIME {
+  begin_round(round, entry_leg(*round, round->content().first_entry, round->content().rate));
+}
+
+void Player::move(const RoundPlan* round) SHEDLOOP_REALTIME {
+  if (!is_moving()) {
+    give_back(round);
+    return;
+  }
+  const RoundPlan::Content& content = round->content();
+  const std::optional<std::size_t> range = range_to_go_on(*round);
+  if (!range.has_value()) {
+    begin_round(round,
+                range_leg(*round, content.entry.range, content.entry.position, content.rate));
+    return;
+  }
+  give_back(next_round_);
+  next_round_ = nullptr;
+  give_back(round_);
+  round_ = round;
+  round_identifier_ = content.identifier;
+  leg_.range_index = *range;
+  if (leg_.state == SL_STATE_COUNT_IN) {
+    leg_.entry.range = *range;
+  } else {
+    leg_.end = content.ranges[*range].end;
+  }
+  if (std::is_eq(content.rate <=> leg_.rate)) {
+    // Counting on from here would round the place, and the end could come a frame later.
+    write_anchor();
+  } else {
+    set_rate(content.rate);
+  }
+}
+
+auto Player::range_to_go_on(const RoundPlan& round) const SHEDLOOP_REALTIME
+    -> std::optional<std::size_t> {
+  const double place = leg_.state == SL_STATE_COUNT_IN ? leg_.entry.position : position();
+  // The recordings need this long to move from the end of the range to what follows.
+  const double shortest = static_cast<double>(fade_frames_) * round.content().rate;
+  const std::span<const RoundPlan::Range> ranges = round.content().ranges;
+  const auto range = std::ranges::find_if(ranges, [&](const RoundPlan::Range& candidate) -> bool {
+    return candidate.start <= place && place + shortest <= candidate.end;
+  });
+  if (range == ranges.end()) {
+    return std::nullopt;
+  }
+  return static_cast<std::size_t>(range - ranges.begin());
+}
+
+void Player::begin_round(const RoundPlan* round, const Leg& leg) SHEDLOOP_REALTIME {
   give_back(next_round_);
   next_round_ = nullptr;
   begin_jump({.frames_left = fade_frames_,
-              .leg = entry_leg(*round, round->content().first_entry, round->content().rate),
+              .leg = leg,
               .round = round,
               .starts_round = true,
               .interrupts = true,
@@ -190,6 +242,7 @@ auto Player::entry_leg(const RoundPlan& round, const RoundPlan::Entry& entry,
             .end = 0.0,
             .rate = rate,
             .entry = entry,
+            .count_in_beats = round.content().count_in_beats,
             .start = -length,
             .range_index = entry.range};
   }
@@ -204,6 +257,7 @@ auto Player::range_leg(const RoundPlan& round, std::size_t index, double positio
           .end = round.content().ranges[index].end,
           .rate = rate,
           .entry = {},
+          .count_in_beats = 0,
           .start = position,
           .range_index = index};
 }
@@ -318,10 +372,8 @@ void Player::take_song(const LoadSong& song) SHEDLOOP_REALTIME {
 }
 
 void Player::write_anchor() SHEDLOOP_REALTIME {
-  const std::uint32_t beats =
-      leg_.state == SL_STATE_COUNT_IN ? round_->content().count_in_beats : 0;
-  shared_->positions.write({.frame = leg_.first_frame + limiter_.latency(),
-                            .position = leg_.first_position,
+  shared_->positions.write({.frame = frame_ + limiter_.latency(),
+                            .position = position(),
                             .end = leg_.end,
                             .rate = leg_.rate,
                             .entry = leg_.entry.position,
@@ -330,7 +382,7 @@ void Player::write_anchor() SHEDLOOP_REALTIME {
                             .round_count = round_count_,
                             .song_count = song_count_,
                             .range_index = static_cast<std::uint32_t>(leg_.range_index),
-                            .count_in_beats = beats,
+                            .count_in_beats = leg_.count_in_beats,
                             .state = static_cast<std::uint64_t>(leg_.state)});
 }
 
@@ -362,9 +414,8 @@ void Player::trigger(std::size_t frames) SHEDLOOP_REALTIME {
 }
 
 void Player::trigger_count_in(std::size_t frames) SHEDLOOP_REALTIME {
-  const std::uint32_t beats = round_->content().count_in_beats;
   const double last_position = position() + (static_cast<double>(frames - 1) * leg_.rate);
-  while (next_count_in_beat_ < beats) {
+  while (next_count_in_beat_ < leg_.count_in_beats) {
     const double place =
         leg_.start + (static_cast<double>(next_count_in_beat_) * leg_.entry.beat_length);
     if (place > last_position) {

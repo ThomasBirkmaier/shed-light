@@ -103,6 +103,13 @@ auto sl_engine_play(sl_engine* engine, const sl_round* round, std::int64_t start
   return guard([&]() -> sl_status { return engine->engine.play(*round, start_tick); });
 }
 
+auto sl_engine_move(sl_engine* engine, const sl_round* round) noexcept -> sl_status {
+  if (engine == nullptr || round == nullptr || !is_list(round->ranges, round->range_count)) {
+    return SL_STATUS_INVALID_ARGUMENT;
+  }
+  return guard([&]() -> sl_status { return engine->engine.move(*round); });
+}
+
 auto sl_engine_set_next_round(sl_engine* engine, const sl_round* round) noexcept -> sl_status {
   if (engine == nullptr || (round != nullptr && !is_list(round->ranges, round->range_count))) {
     return SL_STATUS_INVALID_ARGUMENT;

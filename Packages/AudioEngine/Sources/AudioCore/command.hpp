@@ -36,6 +36,11 @@ struct Play {
   /// The round.
   const RoundPlan* round;
 };
+/// Put another round in the place of the one that plays.
+struct Move {
+  /// The round.
+  const RoundPlan* round;
+};
 /// Set the round that follows, or none.
 struct SetNextRound {
   /// The round, or a null pointer.
@@ -71,8 +76,8 @@ struct TryClick {
 using Returned = std::variant<const Recording*, const ClickPart*, const RoundPlan*>;
 
 /// Any command.
-using Command = std::variant<Stop, LoadSong, SetClicks, SetBandOffset, Play, SetNextRound, SetRate,
-                             SetLevels, SetClickSound, TryClick>;
+using Command = std::variant<Stop, LoadSong, SetClicks, SetBandOffset, Play, Move, SetNextRound,
+                             SetRate, SetLevels, SetClickSound, TryClick>;
 
 }  // namespace shedloop
 

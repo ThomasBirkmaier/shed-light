@@ -274,6 +274,15 @@ sl_status sl_engine_set_click_track(sl_engine* engine, const sl_click_track* cli
 /// round; a repeat starts at the first range again.
 sl_status sl_engine_play(sl_engine* engine, const sl_round* round, int64_t start_tick) SL_NOEXCEPT;
 
+/// Puts another round in the place of the one that plays, such as the same loop with another
+/// end, and drops the next round. If a range of the new round holds the place that sounds, the
+/// song goes on there without a gap and `round_count` stays; the first such range counts.
+/// Otherwise, or if less than 0.008 s of that range are left, the first range starts at once,
+/// without a count-in. A count-in that leads to a place in the new ranges goes on. In the last
+/// 0.008 s of a pass, the call takes effect after it, so a round that does not repeat ends.
+/// While nothing plays, the call has no effect.
+sl_status sl_engine_move(sl_engine* engine, const sl_round* round) SL_NOEXCEPT;
+
 /// Sets the round that follows the one that plays, or none with a null pointer. In
 /// the last 0.02 s of a round, the call counts for the end of the round after it. While
 /// nothing plays, the call has no effect.

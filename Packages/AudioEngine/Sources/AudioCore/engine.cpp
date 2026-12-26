@@ -55,6 +55,8 @@ void release_content(const Command& command) {
     release(clicks->clicks);
   } else if (const auto* const play = std::get_if<Play>(&command)) {
     release(play->round);
+  } else if (const auto* const move = std::get_if<Move>(&command)) {
+    release(move->round);
   } else if (const auto* const next = std::get_if<SetNextRound>(&command)) {
     release(next->round);
   }
@@ -193,6 +195,22 @@ auto Engine::play(const sl_round& round, std::int64_t start_tick) -> sl_status {
     return SL_STATUS_INVALID_ARGUMENT;
   }
   if (!send(Play{.round = plan.get()})) {
+    return SL_STATUS_BUSY;
+  }
+  static_cast<void>(plan.release());
+  return SL_STATUS_OK;
+}
+
+auto Engine::move(const sl_round& round) -> sl_status {
+  const std::scoped_lock<std::mutex> control{control_mutex_};
+  if (song_ == nullptr) {
+    return SL_STATUS_NO_SONG;
+  }
+  std::unique_ptr<RoundPlan> plan = make_plan(round, std::nullopt);
+  if (plan == nullptr) {
+    return SL_STATUS_INVALID_ARGUMENT;
+  }
+  if (!send(Move{.round = plan.get()})) {
     return SL_STATUS_BUSY;
   }
   static_cast<void>(plan.release());

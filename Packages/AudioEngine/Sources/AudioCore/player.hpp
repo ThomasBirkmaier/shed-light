@@ -75,6 +75,8 @@ class Player {
     double rate{0.0};
     /// Where the round starts after a count-in.
     RoundPlan::Entry entry;
+    /// The number of beats of the count-in.
+    std::uint32_t count_in_beats{0};
     /// The position from which on a click belongs to the stretch. The first frame can lie
     /// a fraction behind it.
     double start{0.0};
@@ -97,6 +99,7 @@ class Player {
   void take_commands() SHEDLOOP_REALTIME;
   void carry_out(const Command& command) SHEDLOOP_REALTIME;
   void play(const RoundPlan* round) SHEDLOOP_REALTIME;
+  void move(const RoundPlan* round) SHEDLOOP_REALTIME;
   void stop(std::optional<LoadSong> song) SHEDLOOP_REALTIME;
   void set_rate(double rate) SHEDLOOP_REALTIME;
   void set_band_offset(std::int64_t frames) SHEDLOOP_REALTIME;
@@ -115,6 +118,11 @@ class Player {
   /// The leg of a range from a position on.
   [[nodiscard]] static auto range_leg(const RoundPlan& round, std::size_t index, double position,
                                       double rate) SHEDLOOP_REALTIME -> Leg;
+  /// The range of a round in which the song can go on from where it is.
+  [[nodiscard]] auto range_to_go_on(const RoundPlan& round) const SHEDLOOP_REALTIME
+      -> std::optional<std::size_t>;
+  /// Cuts off the leg that plays and starts a round.
+  void begin_round(const RoundPlan* round, const Leg& leg) SHEDLOOP_REALTIME;
   /// What follows the leg that plays.
   [[nodiscard]] auto successor() SHEDLOOP_REALTIME -> Jump;
   void begin_jump(const Jump& jump) SHEDLOOP_REALTIME;
