@@ -7,8 +7,9 @@ import UniformTypeIdentifiers
 struct AddSongsScreen: View {
     /// What the screen says before the first file of a new song.
     private static let newSongs: (title: String, text: String) = (
-        "Choose the audio file and the MIDI file of a song together.",
+        "Choose the audio files and the MIDI file of a song together.",
         """
+        If the drums have an audio file of their own, call it like the song with “Drums” at the end. \
         You can choose several songs at once: files with the same name belong together. \
         A folder becomes an album. A drum map of Addictive Drums 2 works, too.
 
@@ -17,7 +18,7 @@ struct AddSongsScreen: View {
     )
     /// What the screen says before the first file of a new version.
     private static let newVersion: (title: String, text: String) = (
-        "Choose a new MIDI file, a new audio file or both.",
+        "Choose the new files: MIDI, song or drums.",
         """
         The files can have any name. What you do not replace stays, and so do your loops, your sections and \
         your settings.

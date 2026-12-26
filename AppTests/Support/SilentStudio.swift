@@ -30,17 +30,14 @@ final class SilentStudio {
         self.delay = delay
     }
 
+    /// Opens a song without a recording for practicing.
+    func open(_ song: PracticeCore.Song) throws -> PracticeModel { try open(song, recordings: .silence) }
+
     /// Opens a song for practicing.
-    func open(_ song: PracticeCore.Song) throws -> PracticeModel {
+    func open(_ song: PracticeCore.Song, recordings: SongRecordings) throws -> PracticeModel {
         let session: PracticeSession = .init(song: song, record: .new, settings: .standard)
         let click: ClickGrid = song.clickGrid(announcing: session.settings.announcement)
-        try [Float]().withUnsafeBufferPointer { silence in
-            try unsafe engine.load(
-                EngineTranslation.song(song, click: click, offset: 0),
-                bandLeft: silence,
-                bandRight: silence
-            )
-        }
+        try engine.load(EngineTranslation.song(song, click: click, offset: 0), recordings: recordings)
         let next: EnginePlayer = .init(
             engine: engine,
             wakeOutput: {

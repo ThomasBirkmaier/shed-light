@@ -78,10 +78,16 @@ struct SongEditor: View {
                 app.openTray(replacing: song.id)
             }
             .frame(minHeight: Theme.touchSize)
+            if app.hasDrumRecording(song.id) {
+                Button("Remove the drum recording", systemImage: "minus.circle") {
+                    Task { await app.removeDrumRecording(of: song.id) }
+                }
+                .frame(minHeight: Theme.touchSize)
+            }
         } header: {
             Text("Files")
         } footer: {
-            Text("Choose one new file or both. Your loops, your sections and your settings stay.")
+            Text("What you do not replace stays, and so do your loops, your sections and your settings.")
         }
         .listRowBackground(Color.panel)
     }

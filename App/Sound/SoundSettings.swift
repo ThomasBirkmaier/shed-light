@@ -5,6 +5,8 @@ struct SoundSettings: Equatable {
 
     /// The loudness of the band; at 1, it is that of its file.
     var band: SoundLevel = .init(value: 1)
+    /// The loudness of the drums if they have a recording of their own; at 1, it is that of their file.
+    var drums: SoundLevel = .init(value: 1)
     /// The loudness of the click.
     var click: SoundLevel = .init(value: Self.usualClick)
     /// The click on the first beat of a bar.

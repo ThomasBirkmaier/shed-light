@@ -1,0 +1,26 @@
+---
+id: e571bbad-e953-4480-b367-f3a76b632eae
+type: system-requirement
+status: draft
+title: Tell the drums from the song by the name
+rationale: Music programs name each export after the project and its part, and drummers add short notes such as "w/o click". A search for the word "drums" alone would take "Song without drums" for the drums.
+requirement-type: functional
+acceptance-criteria:
+  - key: zrbj
+    text: Given "My Song.mid" and recordings such as "My Song Drums", "Drums - My Song" or "My Song (Drums)" beside "My Song", "My Song no drums" or "My Song wo Drums", when they come in together, then the first kind holds the drums and the second kind the song.
+  - key: rcwq
+    text: Given a file name with words for the part and for a missing click, such as "My Song (short) wo click wo drums", when it comes in, then the song is called "My Song (short)".
+  - key: fgc3
+    text: Given two songs with three files each, when all come in together, then each song gets its own drums.
+  - key: h4bb
+    text: Given one MIDI file and two recordings that share no name with it, when they come in together, then they become one song.
+  - key: m8fn
+    text: Given a MIDI file and one recording that are both called "Drums", when they come in together, then the recording is the song.
+  - key: f5g7
+    text: Given two recordings with the same name in different formats, when they come in with their MIDI file, then the last one counts, and the app names the other one as left over.
+verification-method: test
+derives-from:
+  - { id: 0be16d21-160c-451c-b5ce-3fca846d363a, version: n2:e9f0d5b1c3a6c4bf, title: Practise a song from the own music program }
+---
+
+The app must tell from the words at the start or at the end of a file name whether a recording holds only the drums, and which song it belongs to. If the names do not say it, the first recording is the song and the second one holds the drums.

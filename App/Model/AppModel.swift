@@ -116,7 +116,7 @@ final class AppModel {
             try await show(
                 PracticeSession(song: song, record: record, settings: settings.practice),
                 title: DemoSong.title,
-                recording: .silence
+                recordings: .silence
             ) { [store] session in
                 try store.save(demoRecord: session.record)
             }
@@ -162,7 +162,7 @@ final class AppModel {
             try await show(
                 PracticeSession(song: opened.song, record: opened.record, settings: settings.practice),
                 title: entry.title,
-                recording: opened.recording
+                recordings: opened.recordings
             ) { [shelf] session in
                 try shelf.save(session, of: id)
             }
@@ -237,14 +237,14 @@ final class AppModel {
     private func show(
         _ session: PracticeSession,
         title: String,
-        recording: Recording,
+        recordings: SongRecordings,
         save: @escaping (PracticeSession) throws -> Void
     ) async throws {
         guard let studio: Studio else {
             throw SoundError.noOutput
         }
         practice?.stop()
-        let player: EnginePlayer = try await studio.open(session, recording: recording)
+        let player: EnginePlayer = try await studio.open(session, recordings: recordings)
         // The song before can have started again while the new one got ready.
         practice?.stop()
         practice = PracticeModel(title: title, session: session, player: player) { [weak self] session in

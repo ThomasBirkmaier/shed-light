@@ -69,7 +69,7 @@ struct SongShelfTests {
         let again: SongShelf.OpenedSong = try await shelf.open(id)
         #expect(shelf.library.songs.count == 1)
         #expect(again.record == session.record)
-        #expect(!again.recording.left.isEmpty)
+        #expect(!again.recordings.band.left.isEmpty)
     }
 
     @Test("[SR-887067/AK-qfrw] makes a second song of files with the same name if the drummer wants so")

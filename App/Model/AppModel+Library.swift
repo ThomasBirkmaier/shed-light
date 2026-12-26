@@ -56,4 +56,19 @@ extension AppModel {
             problem = Problem(title: "The library could not be saved", error: error)
         }
     }
+
+    /// Tells whether the drums of a song have a recording of their own.
+    func hasDrumRecording(_ song: LibrarySong.ID) -> Bool { shelf?.hasDrumRecording(song) ?? false }
+
+    /// Deletes the recording of the drums, or tells why that did not work.
+    func removeDrumRecording(of song: LibrarySong.ID) async {
+        do {
+            try shelf?.removeDrumRecording(of: song)
+        } catch {
+            problem = Problem(title: "The drum recording could not be deleted", error: error)
+        }
+        if settings.openSong == song {
+            await reopen()
+        }
+    }
 }

@@ -35,14 +35,25 @@ struct AppSettingsTests {
 
         let settings: SoundSettings = try JSONDecoder().decode(SoundSettings.self, from: Data(old.utf8))
 
-        #expect(settings == SoundSettings(band: SoundLevel(value: 1), click: SoundLevel(value: 0.4)))
+        #expect(
+            settings
+                == SoundSettings(
+                    band: SoundLevel(value: 1),
+                    drums: SoundLevel(value: 1),
+                    click: SoundLevel(value: 0.4)
+                )
+        )
         #expect(AppSettings.standard.sound.band == SoundLevel(value: 1))
     }
 
     @Test("[SR-85dd82/AK-r4dk] keeps the loudness that the drummer sets")
     func keepsLoudness() throws {
         var settings: AppSettings = .standard
-        settings.sound = SoundSettings(band: SoundLevel(value: 0.3), click: SoundLevel(value: 0.2))
+        settings.sound = SoundSettings(
+            band: SoundLevel(value: 0.3),
+            drums: SoundLevel(value: 0.6),
+            click: SoundLevel(value: 0.2)
+        )
         try FileStore(folder: folder.url).save(settings: settings)
 
         #expect(try FileStore(folder: folder.url).settings()?.sound == settings.sound)

@@ -1,8 +1,19 @@
-/// Finds out which files belong to the same song.
+/// Finds out which files belong to the same song: a MIDI file, a recording of the band and one of the drums.
 ///
-/// Files of one folder with the same name belong together. If a folder then still has one MIDI file and one audio
-/// file, those two belong together as well, because music programs name them differently.
-nonisolated struct ImportPairing: Equatable {
+/// Files of one folder with the same name belong together. If a folder then still has files without a partner and only
+/// one song that they can belong to, they belong to it, because music programs name the files of a song differently.
+nonisolated struct ImportPairing {
+    /// A MIDI file with its recordings.
+    private struct Group {
+        /// The MIDI file.
+        let score: ImportFile
+        /// The recordings so far.
+        var recordings: [ImportFile] = []
+    }
+
+    /// The number of recordings that a song can have.
+    private static let mostRecordings: Int = 2
+
     /// The songs in the order of their albums and names.
     let songs: [SongFiles]
     /// The audio files that belong to no song.
@@ -21,31 +32,45 @@ nonisolated struct ImportPairing: Equatable {
 
     /// Sorts the files of one folder into songs.
     private static func pair(_ files: [ImportFile]) -> (songs: [SongFiles], leftovers: [ImportFile]) {
-        let scores: [ImportFile] = files.filter { file in file.kind == .midi }
         var recordings: [ImportFile] = files.filter { file in file.kind == .audio }
-        var partners: [ImportFile: ImportFile] = [:]
-        for score: ImportFile in scores {
-            if let index: Int = recordings.lastIndex(where: { other in Self.matches(other, score) }) {
-                partners[score] = recordings.remove(at: index)
+        var groups: [Group] = files.filter { file in file.kind == .midi }.map { score in Group(score: score) }
+        for index: Int in groups.indices {
+            let name: String = groups[index].score.name
+            let own: RecordingPair = .init(
+                recordings.filter { file in PartName.areOfSameSong(file.name, name) }
+            )
+            groups[index].recordings = recordings.filter(own.contains)
+            recordings.removeAll(where: own.contains)
+        }
+        let alone: [Int] = groups.indices.filter { index in groups[index].recordings.isEmpty }
+        if let index: Int = alone.count == 1 ? alone.first : groups.count == 1 ? 0 : nil {
+            let all: [ImportFile] = groups[index].recordings + recordings
+            // Two files with the same name are two versions of the same recording.
+            let names: Set<PartName> = .init(all.map { file in PartName(file.name) })
+            let pair: RecordingPair = .init(all)
+            if all.count <= mostRecordings, names.count == all.count, all.allSatisfy(pair.contains) {
+                groups[index].recordings = all
+                recordings = []
             }
         }
-        let alone: [ImportFile] = scores.filter { score in partners[score] == nil }
-        if let score: ImportFile = alone.first, alone.count == 1, recordings.count == 1 {
-            partners[score] = recordings.removeLast()
-        }
-        let pairs: [SongFiles] = scores.map { score in
-            SongFiles(
-                name: partners[score]?.name ?? score.name,
-                album: score.album,
-                midi: score.url,
-                audio: partners[score]?.url
-            )
-        }
-        return (pairs.sorted { first, second in first.name < second.name }, recordings)
+        let sorted: [SongFiles] = groups.map { group in Self.files(of: group) }
+            .sorted { first, second in first.name < second.name }
+        return (sorted, recordings)
     }
 
-    /// Tells whether two files have the same name.
-    private static func matches(_ first: ImportFile, _ second: ImportFile) -> Bool {
-        first.name.lowercased() == second.name.lowercased()
+    /// Returns the files of a song.
+    private static func files(of group: Group) -> SongFiles {
+        let pair: RecordingPair = .init(group.recordings)
+        let score: ImportFile = group.score
+        // An export with one name for everything says nothing about the part.
+        let isSameName: Bool = pair.drums?.name.lowercased() == score.name.lowercased()
+        let isBand: Bool = pair.band == nil && pair.drums?.chosenPart == nil && isSameName
+        return SongFiles(
+            name: (pair.band ?? pair.drums ?? score).songTitle,
+            album: score.album,
+            midi: score.url,
+            audio: isBand ? pair.drums?.url : pair.band?.url,
+            drums: isBand ? nil : pair.drums?.url
+        )
     }
 }
