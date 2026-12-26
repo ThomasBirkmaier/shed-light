@@ -17,7 +17,7 @@ public struct ImportReport: Hashable, Sendable {
         /// The song has no fill that the app can find.
         case noFills
 
-        /// The song has no marker, so it is a single section.
+        /// The file has no marker, so the song is a single section until the drummer divides it.
         case noMarkers
 
         /// These keys have no instrument; the numbers count the strokes on each of them.
@@ -88,14 +88,17 @@ public struct ImportReport: Hashable, Sendable {
         let cutBars: [Int] = song.bars
             .filter { bar in bar.range.length < bar.timeSignature.ticksPerBar }
             .map(\.number)
-        let ignored: Int = song.score.markers.count { marker in marker.position >= song.end }
+        let ignored: Int = song.score.markers.count { marker in
+            song.nearestBarLine(to: marker.position) >= song.end
+        }
+        let hasFills: Bool = song.with(edits: .unchanged).spots.contains { spot in spot.kind == .fill }
         let possible: [Hint?] = [
             source.namesTempo ? nil : .assumedTempo,
             source.namesTimeSignature ? nil : .assumedTimeSignature,
             cutBars.isEmpty ? nil : .cutBars(cutBars),
             ignored == 0 ? nil : .ignoredMarkers(ignored),
             song.score.markers.isEmpty ? .noMarkers : nil,
-            song.spots.contains { spot in spot.kind == .fill } ? nil : .noFills,
+            hasFills ? nil : .noFills,
             source.unknownKeys.isEmpty ? nil : .unknownKeys(source.unknownKeys)
         ]
         return possible.compactMap(\.self)

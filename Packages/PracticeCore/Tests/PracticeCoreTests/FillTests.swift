@@ -85,6 +85,137 @@ struct FillTests {
         #expect(Self.fills(of: bars) == [[15, 3, 6]])
     }
 
+    @Test("[SR-993de2/AK-hcrb] finds a fill on the beats that only a longer bar has")
+    func longerBar() {
+        let five: Sketch.Bar = [
+            .hiHatClosed: "x-x-x-x-------------",
+            .snare: "----X---XXXX--------",
+            .kick: "X-------------------",
+            .tom1: "------------XXXX----",
+            .floorTom: "----------------XXXX"
+        ]
+        let six: Sketch.Bar = [
+            .hiHatClosed: "x-x-x-x-x-x-x-x---------",
+            .snare: "----X-------X---XXXX----",
+            .kick: "X-------X---------------",
+            .floorTom: "--------------------XXXX"
+        ]
+        let plain: Sketch.Bar = [
+            .hiHatClosed: "x-x-x-x-x-x-x-x-x-x-x-x-",
+            .snare: "----X-------X-------X---",
+            .kick: "X-------X-------X-------"
+        ]
+
+        #expect(Self.fills(of: Self.phrase(endingWith: five)) == [[7, 3, 3]])
+        #expect(Self.fills(of: Self.phrase(endingWith: six)) == [[7, 5, 2]])
+        #expect(Self.fills(of: Self.phrase(endingWith: plain)).isEmpty)
+    }
+
+    @Test("[SR-993de2/AK-ckjf] makes one fill of a bar that is busy at its start and its end")
+    func busyEnds() {
+        let bar: Sketch.Bar = [
+            .tom1: "XXXX----X-------",
+            .floorTom: "------------XXXX",
+            .kick: "------X---X-----"
+        ]
+
+        #expect(Self.fills(of: Self.phrase(endingWith: bar)) == [[7, 1, 4]])
+    }
+
+    @Test("[SR-993de2/AK-nmtf] finds a fill on the snare after a beat on the toms")
+    func afterToms() {
+        let beat: Sketch.Bar = [.floorTom: "X-XXX-XXX-XXX-XX", .kick: "X-------X-------"]
+        let fill: Sketch.Bar = [
+            .floorTom: "X-XXX-XX--------",
+            .snare: "--------XXXXXXXX",
+            .kick: "X---------------"
+        ]
+
+        #expect(Self.fills(of: [Sketch.Bar](repeating: beat, count: 7) + [fill]) == [[7, 3, 2]])
+    }
+
+    @Test("[SR-993de2/AK-xqhb] finds the fill of a part with another beat, not the part itself")
+    func otherPart() {
+        let beat: Sketch.Bar = [.floorTom: "x-x-XxxXx-x-Xxxx", .kick: "X-------X-------"]
+        let fill: Sketch.Bar = [
+            .floorTom: "x-x-Xxx---------",
+            .snare: "--------XXXXXXXX",
+            .kick: "X---------------"
+        ]
+        let around = Sketch.plainPhrase + Sketch.plainPhrase
+
+        #expect(
+            Self.fills(of: around + [Sketch.Bar](repeating: beat, count: 7) + [fill] + around) == [[23, 3, 2]]
+        )
+    }
+
+    @Test("[SR-993de2/AK-c261] finds a fill of two bars in a section of three")
+    func shortSection() {
+        let fill: [Sketch.Bar] = [
+            [.tom1: "XXXXXXXX--------", .tom2: "--------XXXXXXXX"],
+            [.tom2: "XXXXXXXX--------", .floorTom: "--------XXXXXXXX"]
+        ]
+        let song = Sketch(
+            bars: Sketch.plainPhrase + [Sketch.groove] + fill + Sketch.plainPhrase,
+            markers: [0: "Verse", 8: "Break", 11: "Chorus"]
+        )
+        .song
+        let fills = song.spots.filter { spot in spot.kind == .fill }
+
+        #expect(fills.map(\.barIndex) == [9])
+        #expect(fills.map(\.range.length) == [8 * Position.ticksPerQuarter])
+    }
+
+    @Test("[SR-993de2/AK-jx4g] finds the beat of a fill in a bar of six eighth notes")
+    func compoundTime() {
+        let beat: Sketch.Bar = [.hiHatClosed: "x-x-x-x-x-x-", .kick: "X-----------", .snare: "------X-----"]
+        let fill: Sketch.Bar = [
+            .hiHatClosed: "x-x-x-------",
+            .kick: "X-----------",
+            .tom1: "------XXX---",
+            .floorTom: "---------XXX"
+        ]
+        let score = Sketch(bars: [Sketch.Bar](repeating: beat, count: 7) + [fill]).score
+        let meters = [TimeSignature(beats: 6, noteValue: 8)].compactMap(\.self)
+            .map { signature in MeterChange(position: .zero, timeSignature: signature) }
+        let compound = Score(
+            notes: score.notes,
+            tempoChanges: score.tempoMap.changes,
+            meterChanges: meters,
+            markers: [],
+            source: .unknown
+        )
+        let spot = Song(score: compound, audioDuration: nil, edits: .unchanged).spots.first
+
+        #expect(spot?.barIndex == 7)
+        #expect(spot?.beat == 4)
+        #expect(spot?.range.length == 6 * Position.ticksPerSixteenth)
+    }
+
+    @Test("[SR-ce2a87/AK-hw2w] recognises a fill that is played a little later")
+    func looseFills() {
+        var sketch = Sketch(bars: Sketch.phrase + Sketch.phrase)
+        sketch.delays = Dictionary(uniqueKeysWithValues: (0..<16).map { bar in (bar, bar < 8 ? 430 : 522) })
+        let spots = sketch.song.spots
+
+        #expect(spots.map(\.range) == Sketch(bars: sketch.bars).song.spots.map(\.range))
+        #expect(spots.last?.twin == spots.first?.id)
+        #expect(spots.count == 2)
+    }
+
+    @Test("[SR-92b7ff/AK-qctr] names the first fill if a later one resembles only the one between them")
+    func twinChain() {
+        let kicks = ["X---X---X-------", "X---X---X---X---", "X---X---X---XXX-"]
+        let bars = kicks.flatMap { kick in
+            Self.phrase(endingWith: [
+                .snare: "XXXXXXXX--------", .floorTom: "--------XXXXXXXX", .kick: kick
+            ])
+        }
+        let spots = Sketch(bars: bars).song.spots
+
+        #expect(spots.map(\.twin) == [nil, spots[0].id, spots[0].id])
+    }
+
     @Test("[SR-92b7ff/AK-wjw0] names the first fill with the same strokes")
     func twins() {
         let song = Sketch(bars: Sketch.phrase + Self.phrase(endingWith: Sketch.otherFill) + Sketch.phrase)

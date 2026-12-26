@@ -27,6 +27,12 @@ public struct Position: Hashable, Comparable, Codable, Sendable {
     /// The distance from the start of the song in sixteenth notes, for drawing.
     public var sixteenths: Double { Double(ticks) / Double(Self.ticksPerSixteenth) }
 
+    /// The sixty-fourth note that is nearest to the place.
+    var nearestSixtyFourth: Self {
+        let steps: Int = ticks.nearestQuotient(dividedBy: Self.ticksPerSixtyFourth)
+        return Self(ticks: steps * Self.ticksPerSixtyFourth)
+    }
+
     /// Creates the place that lies the given number of ticks after the start, kept within the limits of a song.
     public init(ticks: Int) {
         self.ticks = ticks.clamped(to: 0...Self.maximumQuarters * Self.ticksPerQuarter)

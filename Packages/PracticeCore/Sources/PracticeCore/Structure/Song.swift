@@ -5,6 +5,12 @@ public struct Song: Hashable, Sendable {
     /// The number of bars without a stroke that make a rest.
     public static let minimumRestBars: Int = 4
 
+    /// The length in seconds by which a recording can go beyond a bar without another bar for it.
+    ///
+    /// A MIDI file rounds its tempos, and an audio format adds a little silence, so a recording that ends with a bar
+    /// can last a moment longer.
+    private static let audioOverhang: Double = 0.05
+
     /// The score that the song follows from.
     public let score: Score
 
@@ -45,8 +51,10 @@ public struct Song: Hashable, Sendable {
     ///
     /// The song ends with the bar that holds the last stroke or the end of the audio, whichever comes later.
     public init(score: Score, audioDuration: Double?, edits: SongEdits) {
-        let lastStroke: Position = score.notes.last?.position.advanced(by: 1) ?? .zero
-        let audioEnd: Position = audioDuration.map(score.tempoMap.position(atSeconds:)) ?? .zero
+        let lastStroke: Position = score.notes.last?.position.nearestSixtyFourth.advanced(by: 1) ?? .zero
+        let audioEnd: Position =
+            audioDuration.map { seconds in score.tempoMap.position(atSeconds: seconds - Self.audioOverhang) }
+            ?? .zero
         let latest: Position = max(lastStroke, audioEnd)
         var starts: [SectionStart] = []
         let barGrid: BarGrid = .init(meterChanges: score.meterChanges, end: latest) { grid in
@@ -58,8 +66,9 @@ public struct Song: Hashable, Sendable {
             )
             return Set(starts.map(\.position))
         }
-        let rounded: [DrumNote] = score.notes.map(Self.rounded)
-        let strokes: [ArraySlice<DrumNote>] = barGrid.practiceBars.map { bar in rounded.inside(bar.range) }
+        let strokes: [ArraySlice<DrumNote>] = barGrid.practiceBars.map { bar in
+            score.notes.counted(in: bar.range)
+        }
         let outline: [Section] = Self.outline(starts: starts, bars: barGrid.practiceBars)
         let finder: FillFinder = .init(bars: barGrid.practiceBars, notes: strokes)
         let fills: [PositionRange] = outline.flatMap { section in finder.fills(in: section.bars) }
@@ -69,19 +78,9 @@ public struct Song: Hashable, Sendable {
         bars = barGrid.bars
         practiceBars = barGrid.practiceBars
         sections = Self.withGrooves(outline, bars: barGrid.practiceBars, notes: strokes, fills: fills)
-        spots = SpotList(notes: rounded, bars: barGrid.practiceBars, sections: outline)
+        spots = SpotList(notes: score.notes, bars: barGrid.practiceBars, sections: outline)
             .spots(fills: fills, edits: edits)
         rests = Self.rests(in: strokes)
-    }
-
-    /// Returns the stroke at the nearest sixty-fourth note, for the comparison of strokes.
-    private static func rounded(_ note: DrumNote) -> DrumNote {
-        let steps: Int = note.position.ticks.nearestQuotient(dividedBy: Position.ticksPerSixtyFourth)
-        return DrumNote(
-            position: Position(ticks: steps * Position.ticksPerSixtyFourth),
-            instrument: note.instrument,
-            velocity: note.velocity
-        )
     }
 
     /// Returns the sections without their grooves.

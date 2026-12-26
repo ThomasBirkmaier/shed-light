@@ -32,6 +32,9 @@ struct Sketch {
     /// The tempos in quarter notes per minute, by the index of the bar from which they hold.
     var tempos: [Int: Int] = [0: standardTempo]
 
+    /// The number of ticks by which the strokes of a bar come late, by the index of the bar; early ones have a minus.
+    var delays: [Int: Int] = [:]
+
     /// The number of sixteenth notes before each bar, and at the end the number in the whole song.
     private var barStarts: [Int] {
         bars.reduce(into: [0]) { starts, bar in starts.append((starts.last ?? 0) + Self.length(of: bar)) }
@@ -58,12 +61,13 @@ struct Sketch {
 
     /// The strokes of all bars.
     private var notes: [DrumNote] {
-        zip(bars, barStarts).flatMap { bar, start in
-            bar.flatMap { instrument, line in
+        bars.enumerated().flatMap { index, bar in
+            let start = start(ofBar: index).advanced(by: delays[index] ?? 0)
+            return bar.flatMap { instrument, line in
                 line.enumerated().compactMap { offset, character in
                     Self.velocities[character].map { velocity in
                         DrumNote(
-                            position: Position(ticks: (start + offset) * Position.ticksPerSixteenth),
+                            position: start.advanced(by: offset * Position.ticksPerSixteenth),
                             instrument: instrument,
                             velocity: velocity
                         )

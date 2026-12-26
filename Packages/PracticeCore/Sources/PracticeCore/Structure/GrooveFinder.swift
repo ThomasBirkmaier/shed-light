@@ -1,10 +1,11 @@
 /// Finds out which sections of a song share a groove.
 struct GrooveFinder {
-    /// What makes the groove of a bar: its length, its snare and its kick.
+    /// What makes the groove of a bar: its length, its snare and its kick, or its toms if it has neither.
     private struct Beat: Hashable {
         let length: Int
         let snare: BeatPattern
         let kick: BeatPattern
+        let toms: BeatPattern
 
         /// Tells whether the kick plays on nearly every sixteenth note.
         var isKickCarpet: Bool {
@@ -19,7 +20,7 @@ struct GrooveFinder {
             }
             let kickShare: Double =
                 isKickCarpet && other.isKickCarpet ? 1 : kick.similarity(to: other.kick)
-            return min(kickShare, snare.similarity(to: other.snare))
+            return min(kickShare, snare.similarity(to: other.snare), toms.similarity(to: other.toms))
         }
     }
 
@@ -28,6 +29,9 @@ struct GrooveFinder {
 
     /// Two sections share a groove if the bars of each are like bars of the other by more than this share.
     private static let sharedShare: Double = 0.75
+
+    /// The part of a share that can be an error of the arithmetic.
+    private static let rounding: Double = 0.000001
 
     /// The bars of the first section of each groove, with the number of times that each occurs.
     private var models: [[Beat: Int]] = []
@@ -39,13 +43,24 @@ struct GrooveFinder {
         return lengths.isEmpty ? 0 : lengths[lengths.count.half]
     }
 
-    /// Returns how much the first bars are like bars among the second ones, on average.
-    private static func resemblance(of first: [Beat: Int], to second: [Beat: Int]) -> Double {
+    /// Tells whether the first bars are like bars among the second ones, on average.
+    private static func isLike(_ first: [Beat: Int], _ second: [Beat: Int]) -> Bool {
         let sum: Double = first.reduce(0) { sum, entry in
             sum + Double(entry.value)
                 * (second.keys.map { beat in beat.similarity(to: entry.key) }.max() ?? 0)
         }
-        return sum / Double(max(first.values.reduce(0, +), 1))
+        let average: Double = sum / Double(max(first.values.reduce(0, +), 1))
+        // The sum depends a little on the order of a dictionary, which changes from one start of the app to the next.
+        return average > Self.sharedShare + Self.rounding
+    }
+
+    /// Returns the strokes on some lanes of a bar.
+    private static func pattern(
+        of notes: ArraySlice<DrumNote>,
+        in bar: PracticeBar,
+        where isWanted: (DrumLane) -> Bool
+    ) -> BeatPattern {
+        BeatPattern(notes.filter { note in isWanted(note.instrument.lane) }, from: bar.range.lowerBound)
     }
 
     /// Returns the groove of a section, given its bars without fills and the strokes in each of them.
@@ -55,11 +70,14 @@ struct GrooveFinder {
         var beats: [Beat: Int] = [:]
         for (bar, notes): (PracticeBar, ArraySlice<DrumNote>) in bars
         where notes.contains(where: { note in !note.instrument.lane.isAccentCymbal }) {
-            let start: Position = bar.range.lowerBound
+            let hasBackbone: Bool = notes.contains { note in
+                note.instrument.lane == .snare || note.instrument.lane == .kick
+            }
             let beat: Beat = .init(
                 length: bar.range.length,
-                snare: BeatPattern(notes.filter { note in note.instrument.lane == .snare }, from: start),
-                kick: BeatPattern(notes.filter { note in note.instrument.lane == .kick }, from: start)
+                snare: Self.pattern(of: notes, in: bar) { lane in lane == .snare },
+                kick: Self.pattern(of: notes, in: bar) { lane in lane == .kick },
+                toms: Self.pattern(of: notes, in: bar) { lane in lane.isTom && !hasBackbone }
             )
             beats[beat, default: 0] += 1
         }
@@ -68,8 +86,7 @@ struct GrooveFinder {
         }
         let known: Int? = models.firstIndex { model in
             Self.usualLength(of: model) == Self.usualLength(of: beats)
-                && Self.resemblance(of: beats, to: model) > Self.sharedShare
-                && Self.resemblance(of: model, to: beats) > Self.sharedShare
+                && Self.isLike(beats, model) && Self.isLike(model, beats)
         }
         if let known: Int {
             return Groove(index: known)

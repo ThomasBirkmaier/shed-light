@@ -45,6 +45,27 @@ struct BarTests {
         #expect(Song(score: sketch.score, audioDuration: 4.1, edits: .unchanged).bars.count == 3)
     }
 
+    @Test("[SR-b460e3/AK-yp07] makes no bar for a recording that ends with the last one")
+    func overhang() {
+        let tempos = Array(60...220)
+        let counts = tempos.map { tempo in
+            var sketch = Sketch(bars: Sketch.phrase)
+            sketch.tempos = [0: tempo]
+            let seconds = 32 * 60 / Double(tempo)
+            return Song(score: sketch.score, audioDuration: seconds, edits: .unchanged).bars.count
+        }
+
+        #expect(counts == tempos.map { _ in 8 })
+    }
+
+    @Test("[SR-ce2a87/AK-pjcv] makes a bar for a last stroke just before its start")
+    func earlyLastStroke() {
+        var sketch = Sketch(bars: [Sketch.groove, Sketch.groove, [.kick: "X---------------"]])
+        sketch.delays = [2: -154]
+
+        #expect(sketch.song.bars.count == 3)
+    }
+
     @Test("[SR-c78327/AK-phm8] joins single quarter notes to bars like the one before")
     func joinedQuarters() {
         let quarters = [Sketch.Bar](repeating: Sketch.quarter, count: 6)

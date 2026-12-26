@@ -43,8 +43,16 @@ struct ImportReportTests {
     }
 
     @Test("[SR-8493a4/AK-csbn] has no hint about a complete song")
-    func completeSong() {
-        #expect(ImportReport(of: Sketch.threeSections.song).hints.isEmpty)
+    func completeSong() throws {
+        let beats = (0..<30).map { beat in
+            MIDISketch.Event.note(beat.isMultiple(of: 2) ? 36 : 38, at: beat * 480)
+        }
+        let fill = (0..<8).map { step in MIDISketch.Event.note(48, at: 14_400 + step * 120) }
+        let start: [MIDISketch.Event] = [
+            .tempo(400_000, at: 0), .meter(4, power: 2, at: 0), .marker("Verse", at: 0)
+        ]
+
+        #expect(try Self.hints(start + beats + fill).isEmpty)
     }
 
     @Test("[SR-8493a4/AK-hcxc] tells what the file does not name")
@@ -73,6 +81,34 @@ struct ImportReportTests {
         sketch.markers = [0: "Verse", 9: "Late"]
 
         #expect(ImportReport(of: sketch.song).hints == [.ignoredMarkers(1)])
+    }
+
+    @Test("[SR-8493a4/AK-frbr] counts a marker that is nearer to the end of the song than to its last bar")
+    func markerInLastBar() {
+        let sketch = Sketch(bars: Sketch.phrase)
+        func hints(quarters: Int) -> [ImportReport.Hint] {
+            let place = sketch.song.end.advanced(by: -quarters * Position.ticksPerQuarter)
+            let score = Score(
+                notes: sketch.score.notes,
+                tempoChanges: [],
+                meterChanges: [],
+                markers: [Marker(position: .zero, name: "Verse"), Marker(position: place, name: "End")],
+                source: .unknown
+            )
+            return ImportReport(of: Song(score: score, audioDuration: nil, edits: .unchanged)).hints
+        }
+
+        #expect(hints(quarters: 1) == [.ignoredMarkers(1)])
+        #expect(hints(quarters: 3).isEmpty)
+    }
+
+    @Test("[SR-8493a4/AK-tb64] does not miss a fill that the drummer removed")
+    func removedFill() {
+        let song = Sketch(bars: Sketch.phrase, markers: [0: "Verse"]).song
+        let edited = PracticeSession.new(song).after(.removeSpot(song.spots[0].id)).song
+
+        #expect(edited.spots.isEmpty)
+        #expect(ImportReport(of: edited).hints.isEmpty)
     }
 
     @Test("[SR-8493a4/AK-mm46] tells when the song has no markers and no fills")

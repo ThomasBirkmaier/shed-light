@@ -26,6 +26,11 @@ public struct Spot: Hashable, Identifiable, Sendable {
     /// The first fill of the song with nearly the same strokes, or nothing if this fill is the first.
     public let twin: SpotID?
 
+    /// All fills of the song that share their progress with this place, in the order of the song.
+    ///
+    /// The place itself is among them, and so are the fills that the drummer removed, because they can come back.
+    let group: [SpotID]
+
     /// The kind of the place.
     public var kind: SpotKind { id.kind }
 }
