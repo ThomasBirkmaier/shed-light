@@ -1,0 +1,43 @@
+# Metamodel of ReqSeq practices: ways of working for AI agents in software repositories.
+# It extends the ReqSeq standard model (standard-model.yaml next to it) by four types and one relation kind,
+# and adds limits to derives-from and the definitions of the rule fields there. Change it only with `reqseq metamodel` commands.
+# A moment is a use case: an act of the agent that changes the repository, in no order.
+reqseq-metamodel: 1
+types:
+- key: rule
+  name: Rule
+  prefix: R
+  extends: system-requirement
+  abstract: true
+  description: What must hold for an agent's work. The text states it in one sentence; the title is a short name of the goal, without "and", and holds nothing that is missing in the text. The requirement type is constraint, the package is the one whose folder holds the rule; a field that the metamodel does not require stays empty. An agent writes the rationale and the explanation itself, without waiting for a person.
+  required:
+  - verification-method
+  - packages
+  - rationale
+  - explanation
+- key: topic-rule
+  name: Topic rule
+  prefix: TR
+  extends: rule
+  description: "A rule of a topic: states a goal, names no tool and derives from the moments whose act can break it."
+- key: tool-rule
+  name: Tool rule
+  prefix: TL
+  extends: rule
+  description: 'A rule of an implementation, only for what a capable model does not know about a tool: states how that tool meets the goal of a topic rule and derives from exactly that topic rule of a required package. The title names the tool together with the goal, such as "ReqSeq decisions for open points".'
+- key: moment
+  name: Moment
+  prefix: M
+  extends: use-case
+  description: An act of the agent that changes the repository, in no order. Its text says what the agent does.
+  required:
+  - packages
+relations:
+- key: requires
+  name: Requires
+  description: A package that a project must take too.
+  inverse-name: Required by
+  source-types:
+  - package
+  target-types:
+  - package
