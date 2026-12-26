@@ -76,7 +76,7 @@ extension AppModel {
 
     /// Goes on with the rounds of a song that plays while no screen follows it, because the display is dark.
     func followUnseen() async {
-        while !Task.isCancelled, let practice: PracticeModel, practice.session.isPlaying {
+        while !Task.isCancelled, let practice: PracticeModel, practice.session.isPlaying || isGoingOn {
             _ = practice.follow(at: CACurrentMediaTime())
             try? await Task.sleep(for: Self.unseenInterval)
         }

@@ -8,7 +8,16 @@ final class PedalView: UIView {
         // Set by the screen that uses the pedal.
     }
 
-    override var canBecomeFirstResponder: Bool { true }
+    /// Tells whether the keys control the song.
+    var isActive: Bool = false {
+        didSet {
+            if isActive != oldValue {
+                listen()
+            }
+        }
+    }
+
+    override var canBecomeFirstResponder: Bool { isActive }
 
     /// The keys of the pedal.
     ///
@@ -27,8 +36,15 @@ final class PedalView: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window != nil {
+        listen()
+    }
+
+    /// Takes the keys, or leaves them to others.
+    private func listen() {
+        if isActive, window != nil {
             becomeFirstResponder()
+        } else {
+            resignFirstResponder()
         }
     }
 

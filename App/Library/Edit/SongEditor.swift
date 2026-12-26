@@ -8,10 +8,6 @@ struct SongEditor: View {
     /// The song.
     let song: LibrarySong
 
-    /// Closes the screen.
-    @Environment(\.dismiss)
-    private var dismiss: DismissAction
-
     /// The songs, albums and playlists.
     private var library: Library { app.shelf?.library ?? .empty }
 
@@ -53,7 +49,6 @@ struct SongEditor: View {
             .listRowBackground(Color.panel)
             Section {
                 Button("Delete song", systemImage: "trash", role: .destructive) {
-                    dismiss()
                     Task { await app.remove(song.id) }
                 }
                 .frame(minHeight: Theme.touchSize)
@@ -120,7 +115,7 @@ struct SongEditor: View {
                 app.changeLibrary { library in library.setSongs([song.id], of: library.addGig(named: name)) }
             }
         }
-        .tint(.success)
+        .tint(.mutedInk)
         .listRowBackground(Color.panel)
     }
 

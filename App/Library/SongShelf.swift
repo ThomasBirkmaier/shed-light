@@ -159,6 +159,14 @@ final class SongShelf {
         return song.score.source.keys
     }
 
+    /// Draws the cover of a song from its notes.
+    func cover(of id: LibrarySong.ID) async throws -> SongCover {
+        try await SongReader.cover(
+            of: try store.files(of: id).midi,
+            drumMap: try record(of: id).drumMap ?? library.drumMap
+        )
+    }
+
     /// Changes titles, albums and playlists.
     func change(_ change: (inout Library) -> Void) throws {
         var changed: Library = library

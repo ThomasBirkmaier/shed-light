@@ -51,6 +51,24 @@ final class PracticeScreenTests: CheckedTestCase {
         check(waitForSong(of: app, toPlay: false), "The song does not stop after a tap.")
     }
 
+    /// `[SR-cae53c/AK-m4ys]` The song plays on while the drummer looks into the library.
+    @MainActor
+    func testPlaysOnInTheLibrary() {
+        let app = openApp(turnedTo: .portrait)
+        stage(of: app).tap()
+        check(waitForSong(of: app, toPlay: true), "The song does not play after a tap.")
+
+        app.buttons["library"].tap()
+        let song = app.buttons["practice"]
+        check(song.waitForExistence(timeout: patience), "The library does not show the open song.")
+        check(app.buttons["Pause"].exists, "The library does not offer to stop the song.")
+        keepScreenshot(named: "Library")
+        song.tap()
+
+        check(stage(of: app).wait(for: \.isHittable, toEqual: true, timeout: patience), "The notes are gone.")
+        check(waitForSong(of: app, toPlay: true), "The song does not play on.")
+    }
+
     /// `[SR-7377d8/AK-w9zp]` The screen turns from landscape to portrait.
     @MainActor
     func testTurnsToPortrait() {
@@ -124,7 +142,14 @@ final class PracticeScreenTests: CheckedTestCase {
         XCUIDevice.shared.orientation = orientation
         let app = XCUIApplication()
         app.launch()
-        check(stage(of: app).waitForExistence(timeout: patience), "The app shows no notes.")
+        // A new installation shows the gestures over the notes first.
+        let hints = app.buttons["hints"]
+        if stage(of: app).waitForExistence(timeout: patience), hints.exists {
+            keepScreenshot(named: "Gestures")
+            hints.tap()
+        }
+        let isReady = stage(of: app).wait(for: \.isHittable, toEqual: true, timeout: patience)
+        check(isReady, "The app shows no notes.")
         return app
     }
 

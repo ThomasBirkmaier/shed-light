@@ -17,19 +17,52 @@ struct AppSettings: Equatable {
     var brightness: Brightness = .automatic
     /// Tells whether the screen stays on its side, however the iPhone is held.
     var staysOnItsSide: Bool = false
+    /// Tells whether the drummer has seen the gestures of the practice screen.
+    var knowsGestures: Bool = false
     /// Tells whether the drummer has seen where the tempo and the levels live while the iPhone lies on its side.
     var knowsIsland: Bool = false
-    /// How loud everything is and what the click sounds like.
-    var sound: SoundSettings = .init()
+    /// How loud everything in the open song is, and what the click sounds like.
+    var sound: SoundSettings = .init() {
+        didSet {
+            if let openSong: LibrarySong.ID, sound.songLevels != oldValue.songLevels {
+                levels[openSong] = sound.songLevels
+            }
+        }
+    }
+
+    /// How loud each part of the songs is that the drummer has changed.
+    var levels: [LibrarySong.ID: SongLevels] = [:]
     /// How much later than the system knows the sound of a device arrives, in seconds, by the identifier of the device.
     var delays: [String: TimeInterval] = [:]
 
     /// The song that the drummer practiced last, or nothing for the song that comes with the app.
+    ///
+    /// `open(_:)` changes it.
     var openSong: LibrarySong.ID?
+
+    /// The album or the playlist from which the drummer opened that song, or nothing.
+    var openList: OpenList?
 
     /// Creates the settings of a new installation.
     private init() {
         // Every property has its standard value.
+    }
+
+    /// Remembers which song is open and brings back its levels.
+    ///
+    /// A song without levels of its own takes those of the song before, because the drummer mostly keeps the loudness
+    /// of the click. Nothing in it is mute, so that no part seems to be missing.
+    ///
+    /// - Parameter song: The song, or nothing for the one that comes with the app.
+    mutating func open(_ song: LibrarySong.ID?) {
+        openSong = nil
+        sound.songLevels = song.flatMap { song in levels[song] } ?? sound.songLevels.sounding
+        openSong = song
+    }
+
+    /// Forgets a song that the drummer deletes.
+    mutating func forget(_ song: LibrarySong.ID) {
+        levels[song] = nil
     }
 
     /// Returns how much later than the system knows the sound of a device arrives, in seconds.

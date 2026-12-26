@@ -6,10 +6,16 @@ import CoreFoundation
 nonisolated enum Theme {
     /// The sizes of the texts.
     enum TextSize {
+        /// The name of the library.
+        static let screen: CGFloat = 34
+        /// The name of a page of its own, such as that of an album.
+        static let page: CGFloat = 30
         /// The title of a list.
         static let title: CGFloat = 20
         /// The main words on a button.
         static let button: CGFloat = 17
+        /// The name of something that a text explains.
+        static let hint: CGFloat = 16
         /// The usual size.
         static let body: CGFloat = 15
         /// The words beside something larger, and the heading of a group.
@@ -28,6 +34,9 @@ nonisolated enum Theme {
     static let margin: CGFloat = 14
     /// The space between the content of an upright screen and its edge.
     static let screenMargin: CGFloat = 20
+    /// The side of the cover in a line, and the rounding of its corners.
+    static let coverSide: CGFloat = 44
+    static let coverRadius: CGFloat = 6
     /// The opacity of a button that does nothing now.
     static let restingOpacity: Double = 0.4
     /// The height of the control for a setting.

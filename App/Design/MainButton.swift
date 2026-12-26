@@ -18,10 +18,10 @@ struct MainButton: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: Theme.TextSize.button, weight: .semibold))
-                .foregroundStyle(.inkOnHighlight)
+                .foregroundStyle(.stage)
                 .frame(maxWidth: .infinity)
                 .frame(height: Self.height)
-                .background(.highlight, in: .capsule)
+                .background(.ink, in: .capsule)
                 .opacity(isEnabled ? 1 : Theme.restingOpacity)
                 .contentShape(.capsule)
         }

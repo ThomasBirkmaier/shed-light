@@ -38,7 +38,7 @@ struct DrumMapScreen: View {
             Section {
                 if song != nil {
                     Toggle("Own drum map for this song", isOn: hasOwnMap)
-                        .tint(.success)
+                        .tint(.mutedInk)
                 }
                 Button("Read a drum map of Addictive Drums 2", systemImage: "folder") { isChoosing = true }
                     .frame(minHeight: Theme.touchSize)

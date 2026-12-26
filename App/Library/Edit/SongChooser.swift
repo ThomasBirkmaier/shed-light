@@ -49,7 +49,7 @@ struct SongChooser: View {
                         .font(.system(size: Theme.TextSize.button, weight: .semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(isChosen ? .success : .mutedInk)
+                        .foregroundStyle(isChosen ? .ink : .mutedInk)
                         .accessibilityHidden(true)
                 }
                 .frame(minHeight: Theme.touchSize)

@@ -68,6 +68,16 @@ struct SettingsScreen: View {
                 chosen: app.settings.staysOnItsSide
             ) { staysOnItsSide in app.settings.staysOnItsSide = staysOnItsSide }
         }
+        if app.practice != nil {
+            Button(action: app.openHints) {
+                Text("Show the gestures")
+                    .font(.system(size: Theme.TextSize.body))
+                    .frame(maxWidth: .infinity, minHeight: Theme.touchSize, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            Divider()
+        }
     }
 
     /// The version of the app; a tap shows how smoothly the notes run.

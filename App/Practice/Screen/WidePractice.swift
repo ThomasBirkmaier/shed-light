@@ -51,8 +51,8 @@ struct WidePractice: View {
         .onChange(of: hasLessMotion, initial: true) {
             model.island.hasMotion = !hasLessMotion
         }
-        .onChange(of: app.isLibraryOpen, initial: true) {
-            if !app.isLibraryOpen, !app.settings.knowsIsland {
+        .onChange(of: app.isLibraryOpen || app.showsHints, initial: true) {
+            if !app.isLibraryOpen, !app.showsHints, !app.settings.knowsIsland {
                 app.settings.knowsIsland = true
                 model.island.greet()
             }

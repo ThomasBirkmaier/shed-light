@@ -109,6 +109,24 @@ struct EnginePlayerTests {
         #expect(try studio.moment().position < end)
     }
 
+    @Test("[SR-95bed6/AK-w6hc] tells the app when the whole song is over, and not when a loop starts again")
+    func tellsEnd() throws {
+        let model: PracticeModel = try studio.open(song)
+        var endCount: Int = 0
+        model.songEnded = { endCount += 1 }
+        let barCount: Int = song.practiceBars.count
+        model.send(.loopBars((barCount - 1)..<barCount))
+        model.send(.togglePlayback)
+        studio.run(for: 8, following: model)
+        #expect(endCount == 0)
+
+        model.send(.setStage(.song))
+        studio.run(for: 8, following: model)
+
+        #expect(endCount == 1)
+        #expect(!model.session.isPlaying)
+    }
+
     @Test("[SR-619df8/AK-g6mc] plays on without a gap when the bars of the loop change")
     func movesWithoutGap() throws {
         let model: PracticeModel = try studio.open(song)

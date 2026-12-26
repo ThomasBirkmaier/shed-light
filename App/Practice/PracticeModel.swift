@@ -36,6 +36,10 @@ final class PracticeModel {
     @ObservationIgnored var zoomChanged: (Double) -> Void = { _ in
         // Set by the state of the app.
     }
+    /// Hears that the whole song is over.
+    @ObservationIgnored var songEnded: () -> Void = {
+        // Set by the state of the app.
+    }
     /// What the last frame of the notes showed, or nothing before the first one.
     @ObservationIgnored private(set) var stage: StageReport?
     /// Counts how smoothly the notes ran since the song was opened.
@@ -311,6 +315,7 @@ final class PracticeModel {
         heardPosition = nil
         guard session.handle(.finishRound) != .stop else {
             player.stop()
+            songEnded()
             return true
         }
         if let round: Round = moment.round, round != session.round {

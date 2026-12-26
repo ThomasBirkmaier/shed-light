@@ -57,6 +57,25 @@ nonisolated enum SongReader {
         )
     }
 
+    /// Draws the cover of a song from its MIDI file.
+    ///
+    /// - Parameters:
+    ///   - midi: The MIDI file.
+    ///   - drumMap: The drum of each key.
+    /// - Returns: The cover.
+    /// - Throws: The reason why the MIDI file cannot become a song.
+    @concurrent
+    static func cover(of midi: URL, drumMap: DrumMap) async throws -> SongCover {
+        SongCover(
+            Song(
+                file: try score(in: midi, drumMap: drumMap),
+                placement: .unmeasured,
+                audioDuration: nil,
+                edits: .unchanged
+            )
+        )
+    }
+
     /// Reads a MIDI file.
     private static func score(in midi: URL, drumMap: DrumMap) throws -> Score {
         try MIDIImporter(drumMap: drumMap).score(from: Array(Data(contentsOf: midi)))

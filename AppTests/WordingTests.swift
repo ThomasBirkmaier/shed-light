@@ -84,4 +84,18 @@ struct WordingTests {
         #expect(LevelPart.all(hasDrums: true).map(\.rawValue) == ["Song", "Drums", "Click"])
         #expect(LevelPart.all(hasDrums: false).map(\.rawValue) == ["Song", "Click"])
     }
+
+    @Test(
+        "[SR-cae53c/AK-t7qe] tells in the library what repeats and how fast, or which section of the song plays"
+    )
+    func summarizes() throws {
+        rehearsal.model.send(.selectSpot(try #require(rehearsal.model.session.song.spots.first).id))
+        #expect(words.summary == "Fill 1 in the loop, 112 BPM")
+
+        rehearsal.model.send(.setStage(.section))
+        #expect(words.summary == "\(words.sectionName) in the loop, 112 BPM")
+
+        rehearsal.model.send(.setStage(.song))
+        #expect(words.summary == "\(words.sectionName), 112 BPM")
+    }
 }

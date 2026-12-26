@@ -4,6 +4,8 @@ import SwiftUI
 struct Pedal: UIViewRepresentable {
     /// What the drummer practices.
     let model: PracticeModel
+    /// Tells whether the notes are on the screen; elsewhere the keys belong to the fields for text.
+    let isActive: Bool
 
     func makeUIView(context _: Context) -> PedalView {
         let view: PedalView = .init()
@@ -12,7 +14,7 @@ struct Pedal: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_: PedalView, context _: Context) {
-        // The keys always do the same.
+    func updateUIView(_ view: PedalView, context _: Context) {
+        view.isActive = isActive
     }
 }
