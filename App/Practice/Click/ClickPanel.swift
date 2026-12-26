@@ -46,6 +46,8 @@ struct ClickPanel: View {
     let isWide: Bool
     /// The corner of the screen in which the panel stands.
     let corner: Alignment
+    /// The least space around the panel, in which a tap closes it as well.
+    let space: CGFloat
     /// Closes the panel.
     let close: () -> Void
 
@@ -74,6 +76,7 @@ struct ClickPanel: View {
             .accessibilityLabel("Click")
             .accessibilityAddTraits(.isModal)
             .accessibilityAction(.escape, close)
+            .padding(space)
         }
         .transition(
             OpacityTransition()

@@ -7,9 +7,8 @@ import Testing
 /// Checks what fingers do on the small picture of the song.
 @Suite("Line of the song")
 struct SongLineTests {
-    /// The height of the bars and of the names of the sections on the line.
+    /// The height of the bars on the line.
     private static let bars: Double = 40
-    private static let names: Double = 108
     /// A place on the bars of the line.
     private static let middle: CGPoint = .init(x: 200, y: bars)
 

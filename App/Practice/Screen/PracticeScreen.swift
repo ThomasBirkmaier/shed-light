@@ -44,14 +44,12 @@ struct PracticeScreen: View {
             if isClickOpen {
                 if isWide {
                     let isLeft: Bool = model.island.isLeft
-                    clickPanel(at: isLeft ? .bottomLeading : .bottomTrailing)
-                        .padding([.vertical, isLeft ? .trailing : .leading], Metrics.widePanelSpace)
-                        .padding(isLeft ? .leading : .trailing, Metrics.islandSpace)
+                    clickPanel(at: isLeft ? .bottomLeading : .bottomTrailing, space: Metrics.widePanelSpace)
+                        .padding(isLeft ? .leading : .trailing, Metrics.islandSpace - Metrics.widePanelSpace)
                         .ignoresSafeArea()
                 } else {
-                    clickPanel(at: .bottomTrailing)
-                        .padding([.top, .horizontal], Metrics.panelSpace)
-                        .padding(.bottom, Metrics.panelBottom)
+                    clickPanel(at: .bottomTrailing, space: Metrics.panelSpace)
+                        .padding(.bottom, Metrics.panelBottom - Metrics.panelSpace)
                 }
             }
         }
@@ -81,9 +79,11 @@ struct PracticeScreen: View {
         }
     }
 
-    /// The settings for the click in a corner of the screen.
-    private func clickPanel(at corner: Alignment) -> some View {
-        ClickPanel(app: app, model: model, isWide: isWide, corner: corner) { isClickOpen = false }
+    /// The settings for the click in a corner of the screen, with some space around them.
+    private func clickPanel(at corner: Alignment, space: CGFloat) -> some View {
+        ClickPanel(app: app, model: model, isWide: isWide, corner: corner, space: space) {
+            isClickOpen = false
+        }
     }
 
     /// Opens the settings for the click.
