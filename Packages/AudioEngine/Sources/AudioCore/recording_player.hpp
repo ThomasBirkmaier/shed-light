@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <span>
 
+#include "blend.hpp"
 #include "parts.hpp"
 #include "ramp.hpp"
 #include "realtime.hpp"
@@ -15,7 +16,7 @@
 
 namespace shedloop {
 
-/// Plays a recording and joins two places in it with a short crossfade.
+/// Plays a recording and joins two places in it with a short crossfade that keeps the level.
 class RecordingPlayer {
  public:
   /// Reserves all memory.
@@ -47,15 +48,18 @@ class RecordingPlayer {
   void render(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME;
 
  private:
+  static constexpr std::size_t max_block = 256;
+
   /// One place in the recording.
   struct Track {
     RecordingVoice voice;
     Ramp level{0.0F};
+    std::array<float, max_block> left{};
+    std::array<float, max_block> right{};
   };
 
   /// A change of the rate can still fade when the next jump begins.
   static constexpr std::size_t track_count = 3;
-  static constexpr std::size_t max_block = 256;
 
   [[nodiscard]] auto silent_track() SHEDLOOP_REALTIME -> std::size_t;
   /// The place in the recording that sounds at a position in the song.
@@ -69,9 +73,10 @@ class RecordingPlayer {
   /// offset it had then.
   std::int64_t shift_{0};
   std::size_t current_{0};
+  /// The place that the current one takes over from.
+  std::size_t previous_{0};
+  Blend blend_;
   std::size_t crossfade_frames_{0};
-  std::array<float, max_block> scratch_left_{};
-  std::array<float, max_block> scratch_right_{};
 };
 
 }  // namespace shedloop

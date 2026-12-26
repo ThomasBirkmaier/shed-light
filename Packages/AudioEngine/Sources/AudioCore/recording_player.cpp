@@ -42,7 +42,18 @@ auto RecordingPlayer::silent_track() SHEDLOOP_REALTIME -> std::size_t {
 
 void RecordingPlayer::start(double position, double rate, std::size_t frames) SHEDLOOP_REALTIME {
   const std::size_t next = silent_track();
+  // The blend begins anew, so what sounds keeps the factor that it has reached. A jump of the
+  // factor would be heard as a crackle.
+  for (Track& track : tracks_) {
+    track.level.scale(blend_.factor());
+  }
+  if (tracks_[current_].level.is_silent()) {
+    blend_.stop();
+  } else {
+    blend_.start(frames);
+  }
   tracks_[current_].level.move(0.0F, frames);
+  previous_ = current_;
   current_ = next;
   tracks_[current_].voice.start(place_of(position) - (static_cast<double>(frames) * rate), rate);
   tracks_[current_].level.move(1.0F, frames);
@@ -70,10 +81,12 @@ void RecordingPlayer::change_rate(double position, double rate,
 void RecordingPlayer::render(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
   std::ranges::fill(left, 0.0F);
   std::ranges::fill(right, 0.0F);
-  const std::span<float> track_left = std::span{scratch_left_}.first(left.size());
-  const std::span<float> track_right = std::span{scratch_right_}.first(left.size());
   for (Track& track : tracks_) {
+    const std::span<float> track_left = std::span{track.left}.first(left.size());
+    const std::span<float> track_right = std::span{track.right}.first(left.size());
     if (track.level.is_silent()) {
+      std::ranges::fill(track_left, 0.0F);
+      std::ranges::fill(track_right, 0.0F);
       continue;
     }
     track.voice.render(track_left, track_right);
@@ -82,6 +95,14 @@ void RecordingPlayer::render(std::span<float> left, std::span<float> right) SHED
       left[index] += track_left[index] * gain;
       right[index] += track_right[index] * gain;
     }
+  }
+  const Track& before = tracks_[previous_];
+  const Track& after = tracks_[current_];
+  for (std::size_t index = 0; index < std::min(left.size(), crossfade_frames_); ++index) {
+    const float factor = blend_.next({before.left[index], before.right[index]},
+                                     {after.left[index], after.right[index]});
+    left[index] *= factor;
+    right[index] *= factor;
   }
   crossfade_frames_ -= std::min(crossfade_frames_, left.size());
 }

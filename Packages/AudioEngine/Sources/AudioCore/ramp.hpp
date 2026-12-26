@@ -23,6 +23,13 @@ class Ramp {
     remaining_ = std::max<std::size_t>(frames, 1);
   }
 
+  /// Multiplies the value and the way that is left by `factor`.
+  void scale(float factor) SHEDLOOP_REALTIME {
+    value_ *= factor;
+    target_ *= factor;
+    step_ *= factor;
+  }
+
   /// Returns the value for a frame and moves on by one frame.
   [[nodiscard]] auto next() SHEDLOOP_REALTIME -> float {
     if (remaining_ == 0) {
