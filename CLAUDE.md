@@ -20,6 +20,10 @@ you to the rules for exactly that act.
   be fixed here.
 - Exceptions from a compiler or linter rule are made one by one, each with its
   reason next to it. A wider exception hides the next real finding.
+- The app shows a message for an error it can recover from and keeps running.
+  This takes the place of the exit code in the practice "No abort on a
+  recoverable error", because nothing reads the exit code of an iPhone app and
+  its user would take the end of the app for a crash.
 - No song, audio file or MIDI file of someone else enters the repository. It is
   public, and its history keeps every file.
 
