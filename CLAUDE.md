@@ -1,0 +1,53 @@
+# Working in this repository
+
+ShedLoop is an iPhone practice app for drummers. The rules below are the
+project's own and come first; the practices in `reqseq-practices/` add to them.
+
+## Before you act
+
+Use the skill `following-practices` before you write or change code, a
+requirement or a task, commit, propose a change, or add a dependency. It leads
+you to the rules for exactly that act.
+
+## Rules of the project
+
+- Everything in the repository is in English: code, comments, texts, commit
+  messages and pull requests. One language keeps every text searchable and
+  readable for every contributor.
+- Every compiler runs at its highest warning level and every linter with its
+  strictest rules, and each warning fails the check. This holds for the
+  project's own code, not for libraries, because only the project's own code can
+  be fixed here.
+- Exceptions from a compiler or linter rule are made one by one, each with its
+  reason next to it. A wider exception hides the next real finding.
+- No song, audio file or MIDI file of someone else enters the repository. It is
+  public, and its history keeps every file.
+
+## Requirements
+
+The requirements of the app stand in the ReqSeq workspace `spec/`. Use the skill
+`managing-requirements` to read or change them. If nobody gave the reason for a
+requirement, write the likely one in its rationale and say there that it is
+assumed.
+
+## Commits and pull requests
+
+`commitlint` checks every commit message and the title of every pull request, in
+the form `fix: keep the click on the grid`. A pull request is squashed: its
+title becomes the first line on `main`, its commit messages become the text
+below. So the reason for a new dependency belongs in the commit message, not
+only in the description of the pull request.
+
+## Checks
+
+The workflow `.github/workflows/checks.yml` runs all checks and names the
+version and the hash of every tool. To run them before a commit:
+
+- `npm ci`, then `npm run lint:commits` and `npm run lint:markdown`
+- `yamllint --strict .` and `zizmor --persona=auditor .`, installed from
+  `tools/requirements.txt`
+- `actionlint` with `SHELLCHECK_OPTS="--enable=all --severity=style"`
+- `reqseq workspace check --workspace reqseq-practices --fail-on warning`, and
+  the same for `spec`
+- `gitleaks git .` and `gitleaks dir .`
+- `osv-scanner scan source --recursive .`
