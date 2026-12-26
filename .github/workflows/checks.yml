@@ -109,6 +109,8 @@ jobs:
         env:
           SHELLCHECK_OPTS: --enable=all --severity=style
         run: actionlint
+      - name: Lint the scripts
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck --enable=all --severity=style
       - name: Audit the workflows for security problems
         run: zizmor --offline --persona=auditor .
 
@@ -232,20 +234,107 @@ jobs:
       - name: Audit the locked versions
         run: osv-scanner scan source --recursive .
 
+  scope:
+    name: Scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read  # Check out the repository.
+    outputs:
+      app: ${{ steps.compare.outputs.app }}
+    steps:
+      - name: Check out the full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find out whether the app can have changed
+        id: compare
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          app=true
+          if [[ "${GITHUB_EVENT_NAME}" == pull_request ]] &&
+            git diff --quiet "${BASE}...${HEAD}" -- \
+              App AppUITests Configuration Packages ShedLoop.xcodeproj scripts \
+              .swift-format .swiftlint.yml .github/workflows/checks.yml; then
+            app=false
+          fi
+          echo "app=${app}" | tee -a "${GITHUB_OUTPUT}"
+
+  app:
+    name: App
+    needs: scope
+    if: needs.scope.outputs.app != 'false'
+    # GitHub builds this image; it is not a machine of our own.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read  # Check out the repository.
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      SWIFTLINT_VERSION: 0.65.1
+      SWIFTLINT_SHA256: c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install SwiftLint
+        run: |
+          mkdir "${RUNNER_TEMP}/bin"
+          cd "${RUNNER_TEMP}"
+          curl --fail --silent --show-error --location --output swiftlint.zip \
+            "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/portable_swiftlint.zip"
+          echo "${SWIFTLINT_SHA256}  swiftlint.zip" | shasum --algorithm 256 --check --strict
+          unzip -q swiftlint.zip swiftlint -d bin
+          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+      - name: Lint the Swift code
+        run: |
+          swiftlint lint --strict
+          xcrun swift-format lint --strict --recursive App AppUITests
+      - name: Build the app and test it in the simulator
+        id: test
+        run: scripts/build-app.sh test "${RUNNER_TEMP}/test"
+      - name: Lint the Swift code with the types of the build
+        run: |
+          swiftlint analyze --strict \
+            --compiler-log-path "${RUNNER_TEMP}/test/build-for-testing.log"
+      - name: Export the screenshots
+        if: always() && steps.test.outcome != 'skipped'
+        run: |
+          xcrun xcresulttool export attachments --path "${RUNNER_TEMP}/test/Tests.xcresult" \
+            --output-path "${RUNNER_TEMP}/screenshots"
+      - name: Keep the screenshots
+        if: always() && steps.test.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots
+          retention-days: 7
+      - name: Archive the app for an iPhone
+        run: scripts/build-app.sh archive "${RUNNER_TEMP}/archive" 1
+
   passed:
     name: All checks passed
     # Runs even after a failure: GitHub counts a skipped required check as passed.
     if: always()
-    needs: [commits, texts, practices, secrets, dependencies]
+    needs: [commits, texts, practices, secrets, dependencies, scope, app]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:
       - name: Refuse any result other than success
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "${RESULTS}"
-          for result in ${RESULTS}; do
-            test "${result}" = success
-          done
+          # The app may be skipped, but only if the scope says that it is unchanged.
+          jq --exit-status '
+            (.scope.outputs.app == "false") as $unchanged
+            | all(
+                to_entries[];
+                .value.result == "success"
+                or (.key == "app" and $unchanged and .value.result == "skipped")
+              )
+          ' <<< "${NEEDS}"

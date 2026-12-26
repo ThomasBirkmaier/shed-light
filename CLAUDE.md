@@ -42,6 +42,16 @@ The requirements of the app stand in the ReqSeq workspace `spec/`. Use the skill
 requirement, write the likely one in its rationale and say there that it is
 assumed.
 
+## App
+
+- `App/` holds the user interface, `AppUITests/` the tests that use it, and
+  `Configuration/` every build setting. The project file sets none of its own, so
+  a setting has one place and can carry its reason.
+- `scripts/build-app.sh` builds the app for the checks and for TestFlight. It
+  fails on every warning, also on those that no build setting turns into an error.
+- A test names the acceptance criterion that it checks in its comment, such as
+  `[SR-344672/AK-fsr6]`, because a Swift function name cannot hold the brackets.
+
 ## Commits and pull requests
 
 `commitlint` checks every commit message and the title of every pull request, in
@@ -59,8 +69,18 @@ version and the hash of every tool. To run them before a commit:
 - `yamllint --strict .` and `zizmor --persona=auditor .`, installed from
   `tools/requirements.txt`
 - `actionlint` with `SHELLCHECK_OPTS="--enable=all --severity=style"`
+- `shellcheck --enable=all --severity=style scripts/*.sh`
 - `reqseq workspace check --workspace reqseq-practices --fail-on warning`, and
   the same for `spec`
 - `gitleaks git .` and `gitleaks dir .`; the workflow scans more paths than the
   default configuration
 - `osv-scanner scan source --recursive .`
+
+These need a Mac with the Xcode version that the workflow names:
+
+- `swiftlint lint --strict` and
+  `xcrun swift-format lint --strict --recursive App AppUITests`; `.swift-format`
+  turns on every rule
+- `scripts/build-app.sh test build`, then
+  `swiftlint analyze --strict --compiler-log-path build/build-for-testing.log`
+- `scripts/build-app.sh archive build 1`
