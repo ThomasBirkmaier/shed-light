@@ -57,26 +57,15 @@ struct WordingTests {
         #expect(captions.prefix(5) == ["Intro", "2", "3", "4 Fill", "Verse"])
     }
 
-    @Test("[SR-efe3d4/AK-mym0] shows a value for as long as the finger changes it, and no longer")
+    @Test("[SR-efe3d4/AK-mym0] shows a number of bars for as long as the finger changes it, and no longer")
     func hidesValue() {
         let model: BubbleModel = .init()
-        let bubble: Bubble = .init(value: "120", name: "BPM", share: 0.5, isMuted: false, point: .zero)
+        let bubble: Bubble = .init(barCount: 3, point: .zero)
         model.show(bubble)
         #expect(model.bubble == bubble)
 
         model.release()
         #expect(model.bubble == nil)
-    }
-
-    @Test("[SR-611a0a/AK-x6nd] shows the loudness of a silent part in red with an empty ring")
-    func marksSilence() {
-        var level: SoundLevel = .init(value: 0.8)
-        let loud: Bubble = .init(of: level, name: "Song", point: .zero)
-        level.isMuted = true
-        let silent: Bubble = .init(of: level, name: "Song", point: .zero)
-
-        #expect(loud == Bubble(value: "80", name: "Song", share: 0.8, isMuted: false, point: .zero))
-        #expect(silent == Bubble(value: "80", name: "Song", share: 0, isMuted: true, point: .zero))
     }
 
     @Test("[SR-611a0a/AK-t5ks] offers a loudness for the drums only with a recording of their own")

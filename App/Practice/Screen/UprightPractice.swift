@@ -40,9 +40,9 @@ struct UprightPractice: View {
                 .frame(height: Metrics.songLineHeight)
                 .overlay(alignment: .bottom) { HairlineView() }
             Group {
-                TempoControl(model: model)
+                TempoControl(model: model, sound: app.settings.sound)
                     .overlay(alignment: .bottom) { HairlineView() }
-                LevelControls(app: app, bubble: model.bubble, openClick: openClick)
+                LevelControls(app: app, held: model.held, openClick: openClick)
                     .frame(height: Metrics.levelsHeight)
             }
             .padding(.horizontal, Theme.screenMargin)

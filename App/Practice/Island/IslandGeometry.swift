@@ -135,7 +135,7 @@ nonisolated struct IslandGeometry: Equatable {
     }
 
     /// The length of an upright bar in the open shape.
-    var barLength: CGFloat { level(0, of: 1).height - Open.nameHeight }
+    private var barLength: CGFloat { level(0, of: 1).height - Open.nameHeight }
 
     /// The distance of the middle of the island from the left edge of the display.
     private var islandMiddle: CGFloat { isLeft ? Rest.middle : size.width - Rest.middle }

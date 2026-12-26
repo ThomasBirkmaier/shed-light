@@ -18,8 +18,6 @@ struct IslandControls: View {
     /// Opens the settings for the click.
     let openClick: () -> Void
 
-    /// The part whose loudness a finger changes, or nothing if none does.
-    @State private var draggedPart: LevelPart?
     /// Tells whether a finger pulls or pushes the shape.
     @GestureState private var isPulled: Bool = false
     /// Tells whether the screen is light or dark.
@@ -35,7 +33,7 @@ struct IslandControls: View {
             tempo: model.shown.beatsPerMinute,
             sound: app.settings.sound,
             parts: app.levelParts,
-            draggedPart: draggedPart,
+            held: model.held,
             geometry: geometry
         )
     }
@@ -57,7 +55,6 @@ struct IslandControls: View {
                     app: app,
                     model: model,
                     geometry: geometry,
-                    draggedPart: $draggedPart,
                     openClick: openClick
                 )
                 .opacity(geometry.contentOpacity)

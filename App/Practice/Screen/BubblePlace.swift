@@ -10,12 +10,9 @@ struct BubblePlace {
         /// The space where there is no room above: below the finger, and to its left.
         static let spaceBelow: CGFloat = 26
         static let spaceLeft: CGFloat = 30
-        /// The height below which there is no room beside a finger if the iPhone lies on its side: over the notes,
-        /// where the bubble would hide the line that the finger marks, and over the controls at the camera island.
+        /// The height below which there is no room beside a finger if the iPhone lies on its side, because the bubble
+        /// would hide the line that the finger marks.
         static let leastHeight: CGFloat = 110
-        static let leastControlHeight: CGFloat = 70
-        /// The width at both sides of the screen in which these controls lie.
-        static let controlReach: CGFloat = 242
         /// The space between the bubble and the edge of the screen.
         static let edge: CGFloat = 8
         static let sideEdge: CGFloat = 10
@@ -39,8 +36,6 @@ struct BubblePlace {
             let last: CGFloat = screen.width - Metrics.sideEdge - radius
             return CGPoint(x: min(max(finger.x, Metrics.sideEdge + radius), last), y: above)
         }
-        let isAtControls: Bool =
-            finger.x < Metrics.controlReach || finger.x > screen.width - Metrics.controlReach
         let hasRoomLeft: Bool = finger.x - Metrics.spaceBeside - size >= Metrics.edge
         guard hasRoomLeft else {
             // At the left edge the bubble stands above the finger, or else at its right.
@@ -48,8 +43,7 @@ struct BubblePlace {
                 ? CGPoint(x: max(finger.x, Metrics.edge + radius), y: above)
                 : beside(finger, toRight: true)
         }
-        return finger.y < (isAtControls ? Metrics.leastControlHeight : Metrics.leastHeight)
-            ? below(finger) : beside(finger, toRight: false)
+        return finger.y < Metrics.leastHeight ? below(finger) : beside(finger, toRight: false)
     }
 
     /// The place below the finger, a little to its left.

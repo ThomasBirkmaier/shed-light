@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The value that a finger changes, large beside the finger, because nobody sees what lies below it.
+/// The number of bars that a finger marks, large beside the finger, because nobody sees what lies below it.
 struct ValueBubble: View {
     /// The measures of the bubble in points unless a comment says otherwise.
     private enum Metrics {
@@ -33,12 +33,6 @@ struct ValueBubble: View {
     /// Tells whether the drummer wants less motion.
     @Environment(\.accessibilityReduceMotion)
     private var hasLessMotion: Bool
-    /// Tells whether the screen is light or dark.
-    @Environment(\.colorScheme)
-    private var colorScheme: ColorScheme
-
-    /// The look that the screen does not have.
-    private var otherScheme: ColorScheme { colorScheme == .dark ? .light : .dark }
 
     /// Tells whether no finger changes a value any more.
     private var isGone: Bool { model.bubble == nil }
@@ -76,9 +70,6 @@ struct ValueBubble: View {
                 .lineLimit(1)
                 .minimumScaleFactor(Metrics.smallestScale)
                 .frame(maxWidth: Metrics.valueWidth)
-                .foregroundStyle(bubble.isMuted ? .mutedRed : .stage)
-                // The bubble is dark on a light screen and light on a dark one, so it takes the red of the other look.
-                .environment(\.colorScheme, bubble.isMuted ? otherScheme : colorScheme)
             Text(bubble.name)
                 .font(.system(size: Theme.TextSize.choice))
                 .opacity(Metrics.nameOpacity)

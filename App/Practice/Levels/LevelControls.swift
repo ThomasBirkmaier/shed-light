@@ -17,8 +17,8 @@ struct LevelControls: View {
 
     /// The state of the app.
     @Bindable var app: AppModel
-    /// Shows the loudness beside the finger.
-    let bubble: BubbleModel
+    /// Knows on which control a finger lies.
+    let held: HeldValueModel
     /// Opens the settings for the click.
     let openClick: () -> Void
 
@@ -27,9 +27,9 @@ struct LevelControls: View {
             HStack(spacing: Metrics.spacing) {
                 ForEach(app.levelParts, id: \.self) { part in
                     LevelControl(
-                        name: part.rawValue,
+                        part: part,
                         level: $app.settings.sound[dynamicMember: part.level],
-                        bubble: bubble
+                        held: held
                     )
                 }
             }

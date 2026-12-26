@@ -25,6 +25,8 @@ final class PracticeModel {
     var style: NotationStyle = .blocks
     /// The value that a finger changes, large beside the finger.
     let bubble: BubbleModel = .init()
+    /// Knows on which control for the tempo or a loudness a finger lies.
+    let held: HeldValueModel = .init()
     /// Opens the controls that live beside the camera island while the iPhone lies on its side.
     let island: IslandModel = .init()
 
@@ -256,7 +258,7 @@ final class PracticeModel {
     /// Takes what a frame of the notes showed; only those of a playing song tell how smoothly the notes run.
     func showed(_ frame: StageReport) {
         stage = frame
-        island.follow(after: frame.interval, isPlaying: session.isPlaying, isTouched: bubble.bubble != nil)
+        island.follow(after: frame.interval, isPlaying: session.isPlaying, isTouched: held.value != nil)
         if frame.isSounding {
             frames.add(time: frame.time, interval: frame.interval)
         } else {

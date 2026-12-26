@@ -1,18 +1,13 @@
 import PracticeCore
 import SwiftUI
 
-/// Changes the tempo with a finger that moves anywhere in the view, and switches it with a tap.
+/// Changes the tempo with a finger that moves to the side anywhere in the view, and switches it with a tap.
 struct TempoTouch: ViewModifier {
-    /// How far a finger moves before the tempo follows, in points.
-    private static let dragStart: CGFloat = 6
-
     /// What the drummer practices.
     let model: PracticeModel
-    /// Tells whether a finger changes the tempo.
-    @Binding var isDragged: Bool
 
-    /// The finger that changes the tempo, or nothing if none does.
-    @State private var finger: TempoDrag?
+    /// The finger that changes the tempo, or nothing before the first one.
+    @State private var drag: TempoDrag?
     /// The number of tempos that a finger has passed, which the drummer feels.
     @State private var passedStops: Int = 0
     /// The width of the view in points.
@@ -25,16 +20,14 @@ struct TempoTouch: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .contentShape(.rect)
-            .onTapGesture { model.send(.toggleTempo) }
-            .gesture(
-                DragGesture(minimumDistance: Self.dragStart, coordinateSpace: .global)
-                    .onChanged(follow)
-                    .onEnded { _ in
-                        finger = nil
-                        isDragged = false
-                        model.bubble.release()
-                    }
+            .modifier(
+                ValueTouch(value: .tempo, isUpright: false, held: model.held) {
+                    drag = TempoDrag(in: session, onBarOfWidth: width)
+                } change: { way in
+                    change(after: way)
+                } tap: {
+                    model.send(.toggleTempo)
+                }
             )
             .onGeometryChange(for: CGFloat.self) { geometry in
                 geometry.size.width
@@ -63,30 +56,12 @@ struct TempoTouch: ViewModifier {
             }
     }
 
-    /// Changes the tempo from stop to stop while the finger moves: to the right or up is faster.
-    private func follow(_ drag: DragGesture.Value) {
-        let current: TempoDrag =
-            finger ?? TempoDrag(in: session, along: drag.translation, onBarOfWidth: width)
-        finger = current
-        isDragged = true
-        let tempo: Int = current.tempo(after: drag.translation)
-        if tempo != session.beatsPerMinute {
-            passedStops += 1
-            model.send(.setTempo(beatsPerMinute: tempo))
+    /// Changes the tempo from stop to stop while the finger moves: to the right is faster.
+    private func change(after way: Double) {
+        guard let tempo: Int = drag?.tempo(after: way), tempo != session.beatsPerMinute else {
+            return
         }
-        showBubble(at: drag.location)
-    }
-
-    /// Shows the tempo beside the finger.
-    private func showBubble(at point: CGPoint) {
-        model.bubble.show(
-            Bubble(
-                value: String(session.beatsPerMinute),
-                name: wording.isOriginalTempo ? "Original" : "BPM",
-                share: session.share(ofTempo: session.beatsPerMinute),
-                isMuted: false,
-                point: point
-            )
-        )
+        passedStops += 1
+        model.send(.setTempo(beatsPerMinute: tempo))
     }
 }
