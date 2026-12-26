@@ -1,8 +1,11 @@
+#include <atomic>
 #include <catch_amalgamated.hpp>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <thread>
 #include <vector>
 
 #include "AudioCore.h"
@@ -14,6 +17,7 @@ using studio::is_near;
 using studio::kinds_of;
 using studio::quarter;
 using studio::quarter_frames;
+using studio::Song;
 using studio::Studio;
 
 namespace {
@@ -218,6 +222,30 @@ TEST_CASE("[SR-3106f5/AK-tkxg] Rounds play from the song loaded last") {
   REQUIRE(clicks.size() == 5);
   CHECK(kinds_of(clicks) == "11xxx");
   CHECK(is_grid(std::span{clicks}.subspan(1), studio::sample_rate));
+}
+
+TEST_CASE("[SR-3106f5/AK-qcx9] A song loaded last stays, even if an earlier one takes longer") {
+  constexpr std::size_t long_frames = 960'000;
+  constexpr std::chrono::milliseconds head_start{20};
+  Studio studio;
+  Song long_song;
+  long_song.band_left.assign(long_frames, 0.25F);
+  long_song.band_right = long_song.band_left;
+  std::atomic<bool> has_begun{false};
+  std::thread loading{[&]() -> void {
+    has_begun = true;
+    studio.load(long_song);
+  }};
+  while (!has_begun) {
+    std::this_thread::yield();
+  }
+  std::this_thread::sleep_for(head_start);
+  studio.load({.end_tick = bar});
+  loading.join();
+  const studio::Round second_bar{.ranges = {{.start = bar, .end = 2 * bar}}};
+  const sl_round round = second_bar.view();
+  // Only the long song has this bar.
+  CHECK(sl_engine_play(studio.engine(), &round, bar) == SL_STATUS_INVALID_ARGUMENT);
 }
 
 TEST_CASE("[SR-3106f5/AK-z2q9] Another song starts from nothing") {

@@ -3,8 +3,8 @@ internal import AudioCore
 /// Plays rounds of a song: the band recording, drums made from hits, and a click, all from
 /// one clock.
 ///
-/// Every function returns at once and may be called from any thread but the audio callback,
-/// which only uses `renderer`.
+/// Every function but `load` returns at once. All may be called from any thread but the audio
+/// callback, which only uses `renderer`.
 @safe
 public final class Engine: @unchecked Sendable {
     // The C interface guards the engine against calls from several threads.
@@ -37,8 +37,9 @@ public final class Engine: @unchecked Sendable {
     ///
     /// The recording has the sample rate of the engine; a mono recording gives the same samples for
     /// both sides, a song without a recording gives none. The engine copies them and searches them
-    /// for strokes, which takes about a second for a song of some minutes. Until then, the old song
-    /// plays on.
+    /// for strokes, which takes about a second for a song of some minutes, so call it away from the
+    /// main thread. Until then, the old song plays on. If calls overlap, the song of the call that
+    /// began last stays.
     public func load(
         _ song: Song,
         bandLeft: UnsafeBufferPointer<Float>,
