@@ -2,12 +2,17 @@
 ///
 /// It compares every beat with the same beat of the other bars around it. A fill is a row of beats that differ from
 /// most of them and have many strokes on the snare or the toms.
+///
+/// A row that lasts for many bars can be another beat, so its bars are compared once more, only with each other.
 struct FillFinder {
     /// What the comparison found out about a beat.
     private struct Beat {
         let range: PositionRange
         let pattern: BeatPattern
         let patternWithoutKick: BeatPattern
+
+        /// The start of the beat of the time signature that holds the first loud stroke of the hands.
+        let handStart: Position
         let handStrokes: Int
         let tomStrokes: Int
         var differs: Bool = false
@@ -56,7 +61,7 @@ struct FillFinder {
     /// The strokes on the snare and the toms that a beat needs to make its row a fill.
     private static let keyStrokes: Int = 3
 
-    /// The strokes that such a beat needs above the middle of the others.
+    /// The strokes on the toms that make a row a fill if a beat has so many more than the others usually have.
     private static let extraStrokes: Int = 2
 
     /// The strokes on the snare and the toms that a whole fill needs.
@@ -64,6 +69,9 @@ struct FillFinder {
 
     /// Two rows with at most this gap between them are one fill.
     private static let maximumGap: Int = Position.ticksPerQuarter
+
+    /// The number of bars that a fill can touch without a comparison of these bars with each other.
+    private static let surelyFillBars: Int = 3
 
     private let bars: [PracticeBar]
 
@@ -81,13 +89,18 @@ struct FillFinder {
         return starts.map { offset in
             let start: Position = bar.range.lowerBound.advanced(by: offset)
             let end: Position = min(start.advanced(by: Position.ticksPerQuarter), bar.range.upperBound)
-            let inside: [DrumNote] = notes.filter { note in (start..<end).contains(note.position) }
+            let inside: [DrumNote] = notes.filter { note in
+                (start..<end).contains(note.position.nearestSixtyFourth)
+            }
             let groove: [DrumNote] = inside.filter { note in !note.instrument.lane.isAccentCymbal }
             let toms: [DrumNote] = inside.filter(\.instrument.lane.isTom)
             let hands: [DrumNote] = inside.filter { note in
                 (note.instrument.lane == .snare || note.instrument.lane.isTom)
                     && note.velocity >= Self.minimumVelocity
             }
+            let firstHand: Position = hands.first?.position.nearestSixtyFourth ?? start
+            let handOffset: Int = bar.range.lowerBound.distance(to: firstHand)
+            let beatOffset: Int = handOffset - handOffset % bar.timeSignature.ticksPerBeat
             return Beat(
                 range: start..<end,
                 pattern: BeatPattern(groove, from: start),
@@ -95,15 +108,16 @@ struct FillFinder {
                     groove.filter { note in note.instrument.lane != .kick },
                     from: start
                 ),
+                handStart: max(start, bar.range.lowerBound.advanced(by: beatOffset)),
                 handStrokes: hands.count,
                 tomStrokes: toms.count
             )
         }
     }
 
-    /// Returns the middle one of the given numbers in their order, or 0 if there is none.
+    /// Returns the middle one of the given numbers in their order, the lower one of two, or 0 if there is none.
     private static func middle(_ numbers: [Int]) -> Int {
-        numbers.isEmpty ? 0 : numbers.sorted()[numbers.count.half]
+        numbers.isEmpty ? 0 : numbers.sorted()[(numbers.count - 1).half]
     }
 
     /// Returns the beat with the result of its comparison with the others.
@@ -114,10 +128,10 @@ struct FillFinder {
         var beat: Beat = beat
         beat.differs = !others.isEmpty && Double(alike) < Double(others.count) * Self.differingShare
         beat.isBusy = beat.differs && beat.handStrokes >= Self.busyStrokes
-        let usualHands: Int = Self.middle(others.map(\.handStrokes))
         let usualToms: Int = Self.middle(others.map(\.tomStrokes))
-        let hasMoreStrokes: Bool = beat.handStrokes >= max(Self.keyStrokes, usualHands + Self.extraStrokes)
-        beat.isKey = beat.isBusy && (hasMoreStrokes || beat.tomStrokes >= usualToms + Self.extraStrokes)
+        beat.isKey =
+            beat.isBusy
+            && (beat.handStrokes >= Self.keyStrokes || beat.tomStrokes >= usualToms + Self.extraStrokes)
         return beat
     }
 
@@ -134,21 +148,49 @@ struct FillFinder {
                 strokes: last.strokes + beat.handStrokes
             )
         } else {
-            runs.append(Run(range: beat.range, hasKey: beat.isKey, strokes: beat.handStrokes))
+            runs.append(
+                Run(
+                    range: beat.handStart..<beat.range.upperBound,
+                    hasKey: beat.isKey,
+                    strokes: beat.handStrokes
+                )
+            )
+        }
+    }
+
+    /// Joins stretches that overlap; they must be in the order of their starts.
+    private static func joined(_ ranges: [PositionRange]) -> [PositionRange] {
+        ranges.reduce(into: []) { joined, range in
+            if let last: PositionRange = joined.last, range.lowerBound < last.upperBound {
+                joined[joined.count - 1] = last.lowerBound..<max(last.upperBound, range.upperBound)
+            } else {
+                joined.append(range)
+            }
         }
     }
 
     /// Returns the fills within the given bars, which are those of a section.
     func fills(in section: Range<Int>) -> [PositionRange] {
+        Self.joined(rows(in: section))
+            .flatMap { row in
+                let first: Int = bars.lastIndex(atOrBefore: row.lowerBound, by: \.range.lowerBound)
+                let end: Int = bars.firstIndex(atOrAfter: row.upperBound, by: \.range.lowerBound)
+                guard end - first > Self.surelyFillBars, first..<end != section else {
+                    return [row]
+                }
+                return fills(in: first..<end).map { fill in fill.clamped(to: row) }
+                    .filter { fill in !fill.isEmpty }
+            }
+    }
+
+    /// Returns the rows of beats that differ from the others and have enough strokes for a fill.
+    private func rows(in section: Range<Int>) -> [PositionRange] {
         var runs: [Run] = []
         var differing: Set<Position> = []
         for index: Int in section {
             let companions: [Int] = companions(of: index, in: section)
             for (number, beat): (Int, Beat) in beats[index].enumerated() {
-                let others: [Beat] = companions.compactMap { other in
-                    beats[other].indices.contains(number) ? beats[other][number] : nil
-                }
-                let result: Beat = Self.compared(beat, with: others)
+                let result: Beat = Self.compared(beat, with: others(at: number, in: companions))
                 if result.differs {
                     differing.insert(result.range.lowerBound)
                 }
@@ -157,6 +199,16 @@ struct FillFinder {
         }
         return runs.filter { run in run.hasKey && run.strokes >= Self.fillStrokes }
             .map { run in run.range.lowerBound..<end(of: run, differing: differing) }
+    }
+
+    /// Returns the beats with the given number in some bars.
+    ///
+    /// If no bar is long enough for it, the bars count as repeated.
+    private func others(at number: Int, in companions: [Int]) -> [Beat] {
+        let same: [Beat] = companions.compactMap { bar in
+            beats[bar].indices.contains(number) ? beats[bar][number] : nil
+        }
+        return same.isEmpty ? companions.map { bar in beats[bar][number % beats[bar].count] } : same
     }
 
     /// Returns the indices of the bars that a bar is compared with.
