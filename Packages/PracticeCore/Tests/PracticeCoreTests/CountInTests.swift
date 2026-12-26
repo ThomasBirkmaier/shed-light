@@ -5,10 +5,13 @@ import Testing
 /// Checks when the app counts in, and for how many beats.
 @Suite
 struct CountInTests {
-    /// Returns the first round of a song with these bars, and the number of bars to count in.
-    private static func firstRound(_ bars: [Sketch.Bar], countInBars: Int = 1) -> Round {
+    /// Returns the first round of a song with these bars, the number of bars to count in, and the first bar to play.
+    private static func firstRound(_ bars: [Sketch.Bar], countInBars: Int = 1, from bar: Int = 0) -> Round {
         let settings = PracticeSettings.changed { settings in settings.countInBars = countInBars }
-        return PracticeSession.new(Sketch(bars: bars).song, settings: settings).after(.togglePlayback).round
+        let sketch = Sketch(bars: bars)
+        return PracticeSession.new(sketch.song, settings: settings)
+            .after(.goTo(sketch.start(ofBar: bar)), .togglePlayback)
+            .round
     }
 
     @Test(
@@ -46,6 +49,7 @@ struct CountInTests {
         #expect(Self.firstRound([Sketch.waltz]).countInBeats == 3)
         #expect(Self.firstRound([half, half]).countInBeats == 4)
         #expect(Self.firstRound([Sketch.groove]).countInBeats == 4)
+        #expect(Self.firstRound([Sketch.groove, Sketch.waltz], from: 1).countInBeats == 3)
     }
 
     @Test("[SR-59e853/AK-z63h] counts in a long bar only once")

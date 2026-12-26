@@ -91,7 +91,12 @@ extension PracticeSession {
             return .nothing
         }
         record.setTempoRatio(chosen)
-        round = Round(ranges: round.ranges, tempoRatio: chosen, countInBeats: round.countInBeats)
+        round = Round(
+            ranges: round.ranges,
+            start: round.start,
+            tempoRatio: chosen,
+            countInBeats: round.countInBeats
+        )
         return isPlaying ? .update : .nothing
     }
 }

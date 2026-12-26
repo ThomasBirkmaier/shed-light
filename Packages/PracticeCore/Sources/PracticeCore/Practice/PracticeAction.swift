@@ -12,7 +12,7 @@ public enum PracticeAction: Hashable, Sendable {
     /// The drummer marks the practice bars with these indices to repeat them.
     case loopBars(Range<Int>)
 
-    /// The player has reached a place; while it counts in, this is the start of the round.
+    /// The player has reached a place; while it counts in, this is where the round starts.
     case reach(Position)
 
     /// The drummer joins the section with this index to the one before.
@@ -41,6 +41,9 @@ public enum PracticeAction: Hashable, Sendable {
 
     /// The drummer goes this number of fills, sections or marked stretches forward, or back if it is negative.
     case skip(Int)
+
+    /// The drummer starts what repeats from its start, whether it plays or not.
+    case startOver
 
     /// The drummer goes this number of tempo steps up, or down if it is negative.
     case stepTempo(Int)

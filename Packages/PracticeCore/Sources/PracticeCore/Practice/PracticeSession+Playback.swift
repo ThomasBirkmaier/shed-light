@@ -5,15 +5,20 @@ extension PracticeSession {
     /// The numbers of beats of a bar with which the app counts it in.
     private static let usualCountInBeats: ClosedRange<Int> = 3...16
 
-    /// Starts or stops the player.
-    ///
-    /// A loop starts from its start, the whole song at the last bar line.
+    /// Starts the player at the place where it stopped, or stops it.
     mutating func togglePlayback() -> PlaybackEffect {
         let wasPlaying: Bool = isPlaying
         isPlaying = !wasPlaying
         isCountingIn = isPlaying
-        let effect: PlaybackEffect = start(at: stage == .song ? position : nil)
+        let effect: PlaybackEffect = start(at: position)
         return wasPlaying ? .stop : effect
+    }
+
+    /// Plays what repeats from its start.
+    mutating func startOver() -> PlaybackEffect {
+        isPlaying = true
+        isCountingIn = true
+        return start(at: loopStart)
     }
 
     /// Follows the player to a place, unless it has stopped since.
@@ -39,7 +44,7 @@ extension PracticeSession {
             return .stop
         }
         round = next
-        position = round.ranges.first?.lowerBound ?? .zero
+        position = round.start
         isCountingIn = false
         followMusic(from: position)
         return .nothing
@@ -47,12 +52,13 @@ extension PracticeSession {
 
     /// Goes over to what the drummer now wants to repeat, without a stop.
     ///
-    /// If the drummer hears a place of it, the music goes on there, else it starts at once. A count-in that runs goes
-    /// on or starts anew.
+    /// If it has the place that the drummer hears, the music goes on there, else it starts at once. A count-in that
+    /// runs goes on or starts anew. Without music, the place stays if what repeats has it.
     mutating func changeLoop() -> PlaybackEffect {
         let ranges: [PositionRange] = loopRanges
-        guard isPlaying, ranges.contains(where: { range in range.contains(self.position) }) else {
-            return start(at: stage == .song ? position : nil)
+        let isInside: Bool = ranges.contains { range in range.contains(self.position) }
+        guard isPlaying, isInside else {
+            return start(at: isInside || stage == .song ? position : loopStart)
         }
         followMusic(from: position)
         guard ranges != round.ranges else {
@@ -60,45 +66,45 @@ extension PracticeSession {
         }
         round = Round(
             ranges: ranges,
+            start: position,
             tempoRatio: tempoRatio,
             countInBeats: isCountingIn ? round.countInBeats : 0
         )
         return .move
     }
 
-    /// Starts the whole song at the given place, or a loop at its start.
+    /// Prepares the round that starts at the given place of what repeats, and plays it if the player plays.
     ///
-    /// A song that plays starts at a bar line, and from its first bar if the place is its end. The player counts in
-    /// only if it does not play music yet.
-    mutating func start(at place: Position?) -> PlaybackEffect {
-        let ranges: [PositionRange] = loopRanges
-        let first: Position = ranges.first?.lowerBound ?? .zero
-        let end: Position = ranges.last?.upperBound ?? .zero
-        let wanted: Position = min(place ?? first, end)
-        let barLine: Position =
-            wanted == end ? first : song.practiceBars[song.practiceBarIndex(at: wanted)].range.lowerBound
-        position = isPlaying ? barLine : wanted
+    /// The player counts in only if it does not play music yet.
+    mutating func start(at place: Position) -> PlaybackEffect {
+        round = makeRound(from: place, countsIn: isCountingIn || !isPlaying)
+        isCountingIn = isPlaying && round.countInBeats > 0
+        position = isPlaying ? round.start : place
         followMusic(from: position)
-        round = makeRound(
-            ranges: stage == .song ? [barLine..<end] : ranges,
-            countsIn: isCountingIn || !isPlaying
-        )
         return isPlaying ? .restart : .nothing
     }
 
-    /// Returns a round with the current tempo.
-    func makeRound(ranges: [PositionRange], countsIn: Bool) -> Round {
-        let start: Position = ranges.first?.lowerBound ?? .zero
-        let written: Int = song.practiceBars[song.practiceBarIndex(at: start)].timeSignature.beats
+    /// Returns a round of what repeats with the current tempo.
+    ///
+    /// It starts at the given place, or at the first one if it does not have this place. After a count-in, it starts at
+    /// a bar line.
+    func makeRound(from place: Position, countsIn: Bool) -> Round {
+        let ranges: [PositionRange] = loopRanges
+        let isInside: Bool = ranges.contains { range in range.contains(place) }
+        let first: Position = isInside ? place : loopStart
+        let bar: PracticeBar = song.practiceBars[song.practiceBarIndex(at: first)]
+        let written: Int = bar.timeSignature.beats
         let isUsual: Bool = Self.usualCountInBeats.contains(written)
         let beats: Int = isUsual ? written : Self.standardCountInBeats
         // The player counts at most this number of beats, so a long bar is counted in only once.
         let mostBars: Int = Self.usualCountInBeats.upperBound / beats
         let bars: Int = settings.countInBars.clamped(to: PracticeSettings.supportedCountInBars)
+        let countInBeats: Int = countsIn ? min(bars, mostBars) * beats : 0
         return Round(
             ranges: ranges,
+            start: countInBeats > 0 ? bar.range.lowerBound : first,
             tempoRatio: tempoRatio,
-            countInBeats: countsIn ? min(bars, mostBars) * beats : 0
+            countInBeats: countInBeats
         )
     }
 }

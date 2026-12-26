@@ -43,8 +43,11 @@ extension PracticeSession {
     /// The round that follows the current one if nobody does anything, or nothing if the song is over then.
     public var nextRound: Round? {
         let isOver: Bool = stage == .song && settings.repetition != .song
-        return isOver ? nil : makeRound(ranges: loopRanges, countsIn: false)
+        return isOver ? nil : makeRound(from: loopStart, countsIn: false)
     }
+
+    /// The place at which what repeats starts; it lies behind a rest that practising leaves out.
+    var loopStart: Position { loopRanges.first?.lowerBound ?? .zero }
 
     /// The stretches of what repeats, without the rests that practising leaves out.
     var loopRanges: [PositionRange] {

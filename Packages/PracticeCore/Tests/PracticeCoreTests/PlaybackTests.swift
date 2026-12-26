@@ -7,35 +7,71 @@ import Testing
 struct PlaybackTests {
     private static let sketch: Sketch = .threeSections
 
-    @Test("[SR-c1ab85/AK-mvds] starts the whole song at the last bar line and a loop at its start")
-    func start() {
-        var whole = PracticeSession.new(Self.sketch.song)
-        let place = Self.sketch.start(ofBar: 9).advanced(by: 5)
-        let effect = whole.perform(.goTo(place), .togglePlayback)
-        let fill = PracticeSession.new(Self.sketch.song).after(.setStage(.fill), .togglePlayback)
+    /// A place in the second half of bar 8.
+    private static let withinBar8: Position = sketch.start(ofBar: 7).advanced(by: 40_000)
 
-        #expect(effect == .restart)
-        #expect(whole.isPlaying)
-        #expect(whole.position == Self.sketch.start(ofBar: 9))
-        #expect(whole.round.ranges == [Self.sketch.start(ofBar: 9)..<Self.sketch.song.end])
-        #expect(fill.position == Self.sketch.start(ofBar: 6))
-        #expect(fill.round.ranges == [Self.sketch.start(ofBar: 6)..<Self.sketch.start(ofBar: 9)])
+    /// Returns sessions with the whole song and with a loop from bar 7 to 9 that have come to bar 8.
+    private static func playing(countInBars: Int) -> [PracticeSession] {
+        let settings = PracticeSettings.changed { settings in settings.countInBars = countInBars }
+        let whole = PracticeSession.new(sketch.song, settings: settings)
+        return [whole, whole.after(.setStage(.fill))]
+            .map { session in session.after(.togglePlayback, .reach(withinBar8)) }
     }
 
-    @Test("[SR-c1ab85/AK-ry5r] stays where the whole song stops and goes back to the start of a loop")
-    func stop() {
-        let place = Self.sketch.start(ofBar: 7)
-        var whole = PracticeSession.new(Self.sketch.song)
-        var fill = whole.after(.setStage(.fill))
-        let effects = [
-            whole.perform(.togglePlayback, .reach(place), .togglePlayback),
-            fill.perform(.togglePlayback, .reach(place), .togglePlayback)
-        ]
+    @Test("[SR-c1ab85/AK-mvds] goes on where the music stopped, or counts in to its bar", arguments: [0, 1])
+    func goOn(countInBars: Int) {
+        let place = countInBars == 0 ? Self.withinBar8 : Self.sketch.start(ofBar: 7)
+        for playing in Self.playing(countInBars: countInBars) {
+            let stopped = playing.after(.togglePlayback)
+            var session = stopped
+            let effect = session.handle(.togglePlayback)
 
-        #expect(effects == [.stop, .stop])
-        #expect(!whole.isPlaying && !fill.isPlaying)
-        #expect(whole.position == place)
-        #expect(fill.position == Self.sketch.start(ofBar: 6))
+            #expect(effect == .restart)
+            #expect(session.isPlaying)
+            #expect(session.position == place)
+            #expect(session.round.start == place)
+            #expect(session.round.ranges == [session.loop])
+            #expect(session.round == stopped.round)
+        }
+    }
+
+    @Test("[SR-c1ab85/AK-ry5r] stays where the music stops")
+    func stop() {
+        for playing in Self.playing(countInBars: 1) {
+            var session = playing
+            let effect = session.handle(.togglePlayback)
+
+            #expect(effect == .stop)
+            #expect(!session.isPlaying)
+            #expect(session.position == Self.withinBar8)
+        }
+    }
+
+    @Test("[SR-c1ab85/AK-b8zr] starts from the start if the music stopped at the end")
+    func startAtEnd() {
+        for playing in Self.playing(countInBars: 0) {
+            let end = playing.loop.upperBound
+            let stopped = playing.after(.reach(end), .togglePlayback)
+
+            #expect(stopped.position == end)
+            #expect(stopped.after(.togglePlayback).position == playing.loop.lowerBound)
+        }
+    }
+
+    @Test("[SR-b2803c/AK-gt8v] starts over whether the music plays or not", arguments: [0, 1])
+    func startOver(countInBars: Int) {
+        for playing in Self.playing(countInBars: countInBars) {
+            for before in [playing, playing.after(.togglePlayback)] {
+                var session = before
+                let effect = session.handle(.startOver)
+
+                #expect(effect == .restart)
+                #expect(session.isPlaying)
+                #expect(session.position == session.loop.lowerBound)
+                #expect(session.round.start == session.position)
+                #expect(session.round.countInBeats == countInBars * 4)
+            }
+        }
     }
 
     @Test("[SR-c1ab85/AK-x21k] starts the whole song again at its end if it repeats")
@@ -50,7 +86,9 @@ struct PlaybackTests {
         #expect(session.isPlaying)
         #expect(session.position == .zero)
         #expect(session.round == next)
-        #expect(next == Round(ranges: [.zero..<Self.sketch.song.end], tempoRatio: 1, countInBeats: 0))
+        #expect(next?.start == .zero)
+        #expect(next?.ranges == [.zero..<Self.sketch.song.end])
+        #expect(next?.countInBeats == 0)
     }
 
     @Test("[SR-c1ab85/AK-dbdg] stops at the end of the whole song, but repeats a part of it")
@@ -70,16 +108,18 @@ struct PlaybackTests {
         }
     }
 
-    @Test("[SR-c1ab85/AK-xqvf] goes on from a bar line when the drummer goes to another place")
+    @Test("[SR-c1ab85/AK-xqvf] goes on at the place to which the drummer goes")
     func jump() {
         let playing = PracticeSession.new(Self.sketch.song).after(.togglePlayback)
-        let within = playing.after(.goTo(Self.sketch.start(ofBar: 9).advanced(by: 20_000)))
+        let place = Self.sketch.start(ofBar: 9).advanced(by: 20_000)
+        let within = playing.after(.goTo(place))
         let atEnd = playing.after(.goTo(Self.sketch.song.end))
 
-        #expect(within.position == Self.sketch.start(ofBar: 9))
-        #expect(within.round.ranges == [Self.sketch.start(ofBar: 9)..<Self.sketch.song.end])
+        #expect(within.position == place)
+        #expect(within.round.start == place)
+        #expect(within.round.ranges == [.zero..<Self.sketch.song.end])
         #expect(atEnd.position == .zero)
         #expect(atEnd.sectionIndex == 0)
-        #expect(atEnd.round.ranges == [.zero..<Self.sketch.song.end])
+        #expect(atEnd.round.start == .zero)
     }
 }

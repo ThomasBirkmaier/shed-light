@@ -9,7 +9,7 @@ public enum PlaybackEffect: Hashable, Sendable {
     /// Go on playing, or stay silent.
     case nothing
 
-    /// Play the round of the session from its start now.
+    /// Play the round of the session now, from the place at which it starts.
     case restart
 
     /// Stop playing; after the end of a round, the song is over.

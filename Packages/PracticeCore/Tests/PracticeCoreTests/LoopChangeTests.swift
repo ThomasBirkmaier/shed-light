@@ -35,7 +35,9 @@ struct LoopChangeTests {
 
         #expect(effect == .move)
         #expect(session.position == Self.playingFill.position)
-        #expect(session.round == Round(ranges: [range], tempoRatio: 1, countInBeats: 0))
+        #expect(session.round.ranges == [range])
+        #expect(session.round.start == session.position)
+        #expect(session.round.countInBeats == 0)
         #expect(session.after(.finishRound).position == range.lowerBound)
     }
 
@@ -53,7 +55,7 @@ struct LoopChangeTests {
 
         #expect(effect == .restart)
         #expect(session.position == Self.sketch.start(ofBar: bar))
-        #expect(session.round.ranges.first?.lowerBound == session.position)
+        #expect(session.round.start == session.position)
         #expect(session.round.countInBeats == 0)
     }
 
@@ -74,13 +76,27 @@ struct LoopChangeTests {
         #expect(session.round == Self.playingFill.round)
     }
 
-    @Test("[SR-619df8/AK-hbg6] stays at the start of the loop if nothing plays")
-    func silentChange() {
-        var session = PracticeSession.new(Self.sketch.song).after(.setStage(.fill))
-        let effect = session.handle(.setStage(.song))
+    @Test(
+        "[SR-619df8/AK-hbg6] keeps the place in the song and in its section if nothing plays",
+        arguments: [
+            (.setStage(.song), nil), (.selectSection(0), nil), (.selectSection(1), 8),
+            (.selectSpot(sketch.song.spots[0].id), 6), (.loopBars(5..<9), 5)
+        ] as [(PracticeAction, Int?)]
+    )
+    func silentChange(action: PracticeAction, bar: Int?) {
+        let place = Self.sketch.start(ofBar: 7).advanced(by: 40_000)
+        let wanted = bar.map { index in Self.sketch.start(ofBar: index) } ?? place
+        let stopped = [
+            Self.playingFill.after(.reach(place), .togglePlayback),
+            Self.playingFill.after(.goTo(place), .togglePlayback)
+        ]
+        for before in stopped {
+            var session = before
+            let effect = session.handle(action)
 
-        #expect(effect == .nothing)
-        #expect(session.position == Self.sketch.start(ofBar: 6))
-        #expect(session.round.ranges == [Self.sketch.start(ofBar: 6)..<Self.sketch.song.end])
+            #expect(before.position == place)
+            #expect(effect == .nothing)
+            #expect(session.position == wanted)
+        }
     }
 }

@@ -30,7 +30,7 @@ public struct PracticeSession: Hashable, Sendable {
     /// Tells whether the player plays.
     public internal(set) var isPlaying: Bool = false
 
-    /// The last place that the player reached, or where it starts next.
+    /// The last place that the player reached, or where the music goes on next.
     public internal(set) var position: Position = .zero
 
     /// The round that plays now, or the one that plays next if nothing plays.
@@ -49,7 +49,7 @@ public struct PracticeSession: Hashable, Sendable {
         self.song = song.edits == record.edits ? song : song.with(edits: record.edits)
         self.record = record
         self.settings = settings
-        round = Round(ranges: [], tempoRatio: Tempo.original, countInBeats: 0)
+        round = Round(ranges: [], start: .zero, tempoRatio: Tempo.original, countInBeats: 0)
         _ = start(at: .zero)
     }
 
@@ -99,6 +99,9 @@ public struct PracticeSession: Hashable, Sendable {
 
         case .skip(let count):
             skip(count)
+
+        case .startOver:
+            startOver()
 
         case .stepTempo(let count):
             stepTempo(by: count)

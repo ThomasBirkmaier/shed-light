@@ -11,7 +11,7 @@ extension PracticeSession {
     private mutating func selectSpot(at index: Int) -> PlaybackEffect {
         stage = .fill
         chooseSpot(index)
-        return changeLoop()
+        return repeatChoice()
     }
 
     /// Repeats a section.
@@ -32,6 +32,14 @@ extension PracticeSession {
         }
         ownBars = own
         stage = .bars
+        return repeatChoice()
+    }
+
+    /// Repeats the fill or the bars that the drummer chose; without music, they wait at their start.
+    private mutating func repeatChoice() -> PlaybackEffect {
+        if !isPlaying {
+            position = loopStart
+        }
         return changeLoop()
     }
 
@@ -61,7 +69,7 @@ extension PracticeSession {
     /// Goes to a place of the whole song; the last fill before it then counts as the one that played last.
     mutating func goTo(_ position: Position) -> PlaybackEffect {
         stage = .song
-        let effect: PlaybackEffect = start(at: position)
+        let effect: PlaybackEffect = start(at: min(position, song.end))
         spotIndex = 0
         followMusic(from: .zero)
         return effect

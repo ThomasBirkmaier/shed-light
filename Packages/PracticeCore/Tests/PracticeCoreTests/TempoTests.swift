@@ -51,7 +51,9 @@ struct TempoTests {
 
         #expect(effects == [.update, .nothing])
         #expect(session.position == playing.position)
-        #expect(session.round == Round(ranges: playing.round.ranges, tempoRatio: 0.75, countInBeats: 0))
+        #expect(session.round.tempoRatio == 0.75)
+        #expect(session.round.ranges == playing.round.ranges)
+        #expect(session.round.start == playing.round.start)
         #expect(session.nextRound?.tempoRatio == 0.75)
     }
 
