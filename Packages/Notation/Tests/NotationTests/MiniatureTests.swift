@@ -41,7 +41,7 @@ struct MiniatureTests {
         let marks = miniature.ground(ofBars: 0..<9, step: 1.25, height: 40, hasLines: true, isInLoop: false)
 
         let fills = Self.boxes(in: marks, tint: Palette.fillField)
-        let lines = Self.boxes(in: marks, tint: Palette.hairline)
+        let lines = Self.boxes(in: marks, tint: Palette.measureLine)
         #expect(fills == [Box(x: 20, y: 0, width: 20, height: 40)])
         #expect(lines.map { $0.x + $0.width.half } == [0, 20, 40])
     }

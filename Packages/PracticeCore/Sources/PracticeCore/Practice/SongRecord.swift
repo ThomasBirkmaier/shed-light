@@ -1,11 +1,13 @@
-/// Everything that the app keeps about a song besides its files: the changes of the drummer and the tempo.
+/// Everything that the app keeps about a song besides its files, so that the drummer finds it as before.
 public struct SongRecord: Hashable, Codable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case audioOffset
         case drumMap
         case edits
+        case loops
         case otherTempoRatio
         case placement
+        case position
         case tempoRatio
         case version
     }
@@ -13,8 +15,8 @@ public struct SongRecord: Hashable, Codable, Sendable {
     /// The version of the stored form.
     ///
     /// Version 1 had a tempo and a best tempo for each place instead of one tempo for the song. Up to version 2, the
-    /// song started with the MIDI file.
-    public static let version: Int = 3
+    /// song started with the MIDI file. Up to version 3, a song forgot what repeated and where the music stopped.
+    public static let version: Int = 4
 
     /// The record of a song that nobody has practised yet.
     public static let new: Self = .init(placement: .unmeasured, drumMap: nil, edits: .unchanged)
@@ -27,6 +29,12 @@ public struct SongRecord: Hashable, Codable, Sendable {
 
     /// The changes of the drummer.
     public internal(set) var edits: SongEdits
+
+    /// The bars that the drummer marked, the section that the drummer chose, and which of them repeats.
+    var loops: Loops = .new
+
+    /// The place at which the music goes on when the drummer comes back to the song.
+    var position: Position = .zero
 
     /// The ratio of the tempo to the original one.
     public private(set) var tempoRatio: Double = Tempo.original
@@ -57,6 +65,8 @@ public struct SongRecord: Hashable, Codable, Sendable {
             drumMap: try container.decodeIfPresent(DrumMap.self, forKey: .drumMap),
             edits: try container.decode(SongEdits.self, forKey: .edits)
         )
+        loops = try container.decodeIfPresent(Loops.self, forKey: .loops) ?? .new
+        position = try container.decodeIfPresent(Position.self, forKey: .position) ?? .zero
         tempoRatio = try container.decodeIfPresent(Double.self, forKey: .tempoRatio) ?? Tempo.original
         otherTempoRatio = try container.decodeIfPresent(Double.self, forKey: .otherTempoRatio)
         for ratio: Double in [tempoRatio, otherTempoRatio].compactMap(\.self)
@@ -77,6 +87,8 @@ public struct SongRecord: Hashable, Codable, Sendable {
         try container.encode(placement, forKey: .placement)
         try container.encodeIfPresent(drumMap, forKey: .drumMap)
         try container.encode(edits, forKey: .edits)
+        try container.encode(loops, forKey: .loops)
+        try container.encode(position, forKey: .position)
         try container.encode(tempoRatio, forKey: .tempoRatio)
         try container.encodeIfPresent(otherTempoRatio, forKey: .otherTempoRatio)
     }
@@ -91,28 +103,37 @@ public struct SongRecord: Hashable, Codable, Sendable {
             move(with: song)
             return
         }
-        edits = FileChange(from: last, to: song).kept(edits)
-        placement = song.placement
+        take(FileChange(from: last, to: song), to: song)
     }
 
     /// Takes the place of a song that comes from another MIDI file than before.
     ///
-    /// The new file has the strokes at the same places of the recording as the old one, so the changes of the drummer
-    /// stay there. If the place of the old file is not known, they go with the strokes.
+    /// The new file has the strokes at the same places of the recording as the old one, so the changes and the loops of
+    /// the drummer stay there. If the place of the old file is not known, they go with the strokes.
     public mutating func replaceFile(with song: Song) {
         guard placement.isKnown else {
             move(with: song)
             return
         }
-        edits = FileChange(from: placement, to: song).kept(edits)
+        take(FileChange(from: placement, to: song), to: song)
+    }
+
+    /// Takes what a new file does to the changes, the loops and the place of the drummer.
+    private mutating func take(_ change: FileChange, to song: Song) {
+        edits = change.kept(edits)
+        loops = change.kept(loops)
+        position = position > .zero ? change.kept(position) ?? .zero : .zero
         placement = song.placement
     }
 
     /// Takes the new place of a song that comes from the same MIDI file as before.
     ///
-    /// The changes of the drummer go with the strokes.
+    /// The changes and the loops of the drummer go with the strokes.
     public mutating func move(with song: Song) {
-        edits = PlacementChange(from: placement, to: song.placement, of: song.file).moved(edits)
+        let place: PlacementChange = .init(from: placement, to: song.placement, of: song.file)
+        edits = place.moved(edits)
+        loops = place.moved(loops)
+        position = position > .zero ? place.movedStart(position) : .zero
         placement = song.placement
     }
 

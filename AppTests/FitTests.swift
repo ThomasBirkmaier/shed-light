@@ -81,7 +81,7 @@ struct FitTests {
         let usual: Double = table.camera.window.length
         let stick: Double = table.sticks.notes
         table.send(.loopBars(4..<6))
-        table.model.send(.setStage(.song))
+        table.model.send(.releaseLoop)
 
         table.run(for: 0.1)
         #expect(table.camera.window.length < usual)
@@ -98,7 +98,7 @@ struct FitTests {
         table.send(.loopBars(4..<36))
         #expect(table.camera.window.length > usual * 4)
 
-        table.send(.setStage(.song))
+        table.send(.releaseLoop)
 
         #expect(abs(table.camera.window.length - usual) < 0.001)
         #expect(table.camera.window.contains(table.model.place.sixteenths))
@@ -150,18 +150,74 @@ struct FitTests {
         #expect(table.sticks.notes > stick + 20)
     }
 
-    @Test("[SR-381791/AK-c4ts] flows through a section that would be too small as a whole")
+    @Test("[SR-381791/AK-c4ts] flows through a section that has no room at the size of the notes")
     func flowsInSection() {
         table.send(.selectSection(1), .togglePlayback)
         #expect(table.session.loopBars == 4..<12)
+        #expect(table.camera.window.length < 64)
+        #expect(abs(table.sticks.notes - table.notes.stickPlace) < 0.001)
+
+        table.pinch(table.notes, at: Self.place, distance: 200, by: 0.3)
+        table.run(for: 0.5)
+        let window: Range<Double> = table.camera.window
         #expect(isWhole)
+        #expect(!table.model.lineScene.isAside)
+        table.run(for: 1)
+        #expect(table.camera.window == window)
+    }
 
-        let small: PracticeTable = .init(.small)
-        small.send(.selectSection(1), .togglePlayback)
-        #expect(small.camera.window.length < 64)
-        #expect(abs(small.sticks.notes - small.notes.stickPlace) < 0.001)
+    @Test(
+        "[SR-0f0615/AK-g7wd] keeps the size of the notes from section to section",
+        arguments: [0.3, 1.5], [false, true])
+    func keepsSize(factor: Double, isPlaying: Bool) {
+        table.pinch(table.notes, at: Self.place, distance: 120, by: factor)
+        if isPlaying {
+            table.send(.togglePlayback)
+        }
+        let length: Double = table.camera.window.length
 
-        small.send(.loopBars(4..<12))
-        #expect(small.camera.window.length > 128)
+        for index: Int in [1, 2, 0, 1] {
+            table.send(.selectSection(index))
+            #expect(abs(table.camera.window.length - length) < 0.001, "\(index)")
+            #expect(table.camera.window.contains(table.model.place.sixteenths), "\(index)")
+        }
+        table.send(.releaseLoop)
+        #expect(abs(table.camera.window.length - length) < 0.001)
+    }
+
+    @Test(
+        "[SR-0f0615/AK-g7wd] keeps the size that a finger gives the notes in a section",
+        arguments: [false, true]
+    )
+    func keepsSizeOfSection(isPlaying: Bool) {
+        table.send(.selectSection(1))
+        if isPlaying {
+            table.send(.togglePlayback)
+        }
+        table.pinch(table.notes, at: Self.place, distance: 200, by: 0.5)
+        table.run(for: 1)
+        let length: Double = table.camera.window.length
+
+        table.send(.selectSection(2))
+        #expect(abs(table.camera.window.length - length) < 0.001)
+
+        table.send(.releaseLoop)
+        #expect(abs(table.camera.window.length - length) < 0.001)
+    }
+
+    @Test(
+        "[SR-0f0615/AK-ryrg] goes back from marked bars to the size of the notes before",
+        arguments: [false, true]
+    )
+    func forgetsSizeOfLoop(isSection: Bool) {
+        table.pinch(table.notes, at: Self.place, distance: 200, by: 0.5)
+        let length: Double = table.camera.window.length
+        table.send(.loopBars(4..<6))
+        #expect(table.camera.window.length < length / 2)
+        table.pinch(table.notes, at: Self.place, distance: 120, by: 1.3)
+
+        table.send(isSection ? .selectSection(1) : .releaseLoop)
+
+        #expect(abs(table.camera.window.length - length) < 0.001)
     }
 }

@@ -90,6 +90,9 @@ struct LoopPull {
         }
     }
 
+    /// Tells whether the finger pulled an end of the loop and brought it back to where it was.
+    var isUnchanged: Bool { !isNew && marked == bars }
+
     /// Follows a finger from now on.
     ///
     /// - Parameters:

@@ -23,13 +23,10 @@ struct EnginePlayerTests {
         studio = try SilentStudio(delay: delay)
     }
 
-    /// Opens the song and starts its first fill in a loop without a count-in.
+    /// Opens the song and repeats its first fill without a count-in.
     private func openLoop() throws -> PracticeModel {
         let model: PracticeModel = try studio.open(song)
-        let fill: Spot = try #require(song.spots.first)
-        model.send(.selectSpot(fill.id))
-        model.set(\.leadBars, to: 0)
-        model.set(\.tailBars, to: 0)
+        model.send(.loopBars(3..<4))
         model.send(.togglePlayback)
         return model
     }
@@ -63,7 +60,7 @@ struct EnginePlayerTests {
             let model: PracticeModel = try openLoop()
             waitForSound(of: model)
             studio.run(for: moment, following: model)
-            model.send(.setStage(.section))
+            model.send(.selectSection(0))
             studio.run(for: 8, following: model)
 
             #expect(model.session.isPlaying)
@@ -120,7 +117,7 @@ struct EnginePlayerTests {
         studio.run(for: 8, following: model)
         #expect(endCount == 0)
 
-        model.send(.setStage(.song))
+        model.send(.releaseLoop)
         studio.run(for: 8, following: model)
 
         #expect(endCount == 1)

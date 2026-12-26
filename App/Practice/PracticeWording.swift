@@ -38,11 +38,8 @@ struct PracticeWording {
     /// What the drummer practices, for VoiceOver.
     var target: String {
         switch session.stage {
-        case .bars:
-            session.ownBars.map(name) ?? sectionName
-
-        case .fill:
-            session.spot.map { spot in "Fill \(spot.number)" } ?? sectionName
+        case .marking:
+            name(ofBars: session.loopBars)
 
         case .section:
             sectionName

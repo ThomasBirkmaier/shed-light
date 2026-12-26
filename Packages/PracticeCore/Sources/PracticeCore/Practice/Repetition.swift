@@ -1,6 +1,6 @@
 /// What plays after the end of a whole song.
 ///
-/// It changes nothing about a fill, marked bars or a section that repeats.
+/// It changes nothing about marked bars or a section that repeats.
 public enum Repetition: String, CaseIterable, Codable, Sendable {
     /// The next song of the list, and after the last one the first one again.
     case list

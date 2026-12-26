@@ -10,63 +10,74 @@ struct NotesLine {
     /// The times of the bars in sixteenth notes from the start of the song.
     let bars: [Range<Double>]
 
-    /// Returns what a finger on the line pulls that moves to the side.
+    /// Returns what a finger on the line does that moves to the side.
     ///
-    /// It moves an end of the loop, also of one that repeated before. Only without a loop, it marks new bars elsewhere:
-    /// a finger that misses an end would replace the loop by another one.
+    /// It moves an end of the bars that repeat, or of those that a touch can bring back. Elsewhere it marks new bars,
+    /// but not while the marked bars repeat: a finger that misses their end would replace them by others.
     ///
     /// - Parameters:
     ///   - marking: The finger.
     ///   - scene: What plays.
     ///   - camera: The view of the song.
-    /// - Returns: The end or the new bars, or nothing if the finger is not near an end of the loop.
+    /// - Returns: What the finger pulls, or nothing if it is not near an end of the marked bars that repeat.
     func pull(
         by marking: StageFinger.Marking,
         in scene: NotesCamera.Scene,
         through camera: NotesCamera
-    ) -> LoopPull? {
+    ) -> MarkPull? {
+        let x: Double = marking.start.x
         let track: LoopTrack = .init(
             lines: bars.map(\.lowerBound) + [camera.view.end],
             // The view may already reach beyond the song, and it must not jump when the finger starts.
             limits: min(0, camera.window.lowerBound)..<max(camera.view.end, camera.window.upperBound),
             width: camera.view.room
         )
-        return start(of: marking, in: scene, through: camera).map { start in
-            LoopPull(start, along: track, in: camera.window, fingerAt: marking.start.x - camera.view.margin)
+        return start(at: x, movingBy: marking.point.x - x, in: scene, through: camera).map { start in
+            MarkPull(
+                pull: LoopPull(start.loop, along: track, in: camera.window, fingerAt: x - camera.view.margin),
+                movesMarking: start.movesMarking
+            )
         }
     }
 
-    /// Returns what a tap on the line does: it switches the loop off or on again, or goes to a bar if there is none.
+    /// Returns the place in the song that a finger touches.
     ///
     /// - Parameters:
     ///   - x: The distance of the finger from the left edge of the stage in points.
-    ///   - scene: What plays.
     ///   - camera: The view of the song.
-    /// - Returns: The gesture.
-    func tap(atX x: Double, in scene: NotesCamera.Scene, through camera: NotesCamera) -> StageGesture {
-        guard scene.loop == nil, scene.restingLoop == nil else {
-            return .toggleLoop
-        }
-        let index: Int = bar(at: camera.position(atX: x))
-        return .perform(.goTo(Position(sixteenths: bars.isEmpty ? 0 : bars[index].lowerBound)))
+    /// - Returns: The place.
+    func place(atX x: Double, through camera: NotesCamera) -> Position {
+        Position(sixteenths: max(0, camera.position(atX: x)))
     }
 
     /// Returns which bars a finger changes that moves to the side, or nothing if it changes none.
     private func start(
-        of marking: StageFinger.Marking,
+        at x: Double,
+        movingBy way: Double,
         in scene: NotesCamera.Scene,
         through camera: NotesCamera
-    ) -> LoopPull.Start? {
-        let x: Double = marking.start.x
-        if let loop: Range<Double> = scene.loop ?? scene.restingLoop {
-            let grip: LoopGrip = .init(ends: camera.x(of: loop), outerReach: Self.endReach)
-            let way: Double = scene.loop == nil ? 0 : marking.point.x - x
-            if let side: LoopGrip.Side = grip.side(at: x, movingBy: way) {
-                return LoopPull.Start(bars: indices(of: loop), side: side)
+    ) -> (loop: LoopPull.Start, movesMarking: Bool)? {
+        let isMarkingOn: Bool = scene.loop != nil && !scene.isSection
+        if let loop: Range<Double> = scene.loop {
+            if let side: LoopGrip.Side = grip(of: loop, through: camera).side(at: x, movingBy: way) {
+                return (LoopPull.Start(bars: indices(of: loop), side: side), isMarkingOn)
+            }
+        }
+        guard !isMarkingOn else {
+            return nil
+        }
+        for loop: RestingLoop in scene.restingLoops {
+            if let side: LoopGrip.Side = grip(of: loop.range, through: camera).side(at: x) {
+                return (LoopPull.Start(bars: indices(of: loop.range), side: side), loop.isMarking)
             }
         }
         let bar: Int = bar(at: camera.position(atX: x))
-        return scene.loop == nil ? LoopPull.Start(bars: bar..<bar + 1, side: nil) : nil
+        return (LoopPull.Start(bars: bar..<bar + 1, side: nil), false)
+    }
+
+    /// Returns the ends of some bars.
+    private func grip(of loop: Range<Double>, through camera: NotesCamera) -> LoopGrip {
+        LoopGrip(ends: camera.x(of: loop), outerReach: Self.endReach)
     }
 
     /// Returns the indices of the bars in a part of the song.

@@ -30,7 +30,7 @@ struct MarkTests {
 
         table.lift(table.notes)
 
-        #expect(table.session.stage == .bars)
+        #expect(table.session.stage == .marking)
         #expect(table.session.loopBars == 1..<3)
     }
 
@@ -59,6 +59,31 @@ struct MarkTests {
         pull(from: table.camera.x(of: loop.upperBound), to: table.camera.x(of: loop.upperBound) + 24)
         table.lift(table.notes)
         #expect(table.session.loopBars == 2..<4)
+    }
+
+    @Test(
+        "[SR-2fc49c/AK-d5k2] changes nothing if the finger brings an end back to where it was",
+        arguments: [true, false]
+    )
+    func bringsEndBack(isSection: Bool) {
+        // Smaller notes, so that the end of the section is in view.
+        table.pinch(table.notes, at: CGPoint(x: 200, y: 200), distance: 200, by: 0.3)
+        table.send(isSection ? .selectSection(1) : .loopBars(1..<3))
+        let session: PracticeSession = table.session
+        let end: Double = table.camera.x(of: session.loop.sixteenths.upperBound)
+        pull(from: end, to: end + 24)
+        #expect(table.model.shown.loopBars != session.loopBars)
+
+        var place: CGPoint = .init(x: end + 24, y: Self.height)
+        for _: Int in 0..<80 where table.model.shown.loopBars != session.loopBars {
+            table.move(table.notes, from: place, by: CGSize(width: -2, height: 0), for: 0.05)
+            place.x -= 2
+        }
+        table.lift(table.notes)
+
+        #expect(table.session.loopBars == session.loopBars)
+        #expect(table.session == session)
+        #expect(table.model.shown == session)
     }
 
     @Test("[SR-2fc49c/AK-s39d] lets go of a loop with a tap and plays on")
@@ -122,7 +147,7 @@ struct MarkTests {
 
     @Test(
         "[SR-2fc49c/AK-w5qe] brings the loop back with another tap",
-        arguments: [PracticeAction.loopBars(1..<3), .selectSection(1), .setStage(.fill)]
+        arguments: [PracticeAction.loopBars(1..<3), .selectSection(1)]
     )
     func bringsBack(action: PracticeAction) {
         table.send(action, .togglePlayback)
@@ -132,40 +157,83 @@ struct MarkTests {
 
         table.tap(table.notes, at: middle)
         #expect(table.session.stage == .song)
-        #expect(table.model.shownRestingLoop == old.loop)
-        #expect(table.model.lineScene.restingLoop != nil)
+        #expect(table.session.restingLoops.map(\.range) == [old.loop.sixteenths])
+        #expect(table.model.lineScene.restingLoops == table.session.restingLoops)
         table.run(for: 1)
         table.tap(table.notes, at: middle)
 
         #expect(table.session.stage == old.stage)
         #expect(table.session.loopBars == old.loopBars)
         #expect(table.session.isPlaying)
-        #expect(table.model.shownRestingLoop == nil)
+        #expect(table.session.restingLoops.isEmpty)
     }
 
     @Test("[SR-2fc49c/AK-n4yk] marks other bars while a loop rests, or takes its ends")
     func marksBesideRestingLoop() {
-        table.send(.loopBars(0..<2), .setStage(.song))
+        table.send(.loopBars(0..<2), .releaseLoop)
         table.run(for: 1)
         pull(from: table.camera.x(of: 32), to: table.camera.x(of: 32) + 24)
         table.lift(table.notes)
         #expect(table.session.loopBars == 0..<3)
 
-        table.send(.loopBars(0..<1), .setStage(.song))
+        table.send(.loopBars(0..<1), .releaseLoop)
         table.run(for: 1)
         pull(from: table.noteX(ofBar: 3), to: table.noteX(ofBar: 2))
         table.lift(table.notes)
         #expect(table.session.loopBars == 1..<3)
     }
 
-    @Test("[SR-2fc49c/AK-t2rf] forgets the loop that rests when the bars of the song change")
-    func forgetsRestingLoop() throws {
-        table.send(.loopBars(1..<3), .setStage(.song))
-        #expect(table.model.shownRestingLoop != nil)
+    @Test("[SR-2fc49c/AK-p3zn] shows marked bars that wait above the line of a section, and brings them back")
+    func waitsForSection() {
+        table.send(.loopBars(1..<3), .selectSection(0))
+        table.run(for: 1)
+        #expect(table.session.loopBars == 0..<4)
+        let waiting: RestingLoop = .init(range: 16..<48, isMarking: true, isLifted: true, isWaiting: true)
+        #expect(table.session.restingLoops == [waiting])
 
-        table.send(.removeSpot(try #require(table.song.spots.first).id))
+        table.tap(table.notes, at: CGPoint(x: 200, y: Self.height))
 
-        #expect(table.model.shownRestingLoop == nil)
+        #expect(table.session.stage == .marking)
+        #expect(table.session.loopBars == 1..<3)
+    }
+
+    @Test("[SR-2fc49c/AK-z5hd] marks bars while a section repeats, also with one of the ends")
+    func marksBesideSection() {
+        table.send(.loopBars(1..<3), .selectSection(0))
+        table.run(for: 1)
+        pull(from: table.camera.x(of: 48), to: table.camera.x(of: 32))
+        table.lift(table.notes)
+        #expect(table.session.stage == .marking)
+        #expect(table.session.loopBars == 1..<2)
+
+        table.send(.selectSection(0))
+        table.run(for: 1)
+        pull(from: table.camera.x(of: 0), to: table.camera.x(of: 16))
+        table.lift(table.notes)
+        #expect(table.session.stage == .marking)
+        #expect(table.session.loopBars == 1..<4)
+
+        table.send(.loopBars(0..<1), .selectSection(0))
+        table.run(for: 1)
+        pull(from: table.camera.x(of: 40), to: table.camera.x(of: 36))
+        table.lift(table.notes)
+        #expect(table.session.stage == .marking)
+        #expect(table.session.loopBars == 2..<3)
+    }
+
+    @Test("[SR-2fc49c/AK-r8kc] keeps the place in silence when an end of the marked bars moves")
+    func keepsPlace() {
+        table.send(.loopBars(1..<3), .togglePlayback)
+        table.run(for: 1)
+        table.send(.togglePlayback)
+        let place: PracticeCore.Position = table.session.position
+        #expect(place.sixteenths > 17)
+
+        pull(from: table.camera.x(of: 48), to: table.camera.x(of: 32))
+        table.lift(table.notes)
+
+        #expect(table.session.loopBars == 1..<2)
+        #expect(table.session.position == place)
     }
 
     @Test("[SR-2fc49c/AK-g21x] goes to the bar of a tap if there is no loop")

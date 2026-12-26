@@ -1,14 +1,11 @@
-/// How much of the song repeats.
-public enum PracticeStage: String, CaseIterable, Codable, Sendable {
+/// What repeats in a song.
+public enum PracticeStage: CaseIterable, Sendable {
     /// The bars that the drummer marked.
-    case bars
+    case marking
 
-    /// A single fill with the chosen bars around it.
-    case fill
-
-    /// A whole section.
+    /// The section that the drummer chose.
     case section
 
-    /// The whole song.
+    /// Nothing but the whole song.
     case song
 }

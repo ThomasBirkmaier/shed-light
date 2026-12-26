@@ -1,7 +1,7 @@
 /// A change of the MIDI file of a song.
 ///
-/// The new file has the strokes at the same places of the recording as the former one, so what the drummer changed
-/// stays with the recording.
+/// The new file has the strokes at the same places of the recording as the former one, so the changes and the
+/// loops of the drummer stay with the recording.
 struct FileChange {
     /// The song of the new file.
     private let song: Song
@@ -55,21 +55,23 @@ struct FileChange {
     }
 
     /// Returns the changes of the drummer in the song of the new file; those before the song are gone.
-    func kept(_ edits: SongEdits) -> SongEdits { edits.moved(spotsTo: keptPlace, markersTo: keptBarLine) }
+    func kept(_ edits: SongEdits) -> SongEdits { edits.moved(spotsTo: kept, markersTo: keptBarLine) }
 
-    /// Returns where a stretch of whole bars lies now; what comes before the song falls to its start.
-    func movedBars(_ range: PositionRange) -> PositionRange {
-        let start: Position = keptBarLine(range.lowerBound) ?? .zero
-        return start..<max(start, keptBarLine(range.upperBound) ?? .zero)
+    /// Returns what repeats in the song of the new file, as far as the song does not start after it.
+    func kept(_ loops: Loops) -> Loops {
+        loops.moved(
+            rangesBy: { range in
+                let start: Position = keptBarLine(range.lowerBound) ?? .zero
+                return keptBarLine(range.upperBound).flatMap { end in start < end ? start..<end : nil }
+            },
+            startsBy: keptBarLine
+        )
     }
-
-    /// Returns where a place lies now; what comes before the song falls to its start.
-    func moved(_ position: Position) -> Position { keptPlace(position) ?? .zero }
 
     /// Returns where a place of the recording lies now, or nothing if the song starts after it.
     ///
     /// Empty bars at the start of the song stay there.
-    private func keptPlace(_ position: Position) -> Position? {
+    func kept(_ position: Position) -> Position? {
         let ticks: Int = position == .zero && hadEmptyBars ? 0 : position.ticks + delay
         return ticks < 0 ? nil : Position(ticks: ticks)
     }
@@ -78,6 +80,6 @@ struct FileChange {
     ///
     /// If the new file has another tempo, the two songs can differ by a part of a bar.
     private func keptBarLine(_ position: Position) -> Position? {
-        keptPlace(position).map { place in place < song.end ? song.nearestBarLine(to: place) : place }
+        kept(position).map { place in place < song.end ? song.nearestBarLine(to: place) : place }
     }
 }

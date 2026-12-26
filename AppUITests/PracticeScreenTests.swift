@@ -11,6 +11,10 @@ final class PracticeScreenTests: CheckedTestCase {
     /// A place at the left edge of a button, as a part of its width, and its middle, as a part of its height.
     private let leftEdge: CGFloat = 0.05
     private let middle: CGFloat = 0.5
+    /// A place beside the camera island and above it, as a part of the height of the strip that opens the controls.
+    private let upperPart: CGFloat = 0.2
+    /// A place above the settings for the click, as a part of the height of an iPhone on its side.
+    private let aboveSettings: CGFloat = 0.12
 
     /// The line that names the installed build.
     ///
@@ -136,6 +140,34 @@ final class PracticeScreenTests: CheckedTestCase {
         check(settings.waitForExistence(timeout: patience), "The library did not open.")
     }
 
+    /// `[SR-902ca5/AK-rr7r]` `[SR-902ca5/AK-k2tw]` The click settings move nothing and close again.
+    @MainActor
+    func testKeepsNotesUnderClickSettings() {
+        let app = openApp(turnedTo: .landscapeRight)
+        check(waitForWindow(of: app, toBeWide: true), "The app did not open in landscape.")
+        waitForClosedControls(of: app)
+        let beside = CGVector(dx: middle, dy: upperPart)
+        app.descendants(matching: .any)["island"].firstMatch.coordinate(withNormalizedOffset: beside).tap()
+        let click = app.buttons["click"]
+        check(click.wait(for: \.isHittable, toEqual: true, timeout: patience), "The controls do not open.")
+        let places = restingPlaces(of: [stage(of: app), click])
+
+        click.tap()
+
+        let choice = app.buttons["As in the MIDI"]
+        check(choice.waitForExistence(timeout: patience), "The settings for the click do not open.")
+        keepScreenshot(named: "Click")
+        check(restingPlaces(of: [stage(of: app), click]) == places, "The notes or the controls moved.")
+
+        click.tap()
+        check(choice.waitForNonExistence(timeout: patience), "The button does not close the settings.")
+        click.tap()
+        check(choice.waitForExistence(timeout: patience), "The settings for the click do not open again.")
+        app.coordinate(withNormalizedOffset: CGVector(dx: middle, dy: aboveSettings)).tap()
+        check(choice.waitForNonExistence(timeout: patience), "A tap beside the settings changes nothing.")
+        check(!stage(of: app).isPlaying, "The tap beside the settings started the song.")
+    }
+
     /// The notes on the screen.
     @MainActor
     private func stage(of app: XCUIApplication) -> XCUIElement {
@@ -169,6 +201,18 @@ final class PracticeScreenTests: CheckedTestCase {
             !controls.exists || controls.wait(for: \.isClosed, toEqual: true, timeout: patience),
             "The controls stay open."
         )
+    }
+
+    /// Waits until elements no longer move and returns their places.
+    @MainActor
+    private func restingPlaces(of elements: [XCUIElement]) -> [CGRect] {
+        var places: [CGRect] = []
+        var newPlaces = elements.map(\.frame)
+        while newPlaces != places {
+            places = newPlaces
+            newPlaces = elements.map(\.frame)
+        }
+        return places
     }
 
     /// Opens the settings by way of the library.

@@ -14,7 +14,7 @@ struct PlaybackTests {
     private static func playing(countInBars: Int) -> [PracticeSession] {
         let settings = PracticeSettings.changed { settings in settings.countInBars = countInBars }
         let whole = PracticeSession.new(sketch.song, settings: settings)
-        return [whole, whole.after(.setStage(.fill))]
+        return [whole, whole.after(.loopBars(6..<9))]
             .map { session in session.after(.togglePlayback, .reach(withinBar8)) }
     }
 
@@ -93,12 +93,12 @@ struct PlaybackTests {
 
     @Test("[SR-c1ab85/AK-dbdg] stops at the end of the whole song, but repeats a part of it")
     func over() {
-        let marked = PracticeSession.new(Self.sketch.song).after(.loopBars(2..<4), .togglePlayback)
-        for stage in PracticeStage.allCases {
-            var session = marked.after(.setStage(stage))
+        let choices: [PracticeAction] = [.goTo(.zero), .loopBars(2..<4), .selectSection(1)]
+        for choice in choices {
+            var session = PracticeSession.new(Self.sketch.song).after(.togglePlayback, choice)
             let next = session.nextRound
             let effect = session.handle(.finishRound)
-            let isWhole = stage == .song
+            let isWhole = session.stage == .song
 
             #expect(effect == (isWhole ? .stop : .nothing))
             #expect((next == nil) == isWhole)

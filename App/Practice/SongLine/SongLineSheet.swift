@@ -5,33 +5,13 @@ import QuartzCore
 ///
 /// Until the song has a new size for good, the sheet stretches its images. All of its layers start at the first bar.
 final class SongLineSheet {
-    /// The layers of a tile.
-    private struct TileLayers {
-        /// The ground of the bars.
-        let ground: CALayer = .init()
-        /// The hits, for the pale picture of the whole song.
-        let paleHits: CALayer = .init()
-        /// The hits again, for the bars that the notes above show.
-        let shownHits: CALayer = .init()
-        /// The ground and the hits for the bars that repeat.
-        let loopGround: CALayer = .init()
-        let loopHits: CALayer = .init()
-
-        /// All layers.
-        var all: [CALayer] { [ground, paleHits, shownHits, loopGround, loopHits] }
-    }
-
     /// The width of a tile in points.
     private static let tileWidth: Double = 480
 
-    /// The ground of all bars.
-    let groundLayer: CALayer = .init()
-    /// The hits of the pale picture of the whole song.
-    let paleLayer: CALayer = .init()
-    /// The hits of the bars that the notes above show.
-    let shownLayer: CALayer = .init()
-    /// The bars that repeat.
-    let loopLayer: CALayer = .init()
+    /// The copies of the images, each for a window of its own.
+    let layers: [SongLineCopy: CALayer] = .init(
+        uniqueKeysWithValues: SongLineCopy.allCases.map { copy in (copy, CALayer()) }
+    )
     /// The width of a sixteenth note in points for which the images are drawn.
     let scale: Double
 
@@ -45,11 +25,8 @@ final class SongLineSheet {
     private let look: Look
     /// The number of bars in a tile.
     private let tileLength: Int
-    /// The grounds and the hits of the bars that repeat.
-    private let loopGrounds: CALayer = .init()
-    private let loopHits: CALayer = .init()
     /// The tiles that are drawn, by their index.
-    private var tiles: [Int: TileLayers] = [:]
+    private var tiles: [Int: [CALayer]] = [:]
     /// The tiles that are drawn or still in work, by their index.
     private var ordered: Set<Int> = []
     /// The tiles that the line shows.
@@ -73,8 +50,6 @@ final class SongLineSheet {
         self.look = look
         let width: Double = picture.song.end * scale
         tileLength = max(1, Int(Self.tileWidth / max(width, 1) * Double(bars.count)))
-        loopLayer.addSublayer(loopGrounds)
-        loopLayer.addSublayer(loopHits)
     }
 
     /// Draws some bars away from the main thread.
@@ -100,7 +75,7 @@ final class SongLineSheet {
             order(index)
         }
         let stretch: Double = scale / self.scale
-        for (index, tile): (Int, TileLayers) in tiles {
+        for (index, tile): (Int, [CALayer]) in tiles {
             let range: Range<Double> = content(of: index).range
             let frame: CGRect = .init(
                 x: range.lowerBound * scale,
@@ -108,7 +83,7 @@ final class SongLineSheet {
                 width: range.length * scale + SongLineTile.spill * stretch,
                 height: height
             )
-            for layer: CALayer in tile.all {
+            for layer: CALayer in tile {
                 layer.frame = frame
             }
         }
@@ -116,7 +91,7 @@ final class SongLineSheet {
 
     /// Takes the sheet off the line.
     func remove() {
-        for layer: CALayer in [groundLayer, paleLayer, shownLayer, loopLayer] {
+        for layer: CALayer in layers.values {
             layer.removeFromSuperlayer()
         }
     }
@@ -151,19 +126,13 @@ final class SongLineSheet {
 
     /// Puts a tile on the sheet; the next frame gives it its place.
     private func add(_ images: SongLineTile, at index: Int) {
-        let tile: TileLayers = .init()
-        tile.ground.contents = images.ground
-        tile.loopGround.contents = images.loopGround
-        for layer: CALayer in [tile.paleHits, tile.shownHits, tile.loopHits] {
-            layer.contents = images.hits
-        }
-        tiles[index] = tile
         CATransaction.withoutAnimation {
-            groundLayer.addSublayer(tile.ground)
-            paleLayer.addSublayer(tile.paleHits)
-            shownLayer.addSublayer(tile.shownHits)
-            loopGrounds.addSublayer(tile.loopGround)
-            loopHits.addSublayer(tile.loopHits)
+            tiles[index] = layers.map { copy, sheet in
+                let tile: CALayer = .init()
+                tile.contents = copy.image(in: images)
+                sheet.addSublayer(tile)
+                return tile
+            }
         }
     }
 }

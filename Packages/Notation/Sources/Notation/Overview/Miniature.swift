@@ -201,7 +201,7 @@ public struct Miniature: Equatable, Sendable {
             + lines.map { time in
                 let x = (time - start) * step - Metrics.lineWidth.half
                 let line = Box(x: x, y: 0, width: Metrics.lineWidth, height: height)
-                return .fill(.box(line), Palette.hairline)
+                return .fill(.box(line), Palette.measureLine)
             }
     }
 

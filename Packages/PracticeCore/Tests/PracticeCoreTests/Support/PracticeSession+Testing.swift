@@ -9,6 +9,13 @@ extension PracticeSession {
         Self(song: song, record: .new, settings: settings)
     }
 
+    /// Starts to practise a song for the first time, at the place that its MIDI file has in the recording.
+    static func placed(_ song: Song) -> Self {
+        var record = SongRecord.new
+        record.placement = song.placement
+        return Self(song: song, record: record, settings: .standard)
+    }
+
     /// Handles some actions one after the other and returns what the player must do after the last one.
     @discardableResult
     mutating func perform(_ actions: PracticeAction...) -> PlaybackEffect {

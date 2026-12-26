@@ -58,46 +58,26 @@ extension PracticeSession {
         return change(place.moved(record.edits), at: placement)
     }
 
-    /// Applies changes to the song; what repeats stays, if it still exists.
+    /// Applies changes to the song; what repeats stays.
     ///
-    /// If the fill that repeats is gone, the next one repeats, or the one before it if it was the last one. Without any
-    /// fill, its section repeats. If the strokes get another place in the song, the player starts anew there.
+    /// If the strokes get another place in the song, the player starts anew there.
     private mutating func change(_ edits: SongEdits, at placement: SongPlacement) -> PlaybackEffect {
         let old: Self = self
         let place: PlacementChange = .init(from: record.placement, to: placement, of: song.file)
-        let oldRanges: [PositionRange] = loopRanges
         record.edits = edits
         record.placement = placement
         song = song.with(edits: edits, placement: placement)
-        position = place.keepsStrokes ? min(position, song.end) : movedPosition(in: old, by: place)
-        // Without quarter bars before a new section, other bars can have the same index.
-        ownBars = old.ownBars.map { bars in
-            let range: PositionRange = LoopPlanner(song: old.song, settings: old.settings).range(of: bars)
-            return LoopPlanner(song: self.song, settings: self.settings).bars(in: place.moved(range))
-        }
-        sectionIndex = song.sectionIndex(at: place.moved(old.section.range).lowerBound)
-        spotIndex =
-            old.spot.flatMap { spot in self.song.spotIndex(of: SpotID(start: place.moved(spot.id.start))) }
-            ?? min(old.spotIndex, max(song.spots.count - 1, 0))
-        if stage == .fill {
-            if song.spots.isEmpty {
-                stage = .section
-            } else {
-                chooseSpot(spotIndex)
-            }
-        }
+        record.loops = place.moved(record.loops).settled(in: song)
         guard place.keepsStrokes else {
+            position = movedPosition(in: old, by: place)
             return resume()
         }
+        position = min(position, song.end)
         // Another end of the recording can take the bar that plays from the song. The player still plays it to its end.
         guard !isPlaying || position < song.end else {
             return .nothing
         }
-        guard isPlaying, loopRanges == oldRanges else {
-            return changeLoop()
-        }
-        followMusic(from: position)
-        return .nothing
+        return isPlaying && loopRanges == old.loopRanges ? .nothing : changeLoop()
     }
 
     /// Returns where the music goes on after the strokes got another place in the song.
@@ -105,13 +85,13 @@ extension PracticeSession {
     /// It goes on at the same stroke. In the empty bars, and if the song does not have this place any more, it goes on
     /// at the same second of the recording. A song that waits at its start still does so.
     private func movedPosition(in old: Self, by place: PlacementChange) -> Position {
+        guard old.position > .zero else {
+            return .zero
+        }
         let isInEmptyBars: Bool = old.position.ticks < old.song.placement.leadIn
         let moved: Position = place.moved(old.position)
         guard isInEmptyBars || moved >= song.end else {
             return moved
-        }
-        guard !isInEmptyBars || old.position > .zero else {
-            return .zero
         }
         let second: Double = old.song.tempoMap.seconds(at: old.position) + old.song.placement.audioOffset
         let heard: Position = song.tempoMap.position(atSeconds: second - song.placement.audioOffset)

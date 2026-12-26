@@ -8,24 +8,13 @@ public struct PracticeSession: Hashable, Sendable {
     /// The song with the changes of the drummer.
     public internal(set) var song: Song
 
-    /// The changes and the tempo of the drummer; the app stores them.
+    /// The changes, the tempo, the loops and the place of the drummer; the app stores them.
+    ///
+    /// While the music plays, only an action of the drummer changes the record.
     public internal(set) var record: SongRecord
 
     /// How the drummer wants to practise; the app stores it.
     public internal(set) var settings: PracticeSettings
-
-    /// How much of the song repeats.
-    public internal(set) var stage: PracticeStage = .song
-
-    /// The index of the section that repeats or that holds the place that repeats.
-    ///
-    /// In the whole song it follows the music.
-    public internal(set) var sectionIndex: Int = 0
-
-    /// The indices of the practice bars that the drummer marked last, or nothing if there are none.
-    ///
-    /// They go on or back with the drummer, and are gone when the drummer chooses a fill.
-    public internal(set) var ownBars: Range<Int>?
 
     /// Tells whether the player plays.
     public internal(set) var isPlaying: Bool = false
@@ -36,28 +25,34 @@ public struct PracticeSession: Hashable, Sendable {
     /// The round that plays now, or the one that plays next if nothing plays.
     public internal(set) var round: Round
 
-    /// The index of the fill that repeats, or that played last.
-    ///
-    /// Unless a fill repeats, it follows the music.
-    var spotIndex: Int = 0
-
     /// Tells whether the player has started to count in and has not reached a place of the song since.
     var isCountingIn: Bool = false
 
-    /// Starts to practise a song as a whole.
+    /// Opens a song as the drummer left it, without playing it.
     public init(song: Song, record: SongRecord, settings: PracticeSettings) {
         let isUpToDate: Bool = song.edits == record.edits && song.placement == record.placement
         self.song = isUpToDate ? song : song.with(edits: record.edits, placement: record.placement)
         self.record = record
+        self.record.loops = record.loops.settled(in: self.song)
         self.settings = settings
         round = Round(ranges: [], start: .zero, tempoRatio: Tempo.original, countInBeats: 0)
-        _ = start(at: .zero)
+        position = min(record.position, self.song.end)
+        _ = resume()
+    }
+
+    /// Handles something that happened and says what the player must do.
+    public mutating func handle(_ action: PracticeAction) -> PlaybackEffect {
+        let effect: PlaybackEffect = respond(to: action)
+        if !isPlaying || !action.isReport {
+            record.position = position
+        }
+        return effect
     }
 
     // Each action has one simple branch; a split would only spread the list over several places.
     // swiftlint:disable cyclomatic_complexity
-    /// Handles something that happened and says what the player must do.
-    public mutating func handle(_ action: PracticeAction) -> PlaybackEffect {
+    /// Changes the state after something that happened and returns what the player must do.
+    private mutating func respond(to action: PracticeAction) -> PlaybackEffect {
         switch action {
         case .addSectionStart(let position, let name):
             addSectionStart(at: position, name: name)
@@ -71,11 +66,17 @@ public struct PracticeSession: Hashable, Sendable {
         case .loopBars(let bars):
             loopBars(bars)
 
+        case .moveMarking(let bars):
+            moveMarking(to: bars)
+
         case .moveStrokes(let shift):
             moveStrokes(by: shift)
 
         case .reach(let position):
             reach(position)
+
+        case .releaseLoop:
+            releaseLoop()
 
         case .removeSectionStart(let index):
             removeSectionStart(at: index)
@@ -89,14 +90,8 @@ public struct PracticeSession: Hashable, Sendable {
         case .selectSection(let index):
             selectSection(index)
 
-        case .selectSpot(let spot):
-            selectSpot(spot)
-
         case .setSettings(let settings):
             setSettings(settings)
-
-        case .setStage(let stage):
-            setStage(stage)
 
         case .setTempo(let beatsPerMinute):
             setTempo(beatsPerMinute)
@@ -109,6 +104,9 @@ public struct PracticeSession: Hashable, Sendable {
 
         case .stepTempo(let count):
             stepTempo(by: count)
+
+        case .toggleLoop(let place):
+            toggleLoop(at: place)
 
         case .togglePlayback:
             togglePlayback()

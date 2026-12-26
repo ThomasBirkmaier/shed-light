@@ -242,13 +242,17 @@ struct SongShelfTests {
 
         var session: PracticeSession = .init(song: opened.song, record: opened.record, settings: .standard)
         _ = session.handle(.addSectionStart(opened.song.practiceBars[2].range.lowerBound, name: "Break"))
-        try shelf.save(session, of: id)
+        _ = session.handle(.loopBars(1..<3))
+        try shelf.carryOver(session, of: id)
 
         let record: SongRecord = try shelf.record(of: id)
         #expect(record.placement == place)
-        // The strokes start behind an empty bar now, and the section goes with them.
-        let song: Song = try await shelf.open(id).song
+        // The strokes start behind an empty bar now, and the section and the loop go with them.
+        let next: SongShelf.OpenedSong = try await shelf.open(id)
+        let song: Song = next.song
         #expect(song.sections.last?.range.lowerBound == song.practiceBars[3].range.lowerBound)
+        let later: PracticeSession = .init(song: song, record: next.record, settings: .standard)
+        #expect(later.loopBars == 2..<4)
     }
 
     @Test("[SR-be3d20/AK-kndm] leaves no files of a song behind that it could not save")

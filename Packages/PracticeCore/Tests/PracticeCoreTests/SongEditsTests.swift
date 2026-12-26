@@ -38,27 +38,11 @@ struct SongEditsTests {
         #expect(song.sections.map(\.bars) == [0..<4, 4..<8, 8..<24])
     }
 
-    @Test("[SR-6e1a25/AK-f970] repeats the next fill if the drummer removes the one that repeats")
-    func removedLoop() {
-        let spots = Self.sketch.song.spots
-        let session = PracticeSession.new(Self.sketch.song)
-        let second = session.after(.selectSpot(spots[0].id), .removeSpot(spots[0].id))
-        let section = second.after(.removeSpot(spots[1].id))
-
-        #expect(second.stage == .fill)
-        #expect(second.spot?.id == spots[1].id)
-        #expect(second.loopBars == 14..<17)
-        #expect(session.after(.selectSpot(spots[1].id), .removeSpot(spots[1].id)).spot?.id == spots[0].id)
-        #expect(section.stage == .section)
-        #expect(section.loopBars == 8..<16)
-        #expect(section.spot == nil)
-    }
-
     @Test("[SR-6e1a25/AK-t984] goes on with a loop that a change of the song leaves as it is")
     func changedElsewhere() {
         let spots = Self.sketch.song.spots
         let playing = PracticeSession.new(Self.sketch.song)
-            .after(.selectSpot(spots[1].id), .togglePlayback, .reach(Self.sketch.start(ofBar: 15)))
+            .after(.loopBars(14..<17), .togglePlayback, .reach(Self.sketch.start(ofBar: 15)))
         let changes: [PracticeAction] = [
             .removeSpot(spots[0].id), .addSectionStart(Self.sketch.start(ofBar: 4), name: "Quiet")
         ]
@@ -68,11 +52,39 @@ struct SongEditsTests {
 
             #expect(effect == .nothing)
             #expect(session.song != playing.song)
-            #expect(session.spot?.id == spots[1].id)
+            #expect(session.loop == playing.loop)
             #expect(session.section.name == "Chorus")
             #expect(session.round == playing.round)
             #expect(session.position == playing.position)
         }
+    }
+
+    @Test("[SR-6e1a25/AK-jjtg] brings back a joined section as a whole")
+    func joinedSection() {
+        let joined = PracticeSession.new(Self.sketch.song)
+            .after(.selectSection(1), .releaseLoop, .removeSectionStart(1))
+
+        #expect(joined.stage == .song)
+        #expect(joined.after(.toggleLoop(.zero)).loopBars == 0..<16)
+    }
+
+    @Test("[SR-6e1a25/AK-fmjq] goes on in the first part when the drummer splits a joined section")
+    func splitSection() {
+        let playing = PracticeSession.new(Self.sketch.song).after(
+            .selectSection(1),
+            .togglePlayback,
+            .reach(Self.sketch.start(ofBar: 9)),
+            .removeSectionStart(1),
+            .startOver,
+            .reach(Self.sketch.start(ofBar: 2))
+        )
+        var split = playing
+        let effect = split.handle(.addSectionStart(Self.sketch.start(ofBar: 8), name: "Chorus"))
+
+        #expect(playing.loopBars == 0..<16)
+        #expect(effect == .move)
+        #expect(split.position == playing.position)
+        #expect(split.loopBars == 0..<8)
     }
 
     @Test("[SR-258566/AK-kky4] keeps the changes when the song is exported again")

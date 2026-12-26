@@ -5,11 +5,11 @@ import Testing
 /// Checks the tempo in quarter notes per minute and how it holds for the whole song.
 @Suite
 struct TempoTests {
-    /// Returns a session that plays the first fill of a song with these tempos.
+    /// Returns a session that plays bars 7 to 9 of a song with these tempos.
     private static func playing(_ tempos: [Int: Int]) -> PracticeSession {
         var sketch = Sketch.threeSections
         sketch.tempos = tempos
-        return PracticeSession.new(sketch.song).after(.setStage(.fill), .togglePlayback)
+        return PracticeSession.new(sketch.song).after(.loopBars(6..<9), .togglePlayback)
     }
 
     @Test(

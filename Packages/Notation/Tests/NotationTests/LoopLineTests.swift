@@ -7,7 +7,7 @@ import Testing
 struct LoopLineTests {
     /// The shape of the line in a picture of 100 points.
     private static func line(over range: Range<Double>) -> [Mark] {
-        LoopLine.marks(over: range, y: 9, within: 0...100, isResting: false)
+        LoopLine.marks(over: range, y: 9, within: 0...100, state: .repeats)
     }
 
     /// A line with a radius for each end.
@@ -32,8 +32,15 @@ struct LoopLineTests {
 
     @Test("[SR-e4208d/AK-r7pd] makes the line pale while its bars do not repeat")
     func restingLine() {
-        let marks = LoopLine.marks(over: 20..<60, y: 9, within: 0...100, isResting: true)
+        let marks = LoopLine.marks(over: 20..<60, y: 9, within: 0...100, state: .rests)
         let shape = Outline.box(Box(x: 20, y: 7.5, width: 40, height: 3), radius: 1.5)
         #expect(marks == [.fill(shape, Palette.now.opacity(0.3))])
+    }
+
+    @Test("[SR-e4208d/AK-j4sw] makes the line of bars that wait stand out more than that of bars that rest")
+    func waitingLine() {
+        let marks = LoopLine.marks(over: 20..<60, y: 9, within: 0...100, state: .waits)
+        let shape = Outline.box(Box(x: 20, y: 7.5, width: 40, height: 3), radius: 1.5)
+        #expect(marks == [.fill(shape, Palette.now.opacity(0.6))])
     }
 }

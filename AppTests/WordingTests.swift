@@ -77,14 +77,14 @@ struct WordingTests {
     @Test(
         "[SR-cae53c/AK-t7qe] tells in the library what repeats and how fast, or which section of the song plays"
     )
-    func summarizes() throws {
-        rehearsal.model.send(.selectSpot(try #require(rehearsal.model.session.song.spots.first).id))
-        #expect(words.summary == "Fill 1 in the loop, 112 BPM")
+    func summarizes() {
+        rehearsal.model.send(.loopBars(2..<4))
+        #expect(words.summary == "Bars 3–4 in the loop, 112 BPM")
 
-        rehearsal.model.send(.setStage(.section))
+        rehearsal.model.send(.selectSection(1))
         #expect(words.summary == "\(words.sectionName) in the loop, 112 BPM")
 
-        rehearsal.model.send(.setStage(.song))
+        rehearsal.model.send(.releaseLoop)
         #expect(words.summary == "\(words.sectionName), 112 BPM")
     }
 }

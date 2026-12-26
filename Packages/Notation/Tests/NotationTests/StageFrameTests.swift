@@ -40,7 +40,18 @@ struct StageFrameTests {
         arguments: [(70.0..<90, 70.0...90), (10..<40, 60...72), (200..<400, 138...150), (40..<90, 60...90)]
     )
     func restingLine(loop: Range<Double>, line: ClosedRange<Double>) {
-        let places = Self.frame.restingLine(over: loop, from: 60).compactMap(\.bounds)
+        let marks = Self.frame.restingLine(over: loop, from: 60, isLifted: false, isWaiting: false)
+        let places = marks.compactMap(\.bounds)
         #expect(places.map { box in box.x...box.x + box.width } == [line])
+    }
+
+    @Test("[SR-e4208d/AK-j4sw] shows bars that wait for others at the same place above their line")
+    func liftedLine() throws {
+        let line = try #require(Self.frame.line(over: 70..<90).first?.bounds)
+        let waiting = try #require(
+            Self.frame.restingLine(over: 70..<80, from: 60, isLifted: true, isWaiting: true).first?.bounds
+        )
+        #expect(waiting.y + waiting.height < line.y)
+        #expect(waiting.y >= 0)
     }
 }

@@ -18,6 +18,10 @@ final class SongShelf {
 
     /// The list of all songs, albums and performances.
     private(set) var library: Library
+    /// Counts the changes of the files.
+    ///
+    /// A page that shows the files reads it, because nothing tells the page about a change in the store.
+    private var fileChanges: Int = 0
 
     /// Keeps the songs.
     @ObservationIgnored private let store: any SongStore
@@ -77,6 +81,7 @@ final class SongShelf {
         }
         do {
             try store.take(draft.files, for: id)
+            fileChanges += 1
             try store.save(record, of: id)
             try keep(changed)
         } catch {
@@ -163,6 +168,13 @@ final class SongShelf {
         try keepSummary(of: next?.with(edits: record.edits) ?? session.song, for: id)
     }
 
+    /// Takes the loops and the place of the drummer into files that came in since the session began, if there are any.
+    func carryOver(_ session: PracticeSession, of id: LibrarySong.ID) throws {
+        if nextVersions[id] != nil {
+            try save(session, of: id)
+        }
+    }
+
     /// Finds the place in an album that the number of a track gives to a new song.
     ///
     /// - Parameters:
@@ -191,7 +203,10 @@ final class SongShelf {
     }
 
     /// Finds the files of a song.
-    func files(of id: LibrarySong.ID) throws -> SongFiles { try store.files(of: id) }
+    func files(of id: LibrarySong.ID) throws -> SongFiles {
+        _ = fileChanges
+        return try store.files(of: id)
+    }
 
     /// Reads the changes and the progress in a song.
     func record(of id: LibrarySong.ID) throws -> SongRecord {
@@ -244,11 +259,12 @@ final class SongShelf {
     }
 
     /// Tells whether the drums of a song have a recording of their own.
-    func hasDrumRecording(_ id: LibrarySong.ID) -> Bool { (try? store.files(of: id))?.drums != nil }
+    func hasDrumRecording(_ id: LibrarySong.ID) -> Bool { (try? files(of: id))?.drums != nil }
 
     /// Deletes the recording of the drums, for a song whose other recording has them in it.
     func removeDrumRecording(of id: LibrarySong.ID) throws {
         try store.removeDrums(of: id)
+        fileChanges += 1
     }
 
     /// Deletes a song with its files.

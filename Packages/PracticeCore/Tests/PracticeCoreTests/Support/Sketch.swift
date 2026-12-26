@@ -93,6 +93,24 @@ struct Sketch {
     /// Returns the number of sixteenth notes in a bar.
     private static func length(of bar: Bar) -> Int { bar.values.map(\.count).max() ?? 0 }
 
+    /// Returns the song whose MIDI file a sure comparison found at the given second of the recording.
+    func song(startingAt second: Double) -> Song {
+        let found = AudioAlignment(offset: second, isFound: true, isReliable: true)
+        let placement = SongPlacement(of: found, for: song)
+        return Song(file: score, placement: placement, audioDuration: nil, edits: .unchanged)
+    }
+
+    /// Returns the same music behind some bars at its first tempo.
+    func behind(_ intro: [Bar]) -> Self {
+        Self(
+            bars: intro + bars,
+            markers: Dictionary(uniqueKeysWithValues: markers.map { bar, name in (bar + intro.count, name) }),
+            tempos: tempos.reduce(into: tempos.filter { bar, _ in bar == 0 }) { all, change in
+                all[change.key + intro.count] = change.value
+            }
+        )
+    }
+
     /// Returns the start of the bar with the given index, or the end of the song after the last one.
     func start(ofBar index: Int) -> Position {
         Position(ticks: barStarts[index] * Position.ticksPerSixteenth)

@@ -52,41 +52,46 @@ struct ClickPanel: View {
     let close: () -> Void
 
     var body: some View {
-        ZStack(alignment: corner) {
-            Color.clear
-                .contentShape(.rect)
-                .onTapGesture(perform: close)
-                .accessibilityHidden(true)
-            // The panel is as high as its content, and scrolls only if the screen is too low for it.
-            ViewThatFits(in: .vertical) {
-                content
-                ScrollView { content }
-                    .scrollIndicators(.hidden)
-                    .frame(width: width)
-            }
-            .foregroundStyle(.ink)
-            .background {
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .fill(.panel)
-                    .stroke(.hairline)
-                    .shadow(color: .shadow, radius: Metrics.shadowRadius, y: Metrics.shadowDistance)
-            }
-            .clipShape(.rect(cornerRadius: Metrics.radius))
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Click")
-            .accessibilityAddTraits(.isModal)
-            .accessibilityAction(.escape, close)
-            .padding(space)
-        }
-        .transition(
-            OpacityTransition()
-                .combined(
-                    with: ScaleTransition(
-                        Metrics.closedScale,
-                        anchor: corner == .bottomLeading ? .bottomLeading : .bottomTrailing
+        // The panel lies over an empty view, because it must not make the practice screen wider than the display.
+        Color.clear
+            .contentShape(.rect)
+            .onTapGesture(perform: close)
+            .accessibilityHidden(true)
+            .overlay(alignment: corner) { panel }
+            .transition(
+                OpacityTransition()
+                    .combined(
+                        with: ScaleTransition(
+                            Metrics.closedScale,
+                            anchor: corner == .bottomLeading ? .bottomLeading : .bottomTrailing
+                        )
                     )
-                )
-        )
+            )
+    }
+
+    /// The panel with some space around it.
+    ///
+    /// It is as high as its content, and scrolls only if the screen is too low for it.
+    private var panel: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+                .scrollIndicators(.hidden)
+                .frame(width: width)
+        }
+        .foregroundStyle(.ink)
+        .background {
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .fill(.panel)
+                .stroke(.hairline)
+                .shadow(color: .shadow, radius: Metrics.shadowRadius, y: Metrics.shadowDistance)
+        }
+        .clipShape(.rect(cornerRadius: Metrics.radius))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Click")
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape, close)
+        .padding(space)
     }
 
     /// The width of the whole panel.

@@ -7,8 +7,8 @@ import SwiftUI
 struct WidePractice: View {
     /// The measures of the screen in points.
     private enum Metrics {
-        static let songLineHeight: CGFloat = 124
-        /// The space above and below the content.
+        static let songLineHeight: CGFloat = 138
+        /// The space above the content, and below what stands on the line of the song.
         static let edge: CGFloat = 14
         /// The space at the side without the island, on the left where the names of the drums stand, and on the right.
         static let left: CGFloat = 14
@@ -23,8 +23,8 @@ struct WidePractice: View {
     let app: AppModel
     /// What the drummer practices.
     let model: PracticeModel
-    /// Opens the settings for the click.
-    let openClick: () -> Void
+    /// Opens the settings for the click, or closes them.
+    let switchClick: () -> Void
     /// Opens the measurement of the sound.
     let openSync: () -> Void
 
@@ -66,13 +66,13 @@ struct WidePractice: View {
         return ZStack(alignment: .topLeading) {
             VStack(spacing: 0) {
                 NotesStage(model: model)
-                SongLine(model: model)
+                SongLine(model: model, foot: Metrics.edge)
                     .frame(height: Metrics.songLineHeight)
             }
-            .padding(.vertical, Metrics.edge)
+            .padding(.top, Metrics.edge)
             .padding(.leading, leading)
             .padding(.trailing, trailing)
-            IslandControls(app: app, model: model, geometry: geometry, openClick: openClick)
+            IslandControls(app: app, model: model, geometry: geometry, switchClick: switchClick)
             // The strip that opens the controls reaches below the buttons, so they lie above it.
             HStack(alignment: .top, spacing: 0) {
                 LibraryButton(app: app)
@@ -86,6 +86,11 @@ struct WidePractice: View {
             .padding(.top, Metrics.edge)
             .padding(.leading, leading)
             .padding(.trailing, trailing)
+        }
+        .background(alignment: .bottom) {
+            // The ground goes on below the small levels beside the island, so that it has no edge at the side.
+            SongGround(height: Metrics.songLineHeight)
+                .offset(y: SongGround.reach)
         }
     }
 }

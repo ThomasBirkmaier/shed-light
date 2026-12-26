@@ -8,6 +8,8 @@ struct Rehearsal {
     let clock: TestClock
     /// What the screens show.
     let model: PracticeModel
+    /// What the app keeps of the song.
+    let kept: KeptSession = .init()
 
     /// Opens the song.
     init() {
@@ -23,9 +25,7 @@ struct Rehearsal {
             title: DemoSong.title,
             session: PracticeSession(song: song, record: .new, settings: .standard),
             player: SilentPlayer(song: song) { time.time }
-        ) { _ in
-            // The tests keep nothing.
-        }
+        ) { [kept] session in kept.session = session }
     }
 
     /// Returns a part of the song from the start of one bar to the end of another one, counted from 1.

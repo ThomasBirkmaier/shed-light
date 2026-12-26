@@ -4,8 +4,8 @@ extension PracticeSession {
 
     /// The tempo in quarter notes per minute at the place whose tempo counts for the drummer.
     ///
-    /// That is the start of the fill, the section or the marked bars that repeat, and in the whole song the place that
-    /// the player reached last.
+    /// That is the start of the section or the marking that repeats, and in the whole song the place that the player
+    /// reached last.
     public var beatsPerMinute: Int { Int((exactOriginal * tempoRatio).rounded()) }
 
     /// The original tempo in quarter notes per minute at the same place.
@@ -33,18 +33,7 @@ extension PracticeSession {
     private var exactOriginal: Double { song.tempoMap.beatsPerMinute(at: tempoPlace) }
 
     /// The place whose tempo counts for the drummer.
-    private var tempoPlace: Position {
-        switch (stage, spot) {
-        case (.song, _):
-            position
-
-        case (.fill, let spot?):
-            spot.range.lowerBound
-
-        case (.bars, _), (.fill, nil), (.section, _):
-            loop.lowerBound
-        }
-    }
+    private var tempoPlace: Position { stage == .song ? position : loop.lowerBound }
 
     /// Changes the tempo of the song so that the place whose tempo counts has the given one.
     mutating func setTempo(_ beatsPerMinute: Int) -> PlaybackEffect {

@@ -63,7 +63,7 @@ struct StrokeShiftTests {
         #expect(moved.song.spots.map(\.id.start) == [changed.song.spots[0].id.start.advanced(by: distance)])
         #expect(moved.song.sections.map(\.name) == [nil, "Verse", "Quiet", "Chorus"])
         #expect(moved.song.sections.map(\.bars) == [0..<2, 2..<6, 6..<10, 10..<26])
-        #expect(moved.ownBars == 7..<9)
+        #expect(moved.marking?.bars == 7..<9)
         #expect(moved.section.name == "Quiet")
         #expect(moved.after(.moveStrokes(.bars(-2))).record.edits == changed.record.edits)
     }
@@ -85,7 +85,21 @@ struct StrokeShiftTests {
         let session = Self.start.after(.moveStrokes(.bars(3)), .loopBars(bars), .moveStrokes(.bars(2)))
 
         #expect(session.song.firstStrokeBar == 5)
-        #expect(session.ownBars == bars)
+        #expect(session.marking?.bars == bars)
+    }
+
+    @Test(
+        "[SR-ce4c4b/AK-dgch] forgets loops whose empty bars the song loses",
+        arguments: [.loopBars(0..<2), .selectSection(0)] as [PracticeAction]
+    )
+    func lostBars(choice: PracticeAction) {
+        let intro = Self.start.after(.moveStrokes(.bars(3)), choice)
+        let earlier = intro.after(.moveStrokes(.bars(-3)))
+
+        #expect(intro.stage != .song)
+        #expect(earlier.stage == .song)
+        #expect(earlier.marking == nil)
+        #expect(earlier.after(.toggleLoop(.zero)).stage == .song)
     }
 
     @Test("[SR-ce4c4b/AK-srd5] goes on at the same second of the recording in the empty bars")
@@ -112,7 +126,7 @@ struct StrokeShiftTests {
 
     @Test(
         "[SR-ce4c4b/AK-ypjp] goes on at the same second of the recording after the last stroke",
-        arguments: [.setStage(.song), .selectSection(2)] as [PracticeAction]
+        arguments: [.goTo(.zero), .selectSection(2)] as [PracticeAction]
     )
     func endGoesOn(choice: PracticeAction) {
         let song = Song(score: Sketch.threeSections.score, audioDuration: 60, edits: .unchanged)
@@ -129,7 +143,7 @@ struct StrokeShiftTests {
     @Test(
         "[SR-ce4c4b/AK-hkyj] goes on at the same stroke, whatever repeats",
         arguments: [
-            (.setStage(.song), 4), (.loopBars(3..<6), 4), (.selectSection(0), 4), (.selectSection(1), 10)
+            (.goTo(.zero), 4), (.loopBars(3..<6), 4), (.selectSection(0), 4), (.selectSection(1), 10)
         ] as [(PracticeAction, Int)]
     )
     func placeStays(choice: PracticeAction, bar: Int) {
@@ -143,12 +157,13 @@ struct StrokeShiftTests {
         #expect(session.position == Self.sketch.start(ofBar: bar + 2))
         #expect(session.round.start == session.position)
         #expect(session.section.name == before.section.name)
+        #expect(session.stage == before.stage)
         #expect(session.stage == .song || session.loopBars == bars.lowerBound + 2..<bars.upperBound + 2)
     }
 
     @Test(
         "[SR-ce4c4b/AK-wpmp] plays the last bar to its end although the song loses it",
-        arguments: [.setStage(.song), .selectSection(2)] as [PracticeAction]
+        arguments: [.goTo(.zero), .selectSection(2)] as [PracticeAction]
     )
     func lastBar(choice: PracticeAction) {
         let song = Song(score: Sketch.threeSections.score, audioDuration: 48.06, edits: .unchanged)

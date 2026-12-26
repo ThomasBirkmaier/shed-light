@@ -5,6 +5,8 @@
 public struct StageFrame: Sendable {
     /// The middle of the line, and the upper edge of the veil.
     private static let lineMiddle: Double = 9
+    /// How much higher a pale line lies if other bars repeat at the same place.
+    private static let lift: Double = 7
     /// The height of the thin line on which a finger marks bars.
     private static let stripHeight: Double = 1
     /// How much of a line stays at an edge of the notes if its bars are out of view.
@@ -48,25 +50,32 @@ public struct StageFrame: Sendable {
     /// - Parameter loop: The left and the right end of these bars.
     /// - Returns: The marks.
     public func line(over loop: Range<Double>) -> [Mark] {
-        LoopLine.marks(over: loop, y: Self.lineMiddle, within: limits, isResting: false)
+        LoopLine.marks(over: loop, y: Self.lineMiddle, within: limits, state: .repeats)
     }
 
-    /// Draws the pale line above bars that repeated before and do not now.
+    /// Draws the pale line above bars that do not repeat and that a touch can bring back.
     ///
     /// If these bars are out of view, a short piece at the edge on their side tells where they are.
     ///
     /// - Parameters:
     ///   - loop: The left and the right end of these bars.
     ///   - x: The place where the notes start beside the names of the drums.
+    ///   - isLifted: Whether other bars repeat at the same place, so that the line lies higher than theirs.
+    ///   - isWaiting: Whether these bars repeat again as soon as the others do not, so that the line is less pale.
     /// - Returns: The marks.
-    public func restingLine(over loop: Range<Double>, from x: Double) -> [Mark] {
+    public func restingLine(
+        over loop: Range<Double>,
+        from x: Double,
+        isLifted: Bool,
+        isWaiting: Bool
+    ) -> [Mark] {
         let first = min(loop.lowerBound, limits.upperBound - Self.stubLength)
         let last = max(loop.upperBound, x + Self.stubLength)
         return LoopLine.marks(
             over: first..<last,
-            y: Self.lineMiddle,
+            y: Self.lineMiddle - (isLifted ? Self.lift : 0),
             within: x...limits.upperBound,
-            isResting: true
+            state: isWaiting ? .waits : .rests
         )
     }
 

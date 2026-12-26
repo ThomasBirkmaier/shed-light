@@ -11,12 +11,16 @@ extension AppModel {
 
     /// Lets a song use a drum map of its own, or the one for all songs again.
     func setDrumMap(_ map: DrumMap?, of song: LibrarySong.ID) async {
+        let open: PracticeModel? = settings.openSong == song ? practice : nil
+        // The song goes on from here, so the library must know the place before it gets the other drum map.
+        open?.stop()
         do {
             try shelf?.setDrumMap(map, of: song)
+            open?.retire()
         } catch {
             problem = Problem(title: "The drum map could not be saved", error: error)
         }
-        if settings.openSong == song {
+        if open != nil {
             await reopen()
         }
     }

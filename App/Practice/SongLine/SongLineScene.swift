@@ -6,7 +6,7 @@ struct SongLineScene: Equatable {
     static let start: Self = .init(
         place: 0,
         loop: nil,
-        restingLoop: nil,
+        restingLoops: [],
         notes: nil,
         stick: 0,
         isAside: false,
@@ -17,8 +17,8 @@ struct SongLineScene: Equatable {
     var place: Double
     /// The bars that repeat, or nothing if the whole song does.
     var loop: Range<Double>?
-    /// The bars that repeated before the whole song did, or nothing if there are none.
-    var restingLoop: Range<Double>?
+    /// The bars that do not repeat and that a touch can bring back.
+    var restingLoops: [RestingLoop]
     /// The part of the song that the notes above show, or nothing without notes.
     var notes: Range<Double>?
     /// The distance of the stick from the left edge of the screen while the notes above flow below it, in points.

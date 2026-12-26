@@ -65,14 +65,17 @@ extension AppModel {
         guard let shelf: SongShelf, let tray: ImportTray else {
             return
         }
+        var retired: PracticeModel?
         do {
             var new: [LibrarySong.ID] = []
             for draft: ImportDraft in tray.ready {
-                if let old: LibrarySong.ID = draft.replaced?.id, old == settings.openSong {
-                    // Otherwise the end of a round could save what belongs to the files before.
-                    practice?.stop()
-                }
+                let isOpen: Bool = draft.replaced.map { old in old.id == settings.openSong } ?? false
+                let old: PracticeModel? = isOpen ? practice : nil
+                old?.stop()
                 new += [try shelf.add(draft, drumMap: tray.drumMap)].compactMap(\.self)
+                // The song that is still on the screen belongs to the files before.
+                old?.retire()
+                retired = old ?? retired
                 tray.drop(draft)
             }
             self.tray = nil
@@ -81,6 +84,10 @@ extension AppModel {
             }
         } catch {
             problem = Problem(title: "The song could not be saved", error: error)
+        }
+        if let retired: PracticeModel, retired === practice {
+            // Another song could not come in, and nothing would keep what the drummer does in the open one.
+            await reopen()
         }
     }
 

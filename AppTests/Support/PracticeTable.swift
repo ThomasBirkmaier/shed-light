@@ -125,7 +125,7 @@ final class PracticeTable {
     func setWidth(_ width: Double) {
         notes.setWidth(
             of: model.picture.song,
-            on: Stage(width: width, height: Self.heightOnItsSide),
+            on: Stage(width: width, height: Self.heightOnItsSide, isWide: true),
             style: .blocks
         )
         line.setWidth(width)

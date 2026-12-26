@@ -6,12 +6,14 @@ import PracticeCore
 struct AppSettings: Equatable {
     /// The settings of a new installation.
     static let standard: Self = .init()
+    /// The smallest size of the notes with which a song opens.
+    private static let leastOpeningZoom: Double = 0.4
 
     /// How the drummer practices.
     var practice: PracticeSettings = .standard
     /// The way in which the notes are drawn.
     var style: NotationStyle = .blocks
-    /// How many times larger than usual the drummer wants the notes of a whole song.
+    /// How many times larger than usual the drummer wants the notes.
     var zoom: Double = 1
     /// Whether the app is light or dark.
     var brightness: Brightness = .automatic
@@ -42,6 +44,10 @@ struct AppSettings: Equatable {
 
     /// The album or the playlist from which the drummer opened that song, or nothing.
     var openList: OpenList?
+
+    /// The size of the notes with which a song opens: the usual one if they were very small, as after a look at the
+    /// whole song.
+    var openingZoom: Double { zoom < Self.leastOpeningZoom ? 1 : zoom }
 
     /// Creates the settings of a new installation.
     private init() {

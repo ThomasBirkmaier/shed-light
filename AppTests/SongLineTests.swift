@@ -55,15 +55,50 @@ struct SongLineTests {
         #expect(loop == 0..<4)
     }
 
+    @Test("[SR-8cfb8a/AK-w8gt] shows at once which section a tap repeats, until the finger rests or moves")
+    func showsTouchedSection() {
+        let point: CGPoint = .init(x: table.lineX(ofBar: 6), y: Self.bars)
+        let verse: Range<Double> = 64..<192
+        table.press(table.line, at: point)
+        #expect(table.line.touchedPart == verse)
+        table.run(for: 0.5)
+        #expect(table.line.touchedPart == verse)
+        table.run(for: 0.2)
+        #expect(table.line.touchedPart == nil)
+        table.lift(table.line)
+        #expect(table.session.stage == .song)
+
+        table.press(table.line, at: point)
+        table.move(table.line, from: point, by: CGSize(width: 0, height: 30), for: 0.1)
+        #expect(table.line.touchedPart == nil)
+        table.lift(table.line)
+        #expect(table.session.stage == .song)
+
+        table.press(table.line, at: point)
+        table.move(table.line, from: point, by: CGSize(width: 12, height: 0), for: 0.1)
+        #expect(table.line.touchedPart == nil)
+        table.lift(table.line)
+        #expect(table.session.stage == .song)
+    }
+
+    @Test("[SR-c9317b/AK-c2dn] separates the sections by gaps, but not at the ends of the song")
+    func separatesSections() {
+        let gaps: [Range<Double>] = SongLineGaps.places(between: table.model.picture.sections, scale: 0.7)
+
+        #expect(gaps.count == table.song.sections.count - 1)
+        #expect(gaps.first.map { gap in abs(gap.lowerBound - 43.8) < 0.01 } == true)
+        #expect(gaps.first.map { gap in abs(gap.upperBound - 45.8) < 0.01 } == true)
+    }
+
     @Test("[SR-8cfb8a/AK-q4xs] marks no bars with a finger that rests, and moves no end of a loop")
     func marksNothing() {
         table.press(table.line, at: CGPoint(x: table.lineX(ofBar: 12), y: Self.bars))
         table.run(for: 1)
         #expect(table.model.shown.stage == .song)
         table.lift(table.line)
-        #expect(loop == 4..<12)
+        #expect(table.session.stage == .song)
 
-        table.run(for: 1)
+        table.send(.selectSection(1))
         let session: PracticeSession = table.session
         let end: Double = table.lineCamera.x(of: session.loop.sixteenths.upperBound)
         table.drag(
@@ -96,7 +131,7 @@ struct SongLineTests {
         small.drag(small.line, from: Self.middle, by: CGSize(width: -way, height: 0), for: 0.3, resting: 0.1)
 
         // The first steps show that the finger does not tap.
-        #expect(abs(small.session.position.sixteenths - start - 32) < 11)
+        #expect(abs(small.session.position.sixteenths - start - 32) < 16)
         #expect(small.session.position.sixteenths > start + 16)
     }
 

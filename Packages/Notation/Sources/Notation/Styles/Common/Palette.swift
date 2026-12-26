@@ -20,12 +20,12 @@ enum Palette {
     /// The field of the first beat.
     static let firstField: Tint = .init(light: 0xE3_E3_E3, dark: 0x22_22_22)
     /// The ground of a fill in the picture of the whole song.
-    static let fillField: Tint = .init(light: 0xE9_E9_E9, dark: 0x1B_1B_1B)
+    static let fillField: Tint = .init(light: 0xDE_DE_DE, dark: 0x28_28_28)
     /// The floor tom.
     static let floorTom: Tint = .init(light: 0xC4_3D_22, dark: 0xEA_5C_40)
     /// The line that follows the hands.
     static let handPath: Tint = .init(light: 0x9A_A6_B6, dark: 0x82_94_AD)
-    /// The thin lines in the picture of the whole song.
+    /// The thin line on which a finger marks bars.
     static let hairline: Tint = .init(light: 0xDA_DA_DA, dark: 0x2C_2C_2C)
     /// The high tom.
     static let highTom: Tint = .init(light: 0xD9_90_1F, dark: 0xFF_C0_8C)
@@ -37,6 +37,8 @@ enum Palette {
     static let kick: Tint = .init(light: 0x2F_7D_BD, dark: 0x6F_AB_DB)
     /// The low tom.
     static let lowTom: Tint = .init(light: 0xD9_60_1F, dark: 0xF2_7C_45)
+    /// The thin lines at the bars in the picture of the whole song, which lie on several grounds.
+    static let measureLine: Tint = .init(light: 0x00_00_00, dark: 0xFF_FF_FF).opacity(0.13)
     /// The middle tom.
     static let middleTom: Tint = .init(light: 0xE0_7B_1D, dark: 0xF9_9A_57)
     /// What a drummer reads only at times.
