@@ -7,6 +7,7 @@ extension AppSettings: Codable {
     private enum CodingKeys: String, CodingKey {
         case brightness
         case delays
+        case knowsIsland
         case openSong
         case practice
         case sound
@@ -23,6 +24,7 @@ extension AppSettings: Codable {
         zoom = try container.decodeIfPresent(Double.self, forKey: .zoom) ?? zoom
         brightness = try container.decodeIfPresent(Brightness.self, forKey: .brightness) ?? brightness
         staysOnItsSide = try container.decodeIfPresent(Bool.self, forKey: .staysOnItsSide) ?? staysOnItsSide
+        knowsIsland = try container.decodeIfPresent(Bool.self, forKey: .knowsIsland) ?? knowsIsland
         sound = try container.decodeIfPresent(SoundSettings.self, forKey: .sound) ?? sound
         openSong = try container.decodeIfPresent(LibrarySong.ID.self, forKey: .openSong)
         delays = try container.decodeIfPresent([String: TimeInterval].self, forKey: .delays) ?? delays
@@ -37,6 +39,7 @@ extension AppSettings: Codable {
         try container.encode(zoom, forKey: .zoom)
         try container.encode(brightness, forKey: .brightness)
         try container.encode(staysOnItsSide, forKey: .staysOnItsSide)
+        try container.encode(knowsIsland, forKey: .knowsIsland)
         try container.encode(sound, forKey: .sound)
         try container.encode(delays, forKey: .delays)
         try container.encodeIfPresent(openSong, forKey: .openSong)

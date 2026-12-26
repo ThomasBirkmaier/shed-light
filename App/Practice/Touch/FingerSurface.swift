@@ -8,6 +8,8 @@ protocol FingerSurface: AnyObject {
     var send: (StageGesture) -> Void { get set }
     /// Lets the drummer feel that a bar came to the loop or left it.
     var tick: () -> Void { get set }
+    /// The left and the right edge of the screen, where a finger cannot go on.
+    var screen: ClosedRange<Double> { get set }
 
     /// Takes a finger that goes down.
     func begin(_ id: Int, at point: CGPoint, time: TimeInterval)

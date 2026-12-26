@@ -2,15 +2,16 @@ import Notation
 import PracticeCore
 import UIKit
 
-/// The line of the song below the notes: the whole song in miniature, with the bars that repeat in full color.
+/// The line of the song below the notes: the song around the place that plays in miniature, with the bars that repeat
+/// in full color.
 ///
 /// What the line looks like lies in `SongLineSheet` and in the package that draws the notes. This view only moves it.
 final class SongLineView: FingerView {
     /// The measures of the line in points unless a comment says otherwise.
     private enum Metrics {
-        /// The space above the drawing, and the space below it for the numbers and the names.
+        /// The space above the drawing, and the space below it for the names.
         static let top: CGFloat = 9
-        static let bottom: CGFloat = 38
+        static let bottom: CGFloat = 25
         /// How far the ground of the loop reaches beyond the drawing.
         static let loopTop: CGFloat = 6
         static let loopBottom: CGFloat = 3
@@ -18,15 +19,6 @@ final class SongLineView: FingerView {
         static let loopReach: CGFloat = 9
         /// How far below the drawing the stick ends.
         static let stickBottom: CGFloat = 6
-        /// How far the line at a section reaches above and below the drawing.
-        static let sectionTop: CGFloat = 3
-        static let sectionBottom: CGFloat = 9
-        /// The number of bars between two marks, and the height of a mark.
-        static let countedBars: Int = 4
-        static let countHeight: CGFloat = 4
-        static let lineWidth: CGFloat = 1
-        /// The width of a bar from which there is room for the marks.
-        static let countedBarWidth: Double = 2.2
         /// How much of the color of the hits is left beside the loop, and in the whole song.
         static let opacityBesideLoop: Float = 0.42
         static let opacityInSong: Float = 0.6
@@ -61,24 +53,21 @@ final class SongLineView: FingerView {
     private let lines: CAShapeLayer = .init()
     /// The sign for the loop.
     private let loopLine: MarkLayer = .init()
-    /// The signs for bars that do not repeat now: for the loop of before, and for one that grows out of a finger.
-    private let otherLines: MarkLayer = .init()
+    /// The sign for the loop of before, which does not repeat now.
+    private let restingLine: MarkLayer = .init()
     /// The stick at the time that plays.
     private let stick: MarkLayer = .init()
-    /// The names of the sections and the numbers of the fills.
+    /// The names of the sections.
     private let labels: SongLineLabels = .init()
     /// Wakes the line for every frame.
     private lazy var clock: FrameClock = .init { [weak self] _, interval in self?.showFrame(after: interval) }
     /// The images of the song.
     private var sheet: SongLineSheet?
-    /// The images for another width of the bars, until they are ready.
+    /// The images for another width of a sixteenth note, until they are ready.
     private var nextSheet: SongLineSheet?
-    /// The fill and the section that stand out.
-    private var chosenFill: SpotID?
-    private var chosenSection: Int?
-    /// The width of a bar in the last frame, and the one for which the lines are drawn, in points.
-    private var lastBarWidth: Double = 0
-    private var linedBarWidth: Double = 0
+    /// The width of a sixteenth note in the last frame, and the one for which the lines are drawn, in points.
+    private var lastScale: Double = 0
+    private var linedScale: Double = 0
     /// The size for which the line is laid out.
     private var laidOutSize: CGSize = .zero
     /// How everything looks.
@@ -96,7 +85,7 @@ final class SongLineView: FingerView {
             part.anchorPoint = .zero
             part.masksToBounds = true
         }
-        for part: CALayer in [songWindow, lines, shownWindow, loopGround, loopWindow, loopLine, otherLines] {
+        for part: CALayer in [songWindow, lines, shownWindow, loopGround, loopWindow, loopLine, restingLine] {
             layer.addSublayer(part)
         }
         addSubview(labels)
@@ -114,7 +103,16 @@ final class SongLineView: FingerView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        if bounds.size != laidOutSize {
+        guard bounds.size != laidOutSize else {
+            return
+        }
+        if sheet != nil, bounds.height == laidOutSize.height {
+            // The images stay, because only the view of the song changes.
+            laidOutSize = bounds.size
+            labels.frame = bounds
+            surface.setWidth(bounds.width)
+            showFrame(after: 0)
+        } else {
             rebuild()
         }
     }
@@ -131,18 +129,16 @@ final class SongLineView: FingerView {
         nextSheet?.remove()
         sheet = nil
         nextSheet = nil
-        chosenSection = nil
-        lastBarWidth = 0
-        linedBarWidth = 0
+        lastScale = 0
+        linedScale = 0
         look = Look(traitCollection)
         guard let content: SongLineContent, bounds.width > 0, drawingHeight > 0 else {
             return
         }
-        surface.base = Metrics.top + drawingHeight
+        updateScreen()
         surface.show(content.session, width: bounds.width, scene: follow())
         labels.frame = bounds
-        labels.drawingHeight = Metrics.top + drawingHeight
-        labels.setSong(content.session.song)
+        labels.setSections(content.picture.sections)
         CATransaction.withoutAnimation {
             lines.fillColor = look.shade(of: .faintInk)
             loopGround.backgroundColor = look.shade(of: .loopGround)
@@ -160,49 +156,41 @@ final class SongLineView: FingerView {
             return
         }
         let scene: SongLineScene = follow()
+        updateScreen()
         surface.follow(scene, after: interval, hasMotion: hasMotion)
         guard let camera: SongLineCamera = surface.camera else {
             return
         }
         CATransaction.withoutAnimation {
-            select(
-                fill: content.chosenFill,
-                section: content.currentSection(at: content.session.song.position(atBarPlace: scene.place))
-            )
-            showSheets(for: camera, song: content.picture.miniature)
+            let position: Position = .init(sixteenths: scene.place)
+            showSheets(for: camera, picture: content.picture)
             showLines(for: camera, song: content.session.song)
             showSong(for: camera, scene: scene)
             showLoop(for: camera, scene: scene)
             stick.position = CGPoint(x: camera.x(of: scene.place), y: 0)
-            labels.place(chosen: content.chosenFill) { place in camera.x(of: place) }
+            labels.show(
+                through: camera,
+                current: content.currentSection(at: position),
+                bar: content.bar(at: position)
+            )
         }
-        lastBarWidth = camera.motion.barWidth
+        lastScale = camera.layout.scale
     }
 
-    /// Lets the chosen fill and the current section stand out.
-    private func select(fill: SpotID?, section: Int) {
-        if chosenFill != fill || chosenSection != section {
-            chosenFill = fill
-            chosenSection = section
-            labels.select(fill: fill, section: section)
-        }
-    }
-
-    /// Moves the images of the song, and orders new ones when the bars have another width for good.
-    private func showSheets(for camera: SongLineCamera, song: Miniature) {
-        let barWidth: Double = camera.motion.barWidth
-        let isAtRest: Bool = barWidth == lastBarWidth
-        if (nextSheet ?? sheet)?.barWidth != barWidth, sheet == nil || isAtRest {
+    /// Moves the images of the song, and orders new ones when they have another size for good.
+    private func showSheets(for camera: SongLineCamera, picture: SongPicture) {
+        let scale: Double = camera.layout.scale
+        let isAtRest: Bool = scale == lastScale
+        if (nextSheet ?? sheet)?.scale != scale, sheet == nil || isAtRest {
             nextSheet = SongLineSheet(
-                of: song,
-                barCount: camera.layout.barCount,
-                barWidth: barWidth,
+                of: picture,
+                scale: scale,
                 height: drawingHeight,
                 look: look
             )
         }
-        sheet?.show(camera.visible, barWidth: barWidth)
-        nextSheet?.show(camera.visible, barWidth: barWidth)
+        sheet?.show(camera.visible, scale: scale)
+        nextSheet?.show(camera.visible, scale: scale)
         if let next: SongLineSheet = nextSheet, sheet == nil || next.isReady {
             sheet?.remove()
             songWindow.addSublayer(next.groundLayer)
@@ -216,31 +204,14 @@ final class SongLineView: FingerView {
 
     /// Moves the lines at the sections and at every few bars.
     private func showLines(for camera: SongLineCamera, song: Song) {
-        let barWidth: Double = camera.motion.barWidth
+        let scale: Double = camera.layout.scale
         lines.position.x = camera.x(of: 0)
-        guard barWidth != linedBarWidth else {
+        guard scale != linedScale else {
             return
         }
-        linedBarWidth = barWidth
-        let base: CGFloat = Metrics.top + drawingHeight
-        let path: CGMutablePath = .init()
-        for section: Section in song.sections {
-            let step: Int = barWidth > Metrics.countedBarWidth ? Metrics.countedBars : .max
-            for index: Int in stride(from: 0, to: section.bars.count, by: step) {
-                let isStart: Bool = index == 0
-                let top: CGFloat = isStart ? Metrics.top - Metrics.sectionTop : base
-                let end: CGFloat = base + (isStart ? Metrics.sectionBottom : Metrics.countHeight)
-                path.addRect(
-                    CGRect(
-                        x: Double(section.bars.lowerBound + index) * barWidth - Metrics.lineWidth.half,
-                        y: top,
-                        width: Metrics.lineWidth,
-                        height: end - top
-                    )
-                )
-            }
-        }
-        lines.path = path
+        linedScale = scale
+        lines.path = SongLineRuler(top: Metrics.top, base: Metrics.top + drawingHeight)
+            .path(of: song, scale: scale)
     }
 
     /// Moves the pale picture of the song and the bars that the notes above show.
@@ -258,14 +229,9 @@ final class SongLineView: FingerView {
 
     /// Moves the bars that repeat, their ground and their sign.
     private func showLoop(for camera: SongLineCamera, scene: SongLineScene) {
-        var others: [Mark] = []
-        if let resting: Range<Double> = scene.restingLoop {
-            others = sign(over: camera.x(of: resting), isResting: true)
-        }
-        if let grown: Range<Double> = surface.growingLine {
-            others += sign(over: grown, isResting: false)
-        }
-        otherLines.show(others, in: look.appearance)
+        let resting: [Mark] =
+            scene.restingLoop.map { bars in sign(over: camera.x(of: bars), isResting: true) } ?? []
+        restingLine.show(resting, in: look.appearance)
         let parts: [CALayer] = [loopGround, loopWindow, loopLine]
         for part: CALayer in parts {
             part.isHidden = camera.motion.loop == nil
@@ -285,16 +251,15 @@ final class SongLineView: FingerView {
         loopLine.show(sign(over: line, isResting: false), in: look.appearance)
     }
 
-    /// Lets a window show some bars at their place.
-    private func show(_ bars: Range<Double>, of camera: SongLineCamera, in window: CALayer) {
-        let start: Double = bars.lowerBound * camera.motion.barWidth
+    /// Lets a window show a part of the song at its place.
+    private func show(_ part: Range<Double>, of camera: SongLineCamera, in window: CALayer) {
         window.bounds = CGRect(
-            x: start,
+            x: part.lowerBound * camera.layout.scale,
             y: 0,
-            width: bars.length * camera.motion.barWidth,
+            width: part.length * camera.layout.scale,
             height: drawingHeight
         )
-        window.position = CGPoint(x: camera.x(of: bars.lowerBound), y: Metrics.top)
+        window.position = CGPoint(x: camera.x(of: part.lowerBound), y: Metrics.top)
     }
 
     /// Returns the sign for a loop over a stretch of the line.

@@ -104,6 +104,27 @@ struct EnginePlayerTests {
         #expect(try studio.moment().position < end)
     }
 
+    @Test("[SR-619df8/AK-g6mc] plays on without a gap when the bars of the loop change")
+    func movesWithoutGap() throws {
+        let model: PracticeModel = try studio.open(song)
+        model.send(.loopBars(0..<4))
+        model.send(.togglePlayback)
+        waitForSound(of: model)
+
+        for count: Int in [8, 3, 5, 2, 6] {
+            let start: PracticeCore.Position = try studio.moment().position
+            let time: TimeInterval = studio.time
+            model.send(.loopBars(0..<count))
+            studio.run(for: 0.5, following: model)
+            let end: PracticeCore.Position = try studio.moment().position
+            let played: Double = song.tempoMap.seconds(at: end) - song.tempoMap.seconds(at: start)
+
+            #expect(abs(played - (studio.time - time)) < 0.001)
+            #expect(try studio.moment().round?.ranges == model.session.round.ranges)
+        }
+        #expect(studio.errors.isEmpty)
+    }
+
     @Test("goes on after rounds that passed unseen")
     func goesOnAfterUnseenRounds() throws {
         let model: PracticeModel = try openLoop()

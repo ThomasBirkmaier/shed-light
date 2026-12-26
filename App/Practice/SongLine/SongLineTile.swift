@@ -3,8 +3,16 @@ import Notation
 
 /// The images of a few bars of the whole song, drawn once so that a frame only has to move them.
 nonisolated final class SongLineTile: Sendable {
-    /// The width of a bar in points from which each bar gets a thin line.
-    private static let linedBarWidth: Double = 7
+    /// The bars of a tile.
+    struct Part {
+        /// The indices of the bars.
+        let bars: Range<Int>
+        /// The time of the bars in sixteenth notes from the start of the song.
+        let range: Range<Double>
+    }
+
+    /// The width of a sixteenth note in points from which each bar gets a thin line.
+    private static let linedScale: Double = 0.5
     /// The room for a hit that reaches beyond the last bar, in points.
     static let spill: Double = 12
 
@@ -18,29 +26,35 @@ nonisolated final class SongLineTile: Sendable {
     /// Draws some bars of a song.
     ///
     /// - Parameters:
-    ///   - bars: The indices of the bars.
+    ///   - part: The bars.
     ///   - song: The song in miniature.
-    ///   - barWidth: The width of a bar in points.
+    ///   - scale: The width of a sixteenth note in points.
     ///   - height: The height of the images in points.
     ///   - look: How the images look.
-    init(bars: Range<Int>, of song: Miniature, barWidth: Double, height: Double, look: Look) {
-        let size: CGSize = .init(width: Double(bars.count) * barWidth + Self.spill, height: height)
+    init(
+        _ part: Part,
+        of song: Miniature,
+        scale: Double,
+        height: Double,
+        look: Look
+    ) {
+        let size: CGSize = .init(width: part.range.length * scale + Self.spill, height: height)
         func image(of marks: [Mark]) -> CGImage? {
             MarkPainter.image(of: marks, in: CGRect(origin: .zero, size: size), look: look)
         }
         func ground(isInLoop: Bool) -> CGImage? {
             image(
                 of: song.ground(
-                    ofBars: bars,
-                    barWidth: barWidth,
+                    ofBars: part.bars,
+                    step: scale,
                     height: height,
-                    barsPerLine: barWidth > Self.linedBarWidth ? 1 : nil,
+                    hasLines: scale > Self.linedScale,
                     isInLoop: isInLoop
                 )
             )
         }
         self.ground = ground(isInLoop: false)
         loopGround = ground(isInLoop: true)
-        hits = image(of: song.hits(ofBars: bars, barWidth: barWidth, height: height))
+        hits = image(of: song.hits(ofBars: part.bars, step: scale, height: height))
     }
 }

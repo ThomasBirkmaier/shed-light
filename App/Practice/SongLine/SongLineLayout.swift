@@ -1,105 +1,85 @@
 /// How much of the song its line shows, and which part.
 ///
-/// Places are numbers of bars from the start of the song, widths are points.
+/// A sixteenth note has the same width in every long song and in every loop, so the picture never changes its size: it
+/// shows what is near the time that plays. A song that nearly has room fills the line. Times are sixteenth notes from
+/// the start of the song, widths are points.
 struct SongLineLayout: Equatable {
     /// The measures of the line in points unless a comment says otherwise.
     private enum Metrics {
-        /// The width of a bar while a part of the song repeats, and while the whole song plays.
-        static let loopWidths: ClosedRange<Double> = 1...24
-        static let songWidths: ClosedRange<Double> = 12...24
-        /// The widest bar that a short song gets so that it fills the line.
-        static let widestFittingBar: Double = 22
-        /// The widest bar that two fingers can make.
-        static let widestBar: Double = 46
-        /// The part of the line that the loop or a section fills.
-        static let filledShare: Double = 0.62
-        /// The space at both ends of the song.
-        static let edge: Double = 22
-        /// The space around a loop that stands still in the middle of the line.
-        static let loopRoom: Double = 30
-        /// How far the middle of the line runs ahead of the time that plays, as a share of its width.
-        static let lead: Double = 0.16
+        /// The width of a sixteenth note, with which a drummer still tells a fast beat from a slow one.
+        static let sixteenth: Double = 0.7
+        /// How much of this width is left at least where the whole song stands on the line, as a share.
+        static let leastShare: Double = 0.75
+        /// The space at both ends of the song or of a loop.
+        static let edge: Double = 20
     }
 
     /// The width of the line.
     let width: Double
-    /// The number of bars of the song.
-    let barCount: Int
-    /// The usual number of bars of a section.
-    let usualSectionLength: Double
+    /// The end of the song.
+    let end: Double
+    /// The width of a sixteenth note.
+    let scale: Double
+    /// Tells whether the whole song stands on the line.
+    let showsAll: Bool
 
-    /// The width of a bar with which the whole song stands on the line.
-    private var fittingWidth: Double {
-        max(0, width - Metrics.edge - Metrics.edge) / Double(max(barCount, 1))
-    }
-
-    /// The narrowest bar that two fingers can make.
-    private var narrowestWidth: Double { min(fittingWidth, Metrics.widestFittingBar) }
+    /// The length of the part of the song that has room on the line.
+    var length: Double { width / scale }
 
     /// Describes the line of a song.
     ///
     /// - Parameters:
     ///   - width: The width of the line.
-    ///   - sectionLengths: The number of bars of each section.
-    init(width: Double, sectionLengths: [Int]) {
+    ///   - end: The end of the song.
+    init(width: Double, end: Double) {
         self.width = width
-        barCount = sectionLengths.reduce(0, +)
-        let sorted: [Int] = sectionLengths.sorted()
-        usualSectionLength = Double(sorted.isEmpty ? 1 : sorted[sorted.count / (1 + 1)])
+        self.end = end
+        let fitting: Double = (width - Metrics.edge - Metrics.edge) / max(end, 1)
+        showsAll = fitting >= Metrics.sixteenth * Metrics.leastShare
+        scale = showsAll ? fitting : Metrics.sixteenth
     }
 
-    /// Returns the width of a bar, so that the loop with its neighbors or a section of the song has room.
+    /// Returns the time at the left edge of the line.
+    ///
+    /// In the whole song, the line flows below the stick, also at both ends. A loop stands still: it starts where the
+    /// stick is in the whole song, so that the line shows what comes next, or it stands in the middle if it has no room
+    /// there. A loop that is longer than the line flows too.
     ///
     /// - Parameters:
     ///   - loop: The bars that repeat, or nothing if the whole song does.
-    ///   - zoom: How many times wider the drummer wants the bars.
-    /// - Returns: The width.
-    func barWidth(around loop: Range<Double>?, zoom: Double) -> Double {
-        limited(usualBarWidth(around: loop) * zoom)
+    ///   - place: The time that plays.
+    ///   - stick: The distance of the stick from the left edge of the line while the song flows below it.
+    /// - Returns: The time, which lies before the song if there is space beside its start.
+    func start(around loop: Range<Double>?, place: Double, stick: Double) -> Double {
+        guard !showsAll else {
+            return -Metrics.edge / scale
+        }
+        guard let loop: Range<Double>, loop.length * scale <= width - Metrics.edge - Metrics.edge else {
+            return place - stick / scale
+        }
+        let isShort: Bool = stick + loop.length * scale <= width - Metrics.edge
+        return isShort ? loop.lowerBound - stick / scale : loop.middle - length.half
     }
 
-    /// Returns how many times wider than usual a bar is.
-    func zoom(ofBarWidth barWidth: Double, around loop: Range<Double>?) -> Double {
-        limited(barWidth) / usualBarWidth(around: loop)
-    }
-
-    /// Tells whether the whole song stands on the line.
-    func showsAll(barWidth: Double) -> Bool {
-        barWidth <= fittingWidth
-    }
-
-    /// Returns the place in the middle of the line: that of the loop if it has room, or else a little after the time
-    /// that plays.
+    /// Returns the time at the left edge of the line that is nearest to a given one and shows a part of the song.
     ///
     /// - Parameters:
-    ///   - loop: The bars that repeat, or nothing if the whole song does.
-    ///   - place: The place that plays.
-    ///   - barWidth: The width of a bar.
-    /// - Returns: The place.
-    func center(around loop: Range<Double>?, place: Double, barWidth: Double) -> Double {
-        if let loop: Range<Double>, loop.length * barWidth < width - Metrics.loopRoom {
-            return kept((loop.lowerBound + loop.upperBound).half, barWidth: barWidth)
-        }
-        return kept(place + Metrics.lead * width / barWidth, barWidth: barWidth)
+    ///   - start: The given time.
+    ///   - part: The part of the song.
+    /// - Returns: The time.
+    func start(near start: Double, showing part: Range<Double>) -> Double {
+        let first: Double = part.upperBound + Metrics.edge / scale - length
+        let last: Double = part.lowerBound - Metrics.edge / scale
+        return showsAll ? start : start.clamped(to: min(first, last)...max(first, last))
     }
 
-    /// Returns the place itself, or the nearest one at which the line is full of bars.
-    func kept(_ center: Double, barWidth: Double) -> Double {
-        guard !showsAll(barWidth: barWidth) else {
-            return Double(barCount).half
-        }
-        let reach: Double = (width.half - Metrics.edge) / barWidth
-        return center.clamped(to: reach...max(reach, Double(barCount) - reach))
-    }
-
-    /// Returns the width of a bar without a wish of the drummer.
-    private func usualBarWidth(around loop: Range<Double>?) -> Double {
-        let widths: ClosedRange<Double> = loop == nil ? Metrics.songWidths : Metrics.loopWidths
-        return (Metrics.filledShare * width / max(loop?.length ?? usualSectionLength, 1)).clamped(to: widths)
-    }
-
-    /// Returns a width of a bar within the limits.
-    private func limited(_ barWidth: Double) -> Double {
-        barWidth.clamped(to: narrowestWidth...Metrics.widestBar)
+    /// Returns the time at the left edge itself, or the nearest one at which the stick could stand in the song.
+    ///
+    /// - Parameters:
+    ///   - start: The time.
+    ///   - stick: The distance of the stick from the left edge of the line while the song flows below it.
+    /// - Returns: The time.
+    func kept(_ start: Double, stick: Double) -> Double {
+        showsAll ? -Metrics.edge / scale : start.clamped(to: -stick / scale...end - stick / scale)
     }
 }

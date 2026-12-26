@@ -24,11 +24,7 @@ struct DraftSection: View {
                 Button("Remove \(draft.title)", systemImage: "xmark") {
                     Task { await tray.remove(draft) }
                 }
-                .labelStyle(.iconOnly)
-                .foregroundStyle(.mutedInk)
-                .frame(width: Theme.touchSize, height: Theme.touchSize)
-                .contentShape(.rect)
-                .buttonStyle(.plain)
+                .buttonStyle(IconButtonStyle(size: Theme.TextSize.button, color: .mutedInk))
             }
             VStack(alignment: .leading) {
                 ForEach(draft.fileLines, id: \.self) { line in Text(line) }

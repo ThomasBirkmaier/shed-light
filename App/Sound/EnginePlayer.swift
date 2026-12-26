@@ -64,11 +64,13 @@ final class EnginePlayer: Player {
     }
 
     func play(_ round: PracticeCore.Round) {
-        isMoved = false
-        start(round, at: round.start)
+        let next: AudioEngine.Round = numbered(round, repeats: false)
+        begin(with: next.identifier, isMoved: false)
+        wakeOutput()
+        attempt { try engine.play(next, from: round.start.ticks) }
     }
 
-    func move(to round: PracticeCore.Round) {
+    func move(to round: PracticeCore.Round, next: PracticeCore.Round?) {
         let rendered: AudioEngine.Position = engine.position(atFrame: Double(engine.clock.frame))
         let place: PracticeCore.Position = .init(ticks: Int(rendered.tick))
         guard firstNumber != nil, rendered.state == .playing, rounds[rendered.roundIdentifier] != nil,
@@ -77,8 +79,11 @@ final class EnginePlayer: Player {
             play(round)
             return
         }
-        isMoved = true
-        start(round, at: place)
+        // The engine drops the round that would follow. If the new one ends before the app can tell another, it plays
+        // again instead of a silence.
+        let moved: AudioEngine.Round = numbered(round, repeats: next != nil)
+        begin(with: moved.identifier, isMoved: true)
+        attempt { try engine.move(to: moved) }
     }
 
     func setNextRound(_ round: PracticeCore.Round?) {
@@ -161,13 +166,11 @@ final class EnginePlayer: Player {
         )
     }
 
-    /// Plays a round from a place on.
-    private func start(_ round: PracticeCore.Round, at place: PracticeCore.Position) {
-        let next: AudioEngine.Round = numbered(round, repeats: false)
-        firstNumber = next.identifier
+    /// Counts the rounds from one with a number on.
+    private func begin(with number: UInt64, isMoved: Bool) {
+        firstNumber = number
         firstCount = nil
-        wakeOutput()
-        attempt { try engine.play(next, from: place.ticks) }
+        self.isMoved = isMoved
     }
 
     /// Gives a round a new number and translates it for the engine.

@@ -8,6 +8,9 @@ final class PracticeScreenTests: CheckedTestCase {
     private let patience: TimeInterval = 30
     /// The time in seconds after which a screen that should not turn would have turned.
     private let moment: TimeInterval = 5
+    /// A place at the left edge of a button, as a part of its width, and its middle, as a part of its height.
+    private let leftEdge: CGFloat = 0.05
+    private let middle: CGFloat = 0.5
 
     /// The line that names the installed build.
     ///
@@ -42,10 +45,10 @@ final class PracticeScreenTests: CheckedTestCase {
 
         stage(of: app).tap()
 
-        check(waitForButton(of: app, named: "Stop"), "The song does not play after a tap.")
+        check(waitForSong(of: app, toPlay: true), "The song does not play after a tap.")
         keepScreenshot(named: "Playing")
         stage(of: app).tap()
-        check(waitForButton(of: app, named: "Play"), "The song does not stop after a tap.")
+        check(waitForSong(of: app, toPlay: false), "The song does not stop after a tap.")
     }
 
     /// `[SR-7377d8/AK-w9zp]` The screen turns from landscape to portrait.
@@ -95,6 +98,20 @@ final class PracticeScreenTests: CheckedTestCase {
         check(waitForWindow(of: app, toBeWide: false), "The screen does not turn again.")
     }
 
+    /// `[SR-35d4e7/AK-n4vb]` The button beside the island opens the library, also at its edge.
+    @MainActor
+    func testOpensLibraryBesideIsland() {
+        let app = openApp(turnedTo: .landscapeLeft)
+        check(waitForWindow(of: app, toBeWide: true), "The app did not open in landscape.")
+        waitForClosedControls(of: app)
+
+        let edge = CGVector(dx: leftEdge, dy: middle)
+        app.buttons["library"].coordinate(withNormalizedOffset: edge).tap()
+
+        let settings = app.buttons["Settings"].firstMatch
+        check(settings.waitForExistence(timeout: patience), "The library did not open.")
+    }
+
     /// The notes on the screen.
     @MainActor
     private func stage(of app: XCUIApplication) -> XCUIElement {
@@ -111,12 +128,25 @@ final class PracticeScreenTests: CheckedTestCase {
         return app
     }
 
-    /// Opens the settings by way of the songs.
+    /// Waits until the controls beside the island no longer show where they live.
+    ///
+    /// The notes and the buttons beside them move with the controls.
+    @MainActor
+    private func waitForClosedControls(of app: XCUIApplication) {
+        let controls = app.descendants(matching: .any)["island"].firstMatch
+        check(
+            !controls.exists || controls.wait(for: \.isClosed, toEqual: true, timeout: patience),
+            "The controls stay open."
+        )
+    }
+
+    /// Opens the settings by way of the library.
     @MainActor
     private func openSettings(of app: XCUIApplication) {
-        app.buttons["songs"].tap()
+        waitForClosedControls(of: app)
+        app.buttons["library"].tap()
         let settings = app.buttons["Settings"].firstMatch
-        check(settings.waitForExistence(timeout: patience), "The songs do not lead to the settings.")
+        check(settings.waitForExistence(timeout: patience), "The library does not lead to the settings.")
         settings.tap()
     }
 
@@ -133,10 +163,10 @@ final class PracticeScreenTests: CheckedTestCase {
         keepScreenshot(named: name)
     }
 
-    /// Waits until the button that starts and stops the song has a name.
+    /// Waits until the notes say that the song plays, or that it does not.
     @MainActor
-    private func waitForButton(of app: XCUIApplication, named name: String) -> Bool {
-        app.buttons["play"].wait(for: \.label, toEqual: name, timeout: patience)
+    private func waitForSong(of app: XCUIApplication, toPlay isPlaying: Bool) -> Bool {
+        stage(of: app).wait(for: \.isPlaying, toEqual: isPlaying, timeout: patience)
     }
 
     /// Waits until the window is wider than high, or the other way round.
@@ -160,4 +190,8 @@ final class PracticeScreenTests: CheckedTestCase {
 extension XCUIElement {
     /// Whether the element is wider than high.
     @MainActor var isWide: Bool { frame.width > frame.height }
+    /// Whether the element says that it is closed.
+    @MainActor var isClosed: Bool { value as? String == "closed" }
+    /// Whether the element says that the song plays.
+    @MainActor var isPlaying: Bool { (value as? String)?.hasPrefix("Playing") == true }
 }

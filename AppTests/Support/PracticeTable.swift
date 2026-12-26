@@ -10,6 +10,8 @@ final class PracticeTable {
     enum Placement {
         /// An iPhone on its side.
         case onItsSide
+        /// An upright iPhone that is so small that the line of the song has no room for the whole song.
+        case small
         /// An upright iPhone.
         case upright
 
@@ -18,6 +20,9 @@ final class PracticeTable {
             switch self {
             case .onItsSide:
                 Stage(width: PracticeTable.widthOnItsSide, height: PracticeTable.heightOnItsSide)
+
+            case .small:
+                Stage(width: PracticeTable.smallWidth, height: PracticeTable.uprightHeight)
 
             case .upright:
                 Stage(width: PracticeTable.uprightWidth, height: PracticeTable.uprightHeight)
@@ -29,6 +34,9 @@ final class PracticeTable {
             switch self {
             case .onItsSide:
                 PracticeTable.lineWidthOnItsSide
+
+            case .small:
+                PracticeTable.smallLineWidth
 
             case .upright:
                 PracticeTable.uprightLineWidth
@@ -43,6 +51,10 @@ final class PracticeTable {
     private static let uprightWidth: Double = 420
     private static let uprightHeight: Double = 380
     private static let uprightLineWidth: Double = 440
+    private static let smallWidth: Double = 355
+    private static let smallLineWidth: Double = 375
+    /// The distance between the left edges of the line and the notes in points.
+    private static let notesLeft: Double = 10
     /// The names of two fingers.
     private static let leftFinger: Int = 1
     private static let rightFinger: Int = 2
@@ -53,8 +65,6 @@ final class PracticeTable {
     private static let pinchCount: Int = 5
     /// The time between two frames in seconds.
     private static let frame: TimeInterval = 0.01
-    /// The lower edge of the drawing on the line of the song.
-    private static let base: Double = 80
 
     /// The song with its player.
     let rehearsal: Rehearsal = .init()
@@ -86,6 +96,12 @@ final class PracticeTable {
         return view
     }
 
+    /// The distance of the stick from the left edge of the screen, on the notes and on the line of the song.
+    var sticks: (notes: Double, line: Double) {
+        let place: Double = model.place.sixteenths
+        return (camera.x(of: place) + Self.notesLeft, lineCamera.x(of: place))
+    }
+
     /// Puts a song on the screen of an iPhone.
     init(_ placement: Placement) {
         for surface: any FingerSurface in [notes, line] {
@@ -99,9 +115,21 @@ final class PracticeTable {
             scene: model.follow(at: 0).scene,
             zoom: 1
         )
-        line.base = Self.base
+        notes.screen = -Self.notesLeft...placement.lineWidth - Self.notesLeft
+        line.screen = 0...placement.lineWidth
         line.show(session, width: placement.lineWidth, scene: model.lineScene)
         run(for: Self.frame)
+    }
+
+    /// Gives the notes and the line of the song another width, as the controls beside them do.
+    func setWidth(_ width: Double) {
+        notes.setWidth(
+            of: model.picture.song,
+            on: Stage(width: width, height: Self.heightOnItsSide),
+            style: .blocks
+        )
+        line.setWidth(width)
+        showFrame()
     }
 
     /// Does what the drummer wants, and lets the screen settle.
@@ -215,7 +243,8 @@ final class PracticeTable {
 
     /// Returns the middle of a bar on the line of the song, counted from 1.
     func lineX(ofBar number: Int) -> Double {
-        lineCamera.x(of: (Double(number - 1) + Double(number)).half)
+        let bar: Range<Double> = song.practiceBars[number - 1].range.sixteenths
+        return lineCamera.x(of: (bar.lowerBound + bar.upperBound).half)
     }
 
     /// Shows the next frame.
@@ -223,7 +252,15 @@ final class PracticeTable {
         let time: TimeInterval = rehearsal.clock.time
         let moment: StageMoment = model.follow(at: time)
         notes.follow(moment.scene, after: Self.frame, hasMotion: true)
-        model.showed(through: camera, at: time, after: Self.frame, isSounding: moment.isSounding)
+        model.showed(
+            StageReport(
+                camera: camera,
+                stick: notes.stickPlace,
+                time: time,
+                interval: Self.frame,
+                isSounding: moment.isSounding
+            )
+        )
         line.session = model.shown
         line.follow(model.lineScene, after: Self.frame, hasMotion: true)
     }

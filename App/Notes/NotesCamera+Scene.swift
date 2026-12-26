@@ -5,6 +5,7 @@ extension NotesCamera {
         static let start: Self = .init(
             position: 0,
             loop: nil,
+            isSection: false,
             restingLoop: nil,
             isPlaying: false,
             startCount: 0,
@@ -15,6 +16,8 @@ extension NotesCamera {
         var position: Double
         /// The bars that repeat, or nothing if the whole song does.
         var loop: Range<Double>?
+        /// Tells whether the bars that repeat are a section and not those that the drummer marked.
+        var isSection: Bool
         /// The bars that repeated before the whole song did, or nothing if there are none.
         var restingLoop: Range<Double>?
         /// Tells whether the song plays.

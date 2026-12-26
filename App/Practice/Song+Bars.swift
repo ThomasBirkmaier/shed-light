@@ -1,9 +1,13 @@
 import PracticeCore
 
-/// Places in a song as numbers of bars from its start, such as 2.5 for the middle of the third bar.
-///
-/// All bars are equally wide in the pictures of the whole song, however many beats they have.
+/// The bars of a song around a place in it.
 extension Song {
+    /// The length of the end of the song from which the music does not go on, in sixteenth notes.
+    private static let endLength: Double = 0.05
+
+    /// Tells whether nothing of the song is left after a place.
+    func isOver(at place: Position) -> Bool { end.sixteenths - place.sixteenths < Self.endLength }
+
     /// Returns the bars that a range of the song touches, by their indices in `practiceBars`.
     func practiceBarIndices(of range: PositionRange) -> ClosedRange<Int> {
         let first: Int = practiceBarIndex(at: range.lowerBound)
@@ -11,15 +15,9 @@ extension Song {
         return first...max(first, last)
     }
 
-    /// Returns the number of bars from the start of the song to a place.
-    func barPlace(of position: Position) -> Double {
-        guard position < end else {
-            return Double(practiceBars.count)
-        }
-        let index: Int = practiceBarIndex(at: position)
-        let range: PositionRange = practiceBars[index].range
-        let length: Int = range.lowerBound.distance(to: range.upperBound)
-        return Double(index) + Double(range.lowerBound.distance(to: position)) / Double(max(length, 1))
+    /// Returns the number of the bar at a place, counted from the start of its section.
+    func barNumber(at position: Position) -> Int {
+        practiceBarIndex(at: position) - sections[sectionIndex(at: position)].bars.lowerBound + 1
     }
 
     /// Tells whether two places lie in the same beat.
@@ -29,19 +27,5 @@ extension Song {
         let start: Position = bar.range.lowerBound
         return bar.range.contains(place)
             && start.distance(to: place) / beat == start.distance(to: other) / beat
-    }
-
-    /// Returns the place of a range of the song, in bars from the start of the song.
-    func barPlaces(of range: PositionRange) -> Range<Double> {
-        barPlace(of: range.lowerBound)..<barPlace(of: range.upperBound)
-    }
-
-    /// Returns the place at a number of bars from the start of the song, or the nearest one within it.
-    func position(atBarPlace place: Double) -> Position {
-        let index: Int = .init(place.clamped(to: 0...Double(practiceBars.count - 1)))
-        let range: PositionRange = practiceBars[index].range
-        let length: Int = range.lowerBound.distance(to: range.upperBound)
-        let share: Double = (place - Double(index)).clamped(to: 0...1)
-        return range.lowerBound.advanced(by: Int((share * Double(length)).rounded()))
     }
 }

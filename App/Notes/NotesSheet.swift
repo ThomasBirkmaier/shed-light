@@ -44,6 +44,9 @@ final class NotesSheet {
 
     /// Draws a part of the song in advance and forgets all others.
     ///
+    /// Without a transaction of its own, each tile that comes or goes would fade the whole sheet over into itself, so
+    /// that moving notes show twice.
+    ///
     /// - Parameters:
     ///   - visible: The part that is in view, which is drawn at once, in sixteenth notes from the start of the song.
     ///   - near: The parts that may come into view next.
@@ -52,12 +55,14 @@ final class NotesSheet {
         let kept: Set<Int> = near.reduce(into: Set(shown)) { rows, part in
             rows.formUnion(layout.rows(in: part))
         }
-        for index: Int in shown where tiles[index] == nil {
-            add(plan.canvas(of: layout.rows[index]), at: index)
-        }
-        for (index, tile): (Int, NotesTile) in tiles where !kept.contains(index) {
-            tile.remove()
-            tiles[index] = nil
+        CATransaction.withoutAnimation {
+            for index: Int in shown where tiles[index] == nil {
+                add(plan.canvas(of: layout.rows[index]), at: index)
+            }
+            for (index, tile): (Int, NotesTile) in tiles where !kept.contains(index) {
+                tile.remove()
+                tiles[index] = nil
+            }
         }
         for index: Int in kept.subtracting(ordered) {
             order(index)

@@ -1,7 +1,7 @@
 ---
 id: 7574bba0-5252-47ee-b344-bf3b742d11dd
 type: system-requirement
-status: draft
+status: obsolete
 title: Show how much of a round has played
 rationale: A drummer who waits for the next round sees when it starts. Assumed.
 requirement-type: functional

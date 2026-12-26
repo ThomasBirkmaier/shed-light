@@ -25,7 +25,7 @@ struct MiniatureTests {
     func `[SR-c9317b/AK-m345] puts each hit at its time on the line of its drum`() {
         let miniature = Self.miniature(of: [.groove([.kick: "X-------X-------", .snare: "----X-------X---"])])
 
-        let marks = miniature.hits(ofBars: 0..<1, barWidth: 160, height: 40)
+        let marks = miniature.hits(ofBars: 0..<1, step: 10, height: 40)
 
         let kicks = Self.boxes(in: marks, tint: Palette.kick)
         let snares = Self.boxes(in: marks, tint: Palette.snare)
@@ -38,7 +38,7 @@ struct MiniatureTests {
     func `[SR-c9317b/AK-m345] marks a fill on the ground and leaves out bars that the song does not have`() {
         let miniature = Self.miniature(of: [.groove([.kick: "X---"]), .fill([.kick: "X---"])])
 
-        let marks = miniature.ground(ofBars: 0..<9, barWidth: 20, height: 40, barsPerLine: 1, isInLoop: false)
+        let marks = miniature.ground(ofBars: 0..<9, step: 1.25, height: 40, hasLines: true, isInLoop: false)
 
         let fills = Self.boxes(in: marks, tint: Palette.fillField)
         let lines = Self.boxes(in: marks, tint: Palette.hairline)
@@ -50,7 +50,7 @@ struct MiniatureTests {
     func `[SR-c9317b/AK-m345] keeps the hits of a fast figure apart in a narrow bar`() {
         let miniature = Self.miniature(of: [.groove([.snare: "XXXXXXXXXXXXXXXX"])])
 
-        let marks = miniature.hits(ofBars: 0..<1, barWidth: 24, height: 80)
+        let marks = miniature.hits(ofBars: 0..<1, step: 1.5, height: 80)
         let snares = Self.boxes(in: marks, tint: Palette.snare)
 
         #expect(snares.count == 16)

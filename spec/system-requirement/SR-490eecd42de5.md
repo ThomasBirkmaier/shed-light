@@ -31,4 +31,4 @@ supersedes:
   - { id: 171693bc-4e14-4b96-b831-6f13896a493f, version: n2:f9fdaabb8ff065ed, title: Change the size of the bars }
 ---
 
-A finger that moves up must make the notes larger, and one that moves down must show more of the song, up to the whole song. Two fingers must do the same. The place that plays must keep its place on the stage, or in a loop that stands still the place under the finger. A loop that plays and has room must come into view as a whole when the finger leaves. The app must keep the size for the whole song, but not open a song or a loop with notes below two fifths of the usual size.
+A finger that moves up must make the notes larger, and one that moves down must show more of the song, up to the whole song. Two fingers must do the same. The place that plays must keep its place on the stage as long as the fingers move, or in a loop that stands still the place under the finger. A loop that plays and has room must come into view as a whole when the finger leaves. The app must keep the size for the whole song, but not open a song or a loop with notes below two fifths of the usual size.

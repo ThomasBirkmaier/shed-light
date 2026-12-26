@@ -51,7 +51,7 @@ final class SilentPlayer: Player {
         startCount += 1
     }
 
-    func move(to round: Round) {
+    func move(to round: Round, next: Round?) {
         let time: TimeInterval = now()
         let moment: Moment = moment(at: time)
         guard moment.phase == .playing,
@@ -62,7 +62,7 @@ final class SilentPlayer: Player {
         }
         let timeline: RoundTimeline = .init(round: round, song: song, movingTo: moment.position)
         run = Run(timeline: timeline, start: time, finishedRounds: 0)
-        nextRound = nil
+        nextRound = next
     }
 
     func setNextRound(_ round: Round?) {

@@ -2,40 +2,40 @@ import Testing
 
 @testable import ShedLoop
 
-/// Checks which end of a loop a finger takes, and how that end moves.
+/// Checks which end of a loop a finger takes.
 @Suite("Ends of a loop")
 struct LoopGripTests {
-    /// Puts a finger down near a loop from 100 to 200 points.
-    private func grip(at start: Double) -> LoopGrip {
-        LoopGrip(ends: 100..<200, outerReach: 44, start: start)
-    }
+    /// A loop from 100 to 220 points.
+    private let grip: LoopGrip = .init(ends: 100..<220, outerReach: 44)
 
     @Test(
         "[SR-2fc49c/AK-j6wd] takes an end only near it",
         arguments: [
-            (50, nil), (60, .start), (118, .start), (150, nil), (182, .end), (240, .end), (250, nil)
+            (50, nil), (60, .start), (118, .start), (160, nil), (202, .end), (260, .end), (270, nil)
         ] as [(Double, LoopGrip.Side?)]
     )
     func takesEnd(start: Double, side: LoopGrip.Side?) {
-        #expect(grip(at: start).side(movingTo: start - 10) == side)
-        #expect(grip(at: start).side(movingTo: start + 10) == side)
+        #expect(grip.side(at: start) == side)
+        #expect(grip.side(at: start, movingBy: -10) == side)
+        #expect(grip.side(at: start, movingBy: 10) == side)
     }
 
-    @Test(
-        "[SR-2fc49c/AK-vb3m] takes the end to which the finger goes if both are near",
-        arguments: [99, 110, 121])
-    func takesEndByDirection(start: Double) {
-        let grip: LoopGrip = .init(ends: 100..<120, outerReach: 44, start: start)
-        #expect(grip.side(movingTo: start - 10) == .start)
-        #expect(grip.side(movingTo: start + 10) == .end)
+    @Test("[SR-2fc49c/AK-j6wd] takes an end from farther inside if the finger goes out of the loop")
+    func takesEndFromInside() {
+        #expect(grip.side(at: 140) == nil)
+        #expect(grip.side(at: 140, movingBy: -10) == .start)
+        #expect(grip.side(at: 140, movingBy: 10) == nil)
+        #expect(grip.side(at: 180, movingBy: 10) == .end)
+        #expect(grip.side(at: 180, movingBy: -10) == nil)
     }
 
-    @Test("[SR-2fc49c/AK-j6wd] lets the end go with the finger and come under it on the way")
-    func movesEnd() {
-        let grip: LoopGrip = grip(at: 60)
-        #expect(grip.place(of: .start, fingerAt: 60) == 100)
-        #expect(grip.place(of: .start, fingerAt: 50) == 85)
-        #expect(grip.place(of: .start, fingerAt: -20) == -20)
-        #expect(grip.place(of: .start, fingerAt: 160) == 160)
+    @Test("[SR-2fc49c/AK-vb3m] takes the end to which the finger goes from the middle of a short loop")
+    func takesEndByDirection() {
+        let short: LoopGrip = .init(ends: 100..<118, outerReach: 44)
+        #expect(short.side(at: 99) == .start)
+        #expect(short.side(at: 119) == .end)
+        #expect(short.side(at: 108) == nil)
+        #expect(short.side(at: 108, movingBy: -10) == .start)
+        #expect(short.side(at: 110, movingBy: 10) == .end)
     }
 }

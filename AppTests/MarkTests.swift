@@ -35,7 +35,7 @@ struct MarkTests {
     }
 
     @Test("[SR-efe3d4/AK-bg4g] shows how many bars the finger marked")
-    func countsBars() async throws {
+    func countsBars() throws {
         pull(from: table.noteX(ofBar: 1), to: table.noteX(ofBar: 3))
         let bubble: Bubble = try #require(table.model.bubble.bubble)
         #expect(bubble.value == "3")
@@ -43,10 +43,6 @@ struct MarkTests {
         #expect(table.tickCount == 3)
 
         table.lift(table.notes)
-        for _: Int in 0..<200 where table.model.bubble.bubble != nil {
-            try await Task.sleep(for: .milliseconds(20))
-        }
-
         #expect(table.model.bubble.bubble == nil)
     }
 
@@ -68,7 +64,6 @@ struct MarkTests {
     @Test("[SR-2fc49c/AK-s39d] lets go of a loop with a tap and plays on")
     func letsGo() {
         table.send(.loopBars(1..<3), .togglePlayback)
-        let window: Range<Double> = table.camera.window
         let place: PracticeCore.Position = table.model.place
 
         table.tap(table.notes, at: CGPoint(x: table.noteX(ofBar: 2), y: Self.height))
@@ -77,7 +72,6 @@ struct MarkTests {
         #expect(table.session.isPlaying)
         #expect(table.model.place > place)
         #expect(table.model.place.sixteenths < place.sixteenths + 1)
-        #expect(table.camera.window == window)
     }
 
     @Test("[SR-2fc49c/AK-j6wd] takes an end that the finger misses by some points")
@@ -153,7 +147,7 @@ struct MarkTests {
     func marksBesideRestingLoop() {
         table.send(.loopBars(0..<2), .setStage(.song))
         table.run(for: 1)
-        pull(from: table.camera.x(of: 32), to: table.noteX(ofBar: 3))
+        pull(from: table.camera.x(of: 32), to: table.camera.x(of: 32) + 24)
         table.lift(table.notes)
         #expect(table.session.loopBars == 0..<3)
 
@@ -184,7 +178,7 @@ struct MarkTests {
 
     @Test("[SR-341591/AK-hzvh] grows a loop whose end rests at the edge of the view, and shows all of it")
     func growsAtEdge() {
-        pull(from: table.noteX(ofBar: 2), to: 396)
+        pull(from: table.noteX(ofBar: 2), to: 422)
         table.run(for: 0.2)
         let count: Int = table.model.shown.loopBars.count
         #expect(count <= 3)
@@ -194,7 +188,7 @@ struct MarkTests {
         #expect(bars.lowerBound == 1)
         #expect(bars.count > count + 2)
         #expect(table.camera.x(of: 16) > 0)
-        #expect(table.camera.x(of: Double(bars.upperBound - 1) * 16) < 396)
+        #expect(table.camera.x(of: Double(bars.upperBound) * 16) < 412)
 
         table.lift(table.notes)
         table.run(for: 1)

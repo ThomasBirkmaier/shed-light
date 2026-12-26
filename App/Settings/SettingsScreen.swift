@@ -34,7 +34,6 @@ struct SettingsScreen: View {
                 look
                 if let practice: PracticeModel = app.practice {
                     notes(of: practice)
-                    fills(of: practice)
                 }
                 PanelHeading(title: "Sound")
                 link("Match picture to sound", detail: soundName, to: .sync)
@@ -112,29 +111,6 @@ struct SettingsScreen: View {
                 practice.set(\.notation, to: aid)
             }
         }
-    }
-
-    /// The settings for the bars around a fill.
-    @ViewBuilder
-    private func fills(of practice: PracticeModel) -> some View {
-        PanelHeading(title: "Loops around a fill")
-        SettingRow(name: "Bars before") {
-            ChoiceControl(
-                choices: choices(PracticeSettings.leadChoices, and: practice.session.settings.leadBars),
-                chosen: practice.session.settings.leadBars
-            ) { count in practice.set(\.leadBars, to: count) }
-        }
-        SettingRow(name: "Bars after") {
-            ChoiceControl(
-                choices: choices(PracticeSettings.tailChoices, and: practice.session.settings.tailBars),
-                chosen: practice.session.settings.tailBars
-            ) { count in practice.set(\.tailBars, to: count) }
-        }
-    }
-
-    /// Returns the usual numbers of bars together with the present one, which a finger on the song line can set freely.
-    private func choices(_ counts: [Int], and present: Int) -> [Choice<Int>] {
-        Set(counts).union([present]).sorted().map { count in Choice(title: String(count), value: count) }
     }
 
     /// A row that leads to another screen.

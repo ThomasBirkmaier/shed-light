@@ -77,7 +77,7 @@ struct PictureTests {
         let height = 82.0
         let width = 370.0
         let sizes = [
-            (barWidth: 40.0, barsPerLine: 1), (barWidth: 20, barsPerLine: 1), (barWidth: 8, barsPerLine: 4)
+            (step: 2.5, hasLines: true), (step: 1.25, hasLines: true), (step: 0.5, hasLines: false)
         ]
         let wholeHeight = height * Double(sizes.count)
         var picture = VectorPicture(width: width, height: wholeHeight, appearance: appearance)
@@ -85,11 +85,11 @@ struct PictureTests {
             let marks =
                 miniature.ground(
                     ofBars: 0..<9,
-                    barWidth: size.barWidth,
+                    step: size.step,
                     height: height,
-                    barsPerLine: size.barsPerLine,
+                    hasLines: size.hasLines,
                     isInLoop: false
-                ) + miniature.hits(ofBars: 0..<9, barWidth: size.barWidth, height: height)
+                ) + miniature.hits(ofBars: 0..<9, step: size.step, height: height)
             picture.draw(marks, at: Point(x: 5, y: Double(row) * height), opacity: 1, visible: nil)
         }
         let name = appearance == .dark ? "Song in miniature" : "Song in miniature light"
