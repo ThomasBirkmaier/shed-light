@@ -16,6 +16,8 @@ final class FolderIntake {
     var heard: [Comparison: RecordingFacts] = [:]
     /// The songs that the app found by listening.
     var matches: [SongChange] = []
+    /// What the drummer decided about files that the app cannot place for sure.
+    var decisions: [SongChange] = []
 
     /// Gets ready for a folder.
     ///
@@ -31,8 +33,8 @@ final class FolderIntake {
         memory = try store.folderMemory() ?? FolderMemory()
     }
 
-    /// Finds the first of some files that the app cannot read.
-    private static func unreadablePart(of files: [SongPart: URL]) async -> SongPart? {
+    /// Finds the first of some files that the app cannot read, and says why.
+    private static func damage(in files: [SongPart: URL]) async -> (part: SongPart, reason: String)? {
         for (part, file): (SongPart, URL) in files {
             do {
                 switch part {
@@ -48,7 +50,7 @@ final class FolderIntake {
                     )
                 }
             } catch {
-                return part
+                return (part, ErrorWords.text(for: error))
             }
         }
         return nil
@@ -62,6 +64,7 @@ final class FolderIntake {
             look.files,
             memory: followed,
             songs: Set(shelf.library.songs.map(\.id)),
+            decisions: decisions,
             matches: matches
         )
     }
@@ -83,8 +86,8 @@ final class FolderIntake {
         let parts: [SongPart] = .init(change.files.keys)
         try await look.withCopies(of: parts.compactMap { part in change.files[part] }) { copies in
             let files: [SongPart: URL] = .init(uniqueKeysWithValues: zip(parts, copies))
-            if let damaged: SongPart = await Self.unreadablePart(of: files) {
-                try refuse(change, for: damaged)
+            if let damage: (part: SongPart, reason: String) = await Self.damage(in: files) {
+                try refuse(change, for: damage.part, because: damage.reason)
                 return
             }
             guard let draft: ImportDraft = await draft(for: change, files: files) else {
@@ -92,9 +95,9 @@ final class FolderIntake {
                 return
             }
             await draft.read(with: map ?? shelf.library.drumMap, by: RecordingEar())
-            guard draft.reading != nil else {
+            if case .failed(let reason) = draft.state {
                 // Each file starts well, so the recording that the app listened to ends early.
-                try refuse(change, for: files[.drums] == nil ? .band : .drums)
+                try refuse(change, for: files[.drums] == nil ? .band : .drums, because: reason)
                 return
             }
             let spot: Spot? = await spot(for: draft, after: change)
@@ -225,7 +228,7 @@ final class FolderIntake {
             try move(song, to: spot, isNew: change.song == nil)
         }
         var changed: FolderMemory = memory
-        changed.remember(change.files, of: song)
+        changed.remember(change, of: song)
         try keep(changed)
         return song
     }
@@ -234,13 +237,14 @@ final class FolderIntake {
     private func skip(_ change: SongChange) throws {
         if let song: LibrarySong.ID = change.song {
             var changed: FolderMemory = memory
-            changed.remember(change.files, of: song)
+            changed.skip(change, of: song)
             try keep(changed)
         }
     }
 
     /// Remembers that the app cannot read a file.
-    private func refuse(_ change: SongChange, for part: SongPart) throws {
+    private func refuse(_ change: SongChange, for part: SongPart, because reason: String) throws {
+        giveUp([change.files[part]].compactMap(\.self), because: reason)
         var changed: FolderMemory = memory
         changed.refuse(change, for: part)
         try keep(changed)

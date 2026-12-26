@@ -42,28 +42,82 @@ extension FolderIntake {
 
     /// Compares each waiting MIDI file with the recordings beside it, so that the next plan can join them.
     ///
-    /// - Parameter look: The content of the folder.
-    /// - Throws: `FolderError.changed` if one of the files is new again, or the error of the system.
-    func listen(to look: FolderLook) async throws {
+    /// - Parameters:
+    ///   - look: The content of the folder.
+    ///   - isOutdated: Tells whether a newer look has come, which goes first.
+    /// - Throws: `FolderError.changed` if one of the files or the look is not the newest one, or the error of the
+    ///   system.
+    func listen(to look: FolderLook, unless isOutdated: () -> Bool) async throws {
         matches = []
-        var known: [Comparison: RecordingFacts] = [:]
+        var found: [SongChange] = []
         for puzzle: PuzzlingFiles in plan(for: look).puzzles {
-            let folders: [String] = puzzle.scores.first?.place.folders ?? []
-            let map: DrumMap = try await drumMap(around: folders, of: look) ?? shelf.library.drumMap
             var facts: [FolderFile: RecordingFacts] = [:]
             for recording: FolderFile in puzzle.recordings {
-                let comparison: Comparison = .init(recording: recording, scores: puzzle.scores)
-                if heard[comparison] == nil {
-                    await waitForPause()
-                    heard[comparison] = try await look.withCopies(of: [recording] + puzzle.scores) { copies in
-                        await Self.listen(to: comparison, in: copies, drumMap: map)
-                    }
-                }
-                known[comparison] = heard[comparison]
-                facts[recording] = heard[comparison]
+                facts[recording] = try await listen(
+                    to: Comparison(recording: recording, scores: puzzle.scores),
+                    of: look,
+                    unless: isOutdated
+                )
             }
-            matches += puzzle.matches(by: facts)
+            found += puzzle.matches(by: facts)
         }
-        heard = known
+        matches = found
+    }
+
+    /// Finds the most likely songs of the files that belong to no song for sure.
+    ///
+    /// - Parameters:
+    ///   - look: The content of the folder.
+    ///   - isOutdated: Tells whether a newer look has come, which goes first.
+    /// - Returns: What the library takes if the drummer agrees.
+    /// - Throws: `FolderError.changed` if one of the files or the look is not the newest one, or the error of the
+    ///   system.
+    func suggestions(for look: FolderLook, unless isOutdated: () -> Bool) async throws -> [SongChange] {
+        let files: [FolderFile] = plan(for: look).unplaced
+        heard = heard.filter { comparison, _ in files.contains(comparison.recording) }
+        var facts: [FolderFile: RecordingFacts] = .init(
+            uniqueKeysWithValues: heard.map { comparison, facts in (comparison.recording, facts) }
+        )
+        for file: FolderFile in files where file.kind == .audio && file.isHere && facts[file] == nil {
+            facts[file] = try await listen(
+                to: Comparison(recording: file, scores: []),
+                of: look,
+                unless: isOutdated
+            )
+        }
+        let songs: [KnownSong] = shelf.library.songs.map { song in
+            KnownSong(
+                id: song.id,
+                names: [song.title, song.fileName],
+                duration: song.summary.recordingDuration,
+                hasDrums: shelf.hasDrumRecording(song.id)
+            )
+        }
+        return SuggestionFinder(songs: songs, facts: facts).suggestions(for: files)
+    }
+
+    /// Listens to a recording as soon as no song plays, unless the app has done so before.
+    ///
+    /// Listening takes long, so a newer look or an answer of the drummer does not wait for all recordings.
+    private func listen(
+        to comparison: Comparison,
+        of look: FolderLook,
+        unless isOutdated: () -> Bool
+    ) async throws -> RecordingFacts {
+        if let known: RecordingFacts = heard[comparison] {
+            return known
+        }
+        let map: DrumMap? = try await drumMap(around: comparison.recording.place.folders, of: look)
+        await waitForPause()
+        guard !isOutdated() else {
+            throw FolderError.changed
+        }
+        let files: [FolderFile] = [comparison.recording] + comparison.scores
+        let facts: RecordingFacts = try await look.withCopies(of: files) { copies in
+            await Self.listen(to: comparison, in: copies, drumMap: map ?? shelf.library.drumMap)
+        }
+        heard = heard.filter { other, _ in other.recording != comparison.recording }
+        heard[comparison] = facts
+        return facts
     }
 }

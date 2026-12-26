@@ -6,6 +6,8 @@ import PracticeCore
 final class TestStage: FolderStage {
     /// The songs that changed in the library, one entry for each piece of news.
     private(set) var changes: [Set<LibrarySong.ID>] = []
+    /// What did not work although the drummer asked for it.
+    private(set) var problems: [Problem] = []
     /// Tells whether a song plays.
     var isPlaying: Bool = false {
         didSet {
@@ -29,5 +31,9 @@ final class TestStage: FolderStage {
 
     func refresh(_ songs: Set<LibrarySong.ID>, news _: String) {
         changes.append(songs)
+    }
+
+    func report(_ problem: Problem) {
+        problems.append(problem)
     }
 }

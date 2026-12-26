@@ -46,4 +46,8 @@ extension AppModel: FolderStage {
         await reopen()
         practice?.news = news
     }
+
+    func report(_ problem: Problem) {
+        self.problem = problem
+    }
 }

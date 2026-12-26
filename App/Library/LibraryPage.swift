@@ -1,4 +1,5 @@
 import PracticeCore
+import SongFolder
 
 /// A screen that the library leads to.
 enum LibraryPage: Hashable {
@@ -11,8 +12,8 @@ enum LibraryPage: Hashable {
     /// The drum map of a song, or the one for all songs.
     case drumMap(LibrarySong.ID?)
 
-    /// The folder in iCloud Drive.
-    case folder
+    /// The folder in iCloud Drive, or the choice of a song for one of its files.
+    case folder(FilePlace?)
 
     /// The notices of the libraries that the app contains.
     case licenses

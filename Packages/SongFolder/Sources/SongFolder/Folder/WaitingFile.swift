@@ -16,6 +16,11 @@ public struct WaitingFile: Hashable, Sendable {
         case refused
         /// Another file holds the same part of the song.
         case surplus
+
+        /// Tells whether the file needs an answer of the drummer.
+        var isOpen: Bool { self == .noRecording || self == .noScore || self == .older }
+        /// Tells whether the drummer can give the file to a song.
+        var isChoosable: Bool { isOpen || self == .surplus }
     }
 
     /// Where the file is.

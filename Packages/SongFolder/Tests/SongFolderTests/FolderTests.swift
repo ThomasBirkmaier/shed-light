@@ -125,6 +125,7 @@ struct FolderTests {
             [],
             memory: folder.memory,
             songs: Set(folder.library.keys),
+            decisions: [],
             matches: []
         )
         var memory: FolderMemory = folder.memory

@@ -55,12 +55,11 @@ struct SongFolderScreen: View {
     private var waitingFiles: some View {
         Section("Waiting files") {
             ForEach(waiting, id: \.place) { file in
-                VStack(alignment: .leading) {
-                    Text(file.place.path)
-                    Text(file.words)
-                        .foregroundStyle(.mutedInk)
+                if app.keeper?.choosable.contains(where: { other in other.place == file.place }) == true {
+                    NavigationLink(value: LibraryPage.folder(file.place)) { row(for: file) }
+                } else {
+                    row(for: file)
                 }
-                .frame(minHeight: Theme.touchSize)
             }
         }
         .listRowBackground(Color.panel)
@@ -103,5 +102,15 @@ struct SongFolderScreen: View {
             Text("The app takes all songs of the folder again that are not in the library.")
         }
         .listRowBackground(Color.panel)
+    }
+
+    /// A file that is not in the library, with the reason.
+    private func row(for file: WaitingFile) -> some View {
+        VStack(alignment: .leading) {
+            Text(file.place.path)
+            Text(file.words)
+                .foregroundStyle(.mutedInk)
+        }
+        .frame(minHeight: Theme.touchSize)
     }
 }

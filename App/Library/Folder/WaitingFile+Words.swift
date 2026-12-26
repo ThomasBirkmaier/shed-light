@@ -11,10 +11,10 @@ extension WaitingFile {
             "On its way to this iPhone"
 
         case .noRecording:
-            "Its recording is missing"
+            "No recording fits it"
 
         case .noScore:
-            "Its MIDI file is missing"
+            "No MIDI file fits it"
 
         case .older:
             "The song had a newer file for this part"
