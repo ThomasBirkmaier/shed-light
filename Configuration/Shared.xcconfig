@@ -1,0 +1,36 @@
+// Settings of every target.
+
+// The bundle identifier of the app; the tests append to it.
+APP_BUNDLE_IDENTIFIER = com.thomasbirkmaier.shedloop
+
+// The version that people see. The TestFlight workflow sets the build number.
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+SDKROOT = iphoneos
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+IPHONEOS_DEPLOYMENT_TARGET = 26.0
+TARGETED_DEVICE_FAMILY = 1
+PRODUCT_NAME = $(TARGET_NAME)
+
+// The compiler looks as closely as it can, and each finding stops the build.
+SWIFT_VERSION = 6.0
+SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+GCC_TREAT_WARNINGS_AS_ERRORS = YES
+SWIFT_STRICT_MEMORY_SAFETY = YES
+UPCOMING_FEATURES = -enable-upcoming-feature ExistentialAny -enable-upcoming-feature InternalImportsByDefault -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature ImmutableWeakCaptures
+// The warnings that the compiler leaves off by default. Some groups stay off: PerformanceHints also
+// flags every function that returns an array, SemanticCopies and DynamicExclusivity are experimental,
+// and EmbeddedRestrictions is only for devices without an operating system.
+EXTRA_WARNINGS = -warn-soft-deprecated -Werror ExplicitSendable -Werror UseAnyAppleOSAvailability -Werror PreconcurrencyImport -Werror UnrecognizedStrictLanguageFeatures
+OTHER_SWIFT_FLAGS = $(inherited) $(UPCOMING_FEATURES) $(EXTRA_WARNINGS)
+
+ENABLE_USER_SCRIPT_SANDBOXING = YES
+CLANG_ENABLE_MODULES = YES
+ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES
+GENERATE_INFOPLIST_FILE = YES
+
+// TestFlight signs with a key that only its workflow holds, so an archive stays unsigned.
+// The simulator starts only signed apps, but accepts a signature without a certificate.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY[sdk=iphonesimulator*] = -

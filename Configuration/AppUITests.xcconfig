@@ -1,0 +1,4 @@
+// Settings of the tests that use the app the way a person does.
+PRODUCT_BUNDLE_IDENTIFIER = $(APP_BUNDLE_IDENTIFIER).uitests
+TEST_TARGET_NAME = ShedLoop
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks @loader_path/Frameworks

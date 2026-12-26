@@ -1,0 +1,31 @@
+---
+# Every rule of SwiftLint is on, and each finding fails the check. A rule that is
+# off or relaxed stands here with its reason.
+strict: true
+included:
+  - App
+  - AppUITests
+opt_in_rules:
+  - all
+analyzer_rules:
+  - all
+disabled_rules:
+  # Contradicts opening_brace, which keeps the brace on the line it belongs to.
+  - contrasted_opening_brace
+  # Every declaration without a keyword is internal, and the compiler enforces
+  # it. Writing the word out would tell a reader nothing new.
+  - explicit_acl
+  - explicit_top_level_acl
+  # Contradicts redundant_self, which allows `self` only where the compiler needs it.
+  - explicit_self
+  # Demands the library Nimble; XCTest checks the same without a dependency.
+  - prefer_nimble
+  # An empty deinit in every class would hide the one that releases something.
+  - required_deinit
+# The value next to a local constant shows its type; properties name theirs.
+explicit_type_interface:
+  excluded:
+    - local
+# By default it looks only into closures.
+redundant_self:
+  only_in_closures: false

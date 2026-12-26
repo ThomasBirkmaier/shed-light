@@ -1,0 +1,294 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		5ED10000000000000000002A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5ED100000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5ED100000000000000000010;
+			remoteInfo = ShedLoop;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		5ED100000000000000000011 /* ShedLoop.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ShedLoop.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5ED100000000000000000021 /* AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5ED100000000000000000040 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
+		5ED100000000000000000041 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		5ED100000000000000000042 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+		5ED100000000000000000043 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
+		5ED100000000000000000044 /* AppUITests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = AppUITests.xcconfig; sourceTree = "<group>"; };
+		5ED100000000000000000045 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		5ED100000000000000000015 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+		5ED100000000000000000025 /* AppUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AppUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5ED100000000000000000013 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5ED100000000000000000023 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		5ED100000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				5ED100000000000000000015 /* App */,
+				5ED100000000000000000025 /* AppUITests */,
+				5ED100000000000000000004 /* Configuration */,
+				5ED100000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		5ED100000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5ED100000000000000000011 /* ShedLoop.app */,
+				5ED100000000000000000021 /* AppUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		5ED100000000000000000004 /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				5ED100000000000000000040 /* Shared.xcconfig */,
+				5ED100000000000000000041 /* Debug.xcconfig */,
+				5ED100000000000000000042 /* Release.xcconfig */,
+				5ED100000000000000000043 /* App.xcconfig */,
+				5ED100000000000000000044 /* AppUITests.xcconfig */,
+				5ED100000000000000000045 /* Info.plist */,
+			);
+			path = Configuration;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5ED100000000000000000010 /* ShedLoop */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5ED100000000000000000016 /* Build configuration list for PBXNativeTarget "ShedLoop" */;
+			buildPhases = (
+				5ED100000000000000000012 /* Sources */,
+				5ED100000000000000000013 /* Frameworks */,
+				5ED100000000000000000014 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5ED100000000000000000015 /* App */,
+			);
+			name = ShedLoop;
+			productName = ShedLoop;
+			productReference = 5ED100000000000000000011 /* ShedLoop.app */;
+			productType = "com.apple.product-type.application";
+		};
+		5ED100000000000000000020 /* AppUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5ED100000000000000000026 /* Build configuration list for PBXNativeTarget "AppUITests" */;
+			buildPhases = (
+				5ED100000000000000000022 /* Sources */,
+				5ED100000000000000000023 /* Frameworks */,
+				5ED100000000000000000024 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5ED100000000000000000029 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				5ED100000000000000000025 /* AppUITests */,
+			);
+			name = AppUITests;
+			productName = AppUITests;
+			productReference = 5ED100000000000000000021 /* AppUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5ED100000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					5ED100000000000000000010 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					5ED100000000000000000020 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = 5ED100000000000000000010;
+					};
+				};
+			};
+			buildConfigurationList = 5ED100000000000000000030 /* Build configuration list for PBXProject "ShedLoop" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 5ED100000000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 5ED100000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				5ED100000000000000000010 /* ShedLoop */,
+				5ED100000000000000000020 /* AppUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5ED100000000000000000014 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5ED100000000000000000024 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5ED100000000000000000012 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5ED100000000000000000022 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5ED100000000000000000029 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5ED100000000000000000010 /* ShedLoop */;
+			targetProxy = 5ED10000000000000000002A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		5ED100000000000000000031 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5ED100000000000000000041 /* Debug.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		5ED100000000000000000032 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5ED100000000000000000042 /* Release.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		5ED100000000000000000017 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5ED100000000000000000043 /* App.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		5ED100000000000000000018 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5ED100000000000000000043 /* App.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		5ED100000000000000000027 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5ED100000000000000000044 /* AppUITests.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		5ED100000000000000000028 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5ED100000000000000000044 /* AppUITests.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5ED100000000000000000030 /* Build configuration list for PBXProject "ShedLoop" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5ED100000000000000000031 /* Debug */,
+				5ED100000000000000000032 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5ED100000000000000000016 /* Build configuration list for PBXNativeTarget "ShedLoop" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5ED100000000000000000017 /* Debug */,
+				5ED100000000000000000018 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5ED100000000000000000026 /* Build configuration list for PBXNativeTarget "AppUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5ED100000000000000000027 /* Debug */,
+				5ED100000000000000000028 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 5ED100000000000000000001 /* Project object */;
+}

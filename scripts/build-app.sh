@@ -1,0 +1,64 @@
+#!/bin/bash
+# Tests or archives the app, and fails on every warning of the build.
+#
+# scripts/build-app.sh test <folder>
+# scripts/build-app.sh archive <folder> <build number>
+#
+# The folder receives the log and the results. It must not hold those of an
+# earlier run, because Xcode does not replace them.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+# Explains the call and ends the script.
+usage() {
+    echo "Usage: scripts/build-app.sh test <folder>" >&2
+    echo "       scripts/build-app.sh archive <folder> <build number>" >&2
+    exit 2
+}
+
+# A warning of a tool that looks for App Intents, for every app that has none.
+readonly NO_APP_INTENTS="warning: Metadata extraction skipped, no AppIntents.framework dependency found"
+
+# The iOS version that the tests run on. Xcode brings it along.
+readonly SIMULATED_SYSTEM="com.apple.CoreSimulator.SimRuntime.iOS-27-2"
+
+# Runs xcodebuild, keeps its log, and refuses each warning in it. The settings
+# that turn warnings into errors reach the compiler, but not every other tool.
+build() {
+    local log="${folder}/$1.log"
+    xcodebuild "$@" -project ShedLoop.xcodeproj -scheme ShedLoop \
+        -derivedDataPath "${folder}/DerivedData" 2>&1 | tee "${log}"
+    if grep --fixed-strings 'warning: ' "${log}" | grep --invert-match --fixed-strings "${NO_APP_INTENTS}"; then
+        echo "The build has the warnings above." >&2
+        exit 1
+    fi
+}
+
+[[ $# -ge 2 ]] || usage
+folder="$2"
+mkdir -p "${folder}"
+
+case "$1" in
+    test)
+        [[ $# -eq 2 ]] || usage
+        simulator="$(xcrun simctl create "ShedLoop tests" "iPhone 17" "${SIMULATED_SYSTEM}")"
+        trap 'xcrun simctl delete "${simulator}"' EXIT
+        build build-for-testing -destination "platform=iOS Simulator,id=${simulator}"
+        # A new simulator needs minutes for its first start. A test that waits for
+        # it runs out of time, and a build next to it takes much longer.
+        echo "Starting a new simulator"
+        xcrun simctl bootstatus "${simulator}" -b > "${folder}/start.log"
+        build test-without-building -destination "platform=iOS Simulator,id=${simulator}" \
+            -resultBundlePath "${folder}/Tests.xcresult" \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 180
+        ;;
+    archive)
+        [[ $# -eq 3 ]] || usage
+        [[ "$3" =~ ^[1-9][0-9]*(\.[1-9][0-9]*)?$ ]] || usage
+        build archive -destination "generic/platform=iOS" \
+            -archivePath "${folder}/ShedLoop.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$3"
+        ;;
+    *) usage ;;
+esac
