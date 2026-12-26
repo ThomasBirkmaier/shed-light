@@ -15,7 +15,8 @@ nonisolated enum FolderGuide {
             My Song Drums.wav       the recording of the drums alone, if you want it
 
         Files with the same name belong together. If the names do not fit, ShedLoop listens in
-        which recording the strokes of the MIDI file sound.
+        which recording the strokes of the MIDI file sound, and whether it holds the drums
+        alone or the whole song.
 
         MP3 and other audio files work as well. Turn the metronome of your music program
         off before you export a recording, because ShedLoop makes the click itself. Export

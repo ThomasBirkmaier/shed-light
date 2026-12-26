@@ -90,6 +90,14 @@ struct TestFolder {
         return place
     }
 
+    /// Returns a file, or fails the test.
+    func file(_ path: String) throws -> FolderFile {
+        guard let file: FolderFile = files[path] else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        return file
+    }
+
     /// Ends the transfer of a file.
     mutating func fetch(_ path: String) throws {
         if let file: FolderFile = files[path] {

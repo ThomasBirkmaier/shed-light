@@ -92,6 +92,15 @@ public struct FolderMemory: Hashable, Sendable {
                 choice: change.choices[part] ?? choice(of: file, for: part, in: song) ?? earlier[part]
             )
         }
+        for file: FolderFile in change.spares {
+            entries[file.place] = Entry(
+                version: file.version,
+                part: .band,
+                song: song,
+                isReplaced: true,
+                choice: change.choices[.band]
+            )
+        }
     }
 
     /// Remembers which files of a change belonged to a song that the drummer has deleted in the meantime.

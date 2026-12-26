@@ -17,6 +17,8 @@ public struct SongChange: Hashable, Sendable {
     /// The time is in whole seconds since 1970. A file that somebody exports after it can take the place of the chosen
     /// one, but no older file can.
     let choices: [SongPart: Int]
+    /// The recordings of everything that the song leaves for the one without the drums.
+    let spares: [FolderFile]
 
     /// The first path of the files, which gives several changes their order.
     var firstPath: String { files.values.map(\.place.path).min() ?? "" }
@@ -29,13 +31,15 @@ public struct SongChange: Hashable, Sendable {
         name: String,
         album: String?,
         files: [SongPart: FolderFile],
-        choices: [SongPart: Int]
+        choices: [SongPart: Int],
+        spares: [FolderFile]
     ) {
         self.song = song
         self.name = name
         self.album = album
         self.files = files
         self.choices = choices
+        self.spares = spares
     }
 
     /// Gives files to a song whatever their names say.
@@ -49,7 +53,8 @@ public struct SongChange: Hashable, Sendable {
             name: (files[.band] ?? files[.drums] ?? files[.score])?.importFile.songTitle ?? "",
             album: (files[.score] ?? files.values.first)?.place.album,
             files: files,
-            choices: [:]
+            choices: [:],
+            spares: []
         )
     }
 
@@ -60,7 +65,19 @@ public struct SongChange: Hashable, Sendable {
 
     /// Returns the change as somebody chose it in a second since 1970.
     func chosen(at second: Int) -> Self {
-        Self(song: song, name: name, album: album, files: files, choices: files.mapValues { _ in second })
+        Self(
+            song: song,
+            name: name,
+            album: album,
+            files: files,
+            choices: files.mapValues { _ in second },
+            spares: spares
+        )
+    }
+
+    /// Returns the change with recordings of everything that the song leaves aside.
+    func leaving(_ spares: [FolderFile]) -> Self {
+        Self(song: song, name: name, album: album, files: files, choices: choices, spares: spares)
     }
 
     /// Tells whether two changes cannot both come true, because they share a file or the same part of a song.
@@ -71,14 +88,30 @@ public struct SongChange: Hashable, Sendable {
         return sharesFile || sharesPart && song != nil && song == other.song
     }
 
+    /// Tells whether another change is about the same versions of the same files.
+    func hasVersions(of other: Self) -> Bool {
+        files.mapValues(\.version) == other.files.mapValues(\.version)
+            && spares.map(\.version) == other.spares.map(\.version)
+    }
+
     /// Returns the change with the files as they are now, or nothing if one of them is missing.
     ///
     /// The drummer decides about a file, not about one version of it: an export grows under its name until it is done.
     func updated(to current: [FolderFile]) -> Self? {
-        let now: [SongPart: FolderFile] = files.compactMapValues { file in
+        let update: (FolderFile) -> FolderFile? = { file in
             current.first { other in other.place == file.place && other.kind == file.kind }
         }
-        return now.count == files.count
-            ? Self(song: song, name: name, album: album, files: now, choices: choices) : nil
+        let now: [SongPart: FolderFile] = files.compactMapValues(update)
+        guard now.count == files.count else {
+            return nil
+        }
+        return Self(
+            song: song,
+            name: name,
+            album: album,
+            files: now,
+            choices: choices,
+            spares: spares.compactMap(update)
+        )
     }
 }

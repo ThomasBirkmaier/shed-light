@@ -122,9 +122,9 @@ struct FolderSorter {
     private mutating func follow(_ matches: [SongChange], among others: inout [FolderFile]) {
         for match: SongChange in matches {
             // A file can have arrived on the iPhone since, but a new version can hold something else.
-            let now: SongChange? = match.updated(to: others)
-            if let now: SongChange, now.files.mapValues(\.version) == match.files.mapValues(\.version) {
-                others.removeAll(where: now.files.values.contains)
+            if let now: SongChange = match.updated(to: others), now.hasVersions(of: match) {
+                others.removeAll { file in now.files.values.contains(file) || now.spares.contains(file) }
+                waiting += now.spares.map { file in WaitingFile(place: file.place, reason: .surplus) }
                 changes.append(now)
             }
         }
@@ -155,7 +155,8 @@ struct FolderSorter {
                 return .deleted
             }
         }
-        return song(named: file)
+        let left: UUID? = isStray(file, among: music) ? nil : memory.song(thatLeft: file, among: songs)
+        return (song(named: file) ?? left)
             .map { song in .song(song, memory.namedPart(of: file, in: song) ?? .band) } ?? .unknown
     }
 
@@ -170,7 +171,7 @@ struct FolderSorter {
     /// The first file of the next song can come into a song by mistake.
     private func isStray(_ file: FolderFile, among music: [FolderFile]) -> Bool {
         let name: SongName = .init(of: file.place)
-        guard memory.entries[file.place]?.isReplaced == true, songsWithName[name] == nil else {
+        guard memory.entries[file.place]?.isReplaced != false, songsWithName[name] == nil else {
             return false
         }
         return music.contains { other in
@@ -204,7 +205,8 @@ struct FolderSorter {
                     name: song.name,
                     album: files.first?.place.album,
                     files: parts,
-                    choices: [:]
+                    choices: [:],
+                    spares: []
                 )
             )
         }
@@ -317,7 +319,8 @@ struct FolderSorter {
                     name: file.importFile.songTitle,
                     album: file.place.album,
                     files: new.mapValues(\.file),
-                    choices: new.compactMapValues(\.choice)
+                    choices: new.compactMapValues(\.choice),
+                    spares: []
                 )
             )
         }

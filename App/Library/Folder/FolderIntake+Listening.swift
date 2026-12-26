@@ -40,6 +40,25 @@ extension FolderIntake {
         )
     }
 
+    /// Finds out by their sound what the recordings of a song hold.
+    ///
+    /// - Parameters:
+    ///   - group: The files of the song.
+    ///   - copies: The places at which the app can read them.
+    ///   - drumMap: The drum of each key.
+    /// - Returns: What the app heard, or nothing if it cannot ask.
+    private static func listen(
+        to group: SongGroup,
+        in copies: [URL],
+        drumMap: DrumMap
+    ) async -> HeardRecordings? {
+        guard let question: SoundQuestion = group.question(about: copies) else {
+            return nil
+        }
+        let heard: HeardRecordings = await .listen(for: question, drumMap: drumMap, by: RecordingEar())
+        return group.original(of: heard, in: copies)
+    }
+
     /// Compares each waiting MIDI file with the recordings beside it, so that the next plan can join them.
     ///
     /// - Parameters:
@@ -59,7 +78,11 @@ extension FolderIntake {
                     unless: isOutdated
                 )
             }
-            found += puzzle.matches(by: facts)
+            var songs: [SongGroup: HeardRecordings] = [:]
+            for group: SongGroup in puzzle.groups(by: facts) where group.recordings.count > 1 {
+                songs[group] = try await listen(to: group, of: look, unless: isOutdated)
+            }
+            found += puzzle.matches(by: facts, heard: songs)
         }
         matches = found
     }
@@ -107,17 +130,50 @@ extension FolderIntake {
         if let known: RecordingFacts = heard[comparison] {
             return known
         }
-        let map: DrumMap? = try await drumMap(around: comparison.recording.place.folders, of: look)
-        await waitForPause()
-        guard !isOutdated() else {
-            throw FolderError.changed
-        }
         let files: [FolderFile] = [comparison.recording] + comparison.scores
-        let facts: RecordingFacts = try await look.withCopies(of: files) { copies in
-            await Self.listen(to: comparison, in: copies, drumMap: map ?? shelf.library.drumMap)
+        let facts: RecordingFacts = try await read(files, of: look, unless: isOutdated) { copies, map in
+            await Self.listen(to: comparison, in: copies, drumMap: map)
         }
         heard = heard.filter { other, _ in other.recording != comparison.recording }
         heard[comparison] = facts
         return facts
+    }
+
+    /// Compares the recordings of a song as soon as no song plays, unless the app has done so before.
+    private func listen(
+        to group: SongGroup,
+        of look: FolderLook,
+        unless isOutdated: () -> Bool
+    ) async throws -> HeardRecordings? {
+        if let known: HeardRecordings = compared[group] {
+            return known
+        }
+        let heard: HeardRecordings? = try await read(
+            group.files,
+            of: look,
+            unless: isOutdated
+        ) { copies, map in
+            await Self.listen(to: group, in: copies, drumMap: map)
+        }
+        compared = compared.filter { other, _ in other.score.place != group.score.place }
+        compared[group] = heard
+        return heard
+    }
+
+    /// Reads copies of some files as soon as no song plays, unless a newer look has come.
+    private func read<Outcome>(
+        _ files: [FolderFile],
+        of look: FolderLook,
+        unless isOutdated: () -> Bool,
+        _ use: ([URL], DrumMap) async throws -> Outcome
+    ) async throws -> Outcome {
+        let map: DrumMap? = try await drumMap(around: files.first?.place.folders ?? [], of: look)
+        await waitForPause()
+        guard !isOutdated() else {
+            throw FolderError.changed
+        }
+        return try await look.withCopies(of: files) { copies in
+            try await use(copies, map ?? shelf.library.drumMap)
+        }
     }
 }

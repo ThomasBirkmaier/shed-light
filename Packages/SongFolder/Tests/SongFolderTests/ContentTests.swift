@@ -1,59 +1,24 @@
 import Testing
 
+import class Foundation.JSONDecoder
+import class Foundation.JSONEncoder
+import struct Foundation.UUID
+
 @testable import SongFolder
 
 /// Checks which files become songs because of what they hold.
 @Suite("Songs from files whose names do not fit")
 struct ContentTests {
-    /// What the app hears in a recording.
-    private struct Sound {
-        /// The length in seconds.
-        var duration: Double = ContentTests.length
-        /// The title that the recording says about itself.
-        var title: String?
-        /// The paths of the MIDI files whose strokes sound in the recording.
-        var scores: [String] = []
-    }
-
-    /// The length of the first song in seconds.
-    private static let length: Double = 200
     /// A length that is longer by more than two exports of the same song can differ.
     private static let otherLength: Double = 200.2
-
-    /// Finds the songs in the folder by what the app heard in each recording.
-    ///
-    /// - Parameters:
-    ///   - folder: The folder, which has one puzzle.
-    ///   - heard: What the app hears by the path of the recording.
-    /// - Returns: The plan with these songs.
-    /// - Throws: An error if the folder has no puzzle.
-    private static func plan(
-        for folder: inout TestFolder,
-        hearing heard: [String: Sound]
-    ) throws -> FolderPlan {
-        let puzzle: PuzzlingFiles = try #require(folder.plan.puzzles.first)
-        var facts: [FolderFile: RecordingFacts] = [:]
-        for file: FolderFile in puzzle.recordings {
-            facts[file] = heard[file.place.path].map { sound in
-                RecordingFacts(
-                    duration: sound.duration,
-                    title: sound.title,
-                    scores: Set(puzzle.scores.filter { score in sound.scores.contains(score.place.path) })
-                )
-            }
-        }
-        folder.matches = puzzle.matches(by: facts)
-        return folder.plan
-    }
 
     @Test("[SR-93c4a4/AK-sv0j] joins each MIDI file with the recording that holds its strokes")
     func joinsByStrokes() throws {
         var folder: TestFolder = .init()
         try folder.write("Live/a.mid", "Live/b.mid", "Live/Night.mp3", "Live/Day Drums.mp3")
 
-        let plan: FolderPlan = try Self.plan(
-            for: &folder,
-            hearing: [
+        let plan: FolderPlan = try folder.listen(
+            to: [
                 "Live/Night.mp3": Sound(scores: ["Live/b.mid"]),
                 "Live/Day Drums.mp3": Sound(scores: ["Live/a.mid"])
             ]
@@ -74,9 +39,8 @@ struct ContentTests {
         var folder: TestFolder = .init()
         try folder.write("Inst 1.mid", "Night.mp3", "Day.mp3")
 
-        _ = try Self.plan(
-            for: &folder,
-            hearing: [
+        try folder.listen(
+            to: [
                 "Day.mp3": Sound(duration: Self.otherLength), "Night.mp3": Sound(scores: ["Inst 1.mid"])
             ]
         )
@@ -91,9 +55,8 @@ struct ContentTests {
         var folder: TestFolder = .init()
         try folder.write("a.mid", "b.mid", "1.mp3", "2.mp3", "3.mp3", "4.mp3", "5.mp3")
 
-        _ = try Self.plan(
-            for: &folder,
-            hearing: [
+        try folder.listen(
+            to: [
                 "1.mp3": Sound(title: "Day", scores: ["a.mid"]), "2.mp3": Sound(title: "Night"),
                 "3.mp3": Sound(title: "Night", scores: ["b.mid"]), "4.mp3": Sound(title: "Day"),
                 "5.mp3": Sound(duration: Self.otherLength, title: "Day")
@@ -105,24 +68,65 @@ struct ContentTests {
         #expect(folder.waiting == ["5.mp3": .noScore])
     }
 
-    @Test("[SR-93c4a4/AK-htkm] tells the drums from a recording of everything by the name")
+    @Test("[SR-93c4a4/AK-htkm] tells the drums from a recording of everything by the sound")
     func tellsMixApart() throws {
         var folder: TestFolder = .init()
-        try folder.write("a.mid", "b.mid", "1.mp3", "2 Drums.mp3", "3.mp3", "4.mp3", "5 Drums.mp3")
+        try folder.write("a.mid", "b.mid", "1.mp3", "2.mp3", "3.mp3", "4.mp3", "5.mp3", "6.mp3")
 
-        _ = try Self.plan(
-            for: &folder,
-            hearing: [
-                "1.mp3": Sound(title: "Day", scores: ["a.mid"]),
-                "2 Drums.mp3": Sound(title: "Day", scores: ["a.mid"]), "3.mp3": Sound(title: "Day"),
-                "4.mp3": Sound(title: "Night", scores: ["b.mid"]),
-                "5 Drums.mp3": Sound(title: "Night", scores: ["b.mid"])
+        try folder.listen(
+            to: [
+                "1.mp3": Sound(title: "Day", scores: ["a.mid"], parts: ["2.mp3", "3.mp3"]),
+                "2.mp3": Sound(title: "Day", scores: ["a.mid"]), "3.mp3": Sound(title: "Day"),
+                "4.mp3": Sound(title: "Night", scores: ["b.mid"], parts: ["5.mp3"]),
+                "5.mp3": Sound(title: "Night", scores: ["b.mid"]),
+                "6.mp3": Sound(duration: Self.otherLength, title: "Night")
             ]
         )
         folder.sync()
 
-        #expect(folder.songs == [["a.mid", "3.mp3", "2 Drums.mp3"], ["b.mid", "4.mp3", "5 Drums.mp3"]])
-        #expect(folder.waiting == ["1.mp3": .noScore])
+        #expect(folder.songs == [["a.mid", "3.mp3", "2.mp3"], ["b.mid", "4.mp3", "5.mp3"]])
+        #expect(folder.waiting == ["1.mp3": .surplus, "6.mp3": .noScore])
+    }
+
+    @Test("[SR-93c4a4/AK-mx7d] takes no recording of everything for the drums")
+    func leavesMixAside() throws {
+        var folder: TestFolder = .init()
+        try folder.write("a.mid", "1.mp3", "2 Drums.mp3")
+        let sounds: [String: Sound] = [
+            "1.mp3": Sound(), "2 Drums.mp3": Sound(scores: ["a.mid"], parts: ["1.mp3"])
+        ]
+
+        try folder.listen(to: sounds)
+        folder.sync()
+        #expect(folder.songs == [["a.mid", "1.mp3", nil]])
+        #expect(folder.waiting == ["2 Drums.mp3": .surplus])
+
+        // The next export of all files changes nothing about that, also after a start of the app.
+        folder.memory = try JSONDecoder().decode(FolderMemory.self, from: JSONEncoder().encode(folder.memory))
+        try folder.write("a.mid", "1.mp3", "2 Drums.mp3")
+        folder.sync()
+        #expect(folder.songs == [["a.mid", "1.mp3", nil]])
+        #expect(folder.waiting == ["2 Drums.mp3": .surplus])
+
+        // Neither does another format or another folder.
+        try folder.write("a.mid", "1.wav", "2 Drums.wav")
+        folder.sync()
+        #expect(folder.songs == [["a.mid", "1.wav", nil]])
+        #expect(folder.plan.unplaced.isEmpty)
+        for name: String in ["a.mid", "1.mp3", "2 Drums.mp3", "1.wav", "2 Drums.wav"] {
+            try folder.move(name, to: "Album/\(name)")
+        }
+        _ = folder.follow()
+        #expect(folder.sync() == 0)
+        #expect(folder.waiting["Album/2 Drums.wav"] == .surplus)
+
+        // The drummer can still decide otherwise.
+        let song: UUID = try #require(folder.library.keys.first)
+        let drums: FolderFile = try folder.file("Album/2 Drums.wav")
+        #expect(folder.plan.choosable.contains(drums))
+        folder.decide(SongChange([.drums: drums], for: song))
+        folder.sync()
+        #expect(folder.songs == [["a.mid", "1.wav", "Album/2 Drums.wav"]])
     }
 
     @Test("[SR-93c4a4/AK-q3bj] takes no recording that holds the strokes of two MIDI files")
@@ -130,9 +134,8 @@ struct ContentTests {
         var folder: TestFolder = .init()
         try folder.write("a.mid", "b.mid", "1.mp3")
 
-        let plan: FolderPlan = try Self.plan(
-            for: &folder,
-            hearing: ["1.mp3": Sound(scores: ["a.mid", "b.mid"])]
+        let plan: FolderPlan = try folder.listen(
+            to: ["1.mp3": Sound(scores: ["a.mid", "b.mid"])]
         )
 
         #expect(plan.changes.isEmpty)
@@ -143,9 +146,8 @@ struct ContentTests {
         var folder: TestFolder = .init()
         try folder.write("a.mid", "1.mp3", "2.mp3", "3.mp3")
 
-        let plan: FolderPlan = try Self.plan(
-            for: &folder,
-            hearing: [
+        let plan: FolderPlan = try folder.listen(
+            to: [
                 "1.mp3": Sound(title: "Day", scores: ["a.mid"]), "2.mp3": Sound(title: "Day"),
                 "3.mp3": Sound()
             ]
@@ -159,9 +161,8 @@ struct ContentTests {
         var folder: TestFolder = .init()
         try folder.write("a.mid", "b.mid", "1.mp3", "2.mp3", "3.mp3")
 
-        let plan: FolderPlan = try Self.plan(
-            for: &folder,
-            hearing: [
+        let plan: FolderPlan = try folder.listen(
+            to: [
                 "1.mp3": Sound(scores: ["a.mid"]), "2.mp3": Sound(scores: ["b.mid"]),
                 "3.mp3": Sound()
             ]
@@ -182,7 +183,7 @@ struct ContentTests {
         try folder.fetch("2.mp3")
         #expect(folder.plan.puzzles.map(\.recordings.count) == [2])
         // Without the facts about a recording, the app knows too little.
-        let plan: FolderPlan = try Self.plan(for: &folder, hearing: ["1.mp3": Sound(scores: ["a.mid"])])
+        let plan: FolderPlan = try folder.listen(to: ["1.mp3": Sound(scores: ["a.mid"])])
         #expect(plan.changes.isEmpty)
     }
 

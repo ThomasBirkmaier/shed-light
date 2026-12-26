@@ -60,6 +60,19 @@ public struct HeardRecordings: Sendable {
         self.pairs = pairs
     }
 
+    /// Returns what the app heard, with other places for the files.
+    ///
+    /// - Parameter places: The new places by the ones at which the app has read the files.
+    /// - Returns: The same facts about the files at their new places.
+    func moved(to places: [URL: URL]) -> Self {
+        let place: (URL) -> URL = { file in places[file] ?? file }
+        return Self(
+            SoundQuestion(score: place(question.score), recordings: Set(question.recordings.map(place))),
+            facts: Dictionary(facts.map { file, fact in (place(file), fact) }) { first, _ in first },
+            pairs: Set(pairs.map { pair in Pair(whole: place(pair.whole), part: place(pair.part)) })
+        )
+    }
+
     /// Returns those of some recordings that belong to the song, and says what each one holds, as far as it is known.
     ///
     /// - Parameters:
