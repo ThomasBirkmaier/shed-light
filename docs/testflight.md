@@ -3,7 +3,7 @@
 Every change of the app on `main` becomes a build in TestFlight. The workflow
 `.github/workflows/testflight.yml` does it in two jobs:
 
-1. **Archive** builds the app without a signature. It has no access to any key.
+1. **Archive** builds the app without a certificate. It has no access to any key.
 2. **Upload** signs the archive and uploads it. It runs no code of the app.
 
 A build has the version from `Configuration/Shared.xcconfig` and the number of
@@ -61,3 +61,7 @@ in the developer account:
    other choice there makes a profile of an old kind that names no container.
 3. Run `scripts/set-up-signing.sh profile`. The second step has made the old
    profile invalid, so no upload works until this one is stored.
+
+The container stands in `Configuration/ShedLoop.entitlements`, in
+`Configuration/Info.plist` and in `CloudFolder`. The upload fails if the signed
+app has lost it.

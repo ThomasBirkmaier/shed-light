@@ -1,6 +1,7 @@
 // Settings of the app.
 PRODUCT_BUNDLE_IDENTIFIER = $(APP_BUNDLE_IDENTIFIER)
 INFOPLIST_FILE = Configuration/Info.plist
+CODE_SIGN_ENTITLEMENTS = Configuration/ShedLoop.entitlements
 INFOPLIST_KEY_CFBundleDisplayName = ShedLoop
 INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.music
 INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES

@@ -111,18 +111,32 @@ if [[ "$1 $2" == "secret set" ]]; then
 fi
 STAND_IN
 
-    # Plays the export of Xcode: it keeps its options and the identities it can see.
+    # Plays the export of Xcode: it keeps its options and the identities it can see,
+    # and it signs an app that may use the given iCloud container.
     stand_in xcodebuild << 'STAND_IN'
 #!/bin/bash
 set -euo pipefail
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -exportOptionsPlist) cp "$2" "${HOME}/made/options.plist" ;;
-        -exportPath) mkdir -p "$2" && echo "signed app" > "$2/ShedLoop.ipa" ;;
+        -exportPath) export_path="$2" ;;
         *) ;;
     esac
     shift
 done
+app="${HOME}/made/Payload/ShedLoop.app"
+rm -rf "${app}"
+mkdir -p "${app}" "${export_path}"
+cp /usr/bin/true "${app}/ShedLoop"
+plutil -create xml1 "${app}/Info.plist"
+plutil -insert CFBundleExecutable -string ShedLoop "${app}/Info.plist"
+plutil -insert CFBundleIdentifier -string com.thomasbirkmaier.shedloop "${app}/Info.plist"
+right='com\.apple\.developer\.ubiquity-container-identifiers'
+plutil -create xml1 "${HOME}/made/rights.plist"
+plutil -insert "${right}" -array "${HOME}/made/rights.plist"
+plutil -insert "${right}.0" -string "${SIGNED_CONTAINER}" "${HOME}/made/rights.plist"
+codesign --force --sign - --entitlements "${HOME}/made/rights.plist" "${app}"
+(cd "${HOME}/made" && zip -q -r "${export_path}/ShedLoop.ipa" Payload)
 find "${HOME}/Library/Developer/Xcode/UserData/Provisioning Profiles" -type f > "${HOME}/made/profiles.txt"
 security list-keychains -d user > "${HOME}/made/keychains.txt"
 security find-identity > "${HOME}/made/identities.txt"
@@ -159,14 +173,15 @@ run_setup() {
         /bin/bash "${scripts}/set-up-signing.sh" "${@:4}" < "${home}/made/answers.txt"
 }
 
-# Runs the upload of an archive with the stored secrets.
+# Runs the upload of an archive with the stored secrets. The export gives the app
+# the given iCloud container.
 run_upload() {
     local archive="${home}/ShedLoop.xcarchive"
     mkdir -p "${archive}"
     plutil -create xml1 "${archive}/Info.plist"
     plutil -insert ApplicationProperties -dictionary "${archive}/Info.plist"
     plutil -insert ApplicationProperties.CFBundleIdentifier -string "${APP}" "${archive}/Info.plist"
-    run SIGNING_KEY="$(< "${home}/secrets/SIGNING_KEY")" \
+    run SIGNED_CONTAINER="$1" SIGNING_KEY="$(< "${home}/secrets/SIGNING_KEY")" \
         SIGNING_CERTIFICATE="$(< "${home}/secrets/SIGNING_CERTIFICATE")" \
         PROVISIONING_PROFILE="$(< "${home}/secrets/PROVISIONING_PROFILE")" \
         UPLOAD_KEY="$(< "${home}/secrets/UPLOAD_KEY")" \
@@ -196,7 +211,7 @@ check "the ID of the upload key is stored" same_text "${secrets}/UPLOAD_KEY_ID" 
 check "the issuer is stored" same_text "${secrets}/UPLOAD_KEY_ISSUER" "${made}/issuer.txt"
 check "no key is left in the downloads" no_file_in "${home}/Downloads"
 
-run_upload
+run_upload "${CONTAINER}"
 fingerprint="$(/usr/bin/openssl x509 -in "${made}/certificate.pem" -noout -fingerprint -sha1)"
 fingerprint="${fingerprint#*=}"
 fingerprint="${fingerprint//:/}"
@@ -220,10 +235,17 @@ check "no keychain is left on the Mac" test ! -e "${keychain%\"*}"
 
 echo "Case: Apple refuses the build"
 export UPLOAD_RESULT="UPLOAD FAILED with 1 error"
-run_upload
+run_upload "${CONTAINER}"
 unset UPLOAD_RESULT
 check "the upload fails" test "${status}" -ne 0
 check "the reason is named" output_has "App Store Connect did not accept the build"
+
+echo "Case: the app loses its iCloud container in the export"
+rm -f "${made}/upload.txt"
+run_upload iCloud.com.example.other
+check "the upload stops" test "${status}" -ne 0
+check "the reason is named" output_has "The signed app may not use its folder in iCloud"
+check "nothing is uploaded" test ! -e "${made}/upload.txt"
 
 echo "Case: only the profile is new"
 find "${secrets}" -type f -delete
@@ -261,7 +283,7 @@ echo "Case: the profile has expired"
 prepare expired
 run_setup "${APP}" "${CONTAINER}" 2020-01-01
 check "the setup finishes" test "${status}" -eq 0
-run_upload
+run_upload "${CONTAINER}"
 check "the upload stops" test "${status}" -ne 0
 check "the reason is named" output_has "The provisioning profile has expired"
 check "nothing is uploaded" test ! -e "${home}/made/upload.txt"
