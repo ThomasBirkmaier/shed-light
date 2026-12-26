@@ -1,24 +1,28 @@
 /// The places and sizes of the lines in a row, in points.
 struct RowGeometry {
     /// The width that the names of the drums need at the left of a row.
-    static let nameWidth: Double = 58
-    /// The height at the top of a row that holds the numbers of the beats.
-    static let headHeight: Double = 22
-    /// The height of a line in points that a row with enough room has for a drum.
-    private static let largestLine: Double = 44
-    /// The share of a line that its mark covers.
-    private static let markShare: Double = 0.84
-    /// The share of a quiet line that its mark covers.
-    private static let quietMarkShare: Double = 0.44
-    /// The height in points that a mark gets at most.
-    private static let largestMark: Double = 36
-    /// The height in points that a mark on a quiet line gets at most, so that the marks stay calm.
-    private static let largestQuietMark: Double = 10
+    static let nameWidth: Double = 52
+    /// The height at the top of a row for the line above the notes, the section and the numbers of the beats.
+    static let headHeight: Double = 54
+    /// The smallest space between the marks of two lines.
+    private static let markGap: Double = 8
+    /// The share of a low line that its mark covers.
+    private static let lowMarkShare: Double = 0.6
+    /// The height of a mark on a quiet line as a share of the largest mark, so that the marks stay calm.
+    private static let quietMarkShare: Double = 0.36
+    /// The height that a mark on a quiet line gets at least if its line has room for it.
+    private static let smallestQuietMark: Double = 7
 
     /// The share of a sixteenth note that separates two marks.
     private static let gapShare: Double = 0.16
-    /// The limits of the space that separates two marks.
-    private static let gapLimits: ClosedRange<Double> = 2...5
+    /// The space that separates two marks at most, and the one that they have if there is room for it.
+    private static let largestGap: Double = 5
+    private static let usualGap: Double = 2
+    /// The part of a sixteenth note that the usual space covers at most.
+    private static let usualGapShare: Double = 0.3
+    /// The width of a sixteenth note below which the round marks get smaller, and their smallest size as a share.
+    private static let roomyStep: Double = 5
+    private static let smallestShare: Double = 0.4
 
     /// The row that is drawn.
     let row: Row
@@ -28,6 +32,8 @@ struct RowGeometry {
     let lanes: Set<Lane>
     /// The space that separates two marks.
     let gap: Double
+    /// The size of the dots and of the cymbals as a share of the usual one, so that many bars do not run together.
+    let roundShare: Double
     /// The middle of each line, from the top of the row.
     private let centers: [Lane: Double]
     /// The height of each line.
@@ -43,12 +49,14 @@ struct RowGeometry {
     init(row: Row, margin: Double) {
         self.row = row
         self.margin = margin
-        gap = (row.scale * Self.gapShare).clamped(to: Self.gapLimits)
+        let leastGap = min(Self.usualGap, row.scale * Self.usualGapShare)
+        gap = (row.scale * Self.gapShare).clamped(to: leastGap...Self.largestGap)
+        roundShare = (row.scale / Self.roomyStep).clamped(to: Self.smallestShare...1)
         let used = Set(row.drums.map(Lane.init))
         lanes = used
 
         let total = used.reduce(0) { $0 + $1.weight }
-        let unit = min(Self.largestLine, max(0, row.height - Self.headHeight) / max(total, 1))
+        let unit = min(row.laneHeight, max(0, row.height - Self.headHeight) / max(total, 1))
         let sizes = Dictionary(uniqueKeysWithValues: used.map { ($0, $0.weight * unit) })
         heights = sizes
 
@@ -69,8 +77,18 @@ struct RowGeometry {
     }
 
     /// The height in points that a row can use; more would only tear its lines apart.
-    static func largestHeight(for drums: Set<Drum>) -> Double {
-        headHeight + Set(drums.map(Lane.init)).reduce(0) { $0 + $1.weight } * largestLine
+    static func largestHeight(for drums: Set<Drum>, laneHeight: Double) -> Double {
+        headHeight + Set(drums.map(Lane.init)).reduce(0) { $0 + $1.weight } * laneHeight
+    }
+
+    /// How much of a fine detail shows while a sixteenth note has its present width, from 0 to 1.
+    ///
+    /// - Parameters:
+    ///   - faint: The width up to which it does not show.
+    ///   - full: The width from which it shows in full.
+    /// - Returns: The share.
+    func share(from faint: Double, to full: Double) -> Double {
+        ((row.scale - faint) / (full - faint)).clamped(to: 0...1)
     }
 
     /// The distance of a time from the left edge of the row.
@@ -95,8 +113,10 @@ struct RowGeometry {
 
     /// The height of a loud mark on a line.
     func markHeight(of lane: Lane) -> Double {
-        lane.isQuiet
-            ? min(Self.largestQuietMark, height(of: lane) * Self.quietMarkShare)
-            : min(Self.largestMark, height(of: lane) * Self.markShare)
+        let line = height(of: lane)
+        let share = line * Self.lowMarkShare
+        return lane.isQuiet
+            ? min(max(Self.smallestQuietMark, row.largestMark * Self.quietMarkShare) * roundShare, share)
+            : min(row.largestMark, max(share, line - Self.markGap))
     }
 }

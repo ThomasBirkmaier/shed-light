@@ -1,7 +1,7 @@
 ---
 id: 73ebf59b-b59f-4d09-8e50-8beca54c4d8c
 type: decision
-status: draft
+status: obsolete
 title: Tempos on the way to the original one
 rationale: The steps must be small enough to succeed and large enough to notice. Assumed.
 ---

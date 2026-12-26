@@ -1,25 +1,19 @@
-/// The tempos that the app can play, in percent of the original tempo.
-public enum Tempo: Sendable {
-    /// The slowest and the fastest tempo.
-    public static let supported: ClosedRange<Int> = 30...120
+/// The tempos that the app can play.
+///
+/// One ratio holds for every tempo of a song, so its changes of the tempo stay in proportion.
+enum Tempo {
+    /// The ratio of the original tempo.
+    static let original: Double = 1
 
-    /// The original tempo.
-    public static let original: Int = 100
+    /// The slowest and the fastest tempo as a ratio to the original one.
+    static let supportedRatios: ClosedRange<Double> = 0.3...1.2
 
-    /// The distance between two tempos when the drummer or the app goes one step.
-    public static let step: Int = 5
+    /// The slower tempo that the app offers until the drummer has chosen one.
+    static let firstSlowRatio: Double = 0.8
 
-    /// The tempo of a place on its own from which practising goes on with more of the song.
-    static let enoughForFill: Int = 90
+    /// The distance between two stops in quarter notes per minute.
+    static let step: Int = 5
 
-    /// The tempo of the first try at a fill or a loop.
-    static let firstTry: Int = 70
-
-    /// The slowest tempo of the first try at a place within its riff.
-    static let firstRiff: Int = 80
-
-    /// Returns the supported tempo that is nearest to the given one.
-    static func supported(_ tempo: Int) -> Int {
-        tempo.clamped(to: Self.supported)
-    }
+    /// The distance to the original tempo, in quarter notes per minute, up to which a stop would only be in the way.
+    static let nearestStop: Int = 2
 }

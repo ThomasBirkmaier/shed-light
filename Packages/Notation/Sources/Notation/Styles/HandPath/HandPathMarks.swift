@@ -42,13 +42,13 @@ struct HandPathMarks {
             let start = geometry.x(of: kick.position)
             let width = geometry.x(of: next.position) - start
             let bar = Box(x: start, y: ground - height, width: width, height: height)
-            return .fill(.box(bar), Palette.carpet.tint)
+            return .fill(.box(bar), Palette.carpet)
         }
     }
 
     /// The mark of a hit in the color of its drum.
     func mark(of note: Note) -> [Mark] {
-        mark(of: note, growth: 0, tint: note.isCarpet ? Palette.carpet.tint : Lane(note.drum).tint)
+        mark(of: note, growth: 0, tint: note.isCarpet ? Palette.carpet : Lane(note.drum).tint)
     }
 
     /// The mark of a hit.
@@ -113,7 +113,7 @@ struct HandPathMarks {
         guard isRing else {
             return [.fill(outline, tint)]
         }
-        return [.fill(outline, Palette.stage.tint), .stroke(outline, tint, width: Metrics.quietLine)]
+        return [.fill(outline, Palette.stage), .stroke(outline, tint, width: Metrics.quietLine)]
     }
 
     /// The upright mark of a kick, which stands on the ground.

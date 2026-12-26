@@ -10,11 +10,6 @@ enum Timing {
         position >= range.lowerBound - tolerance && position < range.upperBound - tolerance
     }
 
-    /// The last time that surely belongs to a stretch of time.
-    static func lastMoment(of range: Range<Double>) -> Double {
-        range.upperBound - tolerance - tolerance
-    }
-
     /// Whether two stretches of time share more than a moment.
     static func overlap(_ first: Range<Double>, _ second: Range<Double>) -> Bool {
         first.lowerBound < second.upperBound - tolerance && first.upperBound > second.lowerBound + tolerance

@@ -70,7 +70,7 @@ struct ScoreBeams {
             width: geometry.x(of: last) - geometry.x(of: first),
             height: Metrics.beamWidth
         )
-        return .fill(.box(line), Palette.kick.tint.opacity(Metrics.opacity))
+        return .fill(.box(line), Palette.kick.opacity(Metrics.opacity))
     }
 
     /// The beam of a group and the stem of each of its times.

@@ -1,4 +1,4 @@
-/// The ground of a row: the panel of the fill, the beats and the names.
+/// The ground of a row: the panels of the fills, the beats and the names.
 struct RowGround {
     /// How the beats are divided.
     enum Division {
@@ -10,32 +10,35 @@ struct RowGround {
 
     /// The measures of the ground, in points unless a comment says otherwise.
     private enum Metrics {
-        static let panelRadius: Double = 6
-        static let barLineWidth: Double = 2
-        static let beatLineWidth: Double = 1
-        static let numberBaseline: Double = 16
-        static let numberInset: Double = 5
-        static let numberSize: Double = 19
-        static let playedNumberSize: Double = 22
-        /// The width of a beat below which only the first number of a bar fits.
-        static let narrowestNumbered: Double = 30
-        /// The width of a beat from which a dot marks its middle.
-        static let narrowestDotted: Double = 70
-        static let dotSize: Double = 4
-        static let dotTop: Double = 8
-        static let nameSizes: ClosedRange<Double> = 13...18
+        static let panelRadius: Double = 8
+        /// How many times the radius fits into the width of a narrow panel.
+        static let panelRadiusParts: Double = 3
+        /// How far a panel reaches above the lines of the drums.
+        static let panelOverlap: Double = 2
+        static let lineWidth: Double = 1
+        /// The upper end of the line at the start of a bar.
+        static let barLineTop: Double = 35
+        /// The size of all texts.
+        static let textSize: Double = 12
+        /// The space between a line and the text beside it.
+        static let textInset: Double = 4
+        static let numberBaseline: Double = 47
+        /// The width of a beat from which it has its number.
+        ///
+        /// In narrower bars only the first beats would have one, and a row of ones tells nothing.
+        static let numberedBeat: Double = 17
+        /// The width of a beat and of a bar from which each of them has its line.
+        static let linedBeat: Double = 5
+        static let linedBar: Double = 9
+        /// The number of bars from one line to the next if there is no room for all of them.
+        static let barsPerLine: Int = 4
         /// The smallest distance between the baselines of two names.
-        static let nameDistance: Double = 11.5
+        static let nameDistance: Double = 12.5
         /// How far the baseline lies below the middle of a name, as a share of its size.
-        static let baselineShare: Double = 0.34
-        static let nameOpacity: Double = 0.95
-        /// The opacity of the name of a drum that rests in the whole row.
-        static let restingNameOpacity: Double = 0.4
-        static let playedBeatOpacity: Double = 0.08
+        static let baselineShare: Double = 0.36
+        static let nameOpacity: Double = 0.82
         /// The number of fields after which the colors of the fields start again.
         static let fieldShades: Int = 2
-        static let fillEdge: Double = 2
-        static let fillOpacity: Double = 0.08
     }
 
     /// The places of the row.
@@ -44,54 +47,46 @@ struct RowGround {
     let beats: [Beat]
     /// How the beats are divided.
     let division: Division
-    /// Returns the color of the name of a line.
-    let nameTint: @Sendable (Lane) -> Tint
 
-    /// The panels behind the fills.
-    private var fillPanels: [Mark] {
-        let row = geometry.row
-        return row.fills.map { fill in
-            let start = geometry.x(of: max(row.range.lowerBound, fill.lowerBound)) - Metrics.barLineWidth.half
-            let end = geometry.x(of: min(row.range.upperBound, fill.upperBound)) - Metrics.barLineWidth.half
-            let box = Box(x: start, y: 0, width: end - start, height: row.height)
-            return .fill(.box(box, radius: Metrics.panelRadius), Palette.panel.tint)
-        }
-    }
-
-    /// The light over the fields of a fill, with an edge at the top.
-    private var fillLights: [Mark] {
-        let row = geometry.row
-        return row.fills.flatMap { fill -> [Mark] in
-            let start = geometry.x(of: max(row.range.lowerBound, fill.lowerBound))
-            let end = geometry.x(of: min(row.range.upperBound, fill.upperBound)) - Metrics.barLineWidth
-            let light = Box(x: start, y: 0, width: end - start, height: row.height)
-            let edge = Box(x: start, y: 0, width: end - start, height: Metrics.fillEdge)
-            return [
-                .fill(.box(light), Palette.playedBeat.tint.opacity(Metrics.fillOpacity)),
-                .fill(.box(edge), Palette.fill.tint)
-            ]
-        }
-    }
-
-    /// The names of the drums of the song, each beside its line; those that the row does not use are pale.
-    private var names: [Mark] {
-        let used = Set(geometry.row.ownNotes.map { Lane($0.drum) })
+    /// The names of the drums of the song, each beside its line.
+    var names: [Mark] {
         var lowest = Double.infinity
         return Lane.upwards.filter(geometry.lanes.contains).map { lane in
-            let size = geometry.height(of: lane).clamped(to: Metrics.nameSizes)
-            let wish = geometry.center(of: lane) + size * Metrics.baselineShare
+            let wish = geometry.center(of: lane) + Metrics.textSize * Metrics.baselineShare
             let baseline = min(wish, lowest - Metrics.nameDistance)
             lowest = baseline
-            let opacity = used.contains(lane) ? Metrics.nameOpacity : Metrics.restingNameOpacity
             return .label(
                 Label(
                     text: lane.rawValue,
                     origin: Point(x: 0, y: baseline),
-                    size: size,
-                    weight: .bold,
-                    tint: nameTint(lane).opacity(opacity)
+                    size: Metrics.textSize,
+                    weight: .regular,
+                    tint: Palette.ink.opacity(Metrics.nameOpacity)
                 )
             )
+        }
+    }
+
+    /// The panels behind the fills; one that goes on in the next row reaches beyond the end of this one.
+    private var fillPanels: [Mark] {
+        let row = geometry.row
+        let top = RowGeometry.headHeight - Metrics.panelOverlap
+        return row.fills.map { fill in
+            let start = geometry.x(of: fill.lowerBound) - Metrics.lineWidth.half
+            let end = geometry.x(of: fill.upperBound) - Metrics.lineWidth.half
+            let box = Box(x: start, y: top, width: end - start, height: row.height - top)
+            let radius = min(Metrics.panelRadius, box.width / Metrics.panelRadiusParts)
+            return .fill(.box(box, radius: radius), Palette.panel)
+        }
+    }
+
+    /// The lines above the fields of the fills.
+    private var fillEdges: [Mark] {
+        let top = RowGeometry.headHeight - Metrics.panelOverlap
+        return geometry.row.fills.map { fill in
+            let start = geometry.x(of: fill.lowerBound)
+            let width = geometry.x(of: fill.upperBound) - Metrics.lineWidth - start
+            return .fill(.box(Box(x: start, y: top, width: width, height: Metrics.panelOverlap)), Palette.ink)
         }
     }
 
@@ -101,73 +96,67 @@ struct RowGround {
     /// - Returns: The marks in the order in which they are drawn.
     func marks(playedBeat: Int?) -> [Mark] {
         let numbered = beats.enumerated().map { index, beat in (beat: beat, isPlayed: index == playedBeat) }
+        let numbers = numbered.compactMap(number)
         switch division {
         case .fields:
-            return numbered.map(field) + fillLights + numbered.flatMap(numbers) + names
+            return numbered.map(field) + fillEdges + numbers
 
         case .lines:
-            return fillPanels
-                + numbered.flatMap { lines(of: $0, isPlayed: $1) + numbers(of: $0, isPlayed: $1) } + names
+            return fillPanels + beats.filter(hasLine).map(line) + numbers
         }
     }
 
-    /// The field of a beat: the first one of a bar is the lightest, then dark and less dark ones take turns.
+    /// Whether there is room for the line of a beat.
+    private func hasLine(_ beat: Beat) -> Bool {
+        let scale = geometry.row.scale
+        guard beat.isFirst else {
+            return beat.length * scale >= Metrics.linedBeat
+        }
+        return beat.measure.length * scale >= Metrics.linedBar
+            || (beat.measure.number - 1).isMultiple(of: Metrics.barsPerLine)
+    }
+
+    /// The field of a beat: the first one of a bar stands out most, then calm and calmer ones take turns.
     private func field(of beat: Beat, isPlayed: Bool) -> Mark {
         let isEven = beat.number.isMultiple(of: Metrics.fieldShades)
-        let color: Palette =
-            isPlayed ? .playedField : beat.isFirst ? .firstField : isEven ? .darkField : .field
+        let tint =
+            isPlayed
+            ? Palette.playedField
+            : beat.isFirst ? Palette.firstField : isEven ? Palette.darkField : Palette.field
         let isLast = geometry.row.measures.contains { abs($0.end - beat.end) < Timing.tolerance }
-        let width = beat.length * geometry.row.scale - (isLast ? Metrics.barLineWidth : 0)
-        return .fill(
-            .box(Box(x: geometry.x(of: beat.start), y: 0, width: width, height: geometry.row.height)),
-            color.tint
+        let width = beat.length * geometry.row.scale - (isLast ? Metrics.lineWidth : 0)
+        let top = RowGeometry.headHeight
+        let box = Box(x: geometry.x(of: beat.start), y: top, width: width, height: geometry.row.height - top)
+        return .fill(.box(box), tint)
+    }
+
+    /// The line of a beat.
+    private func line(of beat: Beat) -> Mark {
+        let top = beat.isFirst ? Metrics.barLineTop : RowGeometry.headHeight
+        let box = Box(
+            x: geometry.x(of: beat.start) - Metrics.lineWidth.half,
+            y: top,
+            width: Metrics.lineWidth,
+            height: geometry.row.height - top
         )
+        return .fill(.box(box), beat.isFirst ? Palette.barLine : Palette.beatLine)
     }
 
-    /// The light and the line of a beat.
-    private func lines(of beat: Beat, isPlayed: Bool) -> [Mark] {
-        let left = geometry.x(of: beat.start)
-        let width = beat.length * geometry.row.scale
-        let height = geometry.row.height
-        var marks: [Mark] = []
-        if isPlayed {
-            let light = Palette.playedBeat.tint.opacity(Metrics.playedBeatOpacity)
-            marks.append(.fill(.box(Box(x: left, y: 0, width: width, height: height)), light))
+    /// The number of a beat, as far as it fits.
+    private func number(of beat: Beat, isPlayed: Bool) -> Mark? {
+        guard beat.length * geometry.row.scale >= Metrics.numberedBeat else {
+            return nil
         }
-        let lineWidth = beat.isFirst ? Metrics.barLineWidth : Metrics.beatLineWidth
-        let lineTop = beat.isFirst ? 0 : RowGeometry.headHeight - Metrics.barLineWidth
-        let line = Box(x: left - lineWidth.half, y: lineTop, width: lineWidth, height: height - lineTop)
-        let lineColor: Palette = beat.isFirst ? .barLine : .beatLine
-        marks.append(.fill(.box(line), lineColor.tint))
-        return marks
-    }
-
-    /// The number of a beat and the dot in its middle, as far as they fit.
-    private func numbers(of beat: Beat, isPlayed: Bool) -> [Mark] {
-        let width = beat.length * geometry.row.scale
-        var marks: [Mark] = []
-        if beat.isFirst || width >= Metrics.narrowestNumbered {
-            marks.append(number(of: beat, isPlayed: isPlayed))
-        }
-        if width > Metrics.narrowestDotted {
-            // The dot stands where a drummer counts "and".
-            let middle = geometry.x(of: beat.start + beat.length.half)
-            let dot = Box(x: middle, y: Metrics.dotTop, width: Metrics.dotSize, height: Metrics.dotSize)
-            marks.append(.fill(.ellipse(dot), Palette.beatLine.tint))
-        }
-        return marks
-    }
-
-    /// The number of a beat.
-    private func number(of beat: Beat, isPlayed: Bool) -> Mark {
-        let color: Palette = isPlayed ? .now : beat.isFirst ? .barNumber : .beatNumber
         return .label(
             Label(
                 text: String(beat.number),
-                origin: Point(x: geometry.x(of: beat.start) + Metrics.numberInset, y: Metrics.numberBaseline),
-                size: isPlayed ? Metrics.playedNumberSize : Metrics.numberSize,
-                weight: isPlayed || beat.isFirst ? .black : .semibold,
-                tint: color.tint
+                origin: Point(
+                    x: geometry.x(of: beat.start) + Metrics.textInset,
+                    y: Metrics.numberBaseline
+                ),
+                size: Metrics.textSize,
+                weight: isPlayed || beat.isFirst ? .semibold : .regular,
+                tint: isPlayed ? Palette.hit : beat.isFirst ? Palette.ink : Palette.mutedInk
             )
         )
     }

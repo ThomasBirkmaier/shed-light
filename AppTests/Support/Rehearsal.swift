@@ -9,9 +9,6 @@ struct Rehearsal {
     /// What the screens show.
     let model: PracticeModel
 
-    /// The own loops of the drummer.
-    var ownLoops: [Spot] { model.session.song.spots.filter { spot in spot.kind == .loop } }
-
     /// Opens the song.
     init() {
         let song: Song = .init(score: DemoSong.score, audioDuration: nil, edits: .unchanged)
@@ -30,10 +27,5 @@ struct Rehearsal {
     func bars(_ first: Int, to last: Int) -> PositionRange {
         let bars: [PracticeBar] = model.session.song.practiceBars
         return bars[first - 1].range.lowerBound..<bars[last - 1].range.upperBound
-    }
-
-    /// Marks bars in the overview, counted from 1.
-    func mark(_ first: Int, to last: Int, movesEnd: Bool) {
-        model.handle(OverviewGesture.mark((first - 1)...(last - 1), movesEnd: movesEnd))
     }
 }

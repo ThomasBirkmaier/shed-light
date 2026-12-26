@@ -34,6 +34,11 @@ struct LibraryScreen: View {
                         Button("Close", systemImage: "xmark") { app.isLibraryOpen = false }
                     }
                     ToolbarItem(placement: .primaryAction) {
+                        NavigationLink(value: LibraryPage.settings) {
+                            Label("Settings", systemImage: "gearshape")
+                        }
+                    }
+                    ToolbarItem(placement: .primaryAction) {
                         Button("Add songs", systemImage: "plus") { app.openTray(replacing: nil) }
                     }
                 }
@@ -69,16 +74,9 @@ struct LibraryScreen: View {
             if !library.songs.isEmpty, library.gigs.isEmpty {
                 playlists
             }
-            Section("Settings") {
-                NavigationLink("Drum map for all songs", value: LibraryPage.drumMap(nil))
-                    .frame(minHeight: Theme.touchSize)
-                NavigationLink("Licenses", value: LibraryPage.licenses)
-                    .frame(minHeight: Theme.touchSize)
-            }
-            .listRowBackground(Color.panel)
             Section("To try the app") {
                 SongRow(title: DemoSong.title, summary: nil, isOpen: app.settings.openSong == nil) {
-                    await app.openDemo()
+                    await app.pick(nil)
                 }
             }
         }
@@ -89,7 +87,7 @@ struct LibraryScreen: View {
         Section {
             VStack(alignment: .leading, spacing: Theme.margin) {
                 Text("Practice your own songs")
-                    .font(.narrow(Theme.TextSize.title, weight: .heavy))
+                    .font(.system(size: Theme.TextSize.title, weight: .semibold))
                 Text("A song needs its audio file and the MIDI file with your drums.")
                     .foregroundStyle(.mutedInk)
                 MainButton(title: "Add a song") { app.openTray(replacing: nil) }
@@ -106,7 +104,7 @@ struct LibraryScreen: View {
                 NavigationLink(value: LibraryPage.playlist(playlist.id)) {
                     HStack {
                         Text(playlist.name)
-                            .font(.narrow(Theme.TextSize.button, weight: .bold))
+                            .font(.system(size: Theme.TextSize.button, weight: .semibold))
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Text(playlist.songs.count.counting("song"))
                             .foregroundStyle(.mutedInk)
@@ -156,10 +154,16 @@ struct LibraryScreen: View {
                 PlaylistScreen(app: app, playlist: playlist)
             }
 
+        case .settings:
+            SettingsScreen(app: app)
+
         case .song(let id):
             if let song: LibrarySong = library.song(id) {
                 SongEditor(app: app, song: song)
             }
+
+        case .sync:
+            SyncScreen(app: app)
         }
     }
 
@@ -168,7 +172,7 @@ struct LibraryScreen: View {
         ForEach(songs) { song in
             HStack(spacing: 0) {
                 SongRow(title: song.title, summary: song.summary, isOpen: app.settings.openSong == song.id) {
-                    await app.open(song.id)
+                    await app.pick(song.id)
                 }
                 if app.openingSong == song.id {
                     ProgressView()

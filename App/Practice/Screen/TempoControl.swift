@@ -1,47 +1,87 @@
 import PracticeCore
 import SwiftUI
 
-/// The tempo: a tap on a sign goes one step, a finger that moves sideways goes percent by percent.
+/// The tempo: a finger that moves anywhere on the number or the bar changes it, and a tap goes back to the original.
 struct TempoControl: View {
-    /// The width of the control beside other ones.
-    static let wideWidth: CGFloat = 206
-
-    /// The height of the line that shows the tempo.
-    private static let lineHeight: CGFloat = 3
-    /// The size of the mark for the best tempo so far.
-    private static let bestMarkHeight: CGFloat = 9
-    /// How far a finger moves for one percent, in points.
-    private static let dragDistance: CGFloat = 3
-    /// How far a finger moves before the tempo follows, in points.
-    private static let dragStart: CGFloat = 4
+    /// The measures of the control in points unless a comment says otherwise.
+    private enum Metrics {
+        /// The size of the number, of its unit and of the original tempo on an upright iPhone, and on one on its side.
+        static let uprightSize: CGFloat = 68
+        static let wideSize: CGFloat = 48
+        static let uprightUnitSize: CGFloat = 30
+        static let wideUnitSize: CGFloat = 20
+        static let uprightOriginalSize: CGFloat = 17
+        /// How much closer the digits stand than usual, as a share of their size.
+        static let tracking: CGFloat = -0.046
+        static let unitSpacing: CGFloat = 5
+        /// The height of the number and of the bar.
+        static let uprightHeight: CGFloat = 72
+        static let wideHeight: CGFloat = 74
+        static let uprightBarHeight: CGFloat = 42
+        static let wideBarHeight: CGFloat = 40
+        static let barHeight: CGFloat = 36
+        /// How far a finger moves before the tempo follows.
+        static let dragStart: CGFloat = 6
+    }
 
     /// What the drummer practices.
     let model: PracticeModel
+    /// Tells whether the iPhone lies on its side.
+    let isWide: Bool
 
-    /// The tempo at which the finger went down, or nothing if none is down.
-    @State private var dragTempo: Int?
+    /// The finger that changes the tempo, or nothing if none does.
+    @State private var finger: TempoDrag?
+    /// The number of tempos that a finger has passed, which the drummer feels.
+    @State private var passedStops: Int = 0
+    /// The width of the control in points.
+    @State private var width: CGFloat = 0
 
-    /// The state of practicing.
-    private var session: PracticeSession { model.session }
-    /// The words for the state of practicing.
+    /// The state of practicing that the screen shows.
+    private var session: PracticeSession { model.shown }
+    /// The words for what the screen shows.
     private var wording: PracticeWording { PracticeWording(session: session) }
-    /// The best tempo so far, or nothing if there is none.
-    private var best: Int? {
-        let tempo: Int = session.record.best(for: session.target)
-        return tempo > 0 ? tempo : nil
-    }
 
     var body: some View {
-        HStack(spacing: 0) {
-            stepButton("Slower", symbol: "minus", steps: -1)
-            value
-            stepButton("Faster", symbol: "plus", steps: 1)
+        VStack(spacing: 0) {
+            number
+                .frame(height: isWide ? Metrics.wideHeight : Metrics.uprightHeight)
+            ValueBar(
+                share: share(of: session.beatsPerMinute),
+                notch: wording.isOriginalTempo ? nil : share(of: session.originalBeatsPerMinute),
+                axis: .horizontal,
+                isActive: true,
+                isDragged: finger != nil
+            )
+            .frame(height: Metrics.barHeight)
+            .frame(height: isWide ? Metrics.wideBarHeight : Metrics.uprightBarHeight, alignment: .top)
         }
-        .frame(height: Theme.touchSize)
+        .contentShape(.rect)
+        .onTapGesture(coordinateSpace: .global) { point in
+            model.send(.toggleTempo)
+            showBubble(at: point)
+            model.bubble.release(after: BubbleModel.stay)
+        }
+        .gesture(
+            DragGesture(minimumDistance: Metrics.dragStart, coordinateSpace: .global)
+                .onChanged(follow)
+                .onEnded { _ in
+                    finger = nil
+                    model.bubble.release(after: BubbleModel.stay)
+                }
+        )
+        .onGeometryChange(for: CGFloat.self) { geometry in
+            geometry.size.width
+        } action: { width in
+            self.width = width
+        }
+        .sensoryFeedback(.selection, trigger: passedStops)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Tempo")
-        .accessibilityValue("\(wording.tempo), \(wording.beatsPerMinute)")
+        .accessibilityValue("\(wording.tempo), \(wording.originalTempo)")
+        .accessibilityHint("Switches between the original and the last slow tempo")
         .accessibilityIdentifier("tempo")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { model.send(.toggleTempo) }
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .decrement:
@@ -56,70 +96,63 @@ struct TempoControl: View {
         }
     }
 
-    /// The tempo in numbers above a line that shows it.
-    private var value: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.spacing) {
-            Text(wording.tempo)
-                .font(.narrow(Theme.TextSize.tempo, weight: .heavy))
-            Text(wording.beatsPerMinute)
-                .font(.narrow(Theme.TextSize.detail, weight: .semibold))
+    /// The tempo in large digits with the original one beside or below it.
+    private var number: some View {
+        let layout: AnyLayout =
+            isWide
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.spacing))
+        let size: CGFloat = isWide ? Metrics.wideSize : Metrics.uprightSize
+        return layout {
+            HStack(alignment: .firstTextBaseline, spacing: Metrics.unitSpacing) {
+                Text(session.beatsPerMinute, format: .number)
+                    .font(.system(size: size, weight: .medium))
+                    .tracking(size * Metrics.tracking)
+                Text("BPM")
+                    .font(.system(size: isWide ? Metrics.wideUnitSize : Metrics.uprightUnitSize))
+                    .foregroundStyle(.mutedInk)
+            }
+            if !isWide {
+                Spacer(minLength: 0)
+            }
+            Text(wording.originalTempo)
+                .font(.system(size: isWide ? Theme.TextSize.detail : Metrics.uprightOriginalSize))
                 .foregroundStyle(.mutedInk)
         }
+        .monospacedDigit()
         .lineLimit(1)
-        .fixedSize()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .bottom) { line }
-        .contentShape(.rect)
-        .gesture(
-            DragGesture(minimumDistance: Self.dragStart)
-                .onChanged { drag in
-                    let start: Int = dragTempo ?? session.tempo
-                    dragTempo = start
-                    let tempo: Int = start + Int((drag.translation.width / Self.dragDistance).rounded())
-                    if tempo != session.tempo, Tempo.supported.contains(tempo) {
-                        model.send(.setTempo(tempo))
-                    }
-                }
-                .onEnded { _ in dragTempo = nil }
-        )
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The line that shows the tempo and the best one so far.
-    private var line: some View {
-        GeometryReader { geometry in
-            let width: CGFloat = geometry.size.width
-            ZStack(alignment: .bottomLeading) {
-                Capsule()
-                    .fill(.track)
-                Capsule()
-                    .fill(.ink)
-                    .frame(width: width * share(of: session.tempo))
-                if let best: Int {
-                    Capsule()
-                        .fill(.success)
-                        .frame(width: Self.lineHeight, height: Self.bestMarkHeight)
-                        .offset(x: width * share(of: best))
-                }
-            }
+    /// Returns the place of a tempo on the bar, from 0 to 1.
+    private func share(of tempo: Int) -> Double {
+        let supported: ClosedRange<Int> = session.supportedBeatsPerMinute
+        return Double(tempo - supported.lowerBound)
+            / Double(max(1, supported.upperBound - supported.lowerBound))
+    }
+
+    /// Changes the tempo from stop to stop while the finger moves: to the right or up is faster.
+    private func follow(_ drag: DragGesture.Value) {
+        let current: TempoDrag =
+            finger ?? TempoDrag(in: session, along: drag.translation, onBarOfWidth: width)
+        finger = current
+        let tempo: Int = current.tempo(after: drag.translation)
+        if tempo != session.beatsPerMinute {
+            passedStops += 1
+            model.send(.setTempo(beatsPerMinute: tempo))
         }
-        .frame(height: Self.lineHeight)
+        showBubble(at: drag.location)
     }
 
-    /// A button that goes one step.
-    private func stepButton(_ title: String, symbol: String, steps: Int) -> some View {
-        Button(title, systemImage: symbol) { model.send(.stepTempo(steps)) }
-            .labelStyle(.iconOnly)
-            .font(.system(size: Theme.TextSize.button))
-            .foregroundStyle(.mutedInk)
-            .frame(width: Theme.touchSize, height: Theme.touchSize)
-            .contentShape(.rect)
-            .buttonStyle(.plain)
-            .buttonRepeatBehavior(.enabled)
-    }
-
-    /// The place of a tempo on the line, from 0 to 1.
-    private func share(of tempo: Int) -> CGFloat {
-        let range: ClosedRange<Int> = Tempo.supported
-        return CGFloat(tempo - range.lowerBound) / CGFloat(range.count - 1)
+    /// Shows the tempo beside the finger.
+    private func showBubble(at point: CGPoint) {
+        model.bubble.show(
+            Bubble(
+                value: String(session.beatsPerMinute),
+                name: wording.isOriginalTempo ? "Original" : "BPM",
+                share: share(of: session.beatsPerMinute),
+                point: point
+            )
+        )
     }
 }

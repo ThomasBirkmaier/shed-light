@@ -7,16 +7,18 @@ enum Scene: String, CaseIterable {
     case songEndUpright = "song-end-upright"
     case songOnItsSide = "song-on-its-side"
     case songOnSmallScreen = "song-on-small-screen"
+    case wholeSongUpright = "whole-song-upright"
 
     /// The sizes of the stages in points and the times that the pictures show, in sixteenth notes.
     private enum Metrics {
-        static let uprightWidth: Double = 412
-        static let uprightHeight: Double = 480
-        static let wideWidth: Double = 830
-        static let wideHeight: Double = 250
+        static let uprightWidth: Double = 420
+        static let uprightHeight: Double = 380
+        static let wideWidth: Double = 654
+        static let wideHeight: Double = 246
         static let smallWidth: Double = 351
         static let smallHeight: Double = 220
-        static let fillWithRunUp: Range<Double> = 32..<80
+        static let fillWithRunUp: Range<Double> = 32..<64
+        static let fillWithBarsAround: Range<Double> = 32..<80
         static let song: Range<Double> = 0..<140
         static let betweenHits: Double = 54.6
         static let onFastHit: Double = 60.7
@@ -31,7 +33,7 @@ enum Scene: String, CaseIterable {
         case .fillOnItsSide, .songOnItsSide:
             Stage(width: Metrics.wideWidth, height: Metrics.wideHeight)
 
-        case .fillUpright, .songEndUpright:
+        case .fillUpright, .songEndUpright, .wholeSongUpright:
             Stage(width: Metrics.uprightWidth, height: Metrics.uprightHeight)
 
         case .songOnSmallScreen:
@@ -45,7 +47,7 @@ enum Scene: String, CaseIterable {
         case .fillOnItsSide:
             Metrics.onFastHit
 
-        case .fillUpright:
+        case .fillUpright, .wholeSongUpright:
             Metrics.betweenHits
 
         case .songEndUpright:
@@ -59,17 +61,26 @@ enum Scene: String, CaseIterable {
         }
     }
 
-    /// The part of the song that the view shows.
-    var excerpt: Excerpt {
-        let song = SampleSong.song
-        let range =
-            switch self {
-            case .fillOnItsSide, .fillUpright:
-                Metrics.fillWithRunUp
+    /// The time that repeats, or nothing if the whole song does.
+    var loop: Range<Double>? {
+        switch self {
+        case .fillOnItsSide:
+            Metrics.fillWithBarsAround
 
-            case .songEndUpright, .songOnItsSide, .songOnSmallScreen:
-                Metrics.song
-            }
-        return Excerpt(range: range, measures: song.measures, fills: song.fills, visibility: .all)
+        case .fillUpright, .wholeSongUpright:
+            Metrics.fillWithRunUp
+
+        case .songEndUpright, .songOnItsSide, .songOnSmallScreen:
+            nil
+        }
+    }
+
+    /// The part of the song that the stage shows in a style.
+    func window(style: NotationStyle) -> Range<Double> {
+        let view = StageView(of: SampleSong.song.noted, on: stage, style: style)
+        guard self != .wholeSongUpright else {
+            return Metrics.song
+        }
+        return loop.map(view.window) ?? view.page(at: position, length: view.length(zoom: 1))
     }
 }

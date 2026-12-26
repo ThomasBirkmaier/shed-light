@@ -1,7 +1,7 @@
 ---
 id: 6eb25304-45d5-4d72-bf02-ff5be6b2ad7d
 type: decision
-status: draft
+status: obsolete
 title: Rounds before the automation
 rationale: Fewer rounds do not show whether a place works, and more are tedious. Assumed.
 ---

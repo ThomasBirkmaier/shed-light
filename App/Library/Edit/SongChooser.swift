@@ -46,7 +46,7 @@ struct SongChooser: View {
             } label: {
                 HStack {
                     Text(song.title)
-                        .font(.narrow(Theme.TextSize.button, weight: .bold))
+                        .font(.system(size: Theme.TextSize.button, weight: .semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(isChosen ? .success : .mutedInk)

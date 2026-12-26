@@ -13,7 +13,7 @@ struct NewVersionTests {
     private let store: FileStore
     /// The library with the song.
     private let shelf: SongShelf
-    /// The song: 8 bars, a recording that starts late, and a loop.
+    /// The song: 8 bars, a recording that starts late, and a section that the drummer added.
     private let song: LibrarySong.ID
     /// What the drummer did in the song before.
     private let record: SongRecord
@@ -30,7 +30,8 @@ struct NewVersionTests {
         song = try #require(try shelf.add(draft, drumMap: tray.drumMap))
         let opened: SongShelf.OpenedSong = try await shelf.open(song)
         var session: PracticeSession = .init(song: opened.song, record: opened.record, settings: .standard)
-        _ = session.handle(.addLoop(opened.song.practiceBars[2].range))
+        _ = session.handle(.addSectionStart(opened.song.practiceBars[2].range.lowerBound, name: "Break"))
+        _ = session.handle(.stepTempo(-1))
         try shelf.save(session, of: song)
         record = session.record
     }
@@ -57,7 +58,7 @@ struct NewVersionTests {
         #expect(again.song.score.notes.count == 12 * 4)
         #expect(again.recording.left == recording.left)
         #expect(again.record.edits == record.edits)
-        #expect(again.record.progress == record.progress)
+        #expect(again.record.tempoRatio == record.tempoRatio)
     }
 
     @Test("[SR-fec05e/AK-c054] replaces the audio file alone by another one and measures its start again")

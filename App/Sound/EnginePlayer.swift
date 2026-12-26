@@ -4,8 +4,6 @@ import PracticeCore
 
 /// Plays the rounds of a practice session with sound.
 final class EnginePlayer: Player {
-    /// The number of percent in the original tempo.
-    private static let fullTempo: Double = 100
     /// The number of the last round that the engine got from any player.
     ///
     /// The engine remembers its last round also after it took another song, so no number may come twice.
@@ -25,6 +23,8 @@ final class EnginePlayer: Player {
     private var firstNumber: UInt64?
     /// How many rounds the engine had started when the first one of the player began to sound.
     private var firstCount: UInt64?
+    /// Tells whether the first round goes on where the one before it was, so that the drummer hears no new start.
+    private var isMoved: Bool = false
     /// What the click counts.
     private var click: ClickTrack = .init(meters: [])
     /// The last place that the drummer heard.
@@ -64,15 +64,25 @@ final class EnginePlayer: Player {
     }
 
     func play(_ round: PracticeCore.Round) {
-        let next: AudioEngine.Round = numbered(round)
-        firstNumber = next.identifier
-        firstCount = nil
-        wakeOutput()
-        attempt { try engine.play(next, from: (round.ranges.first?.lowerBound ?? .zero).ticks) }
+        isMoved = false
+        start(round, at: round.start)
+    }
+
+    func move(to round: PracticeCore.Round) {
+        let rendered: AudioEngine.Position = engine.position(atFrame: Double(engine.clock.frame))
+        let place: PracticeCore.Position = .init(ticks: Int(rendered.tick))
+        guard firstNumber != nil, rendered.state == .playing, rounds[rendered.roundIdentifier] != nil,
+            round.ranges.contains(where: { range in range.contains(place) })
+        else {
+            play(round)
+            return
+        }
+        isMoved = true
+        start(round, at: place)
     }
 
     func setNextRound(_ round: PracticeCore.Round?) {
-        let next: AudioEngine.Round? = round.map { round in numbered(round) }
+        let next: AudioEngine.Round? = round.map { round in numbered(round, repeats: true) }
         attempt { try engine.setNextRound(next) }
     }
 
@@ -88,7 +98,7 @@ final class EnginePlayer: Player {
             return
         }
         rounds[current] = round
-        attempt { try engine.setRate(Double(round.tempo) / Self.fullTempo) }
+        attempt { try engine.setRate(round.tempoRatio) }
     }
 
     func setClick(_ click: ClickGrid) {
@@ -112,6 +122,7 @@ final class EnginePlayer: Player {
 
     func stop() {
         firstNumber = nil
+        isMoved = false
         attempt { try engine.stop() }
     }
 
@@ -125,7 +136,17 @@ final class EnginePlayer: Player {
         guard heard.roundIdentifier >= firstNumber,
             let round: PracticeCore.Round = rounds[heard.roundIdentifier]
         else {
-            let start: PracticeCore.Position = rounds[firstNumber]?.ranges.first?.lowerBound ?? .zero
+            if isMoved, rounds[heard.roundIdentifier] != nil {
+                // Until the sound of the new round arrives, the drummer still hears the one before.
+                lastPosition = Position(ticks: Int(heard.tick))
+                return Moment(
+                    phase: Self.phase(of: heard.state),
+                    position: lastPosition,
+                    finishedRounds: 0,
+                    round: nil
+                )
+            }
+            let start: PracticeCore.Position = rounds[firstNumber]?.start ?? .zero
             return Moment(phase: .starting, position: start, finishedRounds: 0, round: nil)
         }
         let start: UInt64 = firstCount ?? heard.roundCount
@@ -140,16 +161,30 @@ final class EnginePlayer: Player {
         )
     }
 
+    /// Plays a round from a place on.
+    private func start(_ round: PracticeCore.Round, at place: PracticeCore.Position) {
+        let next: AudioEngine.Round = numbered(round, repeats: false)
+        firstNumber = next.identifier
+        firstCount = nil
+        wakeOutput()
+        attempt { try engine.play(next, from: place.ticks) }
+    }
+
     /// Gives a round a new number and translates it for the engine.
-    private func numbered(_ round: PracticeCore.Round) -> AudioEngine.Round {
+    ///
+    /// - Parameters:
+    ///   - round: The round.
+    ///   - repeats: Whether the round plays again if the app is too slow to tell the next one.
+    /// - Returns: The round in the terms of the engine.
+    private func numbered(_ round: PracticeCore.Round, repeats: Bool) -> AudioEngine.Round {
         Self.lastNumber += 1
         rounds[Self.lastNumber] = round
         return AudioEngine.Round(
             identifier: Self.lastNumber,
             ranges: round.ranges.map { range in range.lowerBound.ticks..<range.upperBound.ticks },
-            rate: Double(round.tempo) / Self.fullTempo,
+            rate: round.tempoRatio,
             countInBeats: round.countInBeats,
-            repeats: round.repeats
+            repeats: repeats
         )
     }
 

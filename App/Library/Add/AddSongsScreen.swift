@@ -20,7 +20,7 @@ struct AddSongsScreen: View {
         "Choose a new MIDI file, a new audio file or both.",
         """
         The files can have any name. What you do not replace stays, and so do your loops, your sections and \
-        your progress.
+        your settings.
 
         AirDrop also works: send the files to this iPhone while this screen is open.
         """
@@ -117,7 +117,7 @@ struct AddSongsScreen: View {
         Section {
             VStack(alignment: .leading, spacing: Theme.margin) {
                 Text(tray.replacedSong == nil ? Self.newSongs.title : Self.newVersion.title)
-                    .font(.narrow(Theme.TextSize.title, weight: .bold))
+                    .font(.system(size: Theme.TextSize.title, weight: .semibold))
                 Text(tray.replacedSong == nil ? Self.newSongs.text : Self.newVersion.text)
                     .foregroundStyle(.mutedInk)
             }

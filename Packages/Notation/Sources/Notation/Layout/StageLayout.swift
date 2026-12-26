@@ -1,92 +1,82 @@
-/// The rows of music that stand on the stage one after the other.
+/// A song as one long line of music, cut into rows that are drawn one by one.
 ///
-/// The stage always shows a single row, so that no fill breaks into two lines. The row stands still
-/// while it is played; the next one takes its place at the start of a bar. Rows can share bars.
+/// The stage always shows a single line of music, so that no fill breaks into two. Which part of the line it shows, the
+/// layout does not know: a stage can stand anywhere and moves freely.
 public struct StageLayout: Sendable {
-    /// The free space at the right of a row in points.
-    private static let trailingSpace: Double = 4
+    /// The width in points that a row fills with bars.
+    private static let rowWidth: Double = 400
     /// How far around a row its hits are known, in sixteenth notes.
     private static let surroundings: Double = 4
+    /// How far a row draws beyond its end: a line to the next hit is never longer than this number of sixteenth notes,
+    /// and a mark never wider than this number of points.
+    private static let longestWay: Double = 2.5
+    private static let widestMark: Double = 32
 
     /// The rows in the order of their time.
     public let rows: [Row]
-    /// The width at the left of each row that holds the names of the drums, in points.
-    private let margin: Double
+    /// The width of one sixteenth note in points.
+    public let scale: Double
 
-    /// Splits an excerpt into rows that fit a stage.
+    /// Cuts a song into rows.
     ///
     /// - Parameters:
-    ///   - excerpt: The part of the song to show.
-    ///   - score: The hits of the song.
+    ///   - song: The song.
+    ///   - visibility: Which hits the stage shows.
     ///   - stage: The place where the rows stand.
     ///   - style: The style in which the rows will be drawn; it decides how wide the names are and how high a row gets.
-    public init(excerpt: Excerpt, score: Score, stage: Stage, style: NotationStyle) {
-        let measures = excerpt.visibleMeasures
-        let room = max(1, stage.width - style.margin - Self.trailingSpace)
-        let plan = RowPlan(measures: measures, fills: excerpt.fills, stage: stage, width: room)
-        let drums = Set(score.notes.map(\.drum))
-        margin = style.margin
-        rows = plan.groups.map { group in
-            let time = Self.range(of: measures[group.bars], in: excerpt)
+    ///   - scale: The width of one sixteenth note in points.
+    public init(
+        song: NotedSong,
+        visibility: Visibility,
+        stage: Stage,
+        style: NotationStyle,
+        scale: Double
+    ) {
+        self.scale = scale
+        let height = min(stage.height, style.largestHeight(for: song.drums, on: stage))
+        let shown = song.measures.filter { visibility.showsNotes(of: $0, in: song) }
+        rows = Self.groups(of: song.measures, length: Self.rowWidth / scale).map { bars in
+            let measures = song.measures[bars]
+            let range = song.measures[bars.lowerBound].start..<song.measures[bars.upperBound - 1].end
+            let near = song.score.notes(
+                in: range.lowerBound - Self.surroundings..<range.upperBound + Self.surroundings
+            )
+            let width = (range.upperBound - range.lowerBound + Self.longestWay) * scale + Self.widestMark
             return Row(
-                entry: max(measures[group.entry].start, excerpt.range.lowerBound),
-                range: time,
-                width: stage.width,
-                height: min(stage.height, style.largestHeight(for: drums)),
-                measures: Array(measures[group.bars]),
-                captionedMeasures: measures[group.bars].filter(excerpt.showsCaption),
-                notes: Self.visibleNotes(of: score, around: time, in: excerpt),
-                drums: drums,
-                fills: excerpt.fills(in: time),
-                scale: room / max(1, time.upperBound - time.lowerBound)
+                range: range,
+                width: style.margin + width,
+                height: height,
+                measures: Array(song.measures[bars.lowerBound...].prefix(bars.count + 1)),
+                captionedMeasures: measures.filter { visibility.showsCaption(of: $0, in: song) },
+                notes: visibility == .all
+                    ? Array(near) : near.filter { note in shown.contains { $0.contains(note.position) } },
+                drums: song.drums,
+                fills: song.fills.filter { Timing.overlap($0, range) },
+                scale: scale,
+                largestMark: stage.largestMark,
+                laneHeight: stage.laneHeight
             )
         }
     }
 
-    /// The time of a group of bars, cut to the time that the excerpt shows.
-    private static func range(of group: ArraySlice<Measure>, in excerpt: Excerpt) -> Range<Double> {
-        let start = max(group.first?.start ?? 0, excerpt.range.lowerBound)
-        let end = min(group.last?.end ?? 0, excerpt.range.upperBound)
-        return start..<max(start, end)
-    }
-
-    /// The hits in and around a stretch of time that the excerpt does not hide.
-    private static func visibleNotes(
-        of score: Score,
-        around time: Range<Double>,
-        in excerpt: Excerpt
-    ) -> [Note] {
-        let near = score.notes(in: (time.lowerBound - surroundings)..<(time.upperBound + surroundings))
-        guard excerpt.visibility != .all else {
-            return Array(near)
-        }
-        let shown = excerpt.measures.filter(excerpt.showsNotes)
-        return near.filter { note in
-            shown.contains { $0.contains(note.position) }
+    /// Groups bars that follow each other, each group with as many of them as a length has room for.
+    private static func groups(of measures: [Measure], length: Double) -> [Range<Int>] {
+        measures.indices.reduce(into: []) { groups, index in
+            if let group = groups.last, measures[index].end - measures[group.lowerBound].start <= length {
+                groups[groups.count - 1] = group.lowerBound..<index + 1
+            } else {
+                groups.append(index..<index + 1)
+            }
         }
     }
 
-    /// The row that stands on the stage while a time is played.
+    /// The rows that show a part of the song.
     ///
-    /// - Parameter position: The time in sixteenth notes from the start of the song.
-    /// - Returns: The index of the row, or 0 if the stage has none.
-    public func row(at position: Double) -> Int {
-        let next = rows.partitioningIndex { $0.entry > position + Timing.tolerance }
-        return max(0, next - 1)
-    }
-
-    /// The time that a place in a row stands for.
-    ///
-    /// - Parameters:
-    ///   - x: The distance from the left edge of the row in points.
-    ///   - index: The index of the row.
-    /// - Returns: The time in sixteenth notes from the start of the song, or nothing if the stage has no such row.
-    public func position(atX x: Double, inRow index: Int) -> Double? {
-        guard rows.indices.contains(index) else {
-            return nil
-        }
-        let row = rows[index]
-        let position = row.range.lowerBound + (x - margin) / row.scale
-        return max(row.range.lowerBound, min(position, Timing.lastMoment(of: row.range)))
+    /// - Parameter range: The part in sixteenth notes from the start of the song.
+    /// - Returns: The indices of the rows.
+    public func rows(in range: Range<Double>) -> Range<Int> {
+        let first = rows.partitioningIndex { $0.range.upperBound > range.lowerBound + Timing.tolerance }
+        let last = rows.partitioningIndex { $0.range.lowerBound >= range.upperBound - Timing.tolerance }
+        return first..<max(first, last)
     }
 }

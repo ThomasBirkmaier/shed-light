@@ -27,7 +27,7 @@ struct AlbumScreen: View {
                 ForEach(songs) { song in
                     let isOpen: Bool = app.settings.openSong == song.id
                     SongRow(title: song.title, summary: song.summary, isOpen: isOpen) {
-                        await app.open(song.id)
+                        await app.pick(song.id)
                     }
                 }
                 .onMove(perform: move)

@@ -27,7 +27,7 @@ struct GridBlocks {
 
     /// The color of a hit: all toms share one, and the others keep the one that they have in every style.
     static func tint(of lane: Lane) -> Tint {
-        [.floorTom, .lowTom, .middleTom, .highTom].contains(lane) ? Palette.lowTom.tint : lane.tint
+        [.floorTom, .lowTom, .middleTom, .highTom].contains(lane) ? Palette.lowTom : lane.tint
     }
 
     /// Whether a hit belongs to the voice of the metal.
@@ -66,10 +66,10 @@ struct GridBlocks {
     /// The white block of a hit that sounds.
     func soundingMark(of note: Note) -> Mark {
         guard !note.drum.isAccent else {
-            return cymbal(note, growth: Metrics.growth).mark(tint: Palette.now.tint, growth: 0)
+            return cymbal(note, growth: Metrics.growth).mark(tint: Palette.hit, growth: 0)
         }
         let length = min(1, length(of: note))
-        return .fill(block(of: note, length: length, growth: Metrics.growth), Palette.now.tint)
+        return .fill(block(of: note, length: length, growth: Metrics.growth), Palette.hit)
     }
 
     /// The end of the beat in which a time lies.

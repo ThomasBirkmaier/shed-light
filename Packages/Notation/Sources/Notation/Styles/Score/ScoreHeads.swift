@@ -97,7 +97,7 @@ struct ScoreHeads {
         guard isRing else {
             return [.fill(outline, tint)]
         }
-        return [.fill(outline, Palette.stage.tint), .stroke(outline, tint, width: Metrics.ringWidth)]
+        return [.fill(outline, Palette.stage), .stroke(outline, tint, width: Metrics.ringWidth)]
     }
 
     /// The cross of a hit on the hi-hat.

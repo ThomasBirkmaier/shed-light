@@ -5,7 +5,7 @@ public struct Score: Sendable {
     /// The longest step in sixteenth notes between two kicks of a carpet.
     private static let carpetStep: Double = 1.01
     /// The largest difference in sixteenth notes between two steps that count as equal.
-    private static let evenness: Double = 0.05
+    static let evenness: Double = 0.05
 
     /// The hits in the order of their time.
     let notes: [Note]

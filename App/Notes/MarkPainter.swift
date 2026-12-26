@@ -12,9 +12,10 @@ nonisolated enum MarkPainter {
     /// - Parameters:
     ///   - marks: The marks in the order in which they are drawn.
     ///   - frame: The part of the picture that the image shows, in points.
-    ///   - scale: The number of pixels in a point.
+    ///   - look: The number of pixels in a point and the look of the screen.
     /// - Returns: The image, or nothing if the frame is empty.
-    static func image(of marks: [Mark], in frame: CGRect, scale: CGFloat) -> CGImage? {
+    static func image(of marks: [Mark], in frame: CGRect, look: Look) -> CGImage? {
+        let scale: CGFloat = look.scale
         let width: Int = .init((frame.width * scale).rounded(.up))
         let height: Int = .init((frame.height * scale).rounded(.up))
         guard width > 0, height > 0, let space: CGColorSpace = .init(name: CGColorSpace.sRGB) else {
@@ -41,7 +42,7 @@ nonisolated enum MarkPainter {
         context.scaleBy(x: scale, y: -scale)
         context.translateBy(x: -frame.minX, y: -frame.minY)
         for mark: Mark in marks {
-            draw(mark, in: context)
+            draw(mark, in: context, appearance: look.appearance)
         }
         return context.makeImage()
     }
@@ -64,18 +65,18 @@ nonisolated enum MarkPainter {
     }
 
     /// Draws one mark.
-    private static func draw(_ mark: Mark, in context: CGContext) {
+    private static func draw(_ mark: Mark, in context: CGContext, appearance: Appearance) {
         switch mark {
         case .fill(let outline, let tint):
-            context.setFillColor(CGColor.tint(tint))
+            context.setFillColor(CGColor.tint(tint, in: appearance))
             context.addPath(path(of: outline))
             context.fillPath()
 
         case .label(let label):
-            draw(label, in: context)
+            draw(label, in: context, appearance: appearance)
 
         case .stroke(let outline, let tint, let width):
-            context.setStrokeColor(CGColor.tint(tint))
+            context.setStrokeColor(CGColor.tint(tint, in: appearance))
             context.setLineWidth(width)
             context.setLineCap(.round)
             context.setLineJoin(.round)
@@ -85,10 +86,10 @@ nonisolated enum MarkPainter {
     }
 
     /// Draws a text that starts at its origin.
-    private static func draw(_ label: Label, in context: CGContext) {
+    private static func draw(_ label: Label, in context: CGContext, appearance: Appearance) {
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont.compressed(size: label.size, weight: UIFont.Weight(label.weight)),
-            .foregroundColor: CGColor.tint(label.tint)
+            .font: UIFont.systemFont(ofSize: label.size, weight: UIFont.Weight(label.weight)),
+            .foregroundColor: CGColor.tint(label.tint, in: appearance)
         ]
         let line: CTLine = CTLineCreateWithAttributedString(
             NSAttributedString(string: label.text, attributes: attributes)
@@ -162,8 +163,23 @@ extension CGRect {
 }
 
 extension CGColor {
-    /// Translates the color of a mark.
-    nonisolated static func tint(_ tint: Tint) -> CGColor {
-        CGColor(srgbRed: tint.red, green: tint.green, blue: tint.blue, alpha: tint.opacity)
+    /// Translates the color of a mark for a look of the screen.
+    nonisolated static func tint(_ tint: Tint, in appearance: Appearance) -> CGColor {
+        let shade: Shade = tint.shade(in: appearance)
+        return CGColor(srgbRed: shade.red, green: shade.green, blue: shade.blue, alpha: tint.opacity)
+    }
+}
+
+extension UIFont.Weight {
+    /// Translates how bold a text in a picture is.
+    nonisolated init(_ weight: Label.Weight) {
+        self =
+            switch weight {
+            case .regular:
+                .regular
+
+            case .semibold:
+                .semibold
+            }
     }
 }

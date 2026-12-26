@@ -78,7 +78,7 @@ public struct ImportReport: Hashable, Sendable {
         tempoCount = tempos.count
         beatsPerMinute = (tempos.min() ?? 0)...(tempos.max() ?? 0)
         sectionCount = song.sections.count
-        fillCount = song.spots.count { spot in spot.kind == .fill }
+        fillCount = song.spots.count
         hints = Self.hints(for: song)
     }
 
@@ -91,14 +91,13 @@ public struct ImportReport: Hashable, Sendable {
         let ignored: Int = song.score.markers.count { marker in
             song.nearestBarLine(to: marker.position) >= song.end
         }
-        let hasFills: Bool = song.with(edits: .unchanged).spots.contains { spot in spot.kind == .fill }
         let possible: [Hint?] = [
             source.namesTempo ? nil : .assumedTempo,
             source.namesTimeSignature ? nil : .assumedTimeSignature,
             cutBars.isEmpty ? nil : .cutBars(cutBars),
             ignored == 0 ? nil : .ignoredMarkers(ignored),
             song.score.markers.isEmpty ? .noMarkers : nil,
-            hasFills ? nil : .noFills,
+            song.with(edits: .unchanged).spots.isEmpty ? .noFills : nil,
             source.unknownKeys.isEmpty ? nil : .unknownKeys(source.unknownKeys)
         ]
         return possible.compactMap(\.self)

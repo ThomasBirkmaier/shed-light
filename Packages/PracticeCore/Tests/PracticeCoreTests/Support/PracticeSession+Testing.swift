@@ -9,16 +9,6 @@ extension PracticeSession {
         Self(song: song, record: .new, settings: settings)
     }
 
-    /// Starts to practise a song with this number of equal sections, from which the drummer removed all places.
-    static func withoutPlaces(sections: Int) -> Self {
-        let bars: [[Sketch.Bar]] = .init(repeating: Sketch.plainPhrase, count: sections)
-        let markers = (0..<sections).map { index in (index * Sketch.plainPhrase.count, "Part \(index)") }
-        let sketch = Sketch(bars: bars.flatMap(\.self), markers: Dictionary(uniqueKeysWithValues: markers))
-        return sketch.song.spots.reduce(into: .new(sketch.song)) { session, spot in
-            session.perform(.removeSpot(spot.id))
-        }
-    }
-
     /// Handles some actions one after the other and returns what the player must do after the last one.
     @discardableResult
     mutating func perform(_ actions: PracticeAction...) -> PlaybackEffect {

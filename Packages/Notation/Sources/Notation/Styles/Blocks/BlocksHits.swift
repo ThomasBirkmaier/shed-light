@@ -24,7 +24,16 @@ struct BlocksHits {
         static let diamondShare: Double = 0.62
         static let standWidth: Double = 1.5
         static let standOpacity: Double = 0.3
+        /// The width of a sixteenth note from which the stands begin to show, and that from which they show in full.
+        static let faintStep: Double = 0.45
+        static let fullStep: Double = 3.45
         static let cymbalSizes: ClosedRange<Double> = 13...20
+        /// The narrowest block, dot and cymbal while many bars stand close together.
+        static let narrowestBlock: Double = 0.5
+        static let narrowestDot: Double = 0.8
+        static let narrowestCymbal: Double = 1.4
+        /// The part of the way to the next dot that a dot covers then.
+        static let dotShare: Double = 0.6
     }
 
     /// The figures on all lines but that of the cymbals.
@@ -43,33 +52,36 @@ struct BlocksHits {
         return BlocksHandLines(geometry: geometry, hits: self).marks
             + stands
             + ownFigures.flatMap(marks)
-            + cymbals.map { cymbal($0, growth: 0).mark(tint: Palette.cymbals.tint, growth: 0) }
+            + cymbals.indices.map { index in
+                cymbal(at: index) ?? cymbal(cymbals[index], growth: 0).mark(tint: Palette.cymbals, growth: 0)
+            }
     }
 
     /// The thin stands that tie an accent cymbal to the drum that is hit with it.
     private var stands: [Mark] {
-        cymbals.compactMap { cymbal in
+        let share = geometry.share(from: Metrics.faintStep, to: Metrics.fullStep)
+        return cymbals.compactMap { cymbal in
             let tops = figures.compactMap { figure in
                 let isHit = figure.notes.contains { $0.position.isTogether(with: cymbal.position) }
                 return isHit && !figure.lane.isQuiet ? top(of: figure.lane) : nil
             }
-            guard let end = tops.min() else {
+            guard share > 0, let end = tops.min() else {
                 return nil
             }
             let start = geometry.center(of: .cymbals) + cymbalHeight.half
             let stand = Box(
                 x: geometry.markX(of: cymbal.position) + 1,
                 y: start,
-                width: Metrics.standWidth,
+                width: Metrics.standWidth * geometry.roundShare,
                 height: max(0, end - start - 1)
             )
-            return .fill(.box(stand), Palette.cymbals.tint.opacity(Metrics.standOpacity))
+            return .fill(.box(stand), Palette.cymbals.opacity(Metrics.standOpacity * share))
         }
     }
 
     /// The height of a cymbal sign.
     private var cymbalHeight: Double {
-        (geometry.markHeight(of: .cymbals) + 1).clamped(to: Metrics.cymbalSizes)
+        (geometry.markHeight(of: .cymbals) + 1).clamped(to: Metrics.cymbalSizes) * geometry.roundShare
     }
 
     /// Finds the figures of a row.
@@ -85,22 +97,42 @@ struct BlocksHits {
 
     /// The width of each mark of a figure.
     func width(of figure: BlocksFigure) -> Double {
-        let room = figure.step * geometry.row.scale - geometry.gap
+        let way = figure.step * geometry.row.scale
+        let room = max(Metrics.narrowestBlock, way - geometry.gap)
         let height = geometry.markHeight(of: figure.lane)
+        if figure.lane.isQuiet {
+            return min(height, max(Metrics.narrowestDot, way * Metrics.dotShare))
+        }
         if figure.kind == .block {
             return room
         }
-        if figure.lane.isQuiet {
-            return height
-        }
         let single = min(height * Metrics.singleShare, Metrics.widestSingle)
-        return max(Metrics.narrowestMark, min(room, single))
+        return max(min(Metrics.narrowestMark, way), min(room, single))
     }
 
     /// The sign of an accent cymbal, larger than usual by a growth in points.
     func cymbal(_ note: Note, growth: Double) -> CymbalSign {
         CymbalSign(note, among: cymbals, height: cymbalHeight + growth, center: geometry.center(of: .cymbals))
             .moved(by: geometry.markX(of: note.position) - (growth > 0 ? 1 : 0))
+    }
+
+    /// The sign of an accent cymbal while many bars stand close together or while it has no room for its usual width
+    /// before the next one, or nothing if it looks as usual.
+    private func cymbal(at index: Int) -> Mark? {
+        let note = cymbals[index]
+        let next = cymbals[index...].first { !$0.position.isTogether(with: note.position) }
+        let room = next.map { ($0.position - note.position) * geometry.row.scale - geometry.gap } ?? .infinity
+        let width = cymbalHeight * CymbalSign.widthShare
+        guard geometry.roundShare < 1 || room < width else {
+            return nil
+        }
+        let box = Box(
+            x: geometry.markX(of: note.position),
+            y: geometry.center(of: .cymbals) - cymbalHeight.half,
+            width: min(width, max(Metrics.narrowestCymbal, room)),
+            height: cymbalHeight
+        )
+        return CymbalSign.miniature(of: note.drum, in: box, tint: Palette.cymbals)
     }
 
     /// The upper edge of the loud marks on a line.
@@ -110,11 +142,12 @@ struct BlocksHits {
 
     /// The marks of one figure.
     private func marks(of figure: BlocksFigure) -> [Mark] {
-        let tint = figure.isCarpet ? Palette.carpet.tint : figure.lane.tint
+        let tint = figure.isCarpet ? Palette.carpet : figure.lane.tint
         guard figure.lane.isQuiet else {
             return figure.notes.indices.flatMap { drumMarks(at: $0, of: figure, tint: tint) }
         }
-        let dots = figure.notes.map { quietMark(at: $0.position, on: figure.lane, tint: tint) }
+        let width = width(of: figure)
+        let dots = figure.notes.map { quietMark(at: $0.position, on: figure.lane, width: width, tint: tint) }
         return pulseLine(of: figure, tint: tint) + dots
     }
 
@@ -133,20 +166,21 @@ struct BlocksHits {
     }
 
     /// The small mark of a hit on a quiet line: a diamond for the ride, a dot for the others.
-    private func quietMark(at position: Double, on lane: Lane, tint: Tint) -> Mark {
+    private func quietMark(at position: Double, on lane: Lane, width: Double, tint: Tint) -> Mark {
         let left = geometry.markX(of: position)
         let center = geometry.center(of: lane)
         let height = geometry.markHeight(of: lane)
         guard lane == .ride else {
-            let box = Box(x: left, y: center - height.half, width: height, height: height)
+            let box = Box(x: left, y: center - height.half, width: width, height: height)
             return .fill(.ellipse(box), tint)
         }
-        let reach = height * Metrics.diamondShare
+        let reach = width * Metrics.diamondShare
+        let rise = height * Metrics.diamondShare
         let corners = [
             Point(x: left, y: center),
-            Point(x: left + reach, y: center - reach),
+            Point(x: left + reach, y: center - rise),
             Point(x: left + reach + reach, y: center),
-            Point(x: left + reach, y: center + reach)
+            Point(x: left + reach, y: center + rise)
         ]
         return .fill(.line(corners, isClosed: true), tint)
     }

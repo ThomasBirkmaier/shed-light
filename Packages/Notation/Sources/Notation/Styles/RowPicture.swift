@@ -5,7 +5,10 @@ public protocol RowPicture: Sendable {
     /// The opacity of the hits that are already played.
     var playedOpacity: Double { get }
 
-    /// The ground on which the hits stand: grid, numbers and names.
+    /// The names of the drums at the left of the row.
+    func names() -> [Mark]
+
+    /// The ground on which the hits stand: grid and numbers.
     ///
     /// - Parameter beat: The index of the beat that is played, or nothing if the row is not played.
     /// - Returns: The marks, which stay the same as long as the beat does.
@@ -19,12 +22,6 @@ public protocol RowPicture: Sendable {
     /// - Parameter position: The time in sixteenth notes from the start of the song.
     /// - Returns: The marks to draw over the hits.
     func soundingHits(at position: Double) -> [Mark]
-
-    /// The line that shows a time.
-    ///
-    /// - Parameter position: The time in sixteenth notes from the start of the song.
-    /// - Returns: The marks to draw over everything else.
-    func playhead(at position: Double) -> [Mark]
 
     /// The index of the beat that is played at a time, or nothing if the row does not show the time.
     ///

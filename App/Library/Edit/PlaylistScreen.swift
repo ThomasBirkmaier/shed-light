@@ -52,7 +52,7 @@ struct PlaylistScreen: View {
         Section("Songs") {
             ForEach(library.songs(playlist.songs)) { song in
                 SongRow(title: song.title, summary: song.summary, isOpen: app.settings.openSong == song.id) {
-                    await app.open(song.id)
+                    await app.pick(song.id)
                 }
             }
             .onMove { places, target in

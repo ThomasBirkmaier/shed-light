@@ -31,16 +31,20 @@ struct BlocksPicture: LanePicture {
     }
 
     /// Prepares a row for drawing.
-    init(row: Row) {
-        geometry = RowGeometry(row: row, margin: Self.margin)
-        ground = RowGround(geometry: geometry, beats: row.beats, division: .lines, nameTint: \.tint)
+    ///
+    /// - Parameters:
+    ///   - row: The row.
+    ///   - margin: The distance of the first beat from the left edge of the row in points.
+    init(row: Row, margin: Double) {
+        geometry = RowGeometry(row: row, margin: margin)
+        ground = RowGround(geometry: geometry, beats: row.beats, division: .lines)
         hands = BlocksHits(geometry: geometry)
     }
 
     func soundingHits(at position: Double) -> [Mark] {
         hands.figures.flatMap { soundingMarks(of: $0, at: position) }
             + hands.cymbals.filter { $0.sounds(for: 1, at: position) }.map { cymbal in
-                hands.cymbal(cymbal, growth: Metrics.cymbalGrowth).mark(tint: Palette.now.tint, growth: 0)
+                hands.cymbal(cymbal, growth: Metrics.cymbalGrowth).mark(tint: Palette.hit, growth: 0)
             }
     }
 
@@ -62,7 +66,7 @@ struct BlocksPicture: LanePicture {
                 height: height
             )
             let radius = isQuiet ? height.half : min(Metrics.radius, width.half)
-            return .fill(.box(box, radius: radius), Palette.now.tint)
+            return .fill(.box(box, radius: radius), Palette.hit)
         }
     }
 }

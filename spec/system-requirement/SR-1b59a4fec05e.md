@@ -7,9 +7,9 @@ rationale: A drummer who corrects the drums looks for the way at the song, not a
 requirement-type: functional
 acceptance-criteria:
   - key: hr8f
-    text: Given a song with a recording and an own loop, when the drummer replaces only the MIDI file by one with another name, then the song has the new notes and still its title, its recording, its loop and its progress.
+    text: Given a song with a recording and a section that the drummer added, when the drummer replaces only the MIDI file by one with another name, then the song has the new notes and still its title, its recording, its section and its tempo.
   - key: c054
-    text: Given a song with a recording and an own loop, when the drummer replaces only the audio file, then the song has the new recording and still its notes and its loop, and the app has measured again how late the audio starts.
+    text: Given a song with a recording and a section that the drummer added, when the drummer replaces only the audio file, then the song has the new recording and still its notes and its section, and the app has measured again how late the audio starts.
   - key: hsy2
     text: Given a song that waits for a new version, when a second MIDI file comes, then this file takes the place of the first one, whatever its name is.
   - key: pdyg
@@ -23,4 +23,4 @@ derives-from:
   - { id: 0be16d21-160c-451c-b5ce-3fca846d363a, version: n2:e9f0d5b1c3a6c4bf, title: Practise a song from the own music program }
 ---
 
-The app must let the drummer replace the MIDI file, the audio file or both at the song itself, whatever the names of the new files are. It must show what the new files hold before they count. What the drummer does not replace stays, and so do the title, the changes, the progress and a drum map of the song.
+The app must let the drummer replace the MIDI file, the audio file or both at the song itself, whatever the names of the new files are. It must show what the new files hold before they count. What the drummer does not replace stays, and so do the title, the changes, the tempo and a drum map of the song.

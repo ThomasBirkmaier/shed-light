@@ -11,6 +11,8 @@ struct VectorPicture {
     let width: Double
     /// The height of the picture in points.
     let height: Double
+    /// The look of the screen.
+    let appearance: Appearance
     /// The marks with the opacity of their layer, in the order in which they are drawn.
     private(set) var elements: [String] = []
 
@@ -18,26 +20,33 @@ struct VectorPicture {
     var text: String {
         let head = """
             <svg xmlns="http://www.w3.org/2000/svg" width="\(number(width))" height="\(number(height))" \
-            font-family="Sofia Sans Extra Condensed">
+            font-family="Inter">
             """
-        let ground = "<rect width=\"100%\" height=\"100%\" \(fill(Palette.stage.tint))/>"
+        let ground = "<rect width=\"100%\" height=\"100%\" \(fill(Palette.stage))/>"
         return ([head, ground] + elements + ["</svg>", ""]).joined(separator: "\n")
     }
 
     /// Starts an empty picture.
-    init(width: Double, height: Double) {
+    init(width: Double, height: Double, appearance: Appearance) {
         self.width = width
         self.height = height
+        self.appearance = appearance
     }
 
-    /// Draws marks at a distance from the top, and only between two distances from the left edge.
-    mutating func draw(_ marks: [Mark], top: Double, opacity: Double, visible: ClosedRange<Double>?) {
-        let shift = "transform=\"translate(0 \(number(top)))\" opacity=\"\(number(opacity))\""
+    /// Draws marks from an upper left corner on, and only those between two distances from it to the right.
+    mutating func draw(
+        _ marks: [Mark],
+        at corner: Point,
+        opacity: Double,
+        visible: ClosedRange<Double>?
+    ) {
+        let place = "translate(\(number(corner.x)) \(number(corner.y)))"
+        let shift = "transform=\"\(place)\" opacity=\"\(number(opacity))\""
         if let visible {
             let name = "clip\(elements.count)"
-            let left = "x=\"\(number(visible.lowerBound))\""
+            let start = "x=\"\(number(visible.lowerBound))\""
             let extent = "width=\"\(number(visible.upperBound - visible.lowerBound))\""
-            let window = "<rect \(left) \(extent) y=\"0\" height=\"\(number(height))\"/>"
+            let window = "<rect \(start) \(extent) y=\"0\" height=\"\(number(height))\"/>"
             elements.append("<clipPath id=\"\(name)\">\(window)</clipPath>")
             elements.append("<g \(shift) clip-path=\"url(#\(name))\">")
         } else {
@@ -121,7 +130,7 @@ struct VectorPicture {
 
     /// A color without its opacity.
     private func hex(_ tint: Tint) -> String {
-        String(format: "#%06X", tint.rgb)
+        String(format: "#%06X", tint.shade(in: appearance).rgb)
     }
 
     /// A number with two decimals at most, so that the last bits of a calculation do not matter.

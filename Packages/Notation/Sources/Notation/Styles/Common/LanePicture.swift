@@ -12,26 +12,16 @@ protocol LanePicture: RowPicture {
 }
 
 extension LanePicture {
-    /// An upright bar around a distance from the left edge.
-    private static func bar(at center: Double, width: Double, top: Double, height: Double) -> Box {
-        Box(x: center - width.half, y: top, width: width, height: height)
-    }
-
     func ground(during beat: Int?) -> [Mark] {
         ground.marks(playedBeat: beat)
     }
 
-    func hits() -> [Mark] {
-        RowCaptions(geometry: geometry).marks + strokes
+    func names() -> [Mark] {
+        ground.names
     }
 
-    func playhead(at position: Double) -> [Mark] {
-        let center = geometry.x(of: position)
-        let top = RowGeometry.headHeight
-        let height = geometry.row.height - top
-        let gap = Self.bar(at: center, width: Playhead.gap, top: top, height: height)
-        let line = Self.bar(at: center, width: Playhead.width, top: top, height: height)
-        return [.fill(.box(gap), Palette.stage.tint), .fill(.box(line), Palette.now.tint)]
+    func hits() -> [Mark] {
+        RowCaptions(geometry: geometry).marks + strokes
     }
 
     func beat(at position: Double) -> Int? {

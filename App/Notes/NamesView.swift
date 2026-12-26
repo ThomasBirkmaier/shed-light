@@ -9,7 +9,6 @@ final class NamesView: UIView {
     init() {
         super.init(frame: .zero)
         isUserInteractionEnabled = false
-        backgroundColor = UIColor(resource: .stage)
         layer.contentsGravity = .resize
     }
 
@@ -18,15 +17,16 @@ final class NamesView: UIView {
         nil
     }
 
-    /// Shows the names of a row.
+    /// Shows the names of the drums of a song.
     func show(_ canvas: RowCanvas) {
         size = CGSize(width: canvas.namesWidth, height: canvas.bounds.height)
-        layer.contents = canvas.ground
-        layer.contentsRect = CGRect(x: 0, y: 0, width: size.width / canvas.bounds.width, height: 1)
+        layer.contents = canvas.names
     }
 
-    /// Stands in the middle of the left edge of the stage.
-    func place(in stage: CGRect) {
-        frame = CGRect(x: 0, y: (stage.height - size.height).half, width: size.width, height: size.height)
+    /// Stands at the left edge of the stage.
+    ///
+    /// - Parameter top: The upper edge of the notes.
+    func place(below top: CGFloat) {
+        frame = CGRect(origin: CGPoint(x: 0, y: top), size: size)
     }
 }

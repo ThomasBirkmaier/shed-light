@@ -3,7 +3,7 @@ struct CymbalSign {
     /// The accent cymbals in the order in which they hang on the set.
     private static let fromLeftToRight: [Drum] = [.leftCrash, .splash, .china, .rightCrash]
     /// The width of a sign as a share of its height.
-    private static let widthShare: Double = 1.3
+    static let widthShare: Double = 1.3
     /// The size of each of two cymbals that are hit together, as a share of the usual one.
     private static let pairShare: Double = 0.82
     /// The space between two cymbals that are hit together in points.
@@ -93,6 +93,25 @@ struct CymbalSign {
         self.center = center
         self.height = height
         self.groupWidth = groupWidth
+    }
+
+    /// Draws a sign for a picture of the whole song, which can be narrower than usual.
+    ///
+    /// - Parameters:
+    ///   - drum: The cymbal.
+    ///   - box: The place of the sign.
+    ///   - tint: The color.
+    /// - Returns: The line of the sign.
+    static func miniature(of drum: Drum, in box: Box, tint: Tint) -> Mark {
+        // In this size, the line of the sign is just as wide as its height asks for.
+        let size = thinnestLine / lineShare
+        let sign = Self(drum: drum, left: 0, center: size.half, height: size, groupWidth: 0)
+        let stretch = Point(x: box.width / (size * widthShare), y: box.height / size)
+        let course = sign.points.map { point in
+            Point(x: box.x + point.x * stretch.x, y: box.y + point.y * stretch.y)
+        }
+        let thickness = thinnestLine * (stretch.x + stretch.y).half
+        return .stroke(.line(course, isClosed: false), tint, width: thickness)
     }
 
     /// The same sign, further to the right.

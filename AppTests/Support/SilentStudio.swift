@@ -2,6 +2,7 @@ import AVFAudio
 import AudioEngine
 import Foundation
 import PracticeCore
+import Testing
 
 @testable import ShedLoop
 
@@ -18,6 +19,8 @@ final class SilentStudio {
     private(set) var errors: [any Error] = []
     /// The time on the clock of the display.
     private(set) var time: TimeInterval = 100
+    /// Plays the song that is open, or nothing before the first one.
+    private var player: EnginePlayer?
     /// The largest sample so far.
     private(set) var peak: Float = 0
 
@@ -38,7 +41,7 @@ final class SilentStudio {
                 bandRight: silence
             )
         }
-        let player: EnginePlayer = .init(
+        let next: EnginePlayer = .init(
             engine: engine,
             wakeOutput: {
                 // The test asks for the sound itself.
@@ -46,7 +49,8 @@ final class SilentStudio {
             delay: { [delay] in delay },
             report: { [weak self] error in self?.errors.append(error) }
         )
-        return PracticeModel(title: "", session: session, player: player) { _ in
+        player = next
+        return PracticeModel(title: "", session: session, player: next) { _ in
             // The tests keep nothing.
         }
     }
@@ -54,6 +58,11 @@ final class SilentStudio {
     /// Changes how loud everything is.
     func apply(_ settings: SoundSettings) throws {
         try engine.setLevels(settings.levels)
+    }
+
+    /// Returns what the drummer hears now.
+    func moment() throws -> Moment {
+        try #require(player).moment(at: time)
     }
 
     /// Lets time pass while the screen follows the song.

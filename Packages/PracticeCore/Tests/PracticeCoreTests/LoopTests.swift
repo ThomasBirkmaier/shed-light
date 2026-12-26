@@ -5,23 +5,16 @@ import Testing
 /// Checks which bars a loop has.
 @Suite
 struct LoopTests {
-    /// Three sections; a fill leads into the second one and nothing into the third one.
+    /// Three sections of eight bars; a fill leads into the second and the third one.
     private static let sketch: Sketch = .threeSections
 
-    /// Returns a session that practises a place.
-    private static func practising(
-        _ index: Int,
-        of song: Song = sketch.song,
-        stage: PracticeStage = .fill,
-        lead: Int = 1,
-        tail: Int = 1
-    ) -> PracticeSession {
+    /// Returns the bars that repeat with the first fill of a song.
+    private static func fillBars(of song: Song, lead: Int = 1, tail: Int = 1) -> Range<Int> {
         let settings = PracticeSettings.changed { settings in
             settings.leadBars = lead
             settings.tailBars = tail
         }
-        return PracticeSession.new(song, settings: settings)
-            .after(.selectSpot(song.spots[index].id), .setStage(stage))
+        return PracticeSession.new(song, settings: settings).after(.selectSpot(song.spots[0].id)).loopBars
     }
 
     /// Returns the bars that a section plays with a rest of this length after its second bar.
@@ -36,84 +29,100 @@ struct LoopTests {
         }
     }
 
-    @Test("[SR-6b413e/AK-p904] plays one bar before and one bar after a place unless told otherwise")
+    @Test("[SR-6b413e/AK-p904] plays one bar before and one bar after a fill unless told otherwise")
     func standardBars() {
         let song = Self.sketch.song
         let session = PracticeSession.new(song).after(.selectSpot(song.spots[0].id))
 
         #expect(session.loopBars == 6..<9)
-        #expect(session.round.ranges == [Self.sketch.start(ofBar: 6)..<Self.sketch.start(ofBar: 9)])
-        #expect(session.round.repeats)
+        #expect(session.loop == Self.sketch.start(ofBar: 6)..<Self.sketch.start(ofBar: 9))
+        #expect(session.round.ranges == [session.loop])
     }
 
     @Test(
-        "[SR-6b413e/AK-q0xh] plays as many bars before and after a place as the drummer chose",
+        "[SR-6b413e/AK-q0xh] plays as many bars before and after a fill as the drummer chose",
         arguments: [(0, 0, 7..<8), (0, 1, 7..<9), (2, 0, 5..<8), (4, 3, 3..<11)]
     )
     func chosenBars(lead: Int, tail: Int, bars: Range<Int>) {
-        #expect(Self.practising(0, lead: lead, tail: tail).loopBars == bars)
+        #expect(Self.fillBars(of: Self.sketch.song, lead: lead, tail: tail) == bars)
     }
 
     @Test("[SR-6b413e/AK-t6wg] never goes beyond the song")
     func edges() {
-        let song = Sketch(bars: [Sketch.fill] + Sketch.plainPhrase).song
-
-        #expect(Self.practising(0, of: song).loopBars == 0..<2)
-        #expect(Self.practising(0, of: Sketch(bars: Sketch.phrase).song).loopBars == 6..<8)
-        #expect(Self.practising(0, lead: 100, tail: -1).loopBars == 0..<8)
+        #expect(Self.fillBars(of: Sketch(bars: [Sketch.fill] + Sketch.plainPhrase).song) == 0..<2)
+        #expect(Self.fillBars(of: Sketch(bars: Sketch.phrase).song) == 6..<8)
+        #expect(Self.fillBars(of: Self.sketch.song, lead: 100, tail: -1) == 0..<8)
         #expect(PracticeSettings.supportedLeadBars == 0...8)
         #expect(PracticeSettings.supportedTailBars == 0...8)
     }
 
-    @Test("[SR-6b413e/AK-md59] plays one more bar on each side of a change of section")
-    func transition() {
-        let song = Sketch(bars: Sketch.plainPhrase + Sketch.plainPhrase, markers: [0: "Verse", 8: "Chorus"])
-            .song
+    // MARK: Marked bars
 
-        #expect(Self.practising(0, of: song).loopBars == 6..<10)
-        #expect(Self.practising(0, of: song, lead: 0, tail: 0).loopBars == 7..<9)
+    @Test("[SR-e59ded/AK-n12p] repeats exactly the marked bars")
+    func markedBars() {
+        let session = PracticeSession.new(Self.sketch.song).after(.loopBars(2..<4))
+
+        #expect(session.stage == .bars)
+        #expect(session.loopBars == 2..<4)
+        #expect(session.round.ranges == [Self.sketch.start(ofBar: 2)..<Self.sketch.start(ofBar: 4)])
     }
 
-    @Test("[SR-e59ded/AK-n12p] plays an added loop without bars before and after it")
-    func addedLoop() {
-        let bars = Self.sketch.start(ofBar: 2)..<Self.sketch.start(ofBar: 4)
-        let session = PracticeSession.new(Self.sketch.song).after(.addLoop(bars))
+    @Test("[SR-e59ded/AK-rpyj] keeps the marked bars while something else repeats")
+    func markedAgain() {
+        let session = PracticeSession.new(Self.sketch.song)
+            .after(.loopBars(2..<4), .setStage(.section), .setStage(.song))
 
-        #expect(session.stage == .fill)
-        #expect(session.loopBars == 2..<4)
-        #expect(session.round.ranges == [bars])
+        #expect(session.ownBars == 2..<4)
+        #expect(session.loopBars == 0..<24)
+        #expect(session.after(.setStage(.bars)).loopBars == 2..<4)
     }
 
     @Test(
-        "[SR-8e2ed2/AK-z756] plays the phrase of four bars around a place and two bars after it",
-        arguments: [(3, 0..<6), (5, 0..<8), (6, 4..<9), (7, 4..<10), (8, 6..<11), (10, 8..<13)]
-    )
-    func riff(bar: Int, bars: Range<Int>) {
-        let place = Self.sketch.start(ofBar: bar)..<Self.sketch.start(ofBar: bar + 1)
-        let session = PracticeSession.new(Self.sketch.song).after(.addLoop(place), .setStage(.riff))
+        "[SR-e59ded/AK-vqkq] forgets the marked bars if the drummer chooses a fill",
+        arguments: [.setStage(.fill), .selectSpot(sketch.song.spots[1].id)] as [PracticeAction])
+    func markedBeforeFill(action: PracticeAction) {
+        let fill = PracticeSession.new(Self.sketch.song).after(.loopBars(2..<4), action)
 
-        #expect(session.loopBars == bars)
+        #expect(fill.stage == .fill)
+        #expect(fill.ownBars == nil)
+        #expect(fill.after(.setStage(.bars)) == fill)
     }
 
-    @Test("[SR-e98fda/AK-p192] plays a section to the first bar of the next one if a fill leads there")
-    func landing() {
-        let session = PracticeSession.new(Self.sketch.song).after(.setStage(.section))
+    @Test("[SR-e59ded/AK-nd3z] marks only bars that the song has")
+    func markedOutside() {
+        let session = PracticeSession.new(Self.sketch.song)
 
-        #expect(session.loopBars == 0..<9)
-        #expect(session.after(.selectSection(2)).loopBars == 16..<24)
+        #expect(session.after(.loopBars(22..<30)).loopBars == 22..<24)
+        #expect(session.after(.loopBars(24..<30)) == session)
+        #expect(session.after(.loopBars(5..<5)) == session)
     }
 
-    @Test("[SR-e98fda/AK-n400] ends a section with its last bar if the drummer wants no bar after a place")
-    func noLanding() {
-        #expect(Self.practising(0, stage: .section, tail: 0).loopBars == 0..<8)
+    @Test("[SR-e59ded/AK-hzmd] keeps the marked strokes if the bars before them are counted in another way")
+    func markedAfterEdit() {
+        let quarters: [Sketch.Bar] = .init(repeating: Sketch.quarter, count: 4)
+        let counted = Sketch(bars: Sketch.plainPhrase + quarters + Sketch.plainPhrase)
+        let marked = PracticeSession.new(counted.song).after(.loopBars(10..<12))
+        let divided = marked.after(.addSectionStart(counted.start(ofBar: 10), name: "Half"))
+
+        #expect(marked.loop == counted.start(ofBar: 13)..<counted.start(ofBar: 15))
+        #expect(divided.ownBars == 11..<13)
+        #expect(divided.loop == marked.loop)
+        #expect(divided.round == marked.round)
     }
 
-    @Test("[SR-e98fda/AK-ggc4] ends a section with its last bar if no fill leads into the next one")
-    func noFill() {
-        let song = Sketch(bars: Sketch.plainPhrase + Sketch.phrase, markers: [0: "Verse", 8: "Chorus"]).song
+    @Test("[SR-e59ded/AK-ddcv] repeats the bars that now hold the marked strokes")
+    func markedQuarterBars() {
+        let quarters: [Sketch.Bar] = .init(repeating: Sketch.quarter, count: 8)
+        let counted = Sketch(bars: Sketch.plainPhrase + quarters + Sketch.plainPhrase)
+        let marked = PracticeSession.new(counted.song).after(.loopBars(9..<10))
+        let divided = marked.after(.addSectionStart(counted.start(ofBar: 10), name: "Half"))
 
-        #expect(PracticeSession.new(song).after(.setStage(.section)).loopBars == 0..<8)
+        #expect(marked.loop == counted.start(ofBar: 12)..<counted.start(ofBar: 16))
+        #expect(divided.ownBars == 9..<11)
+        #expect(divided.loop == counted.start(ofBar: 10)..<counted.start(ofBar: 16))
     }
+
+    // MARK: Rests
 
     @Test("[SR-f351a9/AK-zf9b] keeps only the last bar of a long rest in a section")
     func longRests() {

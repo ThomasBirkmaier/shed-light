@@ -32,6 +32,15 @@ struct BlocksFigure {
     /// Whether the hits are part of a long chain of kicks.
     let isCarpet: Bool
 
+    /// Finds the times of all kicks in chains that are too long to be read one by one.
+    static func longKickChains(in notes: [Note]) -> Set<Double> {
+        let kicks = notes.filter { $0.drum == .kick }
+        let chains = kicks.map(\.position).evenChains(within: Score.evenness).filter { chain in
+            chain.step <= longestEvenStep && chain.positions.count > longestReadChain
+        }
+        return Set(kicks.filter(\.isCarpet).map(\.position)).union(chains.flatMap(\.positions))
+    }
+
     /// Finds the figures on one line.
     ///
     /// - Parameters:

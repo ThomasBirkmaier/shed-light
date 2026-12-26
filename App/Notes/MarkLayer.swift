@@ -5,13 +5,16 @@ import QuartzCore
 nonisolated final class MarkLayer: CALayer {
     /// The shapes that the layer shows.
     private var marks: [Mark] = []
+    /// The look of the screen for which they are colored.
+    private var appearance: Appearance = .dark
 
     /// Shows other shapes, but no labels.
-    func show(_ marks: [Mark]) {
-        guard marks != self.marks else {
+    func show(_ marks: [Mark], in appearance: Appearance) {
+        guard marks != self.marks || appearance != self.appearance else {
             return
         }
         self.marks = marks
+        self.appearance = appearance
         let shapes: [CAShapeLayer] = sublayers?.compactMap { layer in layer as? CAShapeLayer } ?? []
         for (index, mark): (Int, Mark) in marks.enumerated() {
             show(mark, in: index < shapes.count ? shapes[index] : addShape())
@@ -26,7 +29,7 @@ nonisolated final class MarkLayer: CALayer {
         switch mark {
         case .fill(let outline, let tint):
             shape.path = MarkPainter.path(of: outline)
-            shape.fillColor = CGColor.tint(tint)
+            shape.fillColor = CGColor.tint(tint, in: appearance)
             shape.strokeColor = nil
             shape.isHidden = false
 
@@ -36,7 +39,7 @@ nonisolated final class MarkLayer: CALayer {
         case .stroke(let outline, let tint, let width):
             shape.path = MarkPainter.path(of: outline)
             shape.fillColor = nil
-            shape.strokeColor = CGColor.tint(tint)
+            shape.strokeColor = CGColor.tint(tint, in: appearance)
             shape.lineWidth = width
             shape.lineCap = .round
             shape.lineJoin = .round

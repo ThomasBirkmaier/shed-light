@@ -25,17 +25,19 @@ struct HandPathLine {
     /// It runs only while both hands stay on the drums: no rest and no cymbal lies between two hits.
     var marks: [Mark] {
         let stops = moments
-        let pairs = stops.filter { $0.heights.count > 1 }.map { moment in
+        let own = stops.filter { geometry.row.contains($0.position) }
+        let pairs = own.filter { $0.heights.count > 1 }.map { moment in
             let x = geometry.x(of: moment.position)
             return Outline.line(moment.heights.map { y in Point(x: x, y: y) }, isClosed: false)
         }
-        let ways = zip(stops, stops.dropFirst()).filter(isJoined).compactMap(way)
-        return (pairs + ways).map { outline in .stroke(outline, Palette.handPath.tint, width: Metrics.width) }
+        // The last hit of a running row leads to the first one of the next row.
+        let ways = zip(own, stops.dropFirst()).filter(isJoined).compactMap(way)
+        return (pairs + ways).map { outline in .stroke(outline, Palette.handPath, width: Metrics.width) }
     }
 
     /// The hits of the hands on the snare and the toms, in the order of their time.
     private var moments: [Moment] {
-        let hits = geometry.row.ownNotes.filter(\.drum.isSkin)
+        let hits = geometry.row.notes.filter { $0.drum.isSkin && geometry.row.isJoined($0.position) }
         return hits.reduce(into: []) { moments, hit in
             let height = geometry.center(of: Lane(hit.drum))
             if let last = moments.last, last.position.isTogether(with: hit.position) {

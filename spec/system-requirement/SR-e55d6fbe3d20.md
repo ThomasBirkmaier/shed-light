@@ -3,11 +3,11 @@ id: 52a21b7c-e3c6-4e43-b973-e55d6fbe3d20
 type: system-requirement
 status: draft
 title: Keep the songs on the iPhone
-rationale: A drummer practises without a network and with the progress of many days.
+rationale: A drummer practices without a network and with the same songs over many days.
 requirement-type: functional
 acceptance-criteria:
   - key: kqnt
-    text: Given a song that came into the library, when the app starts again, then the song is still there and opens with its places and its progress.
+    text: Given a song that came into the library, when the app starts again, then the song is still there and opens with its tempo and the changes of the drummer.
   - key: wvhn
     text: Given a song in the library, when the drummer deletes it, then its files are gone from the iPhone.
   - key: y7ps
@@ -17,4 +17,4 @@ derives-from:
   - { id: 37d1c313-dc33-4dc7-b95e-c2e6e1481db8, version: n2:dc85b30dd15e96c0, title: Keep the songs of albums and performances together }
 ---
 
-The app must keep each song with its files, its places and its progress until the drummer deletes it.
+The app must keep each song with its files, its tempo and the changes of the drummer until the drummer deletes it.

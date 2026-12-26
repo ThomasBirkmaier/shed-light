@@ -1,153 +1,110 @@
 extension PracticeSession {
-    /// Starts or stops the player.
-    ///
-    /// A loop starts from its start, the whole song at the last bar line.
+    /// The number of beats with which the app counts in a bar that is too short or too long for it.
+    private static let standardCountInBeats: Int = 4
+
+    /// The numbers of beats of a bar with which the app counts it in.
+    private static let usualCountInBeats: ClosedRange<Int> = 3...16
+
+    /// Starts the player at the place where it stopped, or stops it.
     mutating func togglePlayback() -> PlaybackEffect {
         let wasPlaying: Bool = isPlaying
-        confirmQueuedTempo()
         isPlaying = !wasPlaying
-        let effect: PlaybackEffect = enter(at: stage == .song ? position : nil)
+        isCountingIn = isPlaying
+        let effect: PlaybackEffect = start(at: position)
         return wasPlaying ? .stop : effect
     }
 
-    /// Follows the player to a place.
+    /// Plays what repeats from its start.
+    mutating func startOver() -> PlaybackEffect {
+        isPlaying = true
+        isCountingIn = true
+        return start(at: loopStart)
+    }
+
+    /// Follows the player to a place, unless it has stopped since.
     mutating func reach(_ position: Position) -> PlaybackEffect {
+        guard isPlaying else {
+            return .nothing
+        }
+        let last: Position = self.position
         self.position = position
-        followMusic()
+        isCountingIn = isCountingIn && position == last
+        followMusic(from: last)
         return .nothing
     }
 
-    /// Goes to a place of the whole song.
-    mutating func goTo(_ position: Position) -> PlaybackEffect {
-        confirmQueuedTempo()
-        stage = .song
-        return enter(at: position)
-    }
-
-    /// Goes on with the next round: with the queued step, with the automation, or with the same loop.
+    /// Goes on with the next round, or stops at the start of the song if it is over.
     mutating func finishRound() -> PlaybackEffect {
         guard isPlaying else {
             return .nothing
         }
-        finishedRounds += isRoundPartial ? 0 : 1
-        isRoundPartial = false
-        isSilentTurn.toggle()
-        if let step: PracticeStep = queuedStep {
-            queuedStep = nil
-            take(step)
-            return .nothing
+        guard let next: Round = nextRound else {
+            isPlaying = false
+            _ = start(at: .zero)
+            return .stop
         }
-        guard stage != .song else {
-            return finishSong()
-        }
-        if finishedRounds > 0, finishedRounds.isMultiple(of: Self.roundsPerStep) {
-            switch settings.automation {
-            case .faster where tempo < Tempo.original:
-                rememberTempo(min(tempo + Tempo.step, Tempo.original))
-                finishedRounds = 0
-
-            case .next where (stage == .section ? song.sections.count : song.spots.count) > 1:
-                _ = skip(1)
-                return .nothing
-
-            case .faster, .next, .off:
-                break
-            }
-        }
-        repeatLoop()
+        round = next
+        position = round.start
+        isCountingIn = false
+        followMusic(from: position)
         return .nothing
     }
 
-    /// Starts the whole song again or stops at its end.
-    mutating func finishSong() -> PlaybackEffect {
-        isPlaying = settings.repeatsSong
-        position = .zero
-        followMusic()
-        round = makeRound(
-            ranges: [.zero..<song.end],
-            countsIn: isPlaying ? settings.countIn == .everyRound : countsInAtStart
-        )
-        return isPlaying ? .nothing : .stop
-    }
-
-    /// Prepares another round of the same loop.
-    mutating func repeatLoop() {
-        let planner: LoopPlanner = .init(song: song, settings: settings)
-        position = loopRanges.first?.lowerBound ?? .zero
-        let bars: Range<Int> = song.practiceBarIndex(at: position)..<loopBars.upperBound
-        let hasJump: Bool =
-            planner.jumps(in: bars) || planner.jumps(at: bars, from: round.tempo, to: tempo)
-        round = makeRound(
-            ranges: loopRanges,
-            countsIn: settings.countIn == .everyRound
-                || (settings.countIn == .onChange && hasLeadIn && hasJump)
-        )
-    }
-
-    /// Takes the next step, at once or with the next round if a loop plays; a second press takes it back.
-    mutating func confirm() -> PlaybackEffect {
-        let step: PracticeStep = nextStep
-        guard stage != .song, isPlaying else {
-            return take(step)
+    /// Goes over to what the drummer now wants to repeat, without a stop.
+    ///
+    /// If it has the place that the drummer hears, the music goes on there, else it starts at once. A count-in that
+    /// runs goes on or starts anew. Without music, the place stays if what repeats has it.
+    mutating func changeLoop() -> PlaybackEffect {
+        let ranges: [PositionRange] = loopRanges
+        let isInside: Bool = ranges.contains { range in range.contains(self.position) }
+        guard isPlaying, isInside else {
+            return start(at: isInside || stage == .song ? position : loopStart)
         }
-        queuedStep = queuedStep == nil ? step : nil
-        return .nothing
-    }
-
-    /// Takes a step and remembers the tempo that it confirms.
-    @discardableResult
-    mutating func take(_ step: PracticeStep) -> PlaybackEffect {
-        if step.confirmsTempo {
-            confirmTempo()
-        }
-        switch step {
-        case .faster(let tempo):
-            rememberTempo(tempo)
-            finishedRounds = 0
-            repeatLoop()
+        followMusic(from: position)
+        guard ranges != round.ranges else {
             return .nothing
-
-        case .loop(let range):
-            return addLoop(range)
-
-        case .nextSection(let index):
-            stage = .section
-            chooseSection(index)
-            return enter(at: nil)
-
-        case .nextSpot(let spot), .practise(let spot):
-            return selectSpot(spot)
-
-        case .song:
-            return setStage(.song)
-
-        case .widen(let stage):
-            return setStage(stage)
         }
+        round = Round(
+            ranges: ranges,
+            start: position,
+            tempoRatio: tempoRatio,
+            countInBeats: isCountingIn ? round.countInBeats : 0
+        )
+        return .move
     }
 
-    // MARK: Progress
-
-    /// Remembers the tempo at which the target and those that share its progress play next.
-    mutating func rememberTempo(_ tempo: Int) {
-        for target: PracticeTarget in [target] + sharingTargets {
-            record.setTempo(tempo, for: target)
-        }
+    /// Prepares the round that starts at the given place of what repeats, and plays it if the player plays.
+    ///
+    /// The player counts in only if it does not play music yet.
+    mutating func start(at place: Position) -> PlaybackEffect {
+        round = makeRound(from: place, countsIn: isCountingIn || !isPlaying)
+        isCountingIn = isPlaying && round.countInBeats > 0
+        position = isPlaying ? round.start : place
+        followMusic(from: position)
+        return isPlaying ? .restart : .nothing
     }
 
-    /// Remembers that the drummer can play the target and those that share its progress at the current tempo.
-    private mutating func confirmTempo() {
-        let tempo: Int = tempo
-        for target: PracticeTarget in [target] + sharingTargets {
-            record.confirm(tempo, for: target)
-        }
-    }
-
-    /// Remembers the tempo that a waiting step confirms, before the drummer leaves the loop without that step.
-    mutating func confirmQueuedTempo() {
-        if queuedStep?.confirmsTempo == true {
-            confirmTempo()
-        }
-        queuedStep = nil
+    /// Returns a round of what repeats with the current tempo.
+    ///
+    /// It starts at the given place, or at the first one if it does not have this place. After a count-in, it starts at
+    /// a bar line.
+    func makeRound(from place: Position, countsIn: Bool) -> Round {
+        let ranges: [PositionRange] = loopRanges
+        let isInside: Bool = ranges.contains { range in range.contains(place) }
+        let first: Position = isInside ? place : loopStart
+        let bar: PracticeBar = song.practiceBars[song.practiceBarIndex(at: first)]
+        let written: Int = bar.timeSignature.beats
+        let isUsual: Bool = Self.usualCountInBeats.contains(written)
+        let beats: Int = isUsual ? written : Self.standardCountInBeats
+        // The player counts at most this number of beats, so a long bar is counted in only once.
+        let mostBars: Int = Self.usualCountInBeats.upperBound / beats
+        let bars: Int = settings.countInBars.clamped(to: PracticeSettings.supportedCountInBars)
+        let countInBeats: Int = countsIn ? min(bars, mostBars) * beats : 0
+        return Round(
+            ranges: ranges,
+            start: countInBeats > 0 ? bar.range.lowerBound : first,
+            tempoRatio: tempoRatio,
+            countInBeats: countInBeats
+        )
     }
 }
