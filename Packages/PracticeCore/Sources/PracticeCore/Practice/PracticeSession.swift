@@ -24,7 +24,7 @@ public struct PracticeSession: Hashable, Sendable {
 
     /// The indices of the practice bars that the drummer marked last, or nothing if there are none.
     ///
-    /// They go on or back with the drummer.
+    /// They go on or back with the drummer, and are gone when the drummer chooses a fill.
     public internal(set) var ownBars: Range<Int>?
 
     /// Tells whether the player plays.

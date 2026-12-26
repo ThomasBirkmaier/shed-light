@@ -70,11 +70,22 @@ struct LoopTests {
     @Test("[SR-e59ded/AK-rpyj] keeps the marked bars while something else repeats")
     func markedAgain() {
         let session = PracticeSession.new(Self.sketch.song)
-            .after(.loopBars(2..<4), .setStage(.fill), .setStage(.song))
+            .after(.loopBars(2..<4), .setStage(.section), .setStage(.song))
 
         #expect(session.ownBars == 2..<4)
         #expect(session.loopBars == 0..<24)
         #expect(session.after(.setStage(.bars)).loopBars == 2..<4)
+    }
+
+    @Test(
+        "[SR-e59ded/AK-vqkq] forgets the marked bars if the drummer chooses a fill",
+        arguments: [.setStage(.fill), .selectSpot(sketch.song.spots[1].id)] as [PracticeAction])
+    func markedBeforeFill(action: PracticeAction) {
+        let fill = PracticeSession.new(Self.sketch.song).after(.loopBars(2..<4), action)
+
+        #expect(fill.stage == .fill)
+        #expect(fill.ownBars == nil)
+        #expect(fill.after(.setStage(.bars)) == fill)
     }
 
     @Test("[SR-e59ded/AK-nd3z] marks only bars that the song has")

@@ -7,9 +7,10 @@ extension PracticeSession {
         return selectSpot(at: index)
     }
 
-    /// Repeats the fill with this index with the bars around it.
+    /// Repeats the fill with this index with the bars around it, and forgets the marked bars.
     private mutating func selectSpot(at index: Int) -> PlaybackEffect {
         stage = .fill
+        ownBars = nil
         chooseSpot(index)
         return repeatChoice()
     }
