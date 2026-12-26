@@ -16,6 +16,8 @@ acceptance-criteria:
     text: Given a drummer who holds the practice screen on its side for the first time, when it appears, then the controls are open and close after 1.5 seconds, unless the drummer uses them.
   - key: c5fy
     text: Given a display of 956 by 440 points with the island on the left or on the right, when the controls open, then the shape grows from the island to 226 by 424 points at that side, no control lies below the island, and the number and the bars go from beside the island into the shape.
+  - key: n4vb
+    text: Given closed controls and the island on the left, when a finger taps the button to the library at the edge that lies nearest to the island, then the library opens, and the controls stay closed.
 verification-method: test
 derives-from:
   - { id: ae478937-8a50-4f30-9f43-3d9791101a2d, version: n2:663dbc239bbc818c, title: Practise with the iPhone upright or on its side }

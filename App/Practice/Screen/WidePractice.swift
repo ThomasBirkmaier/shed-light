@@ -61,21 +61,28 @@ struct WidePractice: View {
 
     /// The notes above the song, and the controls beside them.
     private func content(_ geometry: IslandGeometry) -> some View {
-        ZStack(alignment: .topLeading) {
+        let leading: CGFloat = geometry.isLeft ? geometry.margin : Metrics.left
+        let trailing: CGFloat = geometry.isLeft ? Metrics.right : geometry.margin
+        return ZStack(alignment: .topLeading) {
             VStack(spacing: 0) {
                 NotesStage(model: model)
                 SongLine(model: model)
                     .frame(height: Metrics.songLineHeight)
             }
-            .overlay(alignment: .topLeading) {
+            .padding(.vertical, Metrics.edge)
+            .padding(.leading, leading)
+            .padding(.trailing, trailing)
+            IslandControls(app: app, model: model, geometry: geometry, openClick: openClick)
+            // The strip that opens the controls reaches below the buttons, so they lie above it.
+            HStack(alignment: .top, spacing: 0) {
                 LibraryButton(app: app)
                     .offset(x: -Metrics.buttonShift, y: -Metrics.buttonShift)
+                Spacer(minLength: 0)
+                SoundHint(app: app, open: openSync)
             }
-            .overlay(alignment: .topTrailing) { SoundHint(app: app, open: openSync) }
-            .padding(.vertical, Metrics.edge)
-            .padding(.leading, geometry.isLeft ? geometry.margin : Metrics.left)
-            .padding(.trailing, geometry.isLeft ? Metrics.right : geometry.margin)
-            IslandControls(app: app, model: model, geometry: geometry, openClick: openClick)
+            .padding(.top, Metrics.edge)
+            .padding(.leading, leading)
+            .padding(.trailing, trailing)
         }
     }
 }
