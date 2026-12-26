@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import PracticeCore
+import SongFolder
 
 /// The songs of the drummer with everything that the app keeps about them.
 @Observable
@@ -20,6 +21,8 @@ final class SongShelf {
 
     /// Keeps the songs.
     @ObservationIgnored private let store: any SongStore
+    /// The songs with new files since the app opened them last.
+    @ObservationIgnored private var nextVersions: [LibrarySong.ID: Song] = [:]
 
     /// Reads the list of the songs.
     ///
@@ -54,7 +57,8 @@ final class SongShelf {
         let earlier: LibrarySong.ID? = draft.replaced.flatMap { song in library.song(song.id) }?.id
         // A new export of a song keeps the changes and the progress of the drummer.
         var record: SongRecord = try earlier.flatMap(store.record) ?? .new
-        if record.drumMap != nil {
+        // What the drummer left alone in the tray can have changed in the library since the tray read it.
+        if let replaced: EarlierVersion = draft.replaced, draft.ownDrumMap != replaced.drumMap {
             record.drumMap = draft.ownDrumMap
         }
         if let midi: URL = try earlier.map(store.files)?.midi, Self.isEqual(midi, draft.files.midi) {
@@ -63,15 +67,26 @@ final class SongShelf {
             record.replaceFile(with: reading.song)
         }
         let summary: SongSummary = .init(of: reading.song.with(edits: record.edits))
-        let id: LibrarySong.ID = earlier ?? changed.addSong(draft.files, summary: summary)
+        var files: SongFiles = draft.files
+        files.album = draft.album
+        let id: LibrarySong.ID = earlier ?? changed.addSong(files, summary: summary)
         changed.update(id, summary: summary)
         let title: String = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !title.isEmpty, earlier != nil || title != draft.files.name {
+        if !title.isEmpty, title != (earlier == nil ? draft.files.name : draft.replaced?.title) {
             changed.rename(song: id, to: title)
         }
-        try store.take(draft.files, for: id)
-        try store.save(record, of: id)
-        try keep(changed)
+        do {
+            try store.take(draft.files, for: id)
+            try store.save(record, of: id)
+            try keep(changed)
+        } catch {
+            if earlier == nil {
+                // Nobody would find the files of a song that is not in the list.
+                try? store.remove(id)
+            }
+            throw error
+        }
+        nextVersions[id] = reading.song
         return id
     }
 
@@ -114,6 +129,7 @@ final class SongShelf {
     /// - Throws: The reason why the app cannot read the files of the song.
     func open(_ id: LibrarySong.ID) async throws -> OpenedSong {
         let files: SongFiles = try store.files(of: id)
+        nextVersions[id] = nil
         // The drums alone tell best where the strokes lie, and both recordings start at the same moment.
         if let recording: URL = files.drums ?? files.audio {
             try await place(id, in: recording)
@@ -131,9 +147,47 @@ final class SongShelf {
     }
 
     /// Keeps the changes and the progress in a song.
+    ///
+    /// New files can have come in since the session began. What the drummer changed then moves to its place in them.
     func save(_ session: PracticeSession, of id: LibrarySong.ID) throws {
-        try store.save(session.record, of: id)
-        try keepSummary(of: session.song, for: id)
+        var record: SongRecord = session.record
+        let next: Song? = nextVersions[id]
+        if let next: Song {
+            record.follow(next, after: session.song)
+        }
+        if let stored: SongRecord = try store.record(of: id) {
+            // The library changes the drum map also while the song is open.
+            record.drumMap = stored.drumMap
+        }
+        try store.save(record, of: id)
+        try keepSummary(of: next?.with(edits: record.edits) ?? session.song, for: id)
+    }
+
+    /// Finds the place in an album that the number of a track gives to a new song.
+    ///
+    /// - Parameters:
+    ///   - track: The number, or nothing if the recording does not name it.
+    ///   - album: The name of the album, or nothing for a single song.
+    /// - Returns: The place before the first song with a higher number, or nothing for the end of the album.
+    func place(ofTrack track: Int?, inAlbumNamed album: String?) async -> Int? {
+        guard let track: Int, let album: String else {
+            return nil
+        }
+        for (place, song): (Int, LibrarySong) in library.songs(inAlbumNamed: album).enumerated() {
+            if let other: Int = await tags(of: song.id).track, other > track {
+                return place
+            }
+        }
+        return nil
+    }
+
+    /// Reads what the recording of a song says about itself.
+    func tags(of id: LibrarySong.ID) async -> SongTags {
+        let files: SongFiles? = try? store.files(of: id)
+        guard let file: URL = files?.audio ?? files?.drums else {
+            return SongTags()
+        }
+        return await .read(from: file)
     }
 
     /// Finds the files of a song.

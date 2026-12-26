@@ -10,7 +10,7 @@ struct RestingLoop: Equatable {
     let action: PracticeAction
 
     /// Describes what a loop repeats, or nothing if the whole song repeats.
-    private init?(_ session: PracticeSession) {
+    init?(_ session: PracticeSession) {
         switch session.stage {
         case .bars:
             action = .loopBars(session.loopBars)

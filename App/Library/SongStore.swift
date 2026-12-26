@@ -1,4 +1,5 @@
 import PracticeCore
+import SongFolder
 
 /// Keeps the songs of the drummer from one start of the app to the next.
 protocol SongStore: AnyObject {

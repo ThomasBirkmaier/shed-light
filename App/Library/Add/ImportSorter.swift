@@ -1,4 +1,5 @@
 import Foundation
+import SongFolder
 
 /// Makes songs of new files, some of which can be new versions of songs in the library.
 struct ImportSorter {

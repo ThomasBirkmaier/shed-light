@@ -12,6 +12,8 @@ acceptance-criteria:
     text: Given a song in the library, when the drummer deletes it, then its files are gone from the iPhone.
   - key: y7ps
     text: Given a list of songs that the app cannot read, when the app starts, then it says so and does not replace the list.
+  - key: kndm
+    text: Given a new song that the app cannot save, when the import fails, then no files of the song stay in the app.
 verification-method: test
 derives-from:
   - { id: 37d1c313-dc33-4dc7-b95e-c2e6e1481db8, version: n2:dc85b30dd15e96c0, title: Keep the songs of albums and performances together }

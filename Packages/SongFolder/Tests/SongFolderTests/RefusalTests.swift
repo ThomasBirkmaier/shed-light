@@ -1,0 +1,166 @@
+import Testing
+
+@testable import SongFolder
+
+/// Checks what the app does with drum maps and with files that it cannot read.
+@Suite("Drum maps and damaged files")
+struct RefusalTests {
+    @Test(
+        "[SR-99dc5e/AK-kx0n] [SR-99dc5e/AK-xtxr] [SR-99dc5e/AK-p44g] takes a drum map for the songs below it")
+    func takesDrumMaps() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Album/Song/Song.mid", "Album/Song/Song.mp3", "Other/Song.mid", "Other/Song.mp3")
+        folder.sync()
+        try folder.write("Album/Kit.AD2Map", "All.AD2Map")
+
+        let maps: [FolderFile] = folder.plan.drumMaps
+        #expect(maps.map(\.place.path) == ["All.AD2Map", "Album/Kit.AD2Map"])
+        #expect(maps.map { map in folder.memory.songs(below: map.place.folders).count } == [2, 1])
+
+        for map: FolderFile in maps {
+            folder.memory.remember(drumMap: map)
+        }
+        #expect(folder.plan.drumMaps.isEmpty)
+        try folder.announce("All.AD2Map")
+        #expect(folder.plan.drumMaps.isEmpty)
+        #expect(folder.plan.missing.map(\.path) == ["All.AD2Map"])
+        #expect(folder.waiting == ["All.AD2Map": .loading])
+    }
+
+    @Test("[SR-99dc5e/AK-gkdf] takes only the newest drum map of a folder")
+    func takesNewestDrumMap() throws {
+        var folder: TestFolder = .init()
+        try folder.write("New.AD2Map", "Old.AD2Map", "New.AD2Map")
+
+        #expect(folder.plan.drumMaps.map(\.place.path) == ["New.AD2Map"])
+        folder.memory.remember(drumMap: try #require(folder.plan.drumMaps.first))
+        #expect(folder.plan.drumMaps.isEmpty)
+    }
+
+    @Test(
+        "[SR-ca8487/AK-psm7] [SR-ca8487/AK-xtzm] [SR-fbd483/AK-mxbd] waits for a better version of a damaged file"
+    )
+    func waitsForBetterVersion() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Song.mid", "Song.mp3")
+        folder.memory.refuse(try #require(folder.plan.changes.first), for: .score)
+
+        #expect(folder.sync() == 0)
+        #expect(folder.waiting == ["Song.mid": .refused, "Song.mp3": .noScore])
+
+        try folder.write("Song.mid")
+        #expect(folder.sync() == 1)
+        #expect(folder.waiting.isEmpty)
+        #expect(folder.songs == [["Song.mid", "Song.mp3", nil]])
+    }
+
+    @Test("[SR-ca8487/AK-bnnp] keeps the notes of a song whose new MIDI file is damaged")
+    func keepsNotes() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Song.mid", "Song.mp3")
+        folder.sync()
+        try folder.write("Song.mid")
+        folder.memory.refuse(try #require(folder.plan.changes.first), for: .score)
+
+        #expect(folder.sync() == 0)
+        #expect(folder.waiting == ["Song.mid": .refused])
+
+        try folder.write("Song.mid")
+        #expect(folder.plan.changes.map(\.song) == Array(folder.library.keys))
+    }
+
+    @Test("[SR-ca8487/AK-s21t] takes the good file that comes together with a damaged one")
+    func takesGoodFile() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Song.mid", "Song.mp3")
+        folder.sync()
+        try folder.write("Song.mid", "Song.mp3")
+        folder.memory.refuse(try #require(folder.plan.changes.first), for: .score)
+
+        #expect(folder.plan.changes.map(\.files.keys).map(Array.init) == [[.band]])
+        #expect(folder.sync() == 1)
+        #expect(folder.waiting == ["Song.mid": .refused])
+    }
+
+    @Test("[SR-ca8487/AK-p91v] takes a good file with another name in place of a damaged one")
+    func takesOtherFile() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Song.mid", "Song.wav")
+        folder.memory.refuse(try #require(folder.plan.changes.first), for: .band)
+        #expect(folder.waiting == ["Song.mid": .noRecording, "Song.wav": .refused])
+
+        try folder.write("Song.mp3")
+
+        #expect(folder.sync() == 1)
+        #expect(folder.songs == [["Song.mid", "Song.mp3", nil]])
+        #expect(folder.waiting == ["Song.wav": .refused])
+    }
+
+    @Test("[SR-ca8487/AK-s21t] takes a good export that came just before a damaged one")
+    func takesExportBeforeDamagedOne() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Song.mid", "Song.mp3")
+        folder.sync()
+        try folder.write("Song.wav", "Song.mp3")
+        folder.memory.refuse(try #require(folder.plan.changes.first), for: .band)
+
+        #expect(folder.sync() == 1)
+
+        #expect(folder.songs == [["Song.mid", "Song.wav", nil]])
+        #expect(folder.waiting == ["Song.mp3": .refused])
+    }
+
+    @Test("[SR-ca8487] never falls back to an older file because a newer one is damaged")
+    func skipsOlderFile() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Song.mid", "Song.mp3", "Song.wav")
+        folder.sync()
+        try folder.write("Song.wav")
+        folder.memory.refuse(try #require(folder.plan.changes.first), for: .band)
+
+        #expect(folder.plan.changes.isEmpty)
+        #expect(folder.waiting == ["Song.mp3": .surplus, "Song.wav": .refused])
+    }
+
+    @Test("[SR-7a013c/AK-nwjj] keeps the newest drum map while the list of files lacks it")
+    func keepsMissingDrumMap() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Old.AD2Map", "New.AD2Map")
+        folder.memory.remember(drumMap: try #require(folder.plan.drumMaps.first))
+
+        try folder.move("New.AD2Map", to: nil)
+        #expect(folder.plan.drumMaps.isEmpty)
+
+        try folder.write("Old.AD2Map")
+        #expect(folder.plan.drumMaps.map(\.place.path) == ["Old.AD2Map"])
+    }
+
+    @Test("[SR-ca8487/AK-psm7] does not read a damaged drum map twice")
+    func refusesDrumMap() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Kit.AD2Map")
+        folder.memory.refuse(drumMap: try #require(folder.plan.drumMaps.first))
+
+        #expect(folder.plan.drumMaps.isEmpty)
+        #expect(folder.waiting == ["Kit.AD2Map": .refused])
+        folder.memory.forgetFiles(besidesThoseOf: [])
+        #expect(folder.plan.drumMaps.count == 1)
+    }
+
+    @Test("[SR-ca8487/AK-psm7] keeps the last good version while a damaged one is missing")
+    func keepsGoodVersion() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Song.mid", "Song.mp3", "Song.wav")
+        folder.sync()
+        #expect(folder.songs == [["Song.mid", "Song.wav", nil]])
+        for _: Int in 0..<2 {
+            try folder.write("Song.wav")
+            folder.memory.refuse(try #require(folder.plan.changes.first), for: .band)
+        }
+
+        try folder.move("Song.wav", to: nil)
+
+        #expect(folder.sync() == 0)
+        #expect(folder.waiting == ["Song.mp3": .older])
+    }
+}

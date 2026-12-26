@@ -81,6 +81,20 @@ public struct SongRecord: Hashable, Codable, Sendable {
         try container.encodeIfPresent(otherTempoRatio, forKey: .otherTempoRatio)
     }
 
+    /// Takes the place of the next version of a song.
+    ///
+    /// - Parameters:
+    ///   - song: The next version.
+    ///   - last: The version to which the record belongs.
+    public mutating func follow(_ song: Song, after last: Song) {
+        guard song.file != last.file, placement.isKnown else {
+            move(with: song)
+            return
+        }
+        edits = FileChange(from: last, to: song).kept(edits)
+        placement = song.placement
+    }
+
     /// Takes the place of a song that comes from another MIDI file than before.
     ///
     /// The new file has the strokes at the same places of the recording as the old one, so the changes of the drummer

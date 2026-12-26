@@ -16,7 +16,7 @@ final class PracticeModel {
     /// What the finger of the drummer shows and does not do yet, or nothing if none shows anything.
     private(set) var preview: Preview?
     /// The loop of which the drummer let go last, or nothing while one repeats.
-    private(set) var restingLoop: RestingLoop?
+    var restingLoop: RestingLoop?
     /// The song in the terms of the package that draws the notes.
     private(set) var picture: SongPicture
     /// Tells the picture from all others, also from those of other songs.
@@ -29,6 +29,10 @@ final class PracticeModel {
     let held: HeldValueModel = .init()
     /// Opens the controls that live beside the camera island while the iPhone lies on its side.
     let island: IslandModel = .init()
+    /// What the drummer should know about the files of the song, until the song plays.
+    var news: String?
+    /// Tells whether the song is about to open again with other files, so that a change here would get lost.
+    var isClosing: Bool = false
 
     /// How many times larger than usual the drummer wants the notes of the whole song.
     @ObservationIgnored var zoom: Double = 1 {
@@ -62,12 +66,6 @@ final class PracticeModel {
     /// What the screen shows: the state of practicing, or the one that the finger would lead to.
     var shown: PracticeSession { preview?.session ?? session }
 
-    /// The bars that repeat on the screen, or nothing if the whole song does.
-    var shownLoop: PositionRange? { shown.stage == .song ? nil : shown.loop }
-
-    /// The bars that repeated before the whole song did, or nothing if there are none.
-    var shownRestingLoop: PositionRange? { shown.stage == .song ? restingLoop?.range : nil }
-
     /// Prepares a song for practicing.
     ///
     /// - Parameters:
@@ -90,6 +88,10 @@ final class PracticeModel {
 
     /// Does something that the drummer wants.
     func send(_ action: PracticeAction) {
+        guard !isClosing else {
+            news = "Getting new files"
+            return
+        }
         endScrub()
         if session.isPlaying, let heardPosition: PracticeCore.Position {
             // The session only knows the last beat, but what follows starts from the place that the drummer hears.
@@ -101,6 +103,7 @@ final class PracticeModel {
         restingLoop = .after(old, resting: restingLoop, now: session)
         if session.isPlaying, !old.isPlaying || action == .startOver {
             startCount += 1
+            news = nil
         }
         if session.song != old.song {
             picture = SongPicture(session.song)

@@ -81,6 +81,9 @@ struct LibraryScreen: View {
         case .drumMap(let id):
             DrumMapScreen(app: app, song: id.flatMap(library.song))
 
+        case .folder:
+            SongFolderScreen(app: app)
+
         case .licenses:
             LicensesScreen()
 

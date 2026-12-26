@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import PracticeCore
+import SongFolder
 
 /// Collects the files of new songs, or of a new version of a song, until the drummer takes them into the library.
 @Observable
@@ -15,8 +16,6 @@ final class ImportTray {
     private(set) var leftovers: [ImportFile] = []
     /// Why some of the last files did not come in.
     private(set) var problems: [String] = []
-    /// The drum of each key.
-    private(set) var drumMap: DrumMap
     /// The name of the drum map that came with the files, or nothing if none did.
     private(set) var drumMapName: String?
 
@@ -31,11 +30,24 @@ final class ImportTray {
     @ObservationIgnored private let drumMapChanged: () async -> Void
     /// All files so far.
     @ObservationIgnored private var files: [ImportFile] = []
+    /// The drums that the drummer gave to keys here, or nothing for a key without a drum.
+    private var assignments: [UInt8: DrumInstrument?] = [:]
     /// The work on the files.
     private let jobs: JobQueue = .init()
 
-    /// The songs that the app can take into the library.
-    var ready: [ImportDraft] { drafts.filter { draft in draft.reading != nil } }
+    /// The drum of each key: that of the library, which can change at any time, with the choices of the drummer here.
+    var drumMap: DrumMap {
+        assignments.reduce(shelf.library.drumMap) { map, choice in
+            map.assigning(choice.value, toKey: choice.key)
+        }
+    }
+    /// The songs that the app can take into the library, those of an album in the order of their tracks.
+    var ready: [ImportDraft] {
+        let places: [(track: Int, index: Int)] = drafts.enumerated()
+            .filter { _, draft in draft.reading != nil }
+            .map { index, draft in (draft.tags?.track ?? .max, index) }
+        return places.sorted(by: <).map { place in drafts[place.index] }
+    }
     /// The keys without a drum in the songs that wait, with the number of strokes on them.
     ///
     /// A key stays here after the drummer gave it a drum, so that a mistake can be put right.
@@ -62,7 +74,6 @@ final class ImportTray {
         replacedSong = song.flatMap(shelf.earlierVersion)
         self.folder = folder
         self.drumMapChanged = drumMapChanged
-        drumMap = shelf.library.drumMap
     }
 
     /// Takes files and the content of folders, whose names tell what they hold.
@@ -107,7 +118,7 @@ final class ImportTray {
     func assign(_ instrument: DrumInstrument?, toKey key: UInt8) async {
         let asking: [ImportDraft] = drafts.filter { draft in draft.unknownKeys[key] != nil }
         if asking.contains(where: { draft in !draft.usesOwnDrumMap }) {
-            drumMap = drumMap.assigning(instrument, toKey: key)
+            assignments[key] = .some(instrument)
         }
         for draft: ImportDraft in asking where draft.usesOwnDrumMap {
             draft.assign(instrument, toKey: key)
@@ -160,7 +171,7 @@ final class ImportTray {
         do {
             let map: DrumMap = try file.drumMap()
             try shelf.change { library in library.drumMap = map }
-            drumMap = map
+            assignments = [:]
             drumMapName = file.name
             await drumMapChanged()
         } catch {

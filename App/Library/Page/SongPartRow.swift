@@ -1,4 +1,5 @@
 import PracticeCore
+import SongFolder
 import SwiftUI
 
 /// The line for one file of a song in the library, which lets the drummer choose a new version of it.

@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import ShedLoop
@@ -14,7 +15,7 @@ struct CloudFolderTests {
     /// Prepares an empty container.
     init() throws {
         container = try WorkFolder()
-        folder = CloudFolder { [url = container.url] in url }
+        folder = CloudFolder(pause: .zero) { [url = container.url] in url }
     }
 
     /// Returns the names of the files that iCloud Drive would show.
@@ -47,10 +48,29 @@ struct CloudFolderTests {
     @Test("[SR-49bda4/AK-xg7x] goes on without iCloud Drive")
     func worksWithoutCloud() async throws {
         let model: AppModel = .init(store: FileStore(folder: container.url))
-        await model.show(CloudFolder { nil })
+        await model.start()
+        let missing: CloudFolder = .init(pause: .zero) { nil }
+        #expect(try await missing.open() == nil)
 
+        let search: Task<Void, Never> = .init { await model.follow(missing) }
+        while model.keeper?.state != .missing {
+            await Task.yield()
+        }
+        search.cancel()
+        await search.value
         #expect(model.problem == nil)
-        #expect(try await CloudFolder { nil }.open() == nil)
+    }
+
+    @Test("[SR-49bda4/AK-mszr] finds the folder that the system denies at first")
+    func waitsForFolder() async throws {
+        let answers: Mutex<[URL?]> = .init([container.url, nil, nil])
+        let late: CloudFolder = .init(pause: .zero) { answers.withLock { answers in answers.removeLast() } }
+        var absences: Int = 0
+
+        let place: URL = try await late.wait { absences += 1 }
+
+        #expect(place.lastPathComponent == "Documents")
+        #expect(absences == 2)
     }
 
     @Test("[SR-49bda4] tells the system to show the folder and to let the drummer create others in it")

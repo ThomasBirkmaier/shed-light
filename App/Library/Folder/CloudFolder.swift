@@ -3,19 +3,42 @@ import Foundation
 /// The folder of the app in iCloud Drive, into which the drummer puts songs.
 nonisolated struct CloudFolder: Sendable {
     /// The folder that Apple keeps for the app.
-    static let standard: Self = .init {
+    static let standard: Self = .init(pause: .seconds(searchPause)) {
         FileManager.default.url(forUbiquityContainerIdentifier: container)
     }
 
     /// The name of the container at Apple, which the property list and the entitlements of the app repeat.
     static let container: String = "iCloud.com.thomasbirkmaier.shedloop"
 
+    /// The seconds between two searches, so that a phone without iCloud Drive has next to nothing to do.
+    private static let searchPause: Int = 5
+
+    /// The time between two searches for a container that is not there.
+    private let pause: Duration
     /// Finds the container on the iPhone, or nothing if iCloud Drive is off.
     private let findContainer: @Sendable () -> URL?
 
     /// Uses a container that may not be there yet.
-    init(findContainer: @escaping @Sendable () -> URL?) {
+    init(pause: Duration, findContainer: @escaping @Sendable () -> URL?) {
+        self.pause = pause
         self.findContainer = findContainer
+    }
+
+    /// Opens the folder as soon as iCloud Drive has it.
+    ///
+    /// The system can deny a folder for a moment that is there, such as right after the start of the app.
+    ///
+    /// - Parameter reportAbsence: Learns each time that the folder is not there.
+    /// - Returns: The place of the folder.
+    /// - Throws: `CancellationError`, or the error of the system if the folder cannot be written.
+    func wait(reportAbsence: () -> Void) async throws -> URL {
+        while true {
+            if let place: URL = try await open() {
+                return place
+            }
+            reportAbsence()
+            try await Task.sleep(for: pause)
+        }
     }
 
     /// Opens the folder and makes sure that iCloud Drive shows it.

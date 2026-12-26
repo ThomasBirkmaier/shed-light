@@ -18,6 +18,14 @@ acceptance-criteria:
     text: Given a MIDI file and one recording that are both called "Drums", when they come in together, then the recording is the song.
   - key: f5g7
     text: Given two recordings with the same name in different formats, when they come in with their MIDI file, then the last one counts, and the app names the other one as left over.
+  - key: xt82
+    text: Given "Drums of War.mid", "Drums of War" and "Drums of War Drums", when they come in together, then the second one holds the song, the third one the drums, and the song is called "Drums of War".
+  - key: j06w
+    text: Given "Song.mid", "Song" and "Song no drums", when they come in together, then the last one is the song, and the app names "Song" as left over.
+  - key: pgpy
+    text: Given a MIDI file with another name and three recordings with the name of one song, one of everything, one without the drums and one of the drums, when they come in as the only files, then the song gets the last two, and the recording of everything is left over.
+  - key: s0w0
+    text: Given "Song with drums" beside "Song.mid" and "Song Drums", when they come in together, then the first one is the song, and the song is called "Song".
 verification-method: test
 derives-from:
   - { id: 0be16d21-160c-451c-b5ce-3fca846d363a, version: n2:e9f0d5b1c3a6c4bf, title: Practise a song from the own music program }

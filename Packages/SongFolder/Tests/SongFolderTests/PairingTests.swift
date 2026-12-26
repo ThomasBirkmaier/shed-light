@@ -1,7 +1,8 @@
-import Foundation
 import Testing
 
-@testable import ShedLoop
+import struct Foundation.URL
+
+@testable import SongFolder
 
 /// Checks how the app tells the song from its drums by the names of the files.
 @Suite("Names of recordings")
@@ -75,6 +76,52 @@ struct PairingTests {
         ] {
             #expect(Self.songs(files) == [files])
         }
+        let reversed: [String] = ["Drums final.wav", "My Song.wav", "My Song.mid"]
+        #expect(Self.songs(reversed) == [["My Song.wav", "Drums final.wav", "My Song.mid"]])
+    }
+
+    @Test(
+        "[SR-632eae/AK-xt82] leaves the word drums in the title of a song",
+        arguments: ["Drums of War", "Drum Solo"]
+    )
+    func keepsTitle(title: String) {
+        let files: [String] = ["\(title).wav", "\(title) Drums.wav", "\(title).mid"]
+
+        #expect(Self.songs(files) == [files])
+        #expect(Self.songs(["\(title) no drums.wav", files[1], files[2]])[0][0] == "\(title) no drums.wav")
+        #expect(files.map { name in Self.file(name).songTitle } == [title, title, title])
+    }
+
+    @Test("[SR-632eae/AK-j06w] never takes a recording of everything for the drums")
+    func leavesMix() {
+        let result: (songs: [[String?]], leftovers: [String]) = Self.pair([
+            "Song.mid", "Song no drums.wav", "Song.wav"
+        ])
+
+        #expect(result.songs == [["Song no drums.wav", nil, "Song.mid"]])
+        #expect(result.leftovers == ["Song.wav"])
+    }
+
+    @Test(
+        "[SR-632eae/AK-s0w0] knows a recording with the drums in it",
+        arguments: ["with", "mit", "w/", "incl."]
+    )
+    func knowsMix(word: String) {
+        let files: [String] = ["Song \(word) drums.wav", "Song Drums.wav", "Song.mid"]
+
+        #expect(Self.songs(files.map { name in name.replacing("/", with: ":") })[0][1] == "Song Drums.wav")
+        #expect(PartName("Song \(word) drums").title == "Song")
+        #expect(PartName("Song \(word) drums").part == nil)
+    }
+
+    @Test("[SR-632eae/AK-pgpy] leaves a recording of everything over next to the band and the drums")
+    func leavesMixOfOnlySong() {
+        let result: (songs: [[String?]], leftovers: [String]) = Self.pair([
+            "Song wo click.mp3", "Song Drums.mp3", "Song wo click wo drums.mp3", "Drums new.mid"
+        ])
+
+        #expect(result.songs == [["Song wo click wo drums.mp3", "Song Drums.mp3", "Drums new.mid"]])
+        #expect(result.leftovers == ["Song wo click.mp3"])
     }
 
     @Test("[SR-632eae/AK-m8fn] takes a recording with the name of the MIDI file for the song")

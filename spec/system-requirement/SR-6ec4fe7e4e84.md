@@ -1,0 +1,22 @@
+---
+id: 9ecc74b4-5af2-4bdd-a4dd-6ec4fe7e4e84
+type: system-requirement
+status: draft
+title: Keep an imported song when its files come into the folder
+rationale: The drummer has loops in the imported songs and would otherwise find each of them twice. Assumed.
+requirement-type: functional
+acceptance-criteria:
+  - key: hpfg
+    text: Given an imported song without an album, when files with its name come in the folder of an album, then the song gets these files, keeps its loops and stands in this album.
+  - key: wr7n
+    text: Given an imported song in another album, when files with its name come in the folder of an album, then the library gets a second song.
+  - key: tj7t
+    text: Given an imported song in an album, when files with its name come at the top of the folder and their recording does not name this album, then the library gets a second song.
+  - key: cz9g
+    text: Given an imported song in an album, when files with its name come at the top of the folder and their recording names this album, then the song gets these files and keeps its loops.
+verification-method: test
+derives-from:
+  - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }
+---
+
+The app must take the files of a new song in its folder for a song that the drummer imported before, if both have the same name and the imported song stands in the same album or in none.

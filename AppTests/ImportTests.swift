@@ -1,5 +1,6 @@
 import Foundation
 import PracticeCore
+import SongFolder
 import Testing
 
 @testable import ShedLoop
@@ -196,5 +197,56 @@ struct ImportTests {
         }
 
         #expect(kinds == [.midi, .midi, .audio, .audio, .audio, .audio, .drumMap])
+    }
+
+    @Test("[SR-046978/AK-hs67] takes title, album and order from the recordings")
+    func usesTags() async throws {
+        for (file, track): (String, Int) in [("a", 2), ("b", 1)] {
+            let sound: [UInt8] = MP3File.bytes(
+                title: "Song \(track)",
+                album: "My Album",
+                track: "\(track)/2"
+            )
+            try folder.write(sound, to: "\(file).mp3")
+            try folder.write(MIDIFile.bytes(bars: 2, keys: []), to: "\(file).mid")
+        }
+
+        await tray.add(["a.mp3", "a.mid", "b.mp3", "b.mid"].map { name in folder.url.appending(path: name) })
+        for draft: ImportDraft in tray.ready {
+            _ = try shelf.add(draft, drumMap: tray.drumMap)
+        }
+
+        #expect(shelf.library.albums.map(\.name) == ["My Album"])
+        #expect(shelf.library.songs(inAlbumNamed: "My Album").map(\.title) == ["Song 1", "Song 2"])
+    }
+
+    @Test("[SR-046978/AK-t1qy] keeps the title that the drummer entered and the album of a folder")
+    func keepsOwnTitle() async throws {
+        let sound: [UInt8] = MP3File.bytes(title: "Song", album: "Tags", track: "1")
+        try folder.write(sound, to: "Folder/a.mp3")
+        try folder.write(MIDIFile.bytes(bars: 2, keys: []), to: "Folder/a.mid")
+        let place: URL = folder.url.appending(path: "Folder", directoryHint: .isDirectory)
+        await tray.add([place])
+        let draft: ImportDraft = try #require(tray.drafts.first)
+        #expect(draft.title == "Song")
+        draft.title = "Mine"
+
+        await tray.add([try folder.write(MIDIFile.bytes(bars: 4, keys: []), to: "Other/b.mid")])
+
+        #expect(tray.drafts.map(\.title).contains("Mine"))
+        #expect(draft.album == "Folder")
+    }
+
+    @Test("[SR-046978/AK-mn0c] puts a song from the folder at the place of its track")
+    func ordersSongsFromFolder() async throws {
+        let cloud: CloudRehearsal = try .init()
+        for (file, track): (String, Int) in [("a", 2), ("b", 3), ("c", 1)] {
+            let sound: [UInt8] = MP3File.bytes(title: "Song \(track)", album: "Tags", track: "\(track)/3")
+            try cloud.write(sound, to: "Album/\(file).mp3")
+            try cloud.writeScore("Album/\(file).mid", bars: 2, keys: [])
+            try await cloud.sync()
+        }
+
+        #expect(cloud.albums == ["Album": ["Song 1", "Song 2", "Song 3"]])
     }
 }

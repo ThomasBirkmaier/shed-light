@@ -37,13 +37,8 @@ nonisolated final class AudioFileReader {
     ///   - use: Takes the samples of a piece for the left and for the right ear.
     /// - Throws: The error of the system if it cannot read the file.
     static func readPieces(of file: URL, use: ([Float], [Float]) -> Void) throws {
-        guard
-            let format: AVAudioFormat = .stereo,
-            let piece: AVAudioPCMBuffer = .init(pcmFormat: format, frameCapacity: pieceLength)
-        else {
-            throw SoundError.noOutput
-        }
-        let reader: Self = try .init(file, format: format)
+        let piece: AVAudioPCMBuffer = try makePiece()
+        let reader: Self = try .init(file, format: piece.format)
         while try reader.read(into: piece), let sides = unsafe piece.floatChannelData {
             let count: Int = .init(piece.frameLength)
             use(
@@ -51,6 +46,29 @@ nonisolated final class AudioFileReader {
                 unsafe Array(UnsafeBufferPointer(start: sides[1], count: count))
             )
         }
+    }
+
+    /// Reads only the start of a file, to find out whether the app can play it.
+    ///
+    /// - Parameter file: The place of the file.
+    /// - Throws: `SoundError.emptyRecording` if the file holds no sound, or the error of the system.
+    @concurrent
+    static func check(_ file: URL) async throws {
+        let piece: AVAudioPCMBuffer = try makePiece()
+        guard try Self(file, format: piece.format).read(into: piece) else {
+            throw SoundError.emptyRecording
+        }
+    }
+
+    /// Returns room for the next frames of a file.
+    private static func makePiece() throws -> AVAudioPCMBuffer {
+        guard
+            let format: AVAudioFormat = .stereo,
+            let piece: AVAudioPCMBuffer = .init(pcmFormat: format, frameCapacity: pieceLength)
+        else {
+            throw SoundError.noOutput
+        }
+        return piece
     }
 
     /// Throws the error that a status of the system stands for.

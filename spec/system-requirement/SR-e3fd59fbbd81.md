@@ -1,0 +1,34 @@
+---
+id: 3ae5ea68-87f4-473e-b74c-e3fd59fbbd81
+type: system-requirement
+status: draft
+title: Take new versions from the folder
+rationale: The drummer exports under the same name as before, and the loops of the song stay useful after a correction.
+requirement-type: functional
+acceptance-criteria:
+  - key: v2h1
+    text: Given a song from the folder, when one of its files gets new content, then the song gets this file and keeps the others.
+  - key: frns
+    text: Given a song without a recording of the drums, when one with the name of the song comes into its folder, then the song gets it.
+  - key: jv0x
+    text: Given a song whose recording is "Song.mp3", when "Song.wav" comes into its folder later, then the song gets the new recording.
+  - key: pg1c
+    text: Given a song whose recording is called "Song without drums", when "Song" comes into its folder later, then the song keeps its recording.
+  - key: jj1j
+    text: Given the only song of a folder, when a recording with another name comes and the old recording is gone, then the song keeps its recording, because the new one can belong to the next song.
+  - key: d0br
+    text: Given the only song of a folder, when a recording with another name comes and the old recording is still there, then the song keeps its recording.
+  - key: ftfy
+    text: Given a folder with a single song whose files are all gone, when the files of another song come, then the library gets a second song.
+  - key: shvw
+    text: Given a song whose recording the drummer has renamed from "Song" to "Song Drums", when a new recording "Song" comes, then the song gets this one for the band and the renamed one for the drums.
+  - key: m7n2
+    text: Given a song that has its own MIDI file instead of the one it had before, when a recording with the name of the old MIDI file comes, then the library gets a second song with these two files.
+verification-method: test
+derives-from:
+  - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }
+based-on:
+  - { id: 44f999e5-e35b-4e2d-957c-6c8e0cc8674a, version: n2:17e2f94e0bd59eeb, title: Folder of the app in iCloud Drive }
+---
+
+The app must put a changed or added file of a song in the folder in the place of the file that the song has for the same part. The parts of a song are the MIDI file, the recording of the band and the recording of the drums.

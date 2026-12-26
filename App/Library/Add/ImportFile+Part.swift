@@ -1,6 +1,8 @@
+import SongFolder
+
 extension ImportFile {
     /// Tells whether one song has room for only one of two files, whatever their names are.
-    nonisolated func isForSamePart(as other: Self) -> Bool {
+    func isForSamePart(as other: Self) -> Bool {
         guard kind == .audio else {
             return kind == other.kind
         }

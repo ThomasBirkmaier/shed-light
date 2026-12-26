@@ -133,6 +133,21 @@ struct ListTests {
         #expect(app.practice?.session == left)
     }
 
+    @Test("[SR-c21cc4/AK-w9rn] comes back to the same bars after the song got new files")
+    func keepsPlaceInNewFiles() async throws {
+        let bars: Int = 12
+        app.practice?.send(.loopBars(2..<4))
+        await app.pick(songs.last, from: nil)
+
+        app.openTray(replacing: songs.first)
+        await app.receive([try folder.write(MIDIFile.bytes(bars: bars, keys: []), to: "New.mid")])
+        await app.takeSongs()
+
+        #expect(app.settings.openSong == songs.first)
+        #expect(app.practice?.session.song.practiceBars.count == bars)
+        #expect(app.practice?.session.loopBars == 2..<4)
+    }
+
     @Test("[SR-5482cf/AK-g3wt] brings back the levels of a song when the drummer opens it again")
     func keepsLevels() async {
         app.settings.sound.band.isMuted = true

@@ -59,6 +59,12 @@ assumed.
   the song, and a thin Swift interface around it in `Sources/AudioEngine`. It
   knows no device, so all of its tests render to memory on Linux. The app only
   calls `AudioEngine`.
+- `App/Library/Folder` follows the folder in iCloud Drive: `FolderKeeper` takes
+  each look into the folder, `FolderIntake` brings the files into the library.
+  Only `CloudWatch` and `CloudFolder` know iCloud, so the tests use a plain folder.
+- `Packages/SongFolder` finds out which files belong to which song, by their names
+  and by what the library took before. It reads no file: the app tells it what
+  the folder in iCloud Drive holds and does what it plans.
 - `third_party/` in a package holds unchanged copies of libraries. Each of them
   stands in `THIRD-PARTY.md` with its version and license, and the app shows the
   licenses.

@@ -1,4 +1,5 @@
 import Foundation
+import SongFolder
 import UniformTypeIdentifiers
 
 extension ImportFile.Kind {

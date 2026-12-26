@@ -78,7 +78,10 @@ struct WidePractice: View {
                 LibraryButton(app: app)
                     .offset(x: -Metrics.buttonShift, y: -Metrics.buttonShift)
                 Spacer(minLength: 0)
+                NewsHint(model: model)
+                    .frame(minHeight: Theme.touchSize)
                 SoundHint(app: app, open: openSync)
+                    .padding(.leading, Theme.margin)
             }
             .padding(.top, Metrics.edge)
             .padding(.leading, leading)

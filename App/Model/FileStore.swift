@@ -1,13 +1,16 @@
 import Foundation
 import PracticeCore
+import SongFolder
 
 /// Keeps the data of the app as files in a folder.
-final class FileStore: AppStore, SongStore {
+final class FileStore: AppStore, FolderStore, SongStore {
     /// The names of the files.
     private enum FileName {
         static let settings: String = "settings.json"
         static let demo: String = "demo.json"
         static let library: String = "library.json"
+        /// What the library took from the folder in iCloud Drive.
+        static let folderMemory: String = "folder.json"
         /// The folder that holds a folder for each song.
         static let songs: String = "songs"
         /// The changes and the progress in a song.
@@ -56,6 +59,14 @@ final class FileStore: AppStore, SongStore {
 
     func save(library: Library) throws {
         try write(library, to: folder.appending(path: FileName.library))
+    }
+
+    func folderMemory() throws -> FolderMemory? {
+        try read(FolderMemory.self, from: folder.appending(path: FileName.folderMemory))
+    }
+
+    func save(folderMemory: FolderMemory) throws {
+        try write(folderMemory, to: folder.appending(path: FileName.folderMemory))
     }
 
     func record(of song: LibrarySong.ID) throws -> SongRecord? {
@@ -107,18 +118,22 @@ final class FileStore: AppStore, SongStore {
         try put(file, at: target, insteadOf: try recording(name, in: folder))
     }
 
-    /// Copies a file into the store, and only then deletes the one whose place it takes.
+    /// Copies a file into the store, where it takes the place of the old one in a single step.
     ///
-    /// Without enough room, the old file stays, and the new one is still there for another try.
+    /// So the song has one of the two at any time, also if the room is not enough or the app ends in between.
     private func put(_ file: URL, at place: URL, insteadOf old: URL?) throws {
         let manager: FileManager = .default
         let copy: URL = place.deletingLastPathComponent().appending(path: UUID().uuidString)
         defer { try? manager.removeItem(at: copy) }
         try manager.copyItem(at: file, to: copy)
-        if let old: URL, manager.fileExists(atPath: old.path(percentEncoded: false)) {
+        if manager.fileExists(atPath: place.path(percentEncoded: false)) {
+            _ = try manager.replaceItemAt(place, withItemAt: copy)
+        } else {
+            try manager.moveItem(at: copy, to: place)
+        }
+        if let old: URL, old.lastPathComponent != place.lastPathComponent {
             try manager.removeItem(at: old)
         }
-        try manager.moveItem(at: copy, to: place)
     }
 
     func removeDrums(of song: LibrarySong.ID) throws {

@@ -12,9 +12,34 @@ A song needs its audio file and the MIDI file with its drums. The drums can also
 have an audio file of their own, which is called like the song with "Drums" at
 the end; they then have a loudness of their own. Both audio files start at the
 same moment. The MIDI file can start later: the app finds its place and puts
-empty bars before it. In the app, tap the list of the songs at the top left, then
-the plus, and choose the files together. Files with the same name belong
-together, and a folder becomes an album. AirDrop works as well.
+empty bars before it.
+
+The app has a folder of its own in iCloud Drive, called ShedLoop. Export the files
+of a song straight into it, and the song comes into the open app by itself, as
+soon as iCloud has brought the files to the iPhone. After a change, export it
+again under the same names: the app takes the new version and keeps your loops.
+Files with the same name belong together. Title, album and track come from the
+tags of the recording, and a folder that you make in there becomes an album. iOS
+gives a closed app no certain moment for such work, so the app catches up when
+you open it. A song never goes away because its files do.
+
+Export from Logic Pro like this:
+
+1. Turn the metronome off, because ShedLoop makes the click itself. Turn Cycle mode
+   off and select nothing, so that every bounce covers the whole song.
+2. Mute the drums and choose File > Bounce. Turn "Add to Project" off, because
+   Logic otherwise refuses to replace the file later. Save it as `My Song` in the
+   folder ShedLoop. For an MP3 file, "ID3 Settings" in the same window takes the
+   title, the album and the track.
+3. If you want the drums as well, bounce them alone as `My Song Drums`.
+4. Select the MIDI region of the drums and choose File > Export > Selection as
+   MIDI File. Save it as `My Song` in the same folder.
+
+Logic offers the last folder again for the next bounce. When it asks, click
+Replace. Keep the Logic project itself in another place.
+
+You can also add files by hand: tap the list of the songs at the top left, then
+the plus, and choose the files together. AirDrop works as well.
 
 Markers in the MIDI file become the sections of the song. The app suggests the
 fills, and it reads drum maps of Addictive Drums 2.

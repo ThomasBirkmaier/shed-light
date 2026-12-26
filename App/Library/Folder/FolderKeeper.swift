@@ -1,0 +1,141 @@
+import Observation
+import PracticeCore
+import SongFolder
+
+/// Keeps the library like the folder of the app and tells what waits there.
+@Observable
+final class FolderKeeper {
+    /// Whether the app reaches the folder.
+    enum State {
+        /// iCloud Drive is off, so the folder does not exist.
+        case missing
+        /// The app knows what stands in the folder.
+        case open
+        /// The app has not seen the folder yet.
+        case unknown
+    }
+
+    /// Whether the app reaches the folder.
+    private(set) var state: State = .unknown
+    /// The files that are not in the library, with the reasons.
+    private(set) var waiting: [WaitingFile] = []
+    /// Why the last look did not bring everything into the library, or nothing if it did.
+    private(set) var problem: String?
+
+    /// Brings the files into the library.
+    @ObservationIgnored private let intake: FolderIntake
+    /// The last look into the folder.
+    @ObservationIgnored private var lastLook: FolderLook?
+    /// Tells whether the last look still has to be compared with the library.
+    @ObservationIgnored private var isLookNew: Bool = false
+    /// The work on the looks, or nothing while there is none.
+    @ObservationIgnored private var work: Task<Void, Never>?
+
+    /// Gets ready for a folder.
+    ///
+    /// - Parameter intake: Brings the files into the library.
+    init(intake: FolderIntake) {
+        self.intake = intake
+    }
+
+    /// Notes that iCloud Drive is off.
+    func loseFolder() {
+        state = .missing
+        waiting = []
+    }
+
+    /// Takes everything into the library that is new in the folder, as soon as no song plays.
+    ///
+    /// The work goes on by itself after this function has returned.
+    ///
+    /// - Parameter look: The content of the folder.
+    func take(_ look: FolderLook) async {
+        state = .open
+        lastLook = look
+        isLookNew = true
+        let plan: FolderPlan = intake.plan(for: look)
+        waiting = plan.waiting
+        if work == nil {
+            work = Task { await workThroughLooks() }
+        }
+        await look.source.fetch(plan.missing)
+    }
+
+    /// Waits until the library has everything from the looks so far.
+    func finish() async {
+        await work?.value
+    }
+
+    /// Takes the songs in the folder again that the drummer has deleted, and tries again to read damaged files.
+    func takeAllSongs() async {
+        await attempt { try intake.forgetMissingSongs() }
+        if let lastLook: FolderLook {
+            await take(lastLook)
+        }
+    }
+
+    /// Leaves a song that the drummer has just deleted out until its files change again.
+    func leaveOut(_ song: LibrarySong.ID) async {
+        if let lastLook: FolderLook {
+            await attempt { try intake.leaveOut(song, in: lastLook) }
+            waiting = intake.plan(for: lastLook).waiting
+        }
+    }
+
+    /// Finds the songs from the folder with keys that no drum map knows.
+    func songsWithUnknownKeys() async -> [LibrarySong] { await intake.songsWithUnknownKeys() }
+
+    /// Compares the newest look with the library until no newer one comes.
+    private func workThroughLooks() async {
+        while isLookNew {
+            await intake.waitForPause()
+            if let lastLook: FolderLook {
+                isLookNew = false
+                await work(through: lastLook)
+            }
+        }
+        work = nil
+    }
+
+    /// Takes one change after the other, so that one that fails does not keep the others away.
+    private func work(through look: FolderLook) async {
+        problem = nil
+        await attempt { try await intake.follow(look) }
+        for map: FolderFile in intake.plan(for: look).drumMaps {
+            await intake.waitForPause()
+            await attempt { try await intake.take(drumMap: map, of: look) }
+        }
+        var tried: Set<SongChange> = []
+        while let change: SongChange = await nextChange(in: look, besides: tried) {
+            tried.insert(change)
+            await attempt { try await intake.take(change, of: look) }
+        }
+        guard !isLookNew else {
+            // The newer look comes next, and its files already stand on the screen.
+            return
+        }
+        let plan: FolderPlan = intake.plan(for: look)
+        waiting = plan.waiting
+        await attempt { try intake.leaveNeedlessFiles(in: plan, of: look) }
+    }
+
+    /// Waits until no song plays and finds the next change, or returns nothing if a newer look has to come first.
+    ///
+    /// Each change can lead to another plan for the rest.
+    private func nextChange(in look: FolderLook, besides tried: Set<SongChange>) async -> SongChange? {
+        await intake.waitForPause()
+        return isLookNew
+            ? nil : intake.plan(for: look).changes.first { change in !tried.contains(change) }
+    }
+
+    /// Does one step and keeps the reason if it fails.
+    private func attempt(_ step: () async throws -> Void) async {
+        do {
+            try await step()
+        } catch FolderError.changed {
+            // The system tells about the new version, and the next look finds it.
+        } catch {
+            problem = ErrorWords.text(for: error)
+        }
+    }
+}

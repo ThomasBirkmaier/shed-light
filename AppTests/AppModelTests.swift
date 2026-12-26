@@ -111,6 +111,7 @@ struct AppModelTests {
         let bars: Int = 12
         let app: AppModel = try await importSong("Song")
         let song: LibrarySong.ID = try #require(app.shelf?.library.songs.first?.id)
+        app.practice?.send(.loopBars(1..<3))
         app.isLibraryOpen = true
         app.openTray(replacing: song)
 
@@ -121,6 +122,93 @@ struct AppModelTests {
         #expect(app.shelf?.library.songs.map(\.id) == [song])
         #expect(app.practice?.title == "Song")
         #expect(app.practice?.session.song.practiceBars.count == bars)
+        #expect(app.practice?.session.stage == .bars)
+        #expect(app.practice?.session.loopBars == 1..<3)
         #expect(!app.isLibraryOpen)
+    }
+
+    @Test("[SR-6ca7dd/AK-n6p5] keeps the loop when the drummer picks the open song while it gets new files")
+    func keepsLoopOfPickedSong() async throws {
+        let app: AppModel = try await importSong("Song")
+        app.practice?.send(.loopBars(1..<3))
+        app.isLibraryOpen = true
+        let opening: Task<Void, Never> = .init { await app.reopen() }
+        await Task.yield()
+        #expect(app.openingSong != nil)
+
+        await app.pick(app.settings.openSong, from: nil)
+        await opening.value
+
+        #expect(!app.isLibraryOpen)
+        #expect(app.practice?.session.loopBars == 1..<3)
+    }
+
+    @Test("[SR-6ca7dd/AK-p3zw] [SR-6ca7dd/AK-n6p5] shows a new version of the open song in the same loop")
+    func showsNewVersion() async throws {
+        // [SR-6ca7dd/AK-gm2v]
+        let bars: Int = 12
+        let app: AppModel = .init(store: store)
+        await app.start()
+        let keeper: FolderKeeper = try #require(app.keeper)
+        let reader: FolderReader = .init(root: folder.url.appending(path: "Cloud"))
+        _ = try folder.writeSong("Cloud/Song", lateBy: 0)
+        await keeper.take(try await reader.look())
+        await keeper.finish()
+        await app.open(try #require(app.shelf?.library.songs.first?.id))
+
+        _ = try folder.writeSong("Cloud/Other", lateBy: 0)
+        await keeper.take(try await reader.look())
+        await keeper.finish()
+        #expect(app.practice?.title == "Song")
+        #expect(app.practice?.news == nil)
+
+        app.practice?.send(.loopBars(1..<3))
+        try folder.write(MIDIFile.bytes(bars: bars, keys: []), to: "Cloud/Song.mid")
+        await keeper.take(try await reader.look())
+        await keeper.finish()
+        #expect(app.practice?.title == "Song")
+        #expect(app.practice?.session.song.practiceBars.count == bars)
+        #expect(app.practice?.session.stage == .bars)
+        #expect(app.practice?.session.loopBars == 1..<3)
+        #expect(app.practice?.news == "New version")
+        app.practice?.send(.togglePlayback)
+        #expect(app.practice?.news == nil)
+    }
+
+    @Test("[SR-6ca7dd/AK-j0t8] lets a song play on before new files come in")
+    func waitsForPause() async throws {
+        let app: AppModel = try await importSong("Song")
+        app.practice?.send(.togglePlayback)
+        #expect(app.practice?.session.isPlaying == true)
+
+        let wait: Task<Bool, Never> = .init {
+            await app.waitForPause()
+            return app.practice?.session.isPlaying == true
+        }
+        await Task.yield()
+        app.practice?.stop()
+
+        #expect(await !wait.value)
+    }
+
+    @Test("[SR-6ca7dd/AK-f1v1] changes nothing in a song that opens again with new files")
+    func locksClosingSong() async throws {
+        let app: AppModel = try await importSong("Song")
+        let old: PracticeModel = try #require(app.practice)
+        let record: SongRecord = old.session.record
+
+        let opening: Task<Void, Never> = .init { await app.reopen() }
+        await Task.yield()
+        old.send(.togglePlayback)
+        let bars: [PracticeBar] = old.session.song.practiceBars
+        old.send(.addSectionStart(bars[1].range.lowerBound, name: "Break"))
+        #expect(!old.session.isPlaying)
+        #expect(old.session.record == record)
+        #expect(old.news == "Getting new files")
+
+        await opening.value
+        app.practice?.send(.togglePlayback)
+        #expect(app.practice !== old)
+        #expect(app.practice?.session.isPlaying == true)
     }
 }

@@ -1,7 +1,7 @@
 /// Reads the name of a file: the song that it belongs to and the part of the song that it holds.
 ///
 /// Music programs and drummers write the part before or after the name of the song, such as "Song Drums".
-nonisolated struct PartName: Hashable {
+public struct PartName: Hashable, Sendable {
     /// The words for a recording of the drums alone.
     private static let drums: Set<String> = ["drum", "drums"]
     /// The words for a click, which a recording should do without.
@@ -10,25 +10,38 @@ nonisolated struct PartName: Hashable {
     private static let negations: Set<[String]> = [
         ["minus"], ["no"], ["ohne"], ["w", "o"], ["without"], ["wo"]
     ]
+    /// The words that make a recording of everything out of the one after them, as in "Song with drums".
+    private static let additions: Set<[String]> = [
+        ["incl"], ["including"], ["inkl"], ["mit"], ["w"], ["with"]
+    ]
     /// The words for a recording of all others.
     private static let band: Set<String> = ["backing", "band", "instrumental", "playback"]
 
     /// The name of the song as the file writes it, or nothing if the name says only the part.
-    let title: String
+    public let title: String
     /// The words of the title in small letters.
-    let song: String
+    public let song: String
     /// The part, or nothing if the name does not say it.
-    let part: RecordingPart?
+    public let part: RecordingPart?
+
+    /// What two names of the same song have in common, also if both say only the part.
+    let songKey: String
+    /// Tells whether the name starts with the drums, which can also be the title of the song.
+    let startsWithDrums: Bool
 
     /// Reads a name without its extension.
-    init(_ name: String) {
+    public init(_ name: String) {
         var words: [Substring] = Self.words(of: name)
+        startsWithDrums = words.first.map { word in Self.drums.contains(word.lowercased()) } == true
         var found: RecordingPart?
         // A name can say more than one thing, as in "Song without click without drums".
         while let last: String = words.last?.lowercased() {
-            let negation: Int = Self.negationLength(at: words.dropLast())
+            let negation: Int = Self.length(of: Self.negations, at: words.dropLast())
             let isNegated: Bool = negation > 0
-            if Self.drums.contains(last) {
+            let addition: Int = Self.length(of: Self.additions, at: words.dropLast())
+            if Self.drums.contains(last), addition > 0 {
+                words.removeLast(addition)
+            } else if Self.drums.contains(last) {
                 found = found ?? (isNegated ? .band : .drums)
             } else if Self.band.contains(last), !isNegated {
                 found = found ?? .band
@@ -37,27 +50,35 @@ nonisolated struct PartName: Hashable {
             }
             words.removeLast(1 + negation)
         }
-        if let first: String = words.first?.lowercased(), Self.drums.contains(first), found != .band {
+        if found == nil, startsWithDrums, Self.isFirstWordApart(words, in: name) {
             words.removeFirst()
             found = .drums
         }
         title = Self.title(from: words, in: name)
         song = words.map { word in word.lowercased() }.joined(separator: " ")
+        songKey = song.isEmpty ? "/\(name.lowercased())" : song
         part = found
     }
 
     /// Tells whether two names belong to the same song.
-    static func areOfSameSong(_ first: String, _ second: String) -> Bool {
-        let words: String = Self(first).song
-        return first.lowercased() == second.lowercased() || !words.isEmpty && words == Self(second).song
+    public static func areOfSameSong(_ first: String, _ second: String) -> Bool {
+        Self(first).songKey == Self(second).songKey
     }
 
-    /// Returns the number of words at the end that turn the next one around.
-    private static func negationLength(at words: ArraySlice<Substring>) -> Int {
-        negations
-            .filter { phrase in words.suffix(phrase.count).map { word in word.lowercased() } == phrase }
-            .map(\.count)
-            .max() ?? 0
+    /// Returns the number of words at the end that are one of some phrases.
+    private static func length(of phrases: Set<[String]>, at words: ArraySlice<Substring>) -> Int {
+        let ends: [[String]] = phrases.filter { phrase in
+            words.suffix(phrase.count).map { word in word.lowercased() } == phrase
+        }
+        return ends.map(\.count).max() ?? 0
+    }
+
+    /// Tells whether a sign follows the first word, as in "Drums - Song", and not only a space as in "Drums of War".
+    private static func isFirstWordApart(_ words: [Substring], in name: String) -> Bool {
+        guard let first: Substring = words.first, let next: Substring = words.dropFirst().first else {
+            return false
+        }
+        return !name[first.endIndex..<next.startIndex].allSatisfy(\.isWhitespace)
     }
 
     /// Splits a text at everything that is no letter and no digit.

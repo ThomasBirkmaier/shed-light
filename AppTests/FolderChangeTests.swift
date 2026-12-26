@@ -1,0 +1,133 @@
+import PracticeCore
+import SongFolder
+import Testing
+
+@testable import ShedLoop
+
+/// Checks that the folder in iCloud Drive and the hands of the drummer do not get in the way of each other.
+@Suite("Songs from the folder beside the changes of the drummer")
+struct FolderChangeTests {
+    /// The number of bars of each new song in the folder.
+    private static let bars: Int = 8
+    /// The number of bars after a change of the song.
+    private static let newBars: Int = 12
+    /// A key that the map of General MIDI does not know.
+    private static let unknownKey: UInt8 = 60
+    /// A drum map that gives this key a drum.
+    private static let drumMap: [UInt8] = .init("MAP_KeyMap_060 = 69".utf8)
+
+    /// The folder and the library.
+    private let cloud: CloudRehearsal
+
+    /// Prepares an empty folder and an empty library.
+    init() throws {
+        cloud = try CloudRehearsal()
+    }
+
+    @Test("[SR-6ca7dd/AK-j0t8] [SR-6ca7dd/AK-rrb9] reads no file while a song plays")
+    func waitsForSong() async throws {
+        try cloud.writeSong("Song")
+        try cloud.writeSong("Next")
+        let stage: TestStage = cloud.stage
+        var copyCount: Int = 0
+        let look: FolderLook = try await cloud.look {
+            #expect(!stage.isPlaying)
+            copyCount += 1
+        }
+        cloud.stage.isPlaying = true
+        await cloud.keeper.take(look)
+        _ = try await cloud.look()
+        #expect(copyCount == 0)
+
+        cloud.stage.isPlaying = false
+        await cloud.keeper.finish()
+
+        #expect(copyCount == look.files.count)
+        #expect(cloud.songs.count == 2)
+    }
+
+    @Test("[SR-05a410/AK-wbk4] leaves a song out that the drummer deletes while the app reads its new files")
+    func leavesDeletedSong() async throws {
+        try cloud.writeSong("Song")
+        try await cloud.sync()
+        try cloud.writeScore("Song.mid", bars: Self.newBars, keys: [])
+
+        let shelf: SongShelf = cloud.shelf
+        await cloud.keeper.take(
+            try await cloud.look {
+                for song: LibrarySong in shelf.library.songs {
+                    #expect(throws: Never.self) { try shelf.remove(song.id) }
+                }
+            }
+        )
+        await cloud.keeper.finish()
+        try await cloud.sync()
+
+        #expect(cloud.songs.isEmpty)
+        #expect(cloud.keeper.waiting.map(\.reason) == [.deleted, .deleted])
+    }
+
+    @Test("[SR-05a410/AK-v9hz] leaves all recordings of a deleted song out")
+    func leavesNeedlessRecording() async throws {
+        try cloud.write(MP3File.bytes(title: "Song", album: "Live", track: "1"), to: "Song no drums.mp3")
+        try cloud.writeSong("Song")
+        try await cloud.sync()
+        #expect(cloud.keeper.waiting.map(\.reason) == [.surplus])
+
+        let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
+        try cloud.shelf.remove(song)
+        await cloud.keeper.leaveOut(song)
+        try await cloud.sync()
+
+        #expect(cloud.songs.isEmpty)
+        #expect(cloud.keeper.waiting.map(\.reason) == [.deleted, .deleted, .deleted])
+    }
+
+    @Test("[SR-05a410/AK-ygbm] leaves a song out that the drummer deletes before its new files are read")
+    func leavesSongWithNewFiles() async throws {
+        try cloud.writeSong("Song")
+        try await cloud.sync()
+        try cloud.writeScore("Song.mid", bars: Self.newBars, keys: [])
+        cloud.stage.isPlaying = true
+        await cloud.keeper.take(try await cloud.look())
+
+        let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
+        try cloud.shelf.remove(song)
+        await cloud.keeper.leaveOut(song)
+        cloud.stage.isPlaying = false
+        await cloud.keeper.finish()
+
+        #expect(cloud.songs.isEmpty)
+        #expect(cloud.keeper.waiting.map(\.reason) == [.deleted, .deleted])
+    }
+
+    @Test("[SR-7e4e84/AK-tj7t] leaves an imported song of an album alone when files come at the top")
+    func keepsSongOfAlbum() async throws {
+        try await cloud.importSong("Song", from: "Live")
+
+        try cloud.writeSong("Song")
+        try await cloud.sync()
+
+        #expect(cloud.albums == ["Live": ["Song"]])
+        #expect(cloud.shelf.library.singles.map(\.title) == ["Song"])
+    }
+
+    @Test("[SR-99dc5e/AK-fhhm] gives a song the drum map of the folder that it moves into")
+    func givesDrumMapToMovedSong() async throws {
+        try cloud.write(Self.drumMap, to: "Album/Kit.AD2Map")
+        try cloud.writeSong("Album/First")
+        try cloud.writeSong("Second")
+        try cloud.writeScore("Second.mid", bars: Self.bars, keys: [Self.unknownKey])
+        try await cloud.sync()
+        #expect(try await cloud.firstDrums()["Second"] == .other)
+
+        try cloud.move("Second.mid", to: "Album/Second.mid")
+        try cloud.move("Second.wav", to: "Album/Second.wav")
+        try await cloud.sync()
+
+        #expect(cloud.albums == ["Album": ["First", "Second"]])
+        #expect(try await cloud.firstDrums()["Second"] == .china)
+        let song: LibrarySong? = cloud.songs.first { song in song.title == "Second" }
+        #expect(cloud.stage.changes.last == Set([song?.id].compactMap(\.self)))
+    }
+}

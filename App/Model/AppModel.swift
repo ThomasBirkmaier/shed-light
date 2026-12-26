@@ -11,6 +11,8 @@ final class AppModel {
     private(set) var shelf: SongShelf?
     /// The covers of the songs.
     let covers: CoverRack = .init()
+    /// Keeps the library like the folder in iCloud Drive, or nothing if the app cannot do that.
+    private(set) var keeper: FolderKeeper?
     /// The songs that wait to come into the library, or nothing if none do.
     var tray: ImportTray?
     /// Tells whether the library is on the screen, and not the notes.
@@ -60,13 +62,13 @@ final class AppModel {
     /// Files that came from another app before this one was ready.
     @ObservationIgnored private var waitingFiles: [URL] = []
     /// Keeps what the drummer changes.
-    @ObservationIgnored private let store: any AppStore & SongStore
+    @ObservationIgnored private let store: any AppStore & FolderStore & SongStore
 
     /// Tells whether the next song of a list is about to start.
     var isGoingOn: Bool { goingOn != nil }
 
     /// Creates the state of an app that keeps its data in a store.
-    init(store: any AppStore & SongStore) {
+    init(store: any AppStore & FolderStore & SongStore) {
         self.store = store
     }
 
@@ -100,6 +102,7 @@ final class AppModel {
         } catch {
             problem = Problem(title: "The library could not be read", error: error)
         }
+        keeper = makeKeeper(store: store)
         if let song: LibrarySong.ID = settings.openSong {
             await open(song)
         }
@@ -160,12 +163,16 @@ final class AppModel {
             guard isNewest(), isWanted() else {
                 return false
             }
+            let old: PracticeModel? = id == settings.openSong ? practice : nil
             try await show(
                 session(of: id, song: opened.song, record: opened.record),
                 title: entry.title,
                 recordings: opened.recordings
             ) { [shelf] session in
                 try shelf.save(session, of: id)
+            }
+            if let old: PracticeModel {
+                practice?.keepRestingLoop(of: old)
             }
             settings.open(id)
             return true
@@ -199,19 +206,6 @@ final class AppModel {
         ) { [weak self] in await self?.reopen() }
         tray = new
         return new
-    }
-
-    /// Deletes a song; if it is open, the song that comes with the app takes its place.
-    func remove(_ id: LibrarySong.ID) async {
-        if id == openingSong || id == settings.openSong {
-            await loadDemo()
-        }
-        do {
-            try shelf?.remove(id)
-            settings.forget(id)
-        } catch {
-            problem = Problem(title: "The song could not be deleted", error: error)
-        }
     }
 
     /// Opens a song after those before, unless the drummer asks for another one in the meantime.
@@ -267,14 +261,21 @@ final class AppModel {
         practice?.zoom = settings.zoom
         practice?.zoomChanged = { [weak self] zoom in self?.settings.zoom = zoom }
         practice?.songEnded = { [weak self] in self?.goOn() }
+        // A new song silences the click of a measurement.
+        sync?.restart()
     }
 
-    /// Returns the state in which the drummer left a song, or its first one if the song is new or has changed since.
+    /// Returns the state in which the drummer left a song, or its first one if the song is new.
+    ///
+    /// If the files of the song have changed since, the loop moves to its place in the new ones.
     private func session(of id: LibrarySong.ID?, song: Song, record: SongRecord) -> PracticeSession {
         rememberSession()
         let new: PracticeSession = .init(song: song, record: record, settings: settings.practice)
-        guard var old: PracticeSession = sessions[id], old.song == song, old.record == record else {
+        guard var old: PracticeSession = sessions[id] else {
             return new
+        }
+        guard old.song == song, old.record == record else {
+            return new.resumed(from: old)
         }
         if old.isPlaying {
             _ = old.handle(.togglePlayback)

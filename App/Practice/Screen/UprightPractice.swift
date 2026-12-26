@@ -29,7 +29,10 @@ struct UprightPractice: View {
                     .font(.system(size: Theme.TextSize.body, weight: .semibold))
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                NewsHint(model: model)
+                    .padding(.leading, Theme.spacing)
                 SoundHint(app: app, open: openSync)
+                    .padding(.leading, Theme.spacing)
             }
             .padding(.leading, Metrics.titleSpace)
             .padding(.trailing, Theme.screenMargin)

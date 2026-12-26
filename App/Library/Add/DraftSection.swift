@@ -39,7 +39,7 @@ struct DraftSection: View {
             replacement
             state
         } header: {
-            if let album: String = draft.files.album {
+            if let album: String = draft.album {
                 Text(album)
             }
         }

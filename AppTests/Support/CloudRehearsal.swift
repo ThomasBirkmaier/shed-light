@@ -1,0 +1,120 @@
+import Foundation
+import PracticeCore
+
+@testable import ShedLoop
+
+/// A folder that a drummer fills, together with a library that follows it.
+struct CloudRehearsal {
+    /// The name of the folder of the app.
+    private static let folder: String = "Cloud"
+
+    /// Keeps the library.
+    let store: FileStore
+    /// The library.
+    let shelf: SongShelf
+    /// The practice of the drummer.
+    let stage: TestStage = .init()
+    /// Follows the folder.
+    let keeper: FolderKeeper
+
+    /// The files of the test.
+    private let files: WorkFolder
+    /// Reads the folder.
+    private let reader: FolderReader
+
+    /// The songs of the library in the order in which they came.
+    var songs: [LibrarySong] { shelf.library.songs }
+
+    /// The names of the albums with the titles of their songs.
+    var albums: [String: [String]] {
+        .init(
+            uniqueKeysWithValues: shelf.library.albums.map { album in
+                (album.name, shelf.library.songs(album.songs).map(\.title))
+            }
+        )
+    }
+
+    /// Prepares an empty folder and an empty library.
+    init() throws {
+        files = try WorkFolder()
+        reader = FolderReader(root: files.url.appending(path: Self.folder, directoryHint: .isDirectory))
+        store = FileStore(folder: files.url.appending(path: "Store"))
+        shelf = try SongShelf(store: store)
+        keeper = FolderKeeper(intake: try FolderIntake(for: shelf, store: store, stage: stage))
+    }
+
+    /// Writes the MIDI file and the recording of a song into the folder.
+    func writeSong(_ path: String) throws {
+        _ = try files.writeSong("\(Self.folder)/\(path)", lateBy: 0)
+    }
+
+    /// Writes a MIDI file into the folder.
+    func writeScore(_ path: String, bars: Int, keys: [UInt8]) throws {
+        try write(MIDIFile.bytes(bars: bars, keys: keys), to: path)
+    }
+
+    /// Writes a file into the folder.
+    func write(_ bytes: [UInt8], to path: String) throws {
+        try files.write(bytes, to: "\(Self.folder)/\(path)")
+    }
+
+    /// Puts a file or a folder at another place in the folder.
+    func move(_ path: String, to target: String) throws {
+        try FileManager.default.moveItem(
+            at: reader.root.appending(path: path),
+            to: reader.root.appending(path: target)
+        )
+    }
+
+    /// Looks into the folder.
+    func look() async throws -> FolderLook { try await reader.look() }
+
+    /// Looks into the folder and learns of each file that the library copies afterwards.
+    func look(_ copied: @escaping @MainActor () -> Void) async throws -> FolderLook {
+        FolderLook(files: try await look().files, source: WatchedSource(source: reader, copied: copied))
+    }
+
+    /// Lets the library follow the folder.
+    func sync() async throws {
+        await keeper.take(try await look())
+        await keeper.finish()
+    }
+
+    /// Returns the number of bars of the only song.
+    func barCount() async throws -> Int {
+        guard let song: LibrarySong = songs.first, songs.count == 1 else {
+            return 0
+        }
+        return try await shelf.open(song.id).song.practiceBars.count
+    }
+
+    /// Returns the drum of the first stroke of each song, by the title.
+    func firstDrums() async throws -> [String: DrumInstrument] {
+        var drums: [String: DrumInstrument] = [:]
+        for song: LibrarySong in songs {
+            drums[song.title] = try await shelf.open(song.id).song.score.notes.first?.instrument
+        }
+        return drums
+    }
+
+    /// Takes a song into the library by hand.
+    func importSong(_ name: String, from folder: String?) async throws {
+        let place: String = folder.map { folder in "Hand/\(folder)" } ?? "Hand"
+        _ = try files.writeSong("\(place)/\(name)", lateBy: 0)
+        let tray: ImportTray = files.tray(for: shelf)
+        let url: URL = files.url.appending(path: place, directoryHint: .isDirectory)
+        if folder == nil {
+            // Files that the drummer chooses one by one belong to no album.
+            let content: [URL] = try FileManager.default.contentsOfDirectory(
+                at: url,
+                includingPropertiesForKeys: nil
+            )
+            await tray.add(content)
+        } else {
+            await tray.add([url])
+        }
+        for draft: ImportDraft in tray.ready {
+            _ = try shelf.add(draft, drumMap: tray.drumMap)
+        }
+    }
+}

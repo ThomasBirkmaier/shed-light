@@ -1,4 +1,5 @@
 import Foundation
+import SongFolder
 
 /// The recordings of a song, which start at the same moment.
 nonisolated struct SongRecordings: Sendable {
