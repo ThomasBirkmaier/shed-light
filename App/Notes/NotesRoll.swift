@@ -14,6 +14,9 @@ struct NotesRoll {
     /// How long a finger rests to let go of notes that stand, in seconds.
     private static let restTime: TimeInterval = 0.06
 
+    /// The distance of the last place to which a finger or the roll moves the song from its end, in sixteenth notes.
+    static let endSpace: Double = 0.02
+
     /// The speed in points per second; a positive one moves the notes to the right.
     private var speed: Double
 

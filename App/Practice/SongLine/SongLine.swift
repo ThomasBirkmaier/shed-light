@@ -9,10 +9,11 @@ struct SongLine: UIViewRepresentable {
         let view: SongLineView = .init()
         view.follow = { [model] in model.lineScene }
         view.handle = { [model] gesture in model.handle(gesture) }
+        view.released = { [model] in model.island.setOpen(false) }
         view.isAccessibilityElement = true
         view.accessibilityIdentifier = "songLine"
         view.accessibilityLabel = "Song"
-        view.accessibilityHint = "Swipe up or down to go to another fill"
+        view.accessibilityHint = "Tap a section to loop it, or swipe up or down to go to another one"
         view.accessibilityTraits = .adjustable
         return view
     }

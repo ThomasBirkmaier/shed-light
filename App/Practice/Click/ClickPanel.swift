@@ -44,11 +44,13 @@ struct ClickPanel: View {
     let model: PracticeModel
     /// Tells whether the iPhone lies on its side.
     let isWide: Bool
+    /// The corner of the screen in which the panel stands.
+    let corner: Alignment
     /// Closes the panel.
     let close: () -> Void
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
+        ZStack(alignment: corner) {
             Color.clear
                 .contentShape(.rect)
                 .onTapGesture(perform: close)
@@ -74,7 +76,13 @@ struct ClickPanel: View {
             .accessibilityAction(.escape, close)
         }
         .transition(
-            OpacityTransition().combined(with: ScaleTransition(Metrics.closedScale, anchor: .bottomTrailing))
+            OpacityTransition()
+                .combined(
+                    with: ScaleTransition(
+                        Metrics.closedScale,
+                        anchor: corner == .bottomLeading ? .bottomLeading : .bottomTrailing
+                    )
+                )
         )
     }
 

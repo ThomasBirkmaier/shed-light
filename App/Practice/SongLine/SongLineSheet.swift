@@ -1,9 +1,9 @@
 import Notation
 import QuartzCore
 
-/// The whole song in miniature with bars of one width, cut into tiles that are drawn when they come into view.
+/// The whole song in miniature in one size, cut into tiles that are drawn when they come into view.
 ///
-/// Until the bars have a new width for good, the sheet stretches its images. All of its layers start at the first bar.
+/// Until the song has a new size for good, the sheet stretches its images. All of its layers start at the first bar.
 final class SongLineSheet {
     /// The layers of a tile.
     private struct TileLayers {
@@ -32,13 +32,13 @@ final class SongLineSheet {
     let shownLayer: CALayer = .init()
     /// The bars that repeat.
     let loopLayer: CALayer = .init()
-    /// The width of a bar in points for which the images are drawn.
-    let barWidth: Double
+    /// The width of a sixteenth note in points for which the images are drawn.
+    let scale: Double
 
     /// The song in miniature.
     private let song: Miniature
-    /// The number of bars of the song.
-    private let barCount: Int
+    /// The bars of the song in sixteenth notes from its start.
+    private let bars: [Range<Double>]
     /// The height of the images in points.
     private let height: Double
     /// How the images look.
@@ -61,18 +61,18 @@ final class SongLineSheet {
     /// Prepares a sheet without a tile.
     ///
     /// - Parameters:
-    ///   - song: The song in miniature.
-    ///   - barCount: The number of bars of the song.
-    ///   - barWidth: The width of a bar in points.
+    ///   - picture: The song.
+    ///   - scale: The width of a sixteenth note in points.
     ///   - height: The height of the picture in points.
     ///   - look: How the images look.
-    init(of song: Miniature, barCount: Int, barWidth: Double, height: Double, look: Look) {
-        self.song = song
-        self.barCount = barCount
-        self.barWidth = barWidth
+    init(of picture: SongPicture, scale: Double, height: Double, look: Look) {
+        song = picture.miniature
+        bars = picture.song.measures.map(\.range)
+        self.scale = scale
         self.height = height
         self.look = look
-        tileLength = max(1, Int(Self.tileWidth / barWidth))
+        let width: Double = picture.song.end * scale
+        tileLength = max(1, Int(Self.tileWidth / max(width, 1) * Double(bars.count)))
         loopLayer.addSublayer(loopGrounds)
         loopLayer.addSublayer(loopHits)
     }
@@ -80,33 +80,32 @@ final class SongLineSheet {
     /// Draws some bars away from the main thread.
     @concurrent
     nonisolated private static func draw(
-        _ bars: Range<Int>,
+        _ part: SongLineTile.Part,
         of song: Miniature,
-        barWidth: Double,
+        scale: Double,
         height: Double,
         look: Look
     ) async -> SongLineTile {
-        SongLineTile(bars: bars, of: song, barWidth: barWidth, height: height, look: look)
+        SongLineTile(part, of: song, scale: scale, height: height, look: look)
     }
 
-    /// Shows some bars.
+    /// Shows a part of the song.
     ///
     /// - Parameters:
-    ///   - bars: The bars that the line shows, as places in the song.
-    ///   - barWidth: The width of a bar in points; if it differs from that of the images, they are stretched.
-    func show(_ bars: Range<Double>, barWidth: Double) {
-        let last: Int = max(0, (barCount - 1) / tileLength)
-        let first: Int = min(max(Int(bars.lowerBound) / tileLength, 0), last)
-        shown = first..<min(max(Int(bars.upperBound) / tileLength, first), last) + 1
+    ///   - part: The part that the line shows.
+    ///   - scale: The width of a sixteenth note in points; if it differs from that of the images, they are stretched.
+    func show(_ part: Range<Double>, scale: Double) {
+        shown = tile(at: part.lowerBound)..<tile(at: part.upperBound) + 1
         for index: Int in shown where ordered.insert(index).inserted {
             order(index)
         }
-        let stretch: Double = barWidth / self.barWidth
+        let stretch: Double = scale / self.scale
         for (index, tile): (Int, TileLayers) in tiles {
+            let range: Range<Double> = content(of: index).range
             let frame: CGRect = .init(
-                x: Double(index * tileLength) * barWidth,
+                x: range.lowerBound * scale,
                 y: 0,
-                width: Double(self.bars(of: index).count) * barWidth + SongLineTile.spill * stretch,
+                width: range.length * scale + SongLineTile.spill * stretch,
                 height: height
             )
             for layer: CALayer in tile.all {
@@ -123,18 +122,26 @@ final class SongLineSheet {
     }
 
     /// Returns the bars of a tile.
-    private func bars(of index: Int) -> Range<Int> {
-        index * tileLength..<min((index + 1) * tileLength, barCount)
+    private func content(of index: Int) -> SongLineTile.Part {
+        let indices: Range<Int> = index * tileLength..<min((index + 1) * tileLength, bars.count)
+        let start: Double = bars[indices].first?.lowerBound ?? 0
+        let end: Double = bars[indices].last?.upperBound ?? start
+        return SongLineTile.Part(bars: indices, range: start..<end)
+    }
+
+    /// Returns the index of the tile that shows a time, or of the nearest one.
+    private func tile(at time: Double) -> Int {
+        (bars.lastIndex { bar in bar.lowerBound <= time } ?? 0) / tileLength
     }
 
     /// Draws a tile, which appears as soon as it is ready.
     private func order(_ index: Int) {
-        let range: Range<Int> = bars(of: index)
-        Task { [weak self, song, barWidth, height, look] in
+        let part: SongLineTile.Part = content(of: index)
+        Task { [weak self, song, scale, height, look] in
             let images: SongLineTile = await Self.draw(
-                range,
+                part,
                 of: song,
-                barWidth: barWidth,
+                scale: scale,
                 height: height,
                 look: look
             )

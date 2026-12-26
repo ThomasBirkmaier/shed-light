@@ -1,7 +1,6 @@
-/// Finds out which end of a loop a finger takes, and moves that end with the finger.
+/// Finds out which end of a loop a finger takes.
 ///
-/// A finger beside an end takes it too, and the end keeps its distance at first: it must not jump to a finger that has
-/// hardly moved. The notes and the line of the song work the same way. All measures are points.
+/// All measures are points.
 struct LoopGrip {
     /// An end of the bars that repeat.
     enum Side {
@@ -9,51 +8,59 @@ struct LoopGrip {
         case end
         /// The end at the first bar.
         case start
+
+        /// The number of bar lines from this end to the next one outside the loop.
+        var step: Int { self == .start ? -1 : 1 }
+        /// The direction out of the loop, which is negative to the left.
+        var direction: Double { self == .start ? -1 : 1 }
+
+        /// Returns how far a finger can still go away from the loop.
+        ///
+        /// - Parameters:
+        ///   - x: The place of the finger.
+        ///   - screen: The left and the right edge of the screen.
+        /// - Returns: The way.
+        func room(at x: Double, on screen: ClosedRange<Double>) -> Double {
+            self == .start ? x - screen.lowerBound : screen.upperBound - x
+        }
     }
 
-    /// How far a finger can miss an end on the side of the loop.
+    /// How far a finger can miss an end on the side of the loop, at most and as a share of the loop.
     private static let innerReach: Double = 22
-    /// How far a finger moves until the end is right under it.
-    private static let wayToEnd: Double = 80
+    private static let innerShare: Double = 0.33
+    /// How far inside an end a finger still takes it if it goes out of the loop.
+    private static let outwardReach: Double = 44
 
-    /// The left and the right end of the loop when the finger went down.
+    /// The left and the right end of the loop.
     let ends: Range<Double>
     /// How far a finger can miss an end on the outer side.
     let outerReach: Double
-    /// The distance from the left edge at which the finger went down.
-    let start: Double
 
-    /// Tells whether the finger went down on the loop or near one of its ends.
-    var isNearLoop: Bool {
-        start > ends.lowerBound - outerReach && start < ends.upperBound + outerReach
+    /// Returns the end that a finger takes with every way that it goes.
+    ///
+    /// - Parameter x: The distance at which the finger came down from the left edge.
+    /// - Returns: The end, or nothing if none is in reach.
+    func side(at x: Double) -> Side? {
+        let inside: Double = min(Self.innerReach, ends.length * Self.innerShare)
+        if x > ends.lowerBound - outerReach, x < ends.lowerBound + inside {
+            return .start
+        }
+        return x < ends.upperBound + outerReach && x > ends.upperBound - inside ? .end : nil
     }
 
-    /// Returns the end that a finger takes when it moves on.
-    ///
-    /// If both ends are in reach, the finger takes the one on the side to which it goes.
-    ///
-    /// - Parameter x: The distance of the finger from the left edge.
-    /// - Returns: The end, or nothing if none was in reach.
-    func side(movingTo x: Double) -> Side? {
-        guard isNearLoop else {
-            return nil
-        }
-        let takesStart: Bool = start < ends.lowerBound + Self.innerReach
-        let takesEnd: Bool = start > ends.upperBound - Self.innerReach
-        if takesStart, takesEnd {
-            return x < start ? .start : .end
-        }
-        return takesStart ? .start : takesEnd ? .end : nil
-    }
-
-    /// Returns the place to which a finger moves an end.
+    /// Returns the end that a finger takes when it moves to the side: out of the loop, it can start farther inside.
     ///
     /// - Parameters:
-    ///   - side: The end.
-    ///   - x: The distance of the finger from the left edge.
-    /// - Returns: The distance of the end from the left edge.
-    func place(of side: Side, fingerAt x: Double) -> Double {
-        let miss: Double = start - (side == .start ? ends.lowerBound : ends.upperBound)
-        return x - miss * max(0, 1 - abs(x - start) / Self.wayToEnd)
+    ///   - x: The distance at which the finger came down from the left edge.
+    ///   - way: How far it moved to the right, or to the left if it is negative.
+    /// - Returns: The end, or nothing if none is in reach.
+    func side(at x: Double, movingBy way: Double) -> Side? {
+        let inside: Double = min(Self.outwardReach, ends.length.half)
+        let outward: Side? =
+            !ends.contains(x)
+            ? nil
+            : way < 0 && x <= ends.lowerBound + inside
+                ? .start : way > 0 && x >= ends.upperBound - inside ? .end : nil
+        return side(at: x) ?? outward
     }
 }

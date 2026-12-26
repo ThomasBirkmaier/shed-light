@@ -2,19 +2,6 @@ import PracticeCore
 
 /// The words that the practice screen shows for the state of a session.
 struct PracticeWording {
-    /// What stands beside the words for the parts of the song.
-    enum Status: Equatable {
-        /// The number of the bar that plays, and how many bars its section has.
-        case bar(Int, count: Int)
-        /// The name of the section that starts soon.
-        case next(String)
-    }
-
-    /// The number of bars before a new section in which the screen names it.
-    private static let announcedBars: Int = 2
-    /// The number of bars after an own range in which the screen still offers it.
-    private static let barsNearRange: Int = 2
-
     /// The state of practicing.
     let session: PracticeSession
 
@@ -24,10 +11,8 @@ struct PracticeWording {
     /// The section that plays.
     private var playedSection: Section { song.sections[song.sectionIndex(at: session.position)] }
 
-    /// The number of the bar that plays, counted from the start of its section.
-    private var barNumber: Int {
-        song.practiceBarIndex(at: session.position) - playedSection.bars.lowerBound + 1
-    }
+    /// What the song does, such as `Playing, Verse, bar 3`.
+    var playback: String { "\(session.isPlaying ? "Playing" : "Stopped"), \(place)" }
 
     /// The chosen tempo, such as `120 BPM`.
     var tempo: String { "\(session.beatsPerMinute) BPM" }
@@ -40,38 +25,6 @@ struct PracticeWording {
         isOriginalTempo ? "Original" : "Original \(session.originalBeatsPerMinute)"
     }
 
-    /// The bars that the drummer marked, as long as the music is in or near them, or else nothing.
-    private var offeredBars: Range<Int>? {
-        session.ownBars.flatMap { bars in
-            let isNear: Bool =
-                switch session.stage {
-                case .bars:
-                    true
-
-                case .fill:
-                    false
-
-                case .section:
-                    session.section.bars.contains(bars.lowerBound)
-
-                case .song:
-                    (bars.lowerBound..<bars.upperBound + Self.barsNearRange)
-                        .contains(song.practiceBarIndex(at: session.position))
-                }
-            return isNear ? bars : nil
-        }
-    }
-
-    /// The name of the smallest part of the song that the drummer can choose now, or nothing if there is none.
-    ///
-    /// That is an own range such as `Bars 3–6`, or else a fill such as `Fill 2`.
-    var smallestPart: String? {
-        offeredBars.map(name) ?? session.spot.map { spot in "Fill \(spot.number)" }
-    }
-
-    /// What the drummer practices after choosing the smallest part.
-    var smallestStage: PracticeStage { offeredBars == nil ? .fill : .bars }
-
     /// The name of the chosen section, or in the whole song of the one that plays.
     var sectionName: String {
         song.name(of: session.stage == .song ? playedSection : session.section)
@@ -80,8 +33,11 @@ struct PracticeWording {
     /// What the drummer practices, for VoiceOver.
     var target: String {
         switch session.stage {
-        case .bars, .fill:
-            smallestPart ?? sectionName
+        case .bars:
+            session.ownBars.map(name) ?? sectionName
+
+        case .fill:
+            session.spot.map { spot in "Fill \(spot.number)" } ?? sectionName
 
         case .section:
             sectionName
@@ -91,18 +47,9 @@ struct PracticeWording {
         }
     }
 
-    /// Where the song stands, or what comes next, while the whole song plays.
-    var status: Status {
-        let left: Int = playedSection.bars.count - barNumber
-        let next: Int = playedSection.index + 1
-        return left < Self.announcedBars && next < song.sections.count
-            ? .next(song.name(of: song.sections[next]))
-            : .bar(barNumber, count: playedSection.bars.count)
-    }
-
     /// Where the song stands, in one sentence for VoiceOver.
     var place: String {
-        "\(song.name(of: playedSection)), bar \(barNumber) of \(playedSection.bars.count)"
+        "\(song.name(of: playedSection)), bar \(song.barNumber(at: session.position)) of \(playedSection.bars.count)"
     }
 
     /// The name of some bars, such as `Bars 3–6`, `4 bars` across two sections, or the name of a whole section.

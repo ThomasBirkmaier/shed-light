@@ -9,9 +9,9 @@ acceptance-criteria:
   - key: vzww
     text: Given a song, when it is laid out, then each of its bars stands once and without a gap beside the one before it, and all have the same scale.
   - key: yd8r
-    text: Given a song in 4/4 and a stage 654 points wide on an iPhone on its side, when the song opens, then the stage shows three bars, and more of them if the drummer wants smaller notes.
+    text: Given a song in 4/4 and a stage 654 points wide on an iPhone on its side, when the song opens, then the stage has room for more than three bars, and for more of them if the drummer wants smaller notes.
   - key: rf32
-    text: Given a song in 4/4 and a stage 420 points wide on an upright iPhone, when the song opens, then the stage shows three bars.
+    text: Given a song in 4/4 and a stage 420 points wide on an upright iPhone, when the song opens, then the stage has room for more than three bars.
   - key: pw9z
     text: Given a loop of three bars or of the whole song, when it repeats, then all of its bars are in view, and in the first case about a quarter of a bar on each side.
   - key: kx3v
@@ -33,4 +33,4 @@ supersedes:
   - { id: b94cc7a2-16c7-44a9-a78e-ef4e0aebde7b, version: n2:412e65be94bbd912, title: Let the notes run on request }
 ---
 
-The note view must show the music in a single row in which each bar stands once and in the same scale beside the one before it. The row must be able to show any part of the song, from about one bar to the whole song. As long as the drummer does not change it, the whole song shows as many bars as leave each sixteenth note about 10 points on an iPhone on its side and 7 points on an upright one, and a loop is in view as a whole with about a quarter of a bar on each side.
+The note view must show the music in a single row in which each bar stands once and in the same scale beside the one before it. The row must be able to show any part of the song, from about one bar to the whole song. As long as the drummer does not change it, a sixteenth note of the whole song must be about 10 points wide on an iPhone on its side and 7 points on an upright one, and a loop must be in view as a whole with about a quarter of a bar on each side.

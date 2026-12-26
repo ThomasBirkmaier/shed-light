@@ -17,6 +17,8 @@ struct AppSettings: Equatable {
     var brightness: Brightness = .automatic
     /// Tells whether the screen stays on its side, however the iPhone is held.
     var staysOnItsSide: Bool = false
+    /// Tells whether the drummer has seen where the tempo and the levels live while the iPhone lies on its side.
+    var knowsIsland: Bool = false
     /// How loud everything is and what the click sounds like.
     var sound: SoundSettings = .init()
     /// How much later than the system knows the sound of a device arrives, in seconds, by the identifier of the device.

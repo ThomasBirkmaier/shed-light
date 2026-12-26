@@ -81,6 +81,6 @@ enum Scene: String, CaseIterable {
         guard self != .wholeSongUpright else {
             return Metrics.song
         }
-        return loop.map(view.window) ?? view.page(at: position, length: view.length(zoom: 1))
+        return loop.map(view.window) ?? view.flow(at: position, length: view.length(zoom: 1))
     }
 }

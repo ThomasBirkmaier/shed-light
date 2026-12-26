@@ -7,6 +7,11 @@ class FingerView: UIView {
         // Set by the screen that shows the view.
     }
 
+    /// Hears that a finger left the view.
+    var released: () -> Void = {
+        // Set by the screen that shows the view.
+    }
+
     /// Turns the touches into what the drummer wants.
     private let fingers: any FingerSurface
     /// Lets the drummer feel each bar that a finger marks.
@@ -32,7 +37,14 @@ class FingerView: UIView {
         nil
     }
 
+    /// Tells the surface where the edges of the screen are.
+    func updateScreen() {
+        let screen: CGRect = convert(window?.bounds ?? .zero, from: nil)
+        fingers.screen = screen.minX...screen.maxX
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with _: UIEvent?) {
+        updateScreen()
         for touch: UITouch in touches {
             fingers.begin(touch.hash, at: touch.location(in: self), time: touch.timestamp)
         }
@@ -48,6 +60,7 @@ class FingerView: UIView {
         for touch: UITouch in touches {
             fingers.end(touch.hash, time: touch.timestamp)
         }
+        released()
     }
 
     override func touchesCancelled(_: Set<UITouch>, with _: UIEvent?) {

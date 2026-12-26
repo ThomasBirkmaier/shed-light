@@ -14,7 +14,7 @@ struct NotesViewTests {
     @Test("[SR-4f42f3/AK-ykyr] marks a crash after a snare")
     func marksCrash() throws {
         let miniature: [Mark] = rehearsal.model.picture.miniature.hits(
-            ofBars: 0..<1, barWidth: 40, height: 80
+            ofBars: 0..<1, step: 2.5, height: 80
         )
         let found: (Outline, Tint)? = miniature.lazy.compactMap { mark in
             guard case .fill(let outline, let tint) = mark else {

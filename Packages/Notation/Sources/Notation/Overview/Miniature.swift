@@ -1,6 +1,7 @@
 /// A song in miniature: the same lines, shapes and colors as in the notes, only smaller.
 ///
-/// So a drummer who sees a figure in the notes finds it here at once.
+/// So a drummer who sees a figure in the notes finds it here at once. Only a long chain of fast kicks keeps its full
+/// color, because it would look weaker than a slow beat in this size.
 public struct Miniature: Equatable, Sendable {
     /// A hit that the hands play on a skin.
     private struct HandHit: Equatable {
@@ -38,9 +39,6 @@ public struct Miniature: Equatable, Sendable {
         let hits: [Hit]
         /// The parts of the bar in which a fill plays.
         let fills: [Range<Double>]
-
-        /// The length of the bar in sixteenth notes.
-        var length: Double { max(1, range.upperBound - range.lowerBound) }
     }
 
     /// The places and sizes for a height of the picture.
@@ -49,18 +47,16 @@ public struct Miniature: Equatable, Sendable {
         let unit: Double
         /// The middle of each line from the top.
         let centers: [Lane: Double]
-        /// The left edge of the bar.
-        let left: Double
         /// The width of a sixteenth note.
         let step: Double
         /// The space that separates two marks.
         let gap: Double
-        /// The start of the bar.
+        /// The time at the left edge.
         let start: Double
 
         /// The left edge of the mark for a hit.
         func x(of position: Double) -> Double {
-            left + (position - start) * step + gap.half
+            (position - start) * step + gap.half
         }
 
         /// The width that a mark has until the next one.
@@ -128,12 +124,10 @@ public struct Miniature: Equatable, Sendable {
     /// Finds out how each hit of a song looks.
     private static func hits(of score: Score) -> [Hit] {
         let steps = steps(of: score.notes)
-        let carpet = BlocksFigure.longKickChains(in: score.notes)
         var lastHand: HandHit?
         return zip(score.notes, steps).map { note, step in
             let lane = Lane(note.drum)
             let isEven = lane.isQuiet || lane == .cymbals
-            let isCarpet = lane == .kick && carpet.contains(note.position)
             let origin = lastHand.flatMap { hand in
                 // The hits around both of them reach a little further than the time between them.
                 let near = score.notes(in: hand.position - 1..<note.position + 1)
@@ -151,7 +145,7 @@ public struct Miniature: Equatable, Sendable {
                 position: note.position,
                 step: step,
                 share: isEven ? 1 : note.loudness.heightShare,
-                tint: isCarpet ? Palette.carpet : lane.tint,
+                tint: lane.tint,
                 origin: origin
             )
         }
@@ -177,26 +171,24 @@ public struct Miniature: Equatable, Sendable {
     ///
     /// - Parameters:
     ///   - range: The indices of the bars; those that the song does not have are left out.
-    ///   - barWidth: The width of a bar.
+    ///   - step: The width of a sixteenth note.
     ///   - height: The height of the picture.
-    ///   - barsPerLine: The number of bars from one thin line to the next, or nothing to draw no lines.
+    ///   - hasLines: Whether each bar gets a thin line.
     ///   - isInLoop: Whether the bars stand on the light ground of a loop.
     /// - Returns: The marks, from the start of the first bar on.
     public func ground(
         ofBars range: Range<Int>,
-        barWidth: Double,
+        step: Double,
         height: Double,
-        barsPerLine: Int?,
+        hasLines: Bool,
         isInLoop: Bool
     ) -> [Mark] {
-        let shown = range.clamped(to: bars.indices)
-        let fields = shown.flatMap { index in
-            let bar = bars[index]
-            let left = Double(index - shown.lowerBound) * barWidth
-            let step = barWidth / bar.length
-            return bar.fills.map { fill in
+        let shown = bars[range.clamped(to: bars.indices)]
+        let start = shown.first?.range.lowerBound ?? 0
+        let fields = shown.flatMap { bar in
+            bar.fills.map { fill in
                 let box = Box(
-                    x: left + (fill.lowerBound - bar.range.lowerBound) * step,
+                    x: (fill.lowerBound - start) * step,
                     y: 0,
                     width: (fill.upperBound - fill.lowerBound) * step,
                     height: height
@@ -204,10 +196,10 @@ public struct Miniature: Equatable, Sendable {
                 return Mark.fill(.box(box), isInLoop ? Palette.panel : Palette.fillField)
             }
         }
-        let starts = barsPerLine.map { Array(stride(from: 0, through: shown.count, by: $0)) } ?? []
+        let lines = hasLines ? shown.map(\.range.lowerBound) + shown.suffix(1).map(\.range.upperBound) : []
         return fields
-            + starts.map { index in
-                let x = Double(index) * barWidth - Metrics.lineWidth.half
+            + lines.map { time in
+                let x = (time - start) * step - Metrics.lineWidth.half
                 let line = Box(x: x, y: 0, width: Metrics.lineWidth, height: height)
                 return .fill(.box(line), Palette.hairline)
             }
@@ -217,10 +209,10 @@ public struct Miniature: Equatable, Sendable {
     ///
     /// - Parameters:
     ///   - range: The indices of the bars; those that the song does not have are left out.
-    ///   - barWidth: The width of a bar.
+    ///   - step: The width of a sixteenth note.
     ///   - height: The height of the picture.
     /// - Returns: The marks for a transparent ground, from the start of the first bar on.
-    public func hits(ofBars range: Range<Int>, barWidth: Double, height: Double) -> [Mark] {
+    public func hits(ofBars range: Range<Int>, step: Double, height: Double) -> [Mark] {
         let unit = height / max(1, lanes.map(\.weight).reduce(0, +))
         var bottom = height
         let centers = lanes.map { lane in
@@ -228,19 +220,16 @@ public struct Miniature: Equatable, Sendable {
             return (lane, bottom - (lane.weight * unit).half)
         }
         let places = Dictionary(uniqueKeysWithValues: centers)
-        let shown = range.clamped(to: bars.indices)
-        return shown.flatMap { index in
-            let bar = bars[index]
-            let step = barWidth / bar.length
-            let sizes = Sizes(
-                unit: unit,
-                centers: places,
-                left: Double(index - shown.lowerBound) * barWidth,
-                step: step,
-                gap: min(Metrics.largestGap, step * Metrics.gapShare),
-                start: bar.range.lowerBound
-            )
-            return bar.hits.map { mark(of: $0, sizes: sizes) }
+        let shown = bars[range.clamped(to: bars.indices)]
+        let sizes = Sizes(
+            unit: unit,
+            centers: places,
+            step: step,
+            gap: min(Metrics.largestGap, step * Metrics.gapShare),
+            start: shown.first?.range.lowerBound ?? 0
+        )
+        return shown.flatMap { bar in
+            bar.hits.map { mark(of: $0, sizes: sizes) }
                 + (step > Metrics.wayStep ? bar.hits.compactMap { way(to: $0, sizes: sizes) } : [])
         }
     }

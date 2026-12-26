@@ -11,7 +11,11 @@ protocol Player: AnyObject {
     /// Goes on at the place that plays, within the stretches of another round and without a count-in.
     ///
     /// If the place is not part of the round, the player starts it from its start.
-    func move(to round: Round)
+    ///
+    /// - Parameters:
+    ///   - round: The round.
+    ///   - next: The round that follows it without a gap, or nothing if the player stops then.
+    func move(to round: Round, next: Round?)
 
     /// Tells which round follows the current one without a gap; without one, the player stops then.
     func setNextRound(_ round: Round?)

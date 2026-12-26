@@ -13,11 +13,10 @@ final class NotesView: FingerView {
 
     /// Tells what the stage shows at a time on the clock of the display.
     var follow: (TimeInterval) -> StageMoment = { _ in
-        StageMoment(scene: .start, isSounding: false)
+        StageMoment(scene: .start, isSounding: false, sign: .start)
     }
-    /// Takes what each frame showed: the view of the song, the time of the frame, the time between two frames, and
-    /// whether the song sounds.
-    var showed: (NotesCamera, TimeInterval, TimeInterval, Bool) -> Void = { _, _, _, _ in
+    /// Takes what each frame showed.
+    var showed: (StageReport) -> Void = { _ in
         // Set by the screen that shows the stage.
     }
     /// What the stage shows.
@@ -38,6 +37,8 @@ final class NotesView: FingerView {
 
     /// The part of the stage beside the names of the drums.
     private let board: UIView = .init()
+    /// The sign behind the hits.
+    private let sign: SignView = .init()
     /// The names of the sections.
     private let sections: SectionNames = .init()
     /// The names of the drums.
@@ -61,6 +62,9 @@ final class NotesView: FingerView {
     /// The size for which everything is laid out.
     private var laidOutSize: CGSize = .zero
 
+    /// The place where the notes stand.
+    private var stage: Stage { Stage(width: bounds.width, height: bounds.height) }
+
     /// Creates an empty stage.
     init() {
         let fingers: NotesSurface = .init()
@@ -69,7 +73,9 @@ final class NotesView: FingerView {
         backgroundColor = .stage
         board.isUserInteractionEnabled = false
         board.clipsToBounds = true
-        board.addSubview(sections)
+        for view: UIView in [sign, sections] {
+            board.addSubview(view)
+        }
         board.layer.addSublayer(overlay.layer)
         for view: UIView in [board, names] {
             addSubview(view)
@@ -87,7 +93,12 @@ final class NotesView: FingerView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        if bounds.size != laidOutSize {
+        guard bounds.size != laidOutSize else {
+            return
+        }
+        if let old: Stage = plan?.stage, old.height == stage.height, old.isWide == stage.isWide {
+            setWidth()
+        } else {
             rebuild(isNewSong: false)
         }
     }
@@ -105,11 +116,23 @@ final class NotesView: FingerView {
     func showFrame(at time: TimeInterval, after interval: TimeInterval) {
         lastFrameTime = time
         let moment: StageMoment = follow(time)
+        updateScreen()
         surface.follow(moment.scene, after: interval, hasMotion: hasMotion)
         guard let camera: NotesCamera = surface.camera, let sheet: NotesSheet else {
             return
         }
-        showed(camera, time, interval, moment.isSounding)
+        showed(
+            StageReport(
+                camera: camera,
+                stick: surface.stickPlace,
+                time: time,
+                interval: interval,
+                isSounding: moment.isSounding
+            )
+        )
+        CATransaction.withoutAnimation {
+            sign.show(moment.sign, after: interval, hasMotion: hasMotion)
+        }
         redraw(for: camera)
         if !isRedrawing {
             sheet.keep(camera.window, near: near(camera, loop: moment.scene.loop))
@@ -181,13 +204,45 @@ final class NotesView: FingerView {
         CATransaction.withoutAnimation {
             sheet?.remove()
             board.layer.insertSublayer(new.groundLayer, at: 0)
-            board.layer.insertSublayer(new.hitsLayer, above: new.groundLayer)
+            board.layer.insertSublayer(new.hitsLayer, above: sign.layer)
         }
         sheet = new
         surface.top = max(0, (bounds.height - new.height).half)
+        showAgain()
+    }
+
+    /// Shows the present moment again after something about the stage changed.
+    private func showAgain() {
+        sign.place = SignPlace(
+            from: content?.style.namesWidth ?? 0,
+            top: surface.top,
+            height: sheet?.height ?? 0,
+            on: stage
+        )
         if let camera: NotesCamera = surface.camera {
             show(follow(max(CACurrentMediaTime(), lastFrameTime)), through: camera)
         }
+    }
+
+    /// Lays out the parts of the stage.
+    private func layOutParts(beside namesWidth: CGFloat) {
+        laidOutSize = bounds.size
+        let left: CGFloat = namesWidth - Self.nameGap
+        board.frame = CGRect(x: left, y: 0, width: bounds.width - left, height: bounds.height)
+        board.bounds.origin.x = left
+        sections.frame = bounds
+    }
+
+    /// Takes another width.
+    ///
+    /// The images of the notes stay, because only the view of the song changes.
+    private func setWidth() {
+        guard let content: NotesContent else {
+            return
+        }
+        layOutParts(beside: content.style.namesWidth)
+        surface.setWidth(of: content.picture.song, on: stage, style: content.style)
+        showAgain()
     }
 
     /// Prepares everything for another song, another size, another style or another look of the screen.
@@ -201,11 +256,7 @@ final class NotesView: FingerView {
             plan = nil
             return
         }
-        let stage: Stage = .init(width: bounds.width, height: bounds.height)
-        let left: CGFloat = content.style.namesWidth - Self.nameGap
-        board.frame = CGRect(x: left, y: 0, width: bounds.width - left, height: bounds.height)
-        board.bounds.origin.x = left
-        sections.frame = bounds
+        layOutParts(beside: content.style.namesWidth)
         let moment: StageMoment = follow(max(CACurrentMediaTime(), lastFrameTime))
         surface.show(
             content.picture.song,

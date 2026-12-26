@@ -1,22 +1,20 @@
-/// Decides which part of a song a stage shows as long as no finger moves the notes.
+/// Decides which part of a song a stage shows as long as no finger changes the view.
 ///
 /// All times are sixteenth notes from the start of the song.
 public struct StageView: Sendable {
     /// The free space at the right edge of the stage in points.
     private static let trailingSpace: Double = 4
-    /// The share of the usual width with which a sixteenth note makes do so that a fill and the bar before it fit.
-    private static let fillShare: Double = 0.8
+    /// The place of the stick on the stage while the notes flow below it, as a share of the room for the notes.
+    ///
+    /// Most of the stage shows what comes next, and the rest what the drummer just played.
+    public static let stickShare: Double = 0.3
     /// The space beside a loop: a share of its length and a share of its usual bar, both sides together.
     private static let edgeShare: Double = 0.02
     private static let edgeBars: Double = 0.5
-    /// How much of the music after a fill has to be in view so that the stage stands still until the fill is over: a
-    /// beat of four sixteenth notes.
-    private static let landing: Double = 4
-
     /// The song.
     private let song: NotedSong
-    /// The indices of the bars that each fill reaches into.
-    private let fills: [ClosedRange<Int>]
+    /// The width in points from which a sixteenth note of a section is large enough to show all of the section.
+    private let smallestStep: Double
     /// The width in points that a sixteenth note gets in the whole song.
     private let readingStep: Double
     /// The width in points that a sixteenth note of a short loop gets.
@@ -28,9 +26,6 @@ public struct StageView: Sendable {
 
     /// The end of the song.
     public var end: Double { song.end }
-
-    /// The usual length of a bar.
-    public var usualBar: Double { song.usualBar }
 
     /// The shortest and the longest part that the stage can show: a bar and the whole song.
     public var lengths: ClosedRange<Double> {
@@ -46,14 +41,11 @@ public struct StageView: Sendable {
     ///   - style: The style of the notes; it decides how wide the names are.
     public init(of song: NotedSong, on stage: Stage, style: NotationStyle) {
         self.song = song
+        smallestStep = stage.smallestStep
         readingStep = stage.narrowestStep
         widestStep = stage.widestStep
         margin = style.margin
         room = max(1, stage.width - style.margin - Self.trailingSpace)
-        fills = song.fills.compactMap { fill in
-            let bars = song.measures.indices.filter { Timing.overlap(song.measures[$0].range, fill) }
-            return bars.first.flatMap { first in bars.last.map { first...$0 } }
-        }
     }
 
     /// The part of the song that shows a loop as a whole.
@@ -73,23 +65,21 @@ public struct StageView: Sendable {
         return kept(start..<start + shown)
     }
 
-    /// The length of the part that the stage shows while the whole song plays.
+    /// Tells whether the stage can show all of a section so that a drummer still reads its notes.
     ///
-    /// It has room for as many bars as a drummer can read, and for every fill with the bar before it unless that would
-    /// make the notes too small.
+    /// - Parameter section: The time of the section.
+    /// - Returns: Whether there is room.
+    public func hasRoom(for section: Range<Double>) -> Bool {
+        let part = window(around: section)
+        return room >= (part.upperBound - part.lowerBound) * smallestStep
+    }
+
+    /// The length of the part that the stage shows while the whole song plays: as much as a drummer can read.
     ///
     /// - Parameter zoom: How many times larger than usual the drummer wants the notes.
     /// - Returns: The length.
     public func length(zoom: Double) -> Double {
-        let step = readingStep * zoom
-        let bar = song.usualBar
-        let comfortable = max(bar, (room / step / bar + Timing.tolerance).rounded(.down) * bar)
-        let wanted = fills.map { fill in
-            song.measures[fill.upperBound].end - song.measures[max(0, fill.lowerBound - 1)].start
-        }
-        .filter { room / $0 >= step * Self.fillShare }
-        .reduce(comfortable, max)
-        return wanted.clamped(to: lengths)
+        (room / readingStep / zoom).clamped(to: lengths)
     }
 
     /// How many times larger than usual the notes are while the stage shows a part of this length.
@@ -97,54 +87,22 @@ public struct StageView: Sendable {
         room / length / readingStep
     }
 
-    /// The part of the song that starts with the bar that plays at a time.
+    /// The part of the song in which a time stands at the place of the stick.
+    ///
+    /// At both ends of the song, the part reaches beyond it, so that the stick never leaves its place. A part that is
+    /// as long as the song shows all of it.
     ///
     /// - Parameters:
     ///   - position: The time.
     ///   - length: The length of the part.
-    /// - Returns: The part; if a bar is longer than that, the part starts at the time itself.
-    public func page(at position: Double, length: Double) -> Range<Double> {
-        let bar = song.measures.last { $0.start <= position + Timing.tolerance }?.start ?? 0
-        let start = position - bar < length - Timing.tolerance ? bar : position
-        return kept(start..<start + length)
-    }
-
-    /// The time at which the stage moves on while the music plays, so that the bar that starts then comes first.
-    ///
-    /// That is usually the last bar that the stage shows as a whole. So a drummer who plays the last visible bar
-    /// already sees what follows. A fill at the edge comes into view with the bar before and the one after it if there
-    /// is room for all of them.
-    ///
-    /// - Parameters:
-    ///   - window: The part that the stage shows.
-    ///   - end: The end of what plays.
-    /// - Returns: The time, or nothing if the stage shows that end.
-    public func turn(from window: Range<Double>, until end: Double) -> Double? {
-        guard window.upperBound < min(end, song.end) - Timing.tolerance else {
-            return nil
+    ///   - share: The place of the time in the part, from 0 to 1.
+    /// - Returns: The part.
+    public func flow(at position: Double, length: Double, share: Double = stickShare) -> Range<Double> {
+        guard length < song.end - Timing.tolerance else {
+            return 0..<max(length, song.end)
         }
-        let measures = song.measures
-        let last = measures.partitioningIndex { $0.end > window.upperBound + Timing.tolerance } - 1
-        guard last >= 0, measures[last].start > window.lowerBound + Timing.tolerance else {
-            return window.upperBound
-        }
-        guard let fill = fills.first(where: { $0.contains(last) }) else {
-            return measures[last].start
-        }
-        let isInView = fill.upperBound == last
-        if isInView, measures[last].end <= window.upperBound - Self.landing + Timing.tolerance {
-            return measures[last].end
-        }
-        let isAhead = { (time: Double) in time > window.lowerBound + Timing.tolerance }
-        let before = measures[max(0, fill.lowerBound - 1)].start
-        let after = measures[min(measures.count - 1, fill.upperBound + 1)].end
-        if isAhead(before), after - before <= window.upperBound - window.lowerBound + Timing.tolerance {
-            return before
-        }
-        if isAhead(measures[fill.lowerBound].start) {
-            return measures[fill.lowerBound].start
-        }
-        return isInView ? measures[last].end : measures[last].start
+        let start = position - length * share
+        return start..<start + length
     }
 
     /// Moves a part of the song so that it lies within the song, and gives it a length that the stage can show.

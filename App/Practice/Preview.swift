@@ -6,8 +6,6 @@ struct Preview {
     enum Kind {
         /// It marks bars, which stay where they are.
         case mark
-        /// It shows another place.
-        case place
         /// It moves through the song.
         case scrub
     }

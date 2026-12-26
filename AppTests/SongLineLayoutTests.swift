@@ -5,38 +5,49 @@ import Testing
 /// Checks how much of the song its line shows.
 @Suite("Layout of the line of the song")
 struct SongLineLayoutTests {
+    /// The place of the stick in the whole song.
+    private static let stick: Double = 150
+
+    /// The line of a song that has no room on it.
+    private let long: SongLineLayout = .init(width: 440, end: 900)
+
     @Test(
-        "[SR-c9317b/AK-yffv] shows a section with bars that are neither too wide nor too narrow",
-        arguments: [2, 8, 60])
-    func showsSection(length: Int) {
-        let layout: SongLineLayout = .init(width: 420, sectionLengths: Array(repeating: length, count: 9))
+        "[SR-c9317b/AK-yffv] gives a quarter note the same width in every long song",
+        arguments: [800.0, 2_000, 6_000])
+    func showsStretch(end: Double) {
+        let layout: SongLineLayout = .init(width: 440, end: end)
 
-        let barWidth: Double = layout.barWidth(around: nil, zoom: 1)
-
-        #expect((12...24).contains(barWidth))
-        #expect(length > 8 || barWidth * Double(length) < 420)
+        #expect(!layout.showsAll)
+        #expect(layout.scale * 4 == 2.8)
     }
 
-    @Test("[SR-c9317b/AK-n8pf] shows all bars of a long loop")
-    func showsLongLoop() {
-        let layout: SongLineLayout = .init(width: 420, sectionLengths: Array(repeating: 8, count: 12))
-        let loop: Range<Double> = 20..<60
+    @Test("[SR-c9317b/AK-n8pf] fills the line with a song that nearly has room", arguments: [64.0, 760])
+    func fillsLine(end: Double) {
+        let layout: SongLineLayout = .init(width: 440, end: end)
 
-        let barWidth: Double = layout.barWidth(around: loop, zoom: 1)
-        let center: Double = layout.center(around: loop, place: 30, barWidth: barWidth)
-
-        #expect(210 + (loop.lowerBound - center) * barWidth > 0)
-        #expect(210 + (loop.upperBound - center) * barWidth < 420)
+        #expect(layout.showsAll)
+        #expect(abs(layout.scale * end - 400) < 0.01)
+        for place: Double in [0, end] {
+            let start: Double = layout.start(around: nil, place: place, stick: Self.stick)
+            #expect(abs(start * layout.scale + 20) < 0.01)
+        }
     }
 
-    @Test("[SR-c9317b/AK-ksh6] puts a short song into the middle")
-    func centersShortSong() {
-        let layout: SongLineLayout = .init(width: 420, sectionLengths: [4])
+    @Test("[SR-c9317b/AK-w5jt] starts a short loop at the place of the stick, and centers a longer one")
+    func placesLoop() {
+        for place: Double in [100, 300] {
+            let short: Double = long.start(around: 100..<400, place: place, stick: Self.stick)
+            #expect(abs((100 - short) * long.scale - Self.stick) < 0.01)
+            let middle: Double = long.start(around: 100..<600, place: place, stick: Self.stick)
+            #expect(abs(middle + long.length / 2 - 350) < 0.01)
+        }
+    }
 
-        for place: Double in [0, 2, 4] {
-            #expect(
-                layout.center(around: nil, place: place, barWidth: layout.barWidth(around: nil, zoom: 1)) == 2
-            )
+    @Test("[SR-c9317b/AK-w5jt] flows through a loop that is longer than the line")
+    func followsLoop() {
+        for place: Double in [100, 500] {
+            let start: Double = long.start(around: 100..<700, place: place, stick: Self.stick)
+            #expect(abs((place - start) * long.scale - Self.stick) < 0.01)
         }
     }
 }

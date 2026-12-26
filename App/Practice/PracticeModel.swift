@@ -8,17 +8,11 @@ import PracticeCore
 final class PracticeModel {
     /// The time between two taps that count as a double tap, in seconds.
     private static let doubleTapTime: TimeInterval = 0.33
-    /// The length of the end of the song from which the music does not go on, in sixteenth notes.
-    private static let endLength: Double = 0.05
-    /// How long the number of bars stays after the finger is gone, in seconds.
-    private static let barCountStay: TimeInterval = 0.2
 
     /// The title of the song.
     let title: String
     /// The state of practicing.
     private(set) var session: PracticeSession
-    /// The beat of the count-in that sounds, or nothing while the song plays or the player is silent.
-    private(set) var countIn: CountIn?
     /// What the finger of the drummer shows and does not do yet, or nothing if none shows anything.
     private(set) var preview: Preview?
     /// The loop of which the drummer let go last, or nothing while one repeats.
@@ -31,6 +25,8 @@ final class PracticeModel {
     var style: NotationStyle = .blocks
     /// The value that a finger changes, large beside the finger.
     let bubble: BubbleModel = .init()
+    /// Opens the controls that live beside the camera island while the iPhone lies on its side.
+    let island: IslandModel = .init()
 
     /// How many times larger than usual the drummer wants the notes of the whole song.
     @ObservationIgnored var zoom: Double = 1 {
@@ -40,10 +36,8 @@ final class PracticeModel {
     @ObservationIgnored var zoomChanged: (Double) -> Void = { _ in
         // Set by the state of the app.
     }
-    /// The part of the song that the notes show, or nothing before their first frame.
-    @ObservationIgnored private(set) var stageWindow: PositionRange?
-    /// Tells whether the drummer moved the notes away from the loop.
-    @ObservationIgnored private(set) var isStageAside: Bool = false
+    /// What the last frame of the notes showed, or nothing before the first one.
+    @ObservationIgnored private(set) var stage: StageReport?
     /// Counts how smoothly the notes ran since the song was opened.
     @ObservationIgnored private(set) var frames: FrameMeter = .init()
     /// Plays what the session asks for.
@@ -118,7 +112,7 @@ final class PracticeModel {
     private func play(_ effect: PlaybackEffect) {
         switch effect {
         case .move:
-            player.move(to: session.round)
+            player.move(to: session.round, next: session.nextRound)
             knownRounds = 0
 
         case .nothing:
@@ -130,7 +124,6 @@ final class PracticeModel {
 
         case .stop:
             player.stop()
-            countIn = nil
 
         case .update:
             player.update(session.round)
@@ -146,7 +139,7 @@ final class PracticeModel {
         case .cancel:
             endScrub()
             preview = nil
-            bubble.release(after: Self.barCountStay)
+            bubble.release()
 
         case .endScrub:
             endScrub()
@@ -157,12 +150,6 @@ final class PracticeModel {
 
         case .perform(let action):
             perform(action)
-
-        case .preview(let action, let point):
-            show(action, as: .place)
-            if let point: CGPoint {
-                showBarCount(at: point)
-            }
 
         case .scrub(let place):
             scrub(to: place)
@@ -188,34 +175,39 @@ final class PracticeModel {
         endScrub()
         let isSecond: Bool = lastTap.map { last in time - last < Self.doubleTapTime } ?? false
         lastTap = isSecond ? nil : time
-        let isAtEnd: Bool = !session.isPlaying && isEnd(session.position)
+        let isAtEnd: Bool = !session.isPlaying && session.song.isOver(at: session.position)
         send(isSecond || isAtEnd ? .startOver : .togglePlayback)
     }
 
     /// Follows the player and returns what the notes show at a time on the clock of the display.
     ///
-    /// While a finger shows another loop, the player goes on. If its place does not lie in that loop, the notes show
-    /// the place at which the loop would start.
+    /// While a finger marks other bars, the player goes on.
     func follow(at time: TimeInterval) -> StageMoment {
         let moment: Moment = listen(at: time)
-        let loop: Range<Double>? = shownLoop?.sixteenths
-        var position: Double = moment.position.sixteenths
-        var isSounding: Bool = moment.phase == .playing
-        if let preview: Preview, preview.kind == .place, loop?.contains(position) == false {
-            position = preview.session.position.sixteenths
-            isSounding = false
-        }
         return StageMoment(
             scene: NotesCamera.Scene(
-                position: position,
-                loop: loop,
+                position: moment.position.sixteenths,
+                loop: shownLoop?.sixteenths,
+                isSection: shown.stage == .section,
                 restingLoop: shownRestingLoop?.sixteenths,
                 isPlaying: session.isPlaying,
                 startCount: startCount,
                 isScrubbed: preview?.kind == .scrub
             ),
-            isSounding: isSounding
+            isSounding: moment.phase == .playing,
+            sign: sign(during: moment.phase)
         )
+    }
+
+    /// The sign behind the notes: how to start the song, or the beat that the count-in has reached.
+    private func sign(during phase: Moment.Phase) -> StageSign {
+        guard session.isPlaying else {
+            return .start
+        }
+        guard case .countIn(let countIn) = phase else {
+            return .nothing
+        }
+        return .count(countIn.beat)
     }
 
     /// Follows the player and returns what the drummer hears at a time on the clock of the display.
@@ -240,11 +232,6 @@ final class PracticeModel {
         guard !finishRounds(heard: moment) else {
             return listen(at: time)
         }
-        if case .countIn(let beat) = moment.phase {
-            countIn = countIn == beat ? countIn : beat
-        } else if countIn != nil {
-            countIn = nil
-        }
         if moment.phase == .playing {
             heardPosition = moment.position
             if !session.song.isSameBeat(moment.position, session.position) {
@@ -255,20 +242,11 @@ final class PracticeModel {
     }
 
     /// Takes what a frame of the notes showed; only those of a playing song tell how smoothly the notes run.
-    ///
-    /// - Parameters:
-    ///   - camera: The view of the song.
-    ///   - time: The time at which the frame appears.
-    ///   - interval: The time between two frames.
-    ///   - isSounding: Whether the song sounds.
-    func showed(
-        through camera: NotesCamera, at time: TimeInterval, after interval: TimeInterval, isSounding: Bool
-    ) {
-        let window: Range<Double> = camera.window
-        stageWindow = Position(sixteenths: window.lowerBound)..<Position(sixteenths: window.upperBound)
-        isStageAside = camera.isAside
-        if isSounding {
-            frames.add(time: time, interval: interval)
+    func showed(_ frame: StageReport) {
+        stage = frame
+        island.follow(after: frame.interval, isPlaying: session.isPlaying, isTouched: bubble.bubble != nil)
+        if frame.isSounding {
+            frames.add(time: frame.time, interval: frame.interval)
         } else {
             frames.pause()
         }
@@ -278,7 +256,7 @@ final class PracticeModel {
     private func perform(_ action: PracticeAction) {
         endScrub()
         preview = nil
-        bubble.release(after: Self.barCountStay)
+        bubble.release()
         send(action)
     }
 
@@ -301,7 +279,6 @@ final class PracticeModel {
     private func scrub(to place: PracticeCore.Position) {
         if session.isPlaying, preview?.kind != .scrub {
             player.stop()
-            countIn = nil
         }
         show(.goTo(place), as: .scrub)
     }
@@ -315,15 +292,10 @@ final class PracticeModel {
         // The player was silent, so what it played last does not count.
         heardPosition = nil
         let place: PracticeCore.Position = preview.session.position
-        if session.isPlaying, isEnd(place) {
+        if session.isPlaying, session.song.isOver(at: place) {
             send(.togglePlayback)
         }
         send(.goTo(place))
-    }
-
-    /// Tells whether nothing of the song is left after a place.
-    private func isEnd(_ place: PracticeCore.Position) -> Bool {
-        session.song.end.sixteenths - place.sixteenths < Self.endLength
     }
 
     /// Tells the session if a round ended since the last look.

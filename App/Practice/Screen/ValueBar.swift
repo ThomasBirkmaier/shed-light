@@ -9,6 +9,8 @@ struct ValueBar: View {
         static let lineWidth: CGFloat = 1
         /// The length of the line at a marked value, across the bar.
         static let notchLength: CGFloat = 14
+        /// How much of the red the bar of a silent part keeps.
+        static let mutedOpacity: Double = 0.5
         /// How long the bar needs to get thicker, in seconds.
         static let growthTime: TimeInterval = 0.15
     }
@@ -19,8 +21,8 @@ struct ValueBar: View {
     let notch: Double?
     /// The direction in which the value grows: to the right or up.
     let axis: Axis
-    /// Tells whether the value counts now; else the bar is faint.
-    let isActive: Bool
+    /// Tells whether the value belongs to a silent part; then the bar is red and pale.
+    let isMuted: Bool
     /// Tells whether a finger changes the value.
     let isDragged: Bool
 
@@ -32,7 +34,8 @@ struct ValueBar: View {
                 part(length: length, thickness: Metrics.lineWidth)
                     .foregroundStyle(.faintInk)
                 part(length: max(thickness, length * share), thickness: thickness)
-                    .foregroundStyle(isActive ? .ink : .faintInk)
+                    .foregroundStyle(isMuted ? .mutedRed : .ink)
+                    .opacity(isMuted ? Metrics.mutedOpacity : 1)
                     .animation(.easeOut(duration: Metrics.growthTime), value: isDragged)
                 if let notch: Double {
                     part(length: Metrics.lineWidth, thickness: Metrics.notchLength)

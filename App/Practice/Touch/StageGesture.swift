@@ -15,9 +15,6 @@ enum StageGesture: Equatable {
     /// Does something at once, or does what the finger showed.
     case perform(PracticeAction)
 
-    /// Shows what an action would do, as long as the finger stays there; a place asks for the number of bars there.
-    case preview(PracticeAction, finger: CGPoint?)
-
     /// Moves through the song while the finger moves.
     case scrub(Position)
 
@@ -35,9 +32,6 @@ enum StageGesture: Equatable {
         switch self {
         case .mark(let bars, let point):
             .mark(bars, finger: convert(point))
-
-        case .preview(let action, let point):
-            .preview(action, finger: point.map(convert))
 
         case .cancel, .endScrub, .perform, .scrub, .tap, .toggleLoop, .zoom:
             self

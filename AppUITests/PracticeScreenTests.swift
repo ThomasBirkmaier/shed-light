@@ -42,10 +42,10 @@ final class PracticeScreenTests: CheckedTestCase {
 
         stage(of: app).tap()
 
-        check(waitForButton(of: app, named: "Stop"), "The song does not play after a tap.")
+        check(waitForSong(of: app, toPlay: true), "The song does not play after a tap.")
         keepScreenshot(named: "Playing")
         stage(of: app).tap()
-        check(waitForButton(of: app, named: "Play"), "The song does not stop after a tap.")
+        check(waitForSong(of: app, toPlay: false), "The song does not stop after a tap.")
     }
 
     /// `[SR-7377d8/AK-w9zp]` The screen turns from landscape to portrait.
@@ -111,12 +111,12 @@ final class PracticeScreenTests: CheckedTestCase {
         return app
     }
 
-    /// Opens the settings by way of the songs.
+    /// Opens the settings by way of the library.
     @MainActor
     private func openSettings(of app: XCUIApplication) {
-        app.buttons["songs"].tap()
+        app.buttons["library"].tap()
         let settings = app.buttons["Settings"].firstMatch
-        check(settings.waitForExistence(timeout: patience), "The songs do not lead to the settings.")
+        check(settings.waitForExistence(timeout: patience), "The library does not lead to the settings.")
         settings.tap()
     }
 
@@ -133,10 +133,10 @@ final class PracticeScreenTests: CheckedTestCase {
         keepScreenshot(named: name)
     }
 
-    /// Waits until the button that starts and stops the song has a name.
+    /// Waits until the notes say that the song plays, or that it does not.
     @MainActor
-    private func waitForButton(of app: XCUIApplication, named name: String) -> Bool {
-        app.buttons["play"].wait(for: \.label, toEqual: name, timeout: patience)
+    private func waitForSong(of app: XCUIApplication, toPlay isPlaying: Bool) -> Bool {
+        stage(of: app).wait(for: \.isPlaying, toEqual: isPlaying, timeout: patience)
     }
 
     /// Waits until the window is wider than high, or the other way round.
@@ -160,4 +160,6 @@ final class PracticeScreenTests: CheckedTestCase {
 extension XCUIElement {
     /// Whether the element is wider than high.
     @MainActor var isWide: Bool { frame.width > frame.height }
+    /// Whether the element says that the song plays.
+    @MainActor var isPlaying: Bool { (value as? String)?.hasPrefix("Playing") == true }
 }

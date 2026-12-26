@@ -6,12 +6,26 @@ public struct Stage: Equatable, Sendable {
         // swiftlint:disable no_magic_numbers
 
         /// The measures on a screen that lies on its side.
-        static let wide: Self = .init(narrowestStep: 10.5, widestStep: 17, largestMark: 19, markGap: 7)
+        static let wide: Self = .init(
+            smallestStep: 3,
+            narrowestStep: 10.5,
+            widestStep: 17,
+            largestMark: 19,
+            markGap: 7
+        )
         /// The measures on an upright screen.
-        static let upright: Self = .init(narrowestStep: 7, widestStep: 12, largestMark: 28, markGap: 14)
+        static let upright: Self = .init(
+            smallestStep: 2.6,
+            narrowestStep: 7,
+            widestStep: 12,
+            largestMark: 32,
+            markGap: 20
+        )
 
         // swiftlint:enable no_magic_numbers
 
+        /// The width that a sixteenth note of a section gets at least while the stage shows all of it.
+        let smallestStep: Double
         /// The width that a sixteenth note gets at least as long as the drummer does not change it.
         let narrowestStep: Double
         /// The width that a sixteenth note of a short loop gets at most.
@@ -34,6 +48,8 @@ public struct Stage: Equatable, Sendable {
     public var isWide: Bool { width >= Self.wideWidth }
     /// The measures for the shape of the screen.
     private var metrics: Metrics { isWide ? .wide : .upright }
+    /// The width in points that a sixteenth note of a section gets at least while the stage shows all of it.
+    var smallestStep: Double { metrics.smallestStep }
     /// The width in points that a sixteenth note gets at least as long as the drummer does not change it.
     var narrowestStep: Double { metrics.narrowestStep }
     /// The width in points that a sixteenth note of a short loop gets at most.

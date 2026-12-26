@@ -10,11 +10,6 @@ struct SongLineContent {
     /// Tells the picture from all others, because comparing two songs note by note takes too long.
     let version: UUID
 
-    /// The fill that the drummer practices, or nothing if there is none.
-    var chosenFill: SpotID? {
-        session.stage == .fill ? session.spot?.id : nil
-    }
-
     /// Returns the index of the section that stands out: the one of the loop, or else the one that plays.
     ///
     /// - Parameter position: The place that plays.
@@ -34,5 +29,16 @@ struct SongLineContent {
         case .song:
             return song.sectionIndex(at: position)
         }
+    }
+
+    /// Returns the bar that plays and the number of bars of its section, such as `3 / 8`.
+    ///
+    /// - Parameter position: The place that plays.
+    /// - Returns: The two numbers, or nothing if another section than the one that plays stands out.
+    func bar(at position: Position) -> String? {
+        let song: Song = session.song
+        let index: Int = song.sectionIndex(at: position)
+        return index == currentSection(at: position)
+            ? "\(song.barNumber(at: position)) / \(song.sections[index].bars.count)" : nil
     }
 }

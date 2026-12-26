@@ -2,29 +2,39 @@ import Foundation
 
 /// Decides which part of the song its line shows, and moves there.
 ///
-/// Places are numbers of bars from the start of the song.
+/// In the whole song, the line flows below the stick, as the notes above do. All times in the song are sixteenth notes
+/// from its start.
 struct SongLineCamera {
     /// How long the line stays where the drummer moved it, in seconds.
     private static let lookTime: TimeInterval = 5
+    /// How far the song goes on at most between two frames; everything longer is a jump to another place.
+    private static let longestStep: Double = 2
 
     /// How much of the song has room on the line.
-    let layout: SongLineLayout
-    /// Tells whether a finger holds an end of the loop, so that the line stands still under it.
-    var isHeld: Bool = false
+    private(set) var layout: SongLineLayout
     /// The parts of the line at their present places.
     private(set) var motion: SongLineMotion
+    /// The distance of the left edge of the line from that of the screen in points.
+    var left: Double
 
-    /// The bars that repeat, or nothing if the whole song does.
-    private var loop: Range<Double>?
-    /// How many times wider than usual the drummer wants the bars.
-    private var zoom: Double = 1
+    /// What played in the last frame.
+    private var scene: SongLineScene
     /// How long the line still stays where the drummer moved it, in seconds.
     private var lookLeft: TimeInterval = 0
 
-    /// The bars that the line shows.
-    var visible: Range<Double> {
-        let reach: Double = layout.width.half / motion.barWidth
-        return motion.center - reach..<motion.center + reach
+    /// The part of the song that the line shows.
+    var visible: Range<Double> { motion.start..<motion.start + layout.length }
+
+    /// The distance of the stick from the left edge of the line while the song flows below it, in points.
+    private var stick: Double { scene.stick - left }
+
+    /// The time at the left edge of the line that belongs to what plays.
+    private var goal: Double {
+        let start: Double = layout.start(around: scene.loop, place: scene.place, stick: stick)
+        guard scene.isAside, let notes: Range<Double> = scene.notes else {
+            return start
+        }
+        return layout.start(near: start, showing: notes)
     }
 
     /// Shows the part of the song that plays.
@@ -32,83 +42,62 @@ struct SongLineCamera {
     /// - Parameters:
     ///   - layout: How much of the song has room on the line.
     ///   - scene: What plays.
-    init(layout: SongLineLayout, scene: SongLineScene) {
+    ///   - left: The distance of the left edge of the line from that of the screen in points.
+    init(layout: SongLineLayout, scene: SongLineScene, left: Double) {
         self.layout = layout
-        loop = scene.loop
-        let barWidth: Double = layout.barWidth(around: scene.loop, zoom: 1)
-        let center: Double = layout.center(around: scene.loop, place: scene.place, barWidth: barWidth)
-        motion = SongLineMotion(at: .init(barWidth: barWidth, center: center, loop: scene.loop))
+        self.scene = scene
+        self.left = left
+        motion = SongLineMotion(at: 0, loop: scene.loop)
+        motion.move(to: goal)
     }
 
     /// Moves everything on.
     ///
     /// - Parameters:
-    ///   - scene: What plays now.
+    ///   - new: What plays now.
     ///   - time: The time since the last step in seconds, or nothing to go to the end of the way at once.
-    mutating func follow(_ scene: SongLineScene, after time: TimeInterval?) {
+    mutating func follow(_ new: SongLineScene, after time: TimeInterval?) {
+        let old: SongLineScene = scene
+        let wasLooking: Bool = lookLeft > 0
+        scene = new
         // The line does not wait to show another loop that the drummer chose somewhere else.
-        lookLeft = scene.isScrubbed || scene.loop != loop ? 0 : max(0, lookLeft - (time ?? 0))
-        loop = scene.loop
-        var target: SongLineMotion.Target = .init(
-            barWidth: motion.barWidth,
-            center: motion.center,
-            loop: scene.loop
-        )
-        if !isHeld, lookLeft == 0 {
-            target.barWidth = layout.barWidth(around: scene.loop, zoom: zoom)
-            target.center =
-                scene.isAside
-                ? layout.kept((scene.notes ?? visible).middle, barWidth: target.barWidth)
-                : layout.center(around: scene.loop, place: scene.place, barWidth: target.barWidth)
-        }
-        if scene.isScrubbed {
-            // The song moves with the finger, so nothing may lag behind.
-            motion.center = target.center
+        lookLeft = new.isScrubbed || new.loop != old.loop ? 0 : max(0, lookLeft - (time ?? 0))
+        if lookLeft == 0 {
+            // The next round of a loop starts at once, as in the music.
+            let isNextRound: Bool = new.loop != nil && new.place < old.place
+            let isJump: Bool =
+                !new.isScrubbed && !isNextRound && abs(new.place - old.place) > Self.longestStep
+            if wasLooking || isJump || new.loop != old.loop || new.isAside != old.isAside {
+                motion.glide(to: goal)
+            } else {
+                motion.move(to: goal)
+            }
         }
         if let time: TimeInterval {
-            motion.approach(target, after: time)
+            motion.settle(loop: new.loop, scale: layout.scale, after: lookLeft == 0 ? time : 0)
         } else {
-            motion = SongLineMotion(at: target)
+            motion = SongLineMotion(at: lookLeft == 0 ? goal : motion.start, loop: new.loop)
         }
+    }
+
+    /// Takes a line of another width while the controls beside it come or go; everything goes to its place at once.
+    mutating func setLayout(_ layout: SongLineLayout) {
+        self.layout = layout
+        let start: Double = lookLeft == 0 ? goal : layout.kept(motion.start, stick: stick)
+        motion = SongLineMotion(at: start, loop: scene.loop)
     }
 
     /// Shows another part of the song for a while.
-    mutating func look(at center: Double) {
-        motion.center = layout.kept(center, barWidth: motion.barWidth)
+    ///
+    /// - Parameter time: How far to go forward, or back if it is negative.
+    mutating func look(by time: Double) {
+        motion = SongLineMotion(at: layout.kept(motion.start + time, stick: stick), loop: scene.loop)
         lookLeft = Self.lookTime
     }
 
-    /// Goes back to the part that plays.
-    mutating func endLook() {
-        lookLeft = 0
-    }
-
-    /// Shows a part of the song at once while a finger pulls an end of the loop.
-    mutating func pull(to part: Range<Double>) {
-        motion.barWidth = layout.width / part.length
-        motion.center = part.middle
-    }
-
-    /// Shows the frame of a loop at once, because a finger already drew it.
-    mutating func show(_ loop: Range<Double>) {
-        motion.show(loop)
-    }
-
-    /// Makes the bars wider or narrower around a place on the line that stays where it is.
-    ///
-    /// - Parameters:
-    ///   - barWidth: The width of a bar in points.
-    ///   - x: The distance of the place from the left edge in points.
-    mutating func setBarWidth(_ barWidth: Double, at x: Double) {
-        let middle: Double = place(atX: x)
-        zoom = layout.zoom(ofBarWidth: barWidth, around: loop)
-        motion.barWidth = layout.barWidth(around: loop, zoom: zoom)
-        look(at: middle - (x - layout.width.half) / motion.barWidth)
-    }
-
-    /// Returns the distance of a place from the left edge in points.
-    func x(of place: Double) -> Double {
-        layout.width.half + (place - motion.center) * motion.barWidth
+    /// Returns the distance of a time from the left edge in points.
+    func x(of time: Double) -> Double {
+        (time - motion.start) * layout.scale
     }
 
     /// Returns the distances of both ends of a part of the song from the left edge in points.
@@ -116,8 +105,8 @@ struct SongLineCamera {
         x(of: part.lowerBound)..<x(of: part.upperBound)
     }
 
-    /// Returns the place at a distance from the left edge in points.
+    /// Returns the time at a distance from the left edge in points.
     func place(atX x: Double) -> Double {
-        motion.center + (x - layout.width.half) / motion.barWidth
+        motion.start + x / layout.scale
     }
 }
