@@ -8,11 +8,14 @@ extension PracticeSession {
     }
 
     /// Repeats the fill with this index with the bars around it, and forgets the marked bars.
+    ///
+    /// Without music, another fill than before waits at its start.
     private mutating func selectSpot(at index: Int) -> PlaybackEffect {
+        let isOther: Bool = index != spotIndex
         stage = .fill
         ownBars = nil
         chooseSpot(index)
-        return repeatChoice()
+        return !isPlaying && isOther ? start(at: loopStart) : changeLoop()
     }
 
     /// Repeats a section.
@@ -26,22 +29,17 @@ extension PracticeSession {
     }
 
     /// Repeats the practice bars with these indices, as far as the song has them.
+    ///
+    /// Without music, marked bars that wait at their start still do so if they start at another bar now.
     mutating func loopBars(_ bars: Range<Int>) -> PlaybackEffect {
         let own: Range<Int> = bars.clamped(to: song.practiceBars.indices)
         guard !own.isEmpty else {
             return .nothing
         }
+        let waitsAtStart: Bool = !isPlaying && stage == .bars && position == loopStart
         ownBars = own
         stage = .bars
-        return repeatChoice()
-    }
-
-    /// Repeats the fill or the bars that the drummer chose; without music, they wait at their start.
-    private mutating func repeatChoice() -> PlaybackEffect {
-        if !isPlaying {
-            position = loopStart
-        }
-        return changeLoop()
+        return waitsAtStart ? start(at: loopStart) : changeLoop()
     }
 
     /// Changes how much of the song repeats.

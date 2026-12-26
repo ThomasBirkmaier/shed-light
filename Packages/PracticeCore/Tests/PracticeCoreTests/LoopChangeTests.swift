@@ -77,10 +77,11 @@ struct LoopChangeTests {
     }
 
     @Test(
-        "[SR-619df8/AK-hbg6] keeps the place in the song and in its section if nothing plays",
+        "[SR-619df8/AK-hbg6] keeps the place if nothing plays and the new loop has it",
         arguments: [
             (.setStage(.song), nil), (.selectSection(0), nil), (.selectSection(1), 8),
-            (.selectSpot(sketch.song.spots[0].id), 6), (.loopBars(5..<9), 5)
+            (.selectSpot(sketch.song.spots[0].id), nil), (.selectSpot(sketch.song.spots[1].id), 14),
+            (.loopBars(5..<9), nil), (.loopBars(8..<10), 8)
         ] as [(PracticeAction, Int?)]
     )
     func silentChange(action: PracticeAction, bar: Int?) {
@@ -112,5 +113,30 @@ struct LoopChangeTests {
         #expect(changed.position == Self.sketch.start(ofBar: 4))
         #expect(changed.after(.togglePlayback).round.start == changed.position)
         #expect(stopped.after(.setSettings(wide)).position == place)
+    }
+
+    @Test("[SR-619df8/AK-k8gj] waits at the start of another fill, also if it has the place")
+    func otherFill() {
+        let wide = PracticeSettings.changed { settings in settings.leadBars = 8 }
+        let place = Self.sketch.start(ofBar: 8).advanced(by: 100)
+        let stopped = PracticeSession.new(Self.sketch.song)
+            .after(.setSettings(wide), .setStage(.fill), .togglePlayback, .reach(place), .togglePlayback)
+        let next = stopped.after(.skip(1))
+
+        #expect(stopped.position == place)
+        #expect(next.loopBars == 7..<17)
+        #expect(next.position == Self.sketch.start(ofBar: 7))
+    }
+
+    @Test("[SR-619df8/AK-vfqn] keeps the place while the drummer changes or switches the marked bars")
+    func changedMark() {
+        let place = Self.sketch.start(ofBar: 5).advanced(by: 100)
+        let waiting = PracticeSession.new(Self.sketch.song).after(.loopBars(4..<8))
+        let stopped = waiting.after(.togglePlayback, .reach(place), .togglePlayback)
+
+        #expect(waiting.after(.loopBars(2..<8)).position == Self.sketch.start(ofBar: 2))
+        #expect(waiting.after(.loopBars(6..<8)).position == Self.sketch.start(ofBar: 6))
+        #expect(stopped.after(.loopBars(3..<9)).position == place)
+        #expect(stopped.after(.setStage(.song), .setStage(.bars)) == stopped)
     }
 }
