@@ -109,7 +109,7 @@ auto Engine::load_song(const sl_song& song) -> sl_status {
   }
   std::unique_ptr<Band> band = make_band(span_of(song.band_left, song.band_frame_count),
                                          span_of(song.band_right, song.band_frame_count),
-                                         song.band_offset_seconds, sample_rate_);
+                                         song.band_offset_seconds, sample_rate_, *drums);
   if (band == nullptr) {
     return SL_STATUS_INVALID_ARGUMENT;
   }

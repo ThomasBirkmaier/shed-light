@@ -88,14 +88,24 @@ class ClickPart {
 /// The recording of the band.
 class Band {
  public:
-  /// Takes both sides; position 0 of the song sounds with sample `offset`.
-  Band(std::vector<float> left, std::vector<float> right, std::int64_t offset)
-      : left_{std::move(left)}, right_{std::move(right)}, offset_{offset} {}
+  /// Takes both sides; position 0 of the song sounds with sample `offset`. The attacks
+  /// are places in the song, in their order.
+  Band(std::vector<float> left, std::vector<float> right, std::int64_t offset,
+       std::vector<double> attacks)
+      : left_{std::move(left)},
+        right_{std::move(right)},
+        offset_{offset},
+        attacks_{std::move(attacks)} {}
 
   /// Copies samples from a whole position on; silence stands before and after
   /// the recording. Both sides have the same length.
   void read(std::int64_t position, std::span<float> left,
             std::span<float> right) const SHEDLOOP_REALTIME;
+
+  /// Where in the song something is hit or plucked.
+  [[nodiscard]] auto attacks() const SHEDLOOP_REALTIME -> std::span<const double> {
+    return attacks_;
+  }
 
   /// Whether there is any recording.
   [[nodiscard]] auto empty() const noexcept -> bool { return left_.empty(); }
@@ -104,6 +114,7 @@ class Band {
   std::vector<float> left_;
   std::vector<float> right_;
   std::int64_t offset_;
+  std::vector<double> attacks_;
 };
 
 /// A round with positions instead of ticks.
@@ -166,9 +177,12 @@ class RoundPlan {
                                    std::span<const sl_tick_range> cues, sl_between between)
     -> std::unique_ptr<ClickPart>;
 
-/// Copies the recording, or returns nothing if the offset is out of its range.
+/// Copies the recording and finds its attacks, or returns nothing if the offset is out of
+/// its range. The drum part tells where attacks are likely. For a song of some minutes, this
+/// takes about a second.
 [[nodiscard]] auto make_band(std::span<const float> left, std::span<const float> right,
-                             double offset_seconds, double sample_rate) -> std::unique_ptr<Band>;
+                             double offset_seconds, double sample_rate, const DrumPart& drums)
+    -> std::unique_ptr<Band>;
 
 /// Builds the plan of a round, or nothing if a value is out of its range. The first
 /// pass starts at `start_tick`. `meters` are the valid meters of the song.

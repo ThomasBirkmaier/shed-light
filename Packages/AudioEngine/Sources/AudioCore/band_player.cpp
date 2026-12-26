@@ -9,6 +9,10 @@
 
 namespace shedloop {
 
+BandPlayer::BandPlayer(double sample_rate)
+    : tracks_{Track{.voice = BandVoice{sample_rate}}, Track{.voice = BandVoice{sample_rate}},
+              Track{.voice = BandVoice{sample_rate}}} {}
+
 void BandPlayer::take_band(const Band* band) SHEDLOOP_REALTIME {
   for (Track& track : tracks_) {
     track.voice.take_band(band);
@@ -36,8 +40,10 @@ void BandPlayer::fade_out(std::size_t frames) SHEDLOOP_REALTIME {
   tracks_[current_].level.move(0.0F, frames);
 }
 
-void BandPlayer::change_rate(double rate) SHEDLOOP_REALTIME {
-  tracks_[current_].voice.change_rate(rate);
+void BandPlayer::change_rate(double position, double rate, std::size_t frames) SHEDLOOP_REALTIME {
+  if (!tracks_[current_].voice.change_rate(position, rate)) {
+    start(position + (static_cast<double>(frames) * rate), rate, frames);
+  }
 }
 
 void BandPlayer::render(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {

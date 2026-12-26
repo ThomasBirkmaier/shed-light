@@ -1,0 +1,126 @@
+#include "band_layer.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <compare>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <optional>
+#include <span>
+
+#include "attack_map.hpp"
+#include "parts.hpp"
+#include "realtime.hpp"
+
+namespace shedloop {
+
+namespace {
+
+/// Beyond these, a block would sound like noise.
+constexpr double slowest = 0.125;
+constexpr double fastest = 8.0;
+/// An attack this close to the middle of a block needs no other speed, in frames.
+constexpr double close = 48.0;
+
+}  // namespace
+
+BandLayer::BandLayer(double sample_rate)
+    : stretcher_{sample_rate}, left_(stretcher_.length()), right_(stretcher_.length()) {}
+
+void BandLayer::begin(const Anchor& anchor) SHEDLOOP_REALTIME {
+  stretcher_.reset();
+  anchor_ = anchor;
+  last_attack_.reset();
+  until_block_ = 0;
+}
+
+void BandLayer::end_at(const AttackMap& map, std::optional<std::size_t> attack,
+                       double rate) SHEDLOOP_REALTIME {
+  last_attack_ = attack;
+  if (attack.has_value()) {
+    end_ = map.attacks()[*attack] - map.lead(*attack, rate);
+  }
+}
+
+void BandLayer::render(const Band& band, const AttackMap& map, const Clock& clock,
+                       std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
+  std::size_t done = 0;
+  while (done < left.size()) {
+    if (until_block_ == 0) {
+      const auto passed = static_cast<double>(done);
+      place_block(band, map,
+                  {.even = clock.even + (passed * clock.rate),
+                   .rate = clock.rate,
+                   .frame = clock.frame + passed});
+      until_block_ = stretcher_.interval();
+    }
+    const std::size_t count = std::min(left.size() - done, until_block_);
+    stretcher_.render(left.subspan(done, count), right.subspan(done, count));
+    done += count;
+    until_block_ -= count;
+  }
+}
+
+auto BandLayer::speed_around(const AttackMap& map, const Clock& middle,
+                             const AttackMap::Place& place) const SHEDLOOP_REALTIME -> double {
+  const double reach = static_cast<double>(stretcher_.length() - stretcher_.interval()) / 2.0;
+  double nearest = std::numeric_limits<double>::max();
+  double speed = place.speed;
+  const auto consider = [&](std::size_t attack) -> void {
+    const double position = map.attacks()[attack];
+    const bool is_anchor = std::is_eq(position <=> anchor_.position);
+    // The frames until the attack should sound and those that the block has until then.
+    const double wanted =
+        is_anchor ? anchor_.frame - middle.frame : (position - middle.even) / middle.rate;
+    const double given = position - place.position;
+    if (last_attack_ == attack || std::abs(given) > reach || std::abs(wanted) >= nearest) {
+      return;
+    }
+    nearest = std::abs(wanted);
+    const bool is_at_own_speed = wanted <= map.lead(attack, middle.rate) + 1.0 &&
+                                 -wanted <= map.hold(attack, middle.rate) + 1.0;
+    speed = is_at_own_speed || (is_anchor && wanted > 0.0) || std::abs(given) < close
+                ? 1.0
+                : std::clamp(given / wanted, slowest, fastest);
+  };
+  const std::size_t next = map.first_from(middle.even);
+  for (std::size_t attack = next - std::min<std::size_t>(next, 2);
+       attack < std::min(next + 1, map.attacks().size()); ++attack) {
+    consider(attack);
+  }
+  return speed;
+}
+
+void BandLayer::place_block(const Band& band, const AttackMap& map,
+                            const Clock& clock) SHEDLOOP_REALTIME {
+  const Clock middle{.even = clock.even + (latency() * clock.rate),
+                     .rate = clock.rate,
+                     .frame = clock.frame + latency()};
+  const double since_anchor = middle.frame - anchor_.frame;
+  AttackMap::Place place =
+      since_anchor < anchor_.hold
+          ? AttackMap::Place{.position = anchor_.position + since_anchor, .speed = 1.0}
+          : map.place(middle.even, middle.rate);
+  place.position = std::round(place.position);
+  const double first = place.position + static_cast<double>(stretcher_.look_ahead()) -
+                       static_cast<double>(left_.size());
+  band.read(static_cast<std::int64_t>(first), left_, right_);
+  mirror(first);
+  stretcher_.place(left_, right_, speed_around(map, middle, place));
+}
+
+void BandLayer::mirror(double first) SHEDLOOP_REALTIME {
+  if (!last_attack_.has_value()) {
+    return;
+  }
+  const auto length = static_cast<std::int64_t>(left_.size());
+  const auto end = static_cast<std::int64_t>(std::round(end_ - first));
+  for (std::int64_t index = std::max<std::int64_t>(end + 1, 0); index < length; ++index) {
+    const auto source = static_cast<std::size_t>(std::max<std::int64_t>((2 * end) - index, 0));
+    left_[static_cast<std::size_t>(index)] = left_[source];
+    right_[static_cast<std::size_t>(index)] = right_[source];
+  }
+}
+
+}  // namespace shedloop
