@@ -15,6 +15,8 @@ final class OverviewView: PedalView {
         /// How near to the edge a finger that marks scrolls the overview, and how far with each frame.
         static let scrollEdge: CGFloat = 26
         static let scrollStep: CGFloat = 7
+        /// The height of the lower edge that fades out while more lines follow.
+        static let fadeHeight: CGFloat = 28
     }
 
     /// Tells what the drummer hears at a time on the clock of the display.
@@ -50,6 +52,8 @@ final class OverviewView: PedalView {
     /// Tells whether the page is higher than the screen.
     var canScroll: Bool { scrollView.contentSize.height > scrollView.bounds.height + 1 }
 
+    /// Covers the lower edge while more lines follow, so that no name looks cut off.
+    private let fadeLayer: CAGradientLayer = .init()
     /// The size for which the page is laid out.
     private var laidOutSize: CGSize = .zero
     /// The bar that plays.
@@ -78,6 +82,9 @@ final class OverviewView: PedalView {
         scrollView.delaysContentTouches = false
         addSubview(scrollView)
         scrollView.addSubview(page)
+        let ground: UIColor = .init(resource: .stage)
+        fadeLayer.colors = [ground.withAlphaComponent(0).cgColor, ground.cgColor]
+        layer.addSublayer(fadeLayer)
         gestures = OverviewGestureReader(overview: self)
     }
 
@@ -97,6 +104,14 @@ final class OverviewView: PedalView {
     override func layoutSubviews() {
         super.layoutSubviews()
         scrollView.frame = bounds
+        Self.withoutMotion {
+            fadeLayer.frame = CGRect(
+                x: 0,
+                y: bounds.height - Metrics.fadeHeight,
+                width: bounds.width,
+                height: Metrics.fadeHeight
+            )
+        }
         if bounds.size != laidOutSize {
             laidOutSize = bounds.size
             layOut(isAnimated: false)
@@ -192,7 +207,11 @@ final class OverviewView: PedalView {
         let measure: Measure = measures[playedBar]
         let part: CGFloat = min((position - measure.start) / (measure.end - measure.start), 1)
         let box: CGRect = .init(map.bars[playedBar])
-        Self.withoutMotion { page.showPlayedPart(part, of: box) }
+        let end: CGFloat = scrollView.contentOffset.y + scrollView.bounds.height
+        Self.withoutMotion {
+            page.showPlayedPart(part, of: box)
+            fadeLayer.isHidden = end + 1 >= scrollView.contentSize.height
+        }
         scrollAtEdge()
         if moment.phase == .playing, time - lastTouch > Metrics.patience {
             follow(box)

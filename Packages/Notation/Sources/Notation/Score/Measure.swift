@@ -13,6 +13,8 @@ public struct Measure: Equatable, Sendable {
     public let end: Double
     /// The length of one beat in sixteenth notes, such as 4 for a quarter note.
     public let beatLength: Double
+    /// What the bar shows while its hits are hidden, or nothing.
+    public let caption: Caption?
 
     /// The number of beats that are counted; the last one can be cut short.
     private var beatCount: Int {
@@ -44,10 +46,12 @@ public struct Measure: Equatable, Sendable {
     ///   - start: The start of the bar, in sixteenth notes from the start of the song.
     ///   - end: The end of the bar; it lies within a beat if the next bar starts too early.
     ///   - beatLength: The length of one beat in sixteenth notes, such as 4 for a quarter note.
-    public init(start: Double, end: Double, beatLength: Double) {
+    ///   - caption: What the bar shows while its hits are hidden, or nothing.
+    public init(start: Double, end: Double, beatLength: Double, caption: Caption? = nil) {
         self.start = start
         self.end = end
         self.beatLength = beatLength
+        self.caption = caption
     }
 
     /// Whether a hit belongs to the bar.

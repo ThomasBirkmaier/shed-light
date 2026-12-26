@@ -4,9 +4,11 @@ public struct Excerpt: Sendable {
     public enum Visibility: Sendable {
         /// Every hit.
         case all
-        /// Only the hits in bars with a fill.
+        /// No hits and no captions, only the beats.
+        case beats
+        /// Only the hits in bars with a fill; the other bars show their captions.
         case fills
-        /// No hits, only the bars.
+        /// No hits, only the captions of the bars.
         case order
     }
 
@@ -52,8 +54,13 @@ public struct Excerpt: Sendable {
         case .fills:
             !fills(in: measure.range).isEmpty
 
-        case .order:
+        case .beats, .order:
             false
         }
+    }
+
+    /// Whether the stage shows the caption of a bar in place of its hits.
+    func showsCaption(of measure: Measure) -> Bool {
+        visibility != .beats && !showsNotes(of: measure)
     }
 }

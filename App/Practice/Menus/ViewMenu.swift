@@ -83,6 +83,7 @@ struct ViewMenu: View {
                 choices: [
                     Choice(title: "All", value: NotationAid.everything),
                     Choice(title: "Fills", value: .fills),
+                    Choice(title: "Bars", value: .structure),
                     Choice(title: "None", value: .memory)
                 ],
                 chosen: model.session.settings.notation

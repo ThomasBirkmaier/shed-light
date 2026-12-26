@@ -34,6 +34,7 @@ public struct StageLayout: Sendable {
                 width: stage.width,
                 height: min(stage.height, style.largestHeight(for: drums)),
                 measures: Array(measures[group.bars]),
+                captionedMeasures: measures[group.bars].filter(excerpt.showsCaption),
                 notes: Self.visibleNotes(of: score, around: time, in: excerpt),
                 drums: drums,
                 fills: excerpt.fills(in: time),

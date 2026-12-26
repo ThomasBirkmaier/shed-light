@@ -26,15 +26,15 @@ struct BlocksPicture: LanePicture {
     /// The hits of the row.
     private let hands: BlocksHits
 
+    var strokes: [Mark] {
+        hands.marks
+    }
+
     /// Prepares a row for drawing.
     init(row: Row) {
         geometry = RowGeometry(row: row, margin: Self.margin)
         ground = RowGround(geometry: geometry, beats: row.beats, division: .lines, nameTint: \.tint)
         hands = BlocksHits(geometry: geometry)
-    }
-
-    func hits() -> [Mark] {
-        hands.marks
     }
 
     func soundingHits(at position: Double) -> [Mark] {

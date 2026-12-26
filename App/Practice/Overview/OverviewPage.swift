@@ -118,6 +118,8 @@ final class OverviewPage: UIView {
         for (index, bar): (Int, BarTile) in bars.enumerated() {
             bar.setMarked(selection?.contains(index) == true, hasMark: selection != nil)
         }
+        // Beside marked bars, the light would look like a second mark.
+        playedBarLayer.isHidden = selection != nil
         grips.setBars(
             selection.flatMap { bars in map?.bars[bars.lowerBound] },
             selection.flatMap { bars in map?.bars[bars.upperBound] }

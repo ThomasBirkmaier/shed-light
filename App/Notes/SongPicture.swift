@@ -21,14 +21,35 @@ struct SongPicture {
                 )
             }
         )
-        measures = song.practiceBars.map { bar in
-            Measure(
-                start: bar.range.lowerBound.sixteenths,
-                end: bar.range.upperBound.sixteenths,
-                beatLength: Position(ticks: bar.timeSignature.ticksPerBeat).sixteenths
-            )
+        let spots: [Spot] = song.spots.filter { spot in spot.kind == .fill }
+        fills = spots.map(\.range.sixteenths)
+        let fillBars: Set<Int> = .init(spots.flatMap { spot in song.practiceBarIndices(of: spot.range) })
+        measures = song.sections.flatMap { section in
+            section.bars.map { index in
+                let bar: PracticeBar = song.practiceBars[index]
+                let hasFill: Bool = fillBars.contains(index)
+                return Measure(
+                    start: bar.range.lowerBound.sixteenths,
+                    end: bar.range.upperBound.sixteenths,
+                    beatLength: Position(ticks: bar.timeSignature.ticksPerBeat).sixteenths,
+                    caption: Self.caption(ofBar: index, in: section, of: song, hasFill: hasFill)
+                )
+            }
         }
-        fills = song.spots.filter { spot in spot.kind == .fill }.map(\.range.sixteenths)
+    }
+
+    /// Returns what stands in a bar without its hits: its number, or the name of the section in the first bar.
+    private static func caption(
+        ofBar index: Int,
+        in section: Section,
+        of song: Song,
+        hasFill: Bool
+    ) -> Caption {
+        let number: Int = index - section.bars.lowerBound + 1
+        let name: String = number == 1 ? song.name(of: section) : String(number)
+        return hasFill
+            ? Caption(text: "\(name) Fill", tint: .fillCaption)
+            : Caption(text: name, tint: section.groove?.tint ?? .plainCaption)
     }
 }
 

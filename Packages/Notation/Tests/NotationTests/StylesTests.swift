@@ -87,6 +87,22 @@ struct StylesTests {
         #expect(beam.y + beam.height < first.y)
     }
 
+    @Test("[SR-ae8870/AK-g4dq] keeps a beam below the numbers of the beats")
+    func highBeam() throws {
+        let song = TabSong([.groove([.leftCrash: "X-X-------------", .kick: "X-X-------------"])])
+        let layout = StageLayout(
+            excerpt: Excerpt(range: song.range, measures: song.measures, fills: song.fills, visibility: .all),
+            score: song.score,
+            stage: Stage(width: Self.stage.width, height: 90),
+            style: .score
+        )
+        let picture = NotationStyle.score.picture(of: try #require(layout.rows.first))
+        let lines = picture.hits().filter { $0.tint.opacity < 1 }.compactMap(\.bounds)
+        let top = try #require(lines.map(\.y).min())
+
+        #expect(top >= RowGeometry.headHeight)
+    }
+
     @Test("[SR-ae8870/AK-zkb7] draws no beam over two beats")
     func beats() throws {
         let picture = try Self.picture(of: .fill([.snare: "X---X-----------"]), in: .score)

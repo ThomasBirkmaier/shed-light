@@ -66,7 +66,9 @@ struct PracticeScreen: View {
             } else {
                 PlaybackChips(model: model, menu: $menu)
                     .padding(.leading, Theme.margin + Theme.margin)
-                MenuButtons(model: model, menu: $menu)
+                // The space sets the menus apart from what the words before them switch.
+                MenuButtons(model: model, menu: $menu, spacing: Theme.spacing)
+                    .padding(.leading, Theme.margin)
             }
         }
         .frame(height: Theme.touchSize)

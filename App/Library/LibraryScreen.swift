@@ -53,7 +53,7 @@ struct LibraryScreen: View {
         List {
             if library.songs.isEmpty {
                 introduction
-            } else {
+            } else if !library.gigs.isEmpty {
                 playlists
             }
             ForEach(library.albums) { album in
@@ -65,6 +65,9 @@ struct LibraryScreen: View {
             }
             if !library.singles.isEmpty {
                 Section(library.albums.isEmpty ? "" : "Songs") { rows(library.singles) }
+            }
+            if !library.songs.isEmpty, library.gigs.isEmpty {
+                playlists
             }
             Section("Settings") {
                 NavigationLink("Drum map for all songs", value: LibraryPage.drumMap(nil))
