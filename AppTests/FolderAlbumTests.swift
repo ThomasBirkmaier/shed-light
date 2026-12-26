@@ -94,6 +94,25 @@ struct FolderAlbumTests {
         #expect(cloud.albums == ["Live": ["Song"], "Other": ["Neighbor"]])
     }
 
+    @Test("[SR-24dfa5/AK-a7rt] keeps the artist of an album whose folder gets another name")
+    func keepsArtist() async throws {
+        try cloud.writeSong("Live/Guest")
+        try cloud.writeSong("Live/Song")
+        try await cloud.sync()
+        let guest: LibrarySong.ID = try #require(cloud.songs.first { song in song.title == "Guest" }?.id)
+        let album: Album.ID = try #require(cloud.shelf.library.albums.first?.id)
+        try cloud.shelf.change { library in
+            library.setArtist("The Oaks", ofAlbum: album)
+            library.setArtist("Ash", ofSong: guest)
+        }
+
+        try cloud.move("Live", to: "Live 2026")
+        try await cloud.sync()
+
+        #expect(cloud.albums == ["Live 2026": ["Guest", "Song"]])
+        #expect(cloud.shelf.library.albums.map(\.artist) == ["The Oaks"])
+    }
+
     /// Writes the MIDI file of a song and a recording that names its album.
     private func writeSong(_ name: String, album: String, track: String) throws {
         try cloud.write(MP3File.bytes(title: name, album: album, track: track), to: "\(name).mp3")

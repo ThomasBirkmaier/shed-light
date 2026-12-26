@@ -39,6 +39,7 @@ struct SongListScreen: View {
                             song: song,
                             list: list.list,
                             number: list.isNumbered ? place + 1 : nil,
+                            artist: nil,
                             open: open
                         )
                     }
@@ -88,13 +89,17 @@ struct SongListScreen: View {
         }
     }
 
-    /// The name and the length.
+    /// The name, the artist and the length.
     private var words: some View {
         VStack(alignment: .leading, spacing: Theme.smallSpacing) {
             Text(list.name)
                 .font(.system(size: Theme.TextSize.page, weight: .semibold))
                 .tracking(Metrics.titleTracking)
                 .accessibilityAddTraits(.isHeader)
+            if let artist: String = list.artist {
+                Text(artist)
+                    .font(.system(size: Theme.TextSize.body, weight: .semibold))
+            }
             Text(library.extent(of: list.songs))
                 .font(.system(size: Theme.TextSize.body))
                 .foregroundStyle(.mutedInk)

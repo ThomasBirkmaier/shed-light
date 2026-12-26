@@ -4,6 +4,8 @@ import PracticeCore
 struct SongList {
     /// The name.
     let name: String
+    /// The artist of an album, or nothing.
+    let artist: String?
     /// The songs in their order.
     let songs: [LibrarySong.ID]
     /// The album or the playlist, whose next song follows at the end of each one.
@@ -16,9 +18,10 @@ struct SongList {
     /// What the list is, in one word.
     var kind: String { isNumbered ? "Album" : "Playlist" }
 
-    /// Creates the page of an album.
-    init(_ album: Album) {
+    /// Creates the page of an album, which names its artist only if the library has several.
+    init(_ album: Album, in library: Library) {
         name = album.name
+        artist = library.namesArtists ? library.artist(ofAlbum: album.id) : nil
         songs = album.songs
         list = .album(album.id)
         isNumbered = true
@@ -28,6 +31,7 @@ struct SongList {
     /// Creates the page of a playlist.
     init(_ playlist: Gig) {
         name = playlist.name
+        artist = nil
         songs = playlist.songs
         list = .playlist(playlist.id)
         isNumbered = false

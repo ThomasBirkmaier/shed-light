@@ -1,7 +1,7 @@
 import PracticeCore
 import SwiftUI
 
-/// The first page of the library: the albums, the playlists and all songs at a glance.
+/// The first page of the library: the artists, the albums, the playlists and all songs at a glance.
 struct LibraryHome: View {
     /// The measures of the page in points.
     private enum Metrics {
@@ -9,8 +9,6 @@ struct LibraryHome: View {
         static let titleTracking: CGFloat = -1.3
         /// The space by which the last sign stands nearer to the edge than its touch area.
         static let toolShift: CGFloat = 12
-        /// The space between the two columns on an iPhone on its side.
-        static let columnSpace: CGFloat = 40
     }
 
     /// The state of the app.
@@ -27,9 +25,10 @@ struct LibraryHome: View {
     /// The songs, albums and playlists.
     private var library: Library { app.shelf?.library ?? .empty }
 
-    /// Tells whether the songs stand beside the albums and the playlists.
+    /// Tells whether the songs stand beside the artists, the albums and the playlists.
     private var hasColumns: Bool {
-        verticalSizeClass == .compact && !(library.albums.isEmpty && library.gigs.isEmpty)
+        verticalSizeClass == .compact
+            && !(library.albums.isEmpty && library.gigs.isEmpty && !library.namesArtists)
     }
 
     var body: some View {
@@ -40,18 +39,13 @@ struct LibraryHome: View {
                     unplacedFiles
                     LibraryIntroduction(app: app)
                     lists
-                } else if hasColumns {
-                    HStack(alignment: .top, spacing: Metrics.columnSpace) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            unplacedFiles
-                            lists
-                        }
-                        VStack(alignment: .leading, spacing: 0) { songs }
-                    }
                 } else {
-                    unplacedFiles
-                    lists
-                    songs
+                    LibraryColumns(isSplit: hasColumns) {
+                        unplacedFiles
+                        lists
+                    } songs: {
+                        songs
+                    }
                 }
             }
             .padding(.horizontal, Theme.screenMargin)
@@ -92,11 +86,22 @@ struct LibraryHome: View {
         }
     }
 
-    /// The albums and the playlists.
+    /// The artists, the albums and the playlists.
     @ViewBuilder private var lists: some View {
+        let margin: CGFloat = hasColumns ? 0 : Theme.screenMargin
+        if library.namesArtists {
+            LibraryHeading(title: "Artists")
+            ArtistShelf(app: app, margin: margin, open: open)
+        }
         if !library.albums.isEmpty {
             LibraryHeading(title: "Albums")
-            AlbumShelf(app: app, margin: hasColumns ? 0 : Theme.screenMargin, open: open)
+            AlbumShelf(
+                app: app,
+                albums: library.albums,
+                namesArtists: library.namesArtists,
+                margin: margin,
+                open: open
+            )
         }
         if !library.gigs.isEmpty {
             LibraryHeading(title: "Playlists")
@@ -111,7 +116,7 @@ struct LibraryHome: View {
         LibraryHeading(title: "Songs")
         LazyVStack(spacing: 0) {
             ForEach(library.songsByTitle) { song in
-                SongRow(app: app, song: song, list: nil, number: nil, open: open)
+                SongRow(app: app, song: song, list: nil, number: nil, artist: nil, open: open)
             }
         }
     }

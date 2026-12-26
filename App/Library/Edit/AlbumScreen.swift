@@ -1,15 +1,18 @@
 import PracticeCore
 import SwiftUI
 
-/// Changes the name of an album and the order of its songs.
+/// Changes the name and the artist of an album and the order of its songs.
 struct AlbumScreen: View {
     /// The state of the app.
     let app: AppModel
     /// The album.
     let album: Album
 
+    /// The songs, albums and playlists.
+    private var library: Library { app.shelf?.library ?? .empty }
+
     /// The songs of the album.
-    private var songs: [LibrarySong] { app.shelf?.library.songs(album.songs) ?? [] }
+    private var songs: [LibrarySong] { library.songs(album.songs) }
 
     var body: some View {
         List {
@@ -19,6 +22,7 @@ struct AlbumScreen: View {
                 }
             }
             .listRowBackground(Color.panel)
+            artist
             Section("Songs") {
                 ForEach(songs) { song in
                     Text(song.title)
@@ -42,6 +46,22 @@ struct AlbumScreen: View {
         .navigationTitle(album.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { EditButton() }
+    }
+
+    /// The artist of the album.
+    private var artist: some View {
+        ArtistSection(
+            library: library,
+            artist: library.artist(ofAlbum: album.id),
+            allowsNone: true
+        ) { artist in
+            app.changeLibrary { library in
+                library.setArtist(artist, ofAlbum: album.id)
+                if let artist: String {
+                    library.respell(artist)
+                }
+            }
+        }
     }
 
     /// Moves songs to another place in the album.

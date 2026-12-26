@@ -15,6 +15,24 @@ extension FolderIntake {
         let place: Int?
     }
 
+    /// Renames each album whose songs have all moved to the same new folder.
+    ///
+    /// The album stays the same one then, so it keeps its artist and its place in the library.
+    private static func renameAlbums(in library: inout Library, by moves: [LibrarySong.ID: SongMove]) {
+        for album: Album in library.albums {
+            let names: Set<String?> = .init(
+                album.songs.map { song in
+                    moves[song].flatMap { move in
+                        move.oldAlbums.contains(album.name) ? move.newAlbum : nil
+                    }
+                }
+            )
+            if names.count == 1, let name: String = names.first.flatMap(\.self) {
+                library.rename(album: album.id, to: name)
+            }
+        }
+    }
+
     /// Moves songs to other albums after the drummer has moved their files.
     ///
     /// A song without a drum map of its own gets that of its new folder.
@@ -37,6 +55,7 @@ extension FolderIntake {
             uniqueKeysWithValues: followed.follow(look.files).map { move in (move.song, move) }
         )
         try shelf.change { library in
+            Self.renameAlbums(in: &library, by: moves)
             // This order keeps that of the songs in their album.
             for song: LibrarySong.ID in library.albums.flatMap(\.songs) + library.singles.map(\.id) {
                 guard let move: SongMove = moves[song] else {

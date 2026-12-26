@@ -19,10 +19,10 @@ public struct Library: Hashable, Codable, Sendable {
     public static let empty: Self = .init()
 
     /// The songs in the order in which they came into the library.
-    public private(set) var songs: [LibrarySong] = []
+    public internal(set) var songs: [LibrarySong] = []
 
     /// The albums in the order in which they came into the library.
-    public private(set) var albums: [Album] = []
+    public internal(set) var albums: [Album] = []
 
     /// The performances in the order in which they came into the library.
     public private(set) var gigs: [Gig] = []
@@ -138,10 +138,13 @@ public struct Library: Hashable, Codable, Sendable {
     }
 
     /// Moves a song to a place in an album, or makes it a single.
+    ///
+    /// The song keeps its artist.
     public mutating func move(_ song: LibrarySong.ID, to album: Album.ID?, at place: Int) {
         guard self.song(song) != nil else {
             return
         }
+        let artist: String? = artist(ofSong: song)
         for index: Int in albums.indices {
             albums[index].songs.removeAll { other in other == song }
             if albums[index].id == album {
@@ -149,6 +152,7 @@ public struct Library: Hashable, Codable, Sendable {
                 albums[index].songs.insert(song, at: place.clamped(to: 0...end))
             }
         }
+        setArtist(artist, ofSong: song)
     }
 
     /// Takes a song out of the library, its album and all performances.
@@ -190,9 +194,13 @@ public struct Library: Hashable, Codable, Sendable {
 
     /// Takes an album out of the library.
     ///
-    /// Its songs stay as singles.
+    /// Its songs stay as singles and keep their artist.
     public mutating func remove(album: Album.ID) {
+        let former: Self = self
         albums.removeAll { other in other.id == album }
+        for song: LibrarySong.ID in former.albums.filter({ other in other.id == album }).flatMap(\.songs) {
+            setArtist(former.artist(ofSong: song), ofSong: song)
+        }
     }
 
     // MARK: Performances

@@ -14,16 +14,20 @@ struct SongRow: View {
     let list: OpenList?
     /// The number of the song on the page of its album, which takes the place of the cover, or nothing elsewhere.
     let number: Int?
+    /// The artist that the page tells already, or nothing.
+    let artist: String?
     /// Shows a page of the library.
     let open: (LibraryPage) -> Void
 
     /// The songs, albums and playlists.
     private var library: Library { app.shelf?.library ?? .empty }
 
-    /// The words below the title: what the drummer has to do, or the album unless the page tells it.
+    /// The words below the title: what the drummer has to do, or the artist and the album unless the page tells them.
     private var detail: String? {
-        song.summary.needsCheck
-            ? "Check notes" : number == nil ? library.album(of: song.id)?.name : nil
+        if song.summary.needsCheck {
+            return "Check notes"
+        }
+        return number == nil ? library.origin(of: song.id, besides: artist) : library.guest(of: song.id)
     }
 
     var body: some View {

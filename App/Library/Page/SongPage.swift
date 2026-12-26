@@ -28,11 +28,11 @@ struct SongPage: View {
     /// The songs, albums and playlists.
     private var library: Library { app.shelf?.library ?? .empty }
 
-    /// The album and the length.
+    /// The artist, the album and the length.
     private var detail: String {
         let length: String = Duration.seconds(song.summary.duration)
             .formatted(.time(pattern: .minuteSecond))
-        return [library.album(of: song.id)?.name, length].compactMap(\.self).joined(separator: ", ")
+        return [library.origin(of: song.id, besides: nil), length].compactMap(\.self).joined(separator: ", ")
     }
 
     /// The song on the screen, once it is this one.
