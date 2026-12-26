@@ -150,8 +150,8 @@ class Player {
   [[nodiscard]] auto delay_to(double target, std::size_t frames) const SHEDLOOP_REALTIME
       -> std::size_t;
   [[nodiscard]] auto sounds(const ClickPart::Click& click) const SHEDLOOP_REALTIME -> bool;
-  /// Finds the first click from a position on.
-  void find_click(double from) SHEDLOOP_REALTIME;
+  /// Finds the first click that has not sounded yet.
+  void find_click() SHEDLOOP_REALTIME;
   void render_chunk(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME;
 
   double sample_rate_;
@@ -174,6 +174,8 @@ class Player {
   std::uint64_t round_identifier_{0};
   std::uint64_t song_count_{0};
   std::size_t next_click_{0};
+  /// All clicks before this position have had their turn.
+  double clicks_due_from_{0.0};
   std::uint32_t next_count_in_beat_{0};
 
   Ramp click_level_{default_level};
