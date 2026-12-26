@@ -11,7 +11,7 @@ extension PracticeSession {
     public var target: PracticeTarget {
         switch (stage, spot) {
         case (.fill, let spot?):
-            .fill(spot: spot.twin ?? spot.id)
+            .fill(spot: spot.id)
 
         case (.riff, let spot?):
             .riff(spot: spot.id)
@@ -25,7 +25,20 @@ extension PracticeSession {
     }
 
     /// The tempo of the target in percent of the original one.
-    public var tempo: Int { record.progress[target]?.tempo ?? startTempo }
+    public var tempo: Int {
+        ([target] + sharingTargets).compactMap { target in self.record.progress[target]?.tempo }.first
+            ?? startTempo
+    }
+
+    /// The targets that share their progress with the target: the fills with nearly the same strokes.
+    ///
+    /// Each of them keeps the progress, so it stays when one of them goes, and when a new export brings another one.
+    var sharingTargets: [PracticeTarget] {
+        guard stage == .fill, let spot: Spot else {
+            return []
+        }
+        return spot.group.map { place in .fill(spot: place) }.filter { other in other != self.target }
+    }
 
     /// The indices of the practice bars in the loop.
     public var loopBars: Range<Int> {
@@ -68,17 +81,10 @@ extension PracticeSession {
         guard tempo >= needed else {
             return .faster(tempo: min(tempo + Tempo.step, Tempo.original))
         }
-        guard let spot: Spot else {
-            return .nextSection((sectionIndex + 1) % song.sections.count)
-        }
         if stage.needsSpot, let wider: PracticeStage = stage.wider {
             return .widen(wider)
         }
-        let others: ArraySlice<Spot> = song.spots[(spotIndex + 1)...] + song.spots[..<spotIndex]
-        let open: Spot? = others.first { other in
-            other.id != spot.id && self.record.best(for: .riff(spot: other.id)) < Tempo.original
-        }
-        return open.map { other in .nextSpot(other.id) } ?? .song
+        return song.spots.isEmpty ? stepToSection : stepToSpot
     }
 
     /// The strokes that the player plays in a round with drums.
@@ -89,8 +95,29 @@ extension PracticeSession {
             return song.notes
         }
         return song.sections.flatMap { section in
-            self.song.notes(in: self.song.practiceBars[section.bars.lowerBound].range)
+            self.song.notes.counted(in: self.song.practiceBars[section.bars.lowerBound].range)
         }
+    }
+
+    /// The step from a section to the next place that does not work yet, or else to the whole song.
+    ///
+    /// The place of the section comes last, because the drummer can choose a section without practising its place.
+    private var stepToSpot: PracticeStep {
+        let spots: ArraySlice<Spot> = song.spots[(spotIndex + 1)...] + song.spots[...spotIndex]
+        let open: Spot? = spots.first { spot in
+            self.record.best(for: .riff(spot: spot.id)) < Tempo.original
+        }
+        return open.map { spot in .nextSpot(spot.id) } ?? .song
+    }
+
+    /// The step from a section to the next one that does not work yet, or else to the whole song.
+    private var stepToSection: PracticeStep {
+        let sections: [Section] = song.sections
+        let others: ArraySlice<Section> = sections[(sectionIndex + 1)...] + sections[..<sectionIndex]
+        let open: Section? = others.first { section in
+            self.record.best(for: .section(start: section.range.lowerBound)) < Tempo.original
+        }
+        return open.map { section in .nextSection(section.index) } ?? .song
     }
 
     /// The step from the whole song into a loop: to the place that just played or comes next, or else to the last bars.
@@ -118,7 +145,7 @@ extension PracticeSession {
             Tempo.firstTry
 
         case (.riff, let spot?) where spot.kind != .transition:
-            max(record.best(for: .fill(spot: spot.twin ?? spot.id)) - Tempo.step, Tempo.firstRiff)
+            max(record.bestAlone(for: spot) - Tempo.step, Tempo.firstRiff)
 
         case (.fill, _), (.riff, _), (.section, _):
             Tempo.enoughForFill

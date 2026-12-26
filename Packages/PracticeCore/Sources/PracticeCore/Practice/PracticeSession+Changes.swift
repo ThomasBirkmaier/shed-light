@@ -1,14 +1,15 @@
 extension PracticeSession {
     /// Changes the tempo of the target.
     ///
-    /// The current round then no longer counts for the automation.
+    /// The current round then no longer counts for the automation. A step that waits for the next round does not start,
+    /// but the tempo that it confirms stays.
     mutating func setTempo(_ tempo: Int) -> PlaybackEffect {
         let chosen: Int = Tempo.supported(tempo)
         guard chosen != self.tempo else {
             return .nothing
         }
-        record.setTempo(chosen, for: target)
-        queuedStep = nil
+        confirmQueuedTempo()
+        rememberTempo(chosen)
         finishedRounds = 0
         isRoundPartial = isPlaying
         updateRound()
@@ -35,6 +36,7 @@ extension PracticeSession {
             return enter(at: stage == .song ? position : nil)
         }
         guard stage == .song || loopRanges == oldRanges else {
+            confirmQueuedTempo()
             return enter(at: nil)
         }
         if settings.drums != old.drums {
@@ -83,6 +85,7 @@ extension PracticeSession {
         insteadOf old: Spot?,
         at tempo: Int
     ) -> PlaybackEffect {
+        confirmQueuedTempo()
         let id: SpotID = .init(kind: .loop, range: loop)
         var edits: SongEdits = record.edits
         if let old: Spot, old.id != id {
@@ -161,7 +164,8 @@ extension PracticeSession {
 
     /// Applies changes to the song.
     ///
-    /// What the drummer practises stays, if it still exists.
+    /// What the drummer practises stays, if it still exists, and so does a step that waits for the next round. If the
+    /// change takes the target away, the tempo that this step confirms stays.
     @discardableResult
     mutating func change(_ edits: SongEdits) -> PlaybackEffect {
         let old: Self = self
@@ -178,9 +182,41 @@ extension PracticeSession {
             chooseSpot(spotIndex)
         }
         followMusic()
-        guard stage != .song, target != old.target || loopRanges != old.loopRanges else {
-            return .nothing
+        guard stage == .song || target == old.target else {
+            var left: Self = old
+            left.confirmQueuedTempo()
+            record = left.record
+            record.edits = edits
+            record.shareProgress(in: song)
+            return enter(at: nil)
         }
-        return enter(at: nil)
+        record.shareProgress(in: song)
+        let step: PracticeStep? = old.queuedStep.map { step in updated(step, from: old.song) }
+        guard stage == .song || loopRanges == old.loopRanges else {
+            let effect: PlaybackEffect = enter(at: nil)
+            queuedStep = step
+            return effect
+        }
+        queuedStep = step
+        updateRound()
+        return isPlaying ? .update : .nothing
+    }
+
+    /// Returns a waiting step as it is after a change of the song.
+    ///
+    /// If the place or the section that it leads to is gone, that is the step that the app offers now.
+    private func updated(_ step: PracticeStep, from old: Song) -> PracticeStep {
+        switch step {
+        case .nextSection(let index):
+            let start: Position = old.sections[index].range.lowerBound
+            let section: Section? = song.sections.first { section in section.range.lowerBound == start }
+            return section.map { section in .nextSection(section.index) } ?? nextStep
+
+        case .nextSpot(let spot) where song.spotIndex(of: spot) == nil:
+            return nextStep
+
+        case .faster, .loop, .nextSpot, .practise, .song, .widen:
+            return step
+        }
     }
 }

@@ -61,6 +61,7 @@ public struct PracticeSession: Hashable, Sendable {
         self.song = song.edits == record.edits ? song : song.with(edits: record.edits)
         self.record = record
         self.settings = settings
+        self.record.shareProgress(in: self.song)
         round = Round(
             ranges: [],
             tempo: Tempo.original,

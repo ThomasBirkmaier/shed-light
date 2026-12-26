@@ -1,6 +1,6 @@
 /// How much of the song the drummer practises at once, from the least to the most.
 public enum PracticeStage: String, CaseIterable, Codable, Sendable {
-    /// A single fill, transition or loop with a lead-in and the bar after it.
+    /// A single fill or transition with the chosen bars around it, or a loop of the drummer as it is.
     case fill
 
     /// The same place within the bars around it.

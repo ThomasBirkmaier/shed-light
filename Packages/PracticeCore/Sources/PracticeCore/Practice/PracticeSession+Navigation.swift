@@ -11,6 +11,7 @@ extension PracticeSession {
         guard let index: Int = song.spotIndex(of: id) else {
             return .nothing
         }
+        confirmQueuedTempo()
         stage = stage.needsSpot ? stage : .fill
         chooseSpot(index)
         return enter(at: nil)
@@ -26,6 +27,7 @@ extension PracticeSession {
         guard stage != .song else {
             return enter(at: song.sections[index].range.lowerBound)
         }
+        confirmQueuedTempo()
         stage = .section
         chooseSection(index)
         return enter(at: nil)
@@ -33,6 +35,7 @@ extension PracticeSession {
 
     /// Goes some places or sections forward or back; after the last one, a loop goes on with the first.
     mutating func skip(_ count: Int) -> PlaybackEffect {
+        confirmQueuedTempo()
         let sections: Int = song.sections.count
         switch stage {
         case .song:
@@ -55,6 +58,7 @@ extension PracticeSession {
         guard stage != self.stage, !stage.needsSpot || spot != nil else {
             return .nothing
         }
+        confirmQueuedTempo()
         let old: PracticeStage = self.stage
         self.stage = stage
         switch (old, stage) {
@@ -78,15 +82,21 @@ extension PracticeSession {
     }
 
     /// Starts the target from the given place, or a loop from its start.
+    ///
+    /// A song that plays starts at a bar line, and from its first bar if the place is its end.
     @discardableResult
     mutating func enter(at position: Position?) -> PlaybackEffect {
         queuedStep = nil
         finishedRounds = 0
         isRoundPartial = false
         isSilentTurn = false
-        self.position = min(position ?? loopRanges.first?.lowerBound ?? .zero, song.end)
+        let place: Position = min(position ?? loopRanges.first?.lowerBound ?? .zero, song.end)
+        let isAtEnd: Bool = place == song.end
+        self.position =
+            isPlaying
+            ? (isAtEnd ? .zero : song.practiceBars[song.practiceBarIndex(at: place)].range.lowerBound)
+            : place
         followMusic()
-        let isAtEnd: Bool = self.position == song.end
         round = makeRound(
             ranges: stage == .song
                 ? [(isAtEnd ? .zero : self.position)..<song.end] : loopRanges,

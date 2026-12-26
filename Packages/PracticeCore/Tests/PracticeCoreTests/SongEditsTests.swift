@@ -56,23 +56,23 @@ struct SongEditsTests {
 
     @Test("[SR-6e1a25/AK-w33n] leaves out a fill that the drummer removed")
     func removedFill() {
-        let first = Self.sketch.song.spots[0].id
-        let song = Self.song { edits in edits.removedSpots = [first] }
+        let spots = Self.sketch.song.spots
+        let session = PracticeSession.new(Self.sketch.song).after(.removeSpot(spots[0].id))
 
-        #expect(song.spots.count == 1)
-        #expect(song.spotIndex(of: first) == nil)
-        #expect(song.spots.first?.number == 1)
+        #expect(session.song.spots.map(\.id) == [spots[1].id])
+        #expect(session.song.spots.first?.number == 1)
+        #expect(session.after(.restoreSpots).song.spots == spots)
     }
 
     @Test("[SR-6e1a25/AK-k38g] adds, renames and removes the start of a section")
     func markers() {
-        let song = Self.song { edits in
-            edits.addedMarkers = [
-                Marker(position: Self.sketch.start(ofBar: 4), name: "Quiet"),
-                Marker(position: Self.sketch.start(ofBar: 8), name: "Loud")
-            ]
-            edits.removedMarkers = [Self.sketch.start(ofBar: 16)]
-        }
+        let song = PracticeSession.new(Self.sketch.song)
+            .after(
+                .addSectionStart(Self.sketch.start(ofBar: 4), name: "Quiet"),
+                .addSectionStart(Self.sketch.start(ofBar: 8), name: "Loud"),
+                .removeSectionStart(3)
+            )
+            .song
 
         #expect(song.sections.map(\.name) == ["Verse", "Quiet", "Loud"])
         #expect(song.sections.map(\.bars) == [0..<4, 4..<8, 8..<24])

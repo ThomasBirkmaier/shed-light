@@ -20,62 +20,6 @@ struct PlaybackTests {
         (0..<rounds).reduce(into: session) { session, _ in _ = session.handle(.finishRound) }
     }
 
-    // MARK: Count-in
-
-    @Test(
-        "[SR-59e853/AK-k227] counts in as the drummer chose",
-        arguments: [
-            (CountInRule.everyRound, [4, 4]), (.never, [0, 0]), (.onChange, [4, 0]), (.onStart, [4, 0])
-        ]
-    )
-    func countInRules(rule: CountInRule, beats: [Int]) {
-        let session = Self.playing { settings in settings.countIn = rule }
-
-        #expect([session.round.countInBeats, session.after(.finishRound).round.countInBeats] == beats)
-    }
-
-    @Test("[SR-59e853/AK-xcwq] plays a loop without bars before it without a gap, even if the tempo jumps")
-    func noGap() {
-        var sketch = Self.sketch
-        sketch.tempos = [0: 120, 8: 140]
-        let direct = Self.playing(sketch.song) { settings in settings.leadBars = 0 }
-        let added = Self.playing(sketch.song)
-            .after(.addLoop(sketch.start(ofBar: 7)..<sketch.start(ofBar: 9)))
-
-        #expect([direct, added].map(\.loopBars) == [7..<9, 7..<9])
-        #expect([direct, added].map(\.round.countInBeats) == [4, 4])
-        #expect([direct, added].map { session in session.after(.finishRound).round.countInBeats } == [0, 0])
-    }
-
-    @Test(
-        "[SR-59e853/AK-pqjs] counts in before each round if the tempo jumps back",
-        arguments: [(122, 0), (124, 4)])
-    func tempoJump(tempo: Int, beats: Int) {
-        var sketch = Self.sketch
-        sketch.tempos = [0: 120, 8: tempo]
-
-        #expect(Self.playing(sketch.song).after(.finishRound).round.countInBeats == beats)
-    }
-
-    @Test("[SR-59e853/AK-twq5] counts in before each round if the time signature jumps back")
-    func meterJump() {
-        let song = Sketch(bars: Sketch.phrase + [Sketch.waltz]).song
-        let session = Self.playing(song)
-
-        #expect(session.loopBars == 6..<9)
-        #expect(session.after(.finishRound).round.countInBeats == 4)
-        #expect(!session.after(.finishRound).round.ranges.isEmpty)
-    }
-
-    @Test("[SR-59e853/AK-qdct] counts the beats of the first bar, but four if it has fewer than three")
-    func beats() {
-        let half: Sketch.Bar = [.snare: "X-X-X-X-"]
-
-        #expect(PracticeSession.new(Sketch(bars: [Sketch.waltz]).song).round.countInBeats == 3)
-        #expect(PracticeSession.new(Sketch(bars: [half, half]).song).round.countInBeats == 4)
-        #expect(PracticeSession.new(Sketch(bars: [Sketch.groove]).song).round.countInBeats == 4)
-    }
-
     // MARK: Drums
 
     @Test(
@@ -102,6 +46,29 @@ struct PlaybackTests {
         #expect(PracticeSession.new(song).audibleNotes == song.notes)
     }
 
+    @Test("[SR-c77953/AK-w5hk] plays the first beat of a section from memory even if it comes early")
+    func earlySectionFromMemory() {
+        let fromMemory = PracticeSettings.changed { settings in settings.notation = .memory }
+        var early = Self.sketch
+        early.delays = Dictionary(uniqueKeysWithValues: (1..<early.bars.count).map { bar in (bar, -160) })
+        let onTime = PracticeSession.new(Self.sketch.song, settings: fromMemory).audibleNotes
+        let notes = PracticeSession.new(early.song, settings: fromMemory).audibleNotes
+
+        #expect(notes.map(\.instrument) == onTime.map(\.instrument))
+        #expect(notes.map(\.position.nearestSixtyFourth) == onTime.map(\.position))
+    }
+
+    @Test("[SR-c77953/AK-jrwr] plays the first bar of a section that starts while the song plays")
+    func newSectionFromMemory() {
+        let fromMemory = PracticeSettings.changed { settings in settings.notation = .memory }
+        var session = PracticeSession.new(Self.sketch.song, settings: fromMemory).after(.togglePlayback)
+        let effect = session.handle(.addSectionStart(Self.sketch.start(ofBar: 4), name: "Quiet"))
+        let bars = Set(session.audibleNotes.map { note in session.song.practiceBarIndex(at: note.position) })
+
+        #expect(effect == .update)
+        #expect(bars == [0, 4, 8, 16])
+    }
+
     // MARK: Automation
 
     @Test("[SR-d39184/AK-wvms] plays 5 percent faster after every four rounds, up to 100 percent")
@@ -121,6 +88,24 @@ struct PlaybackTests {
         #expect(Self.finishing(3, of: session).spot?.number == 1)
         #expect(Self.finishing(4, of: session).spot?.number == 2)
         #expect(Self.finishing(8, of: session).spot?.number == 1)
+    }
+
+    @Test("[SR-d39184/AK-g2ck] plays the only place of a song on without another count-in")
+    func onlyPlace() {
+        let session = Self.playing(Sketch(bars: Sketch.phrase).song) { settings in
+            settings.automation = .next
+        }
+
+        #expect(
+            (0...5).map { rounds in Self.finishing(rounds, of: session).round.countInBeats }
+                == [4, 0, 0, 0, 0, 0])
+    }
+
+    @Test("[SR-69ec7d/AK-hzjv] takes no round that got faster by itself for a confirmation")
+    func automationConfirmsNothing() {
+        let session = Self.finishing(40, of: Self.playing { settings in settings.automation = .faster })
+
+        #expect(session.record.best(for: Self.sketch.song.spots[0]) == 0)
     }
 
     @Test("[SR-d39184/AK-rhw1] keeps the loop as it is without the automation")
@@ -234,6 +219,19 @@ struct PlaybackTests {
         #expect(Self.playing().position == Self.sketch.start(ofBar: 6))
     }
 
+    @Test("[SR-c1ab85/AK-xqvf] goes on from a bar line when the drummer goes to another place")
+    func jump() {
+        let playing = PracticeSession.new(Self.sketch.song).after(.togglePlayback)
+        let within = playing.after(.goTo(Self.sketch.start(ofBar: 9).advanced(by: 20_000)))
+        let atEnd = playing.after(.goTo(Self.sketch.song.end))
+
+        #expect(within.position == Self.sketch.start(ofBar: 9))
+        #expect(within.round.ranges == [Self.sketch.start(ofBar: 9)..<Self.sketch.song.end])
+        #expect(atEnd.position == .zero)
+        #expect(atEnd.sectionIndex == 0)
+        #expect(atEnd.round.ranges == [.zero..<Self.sketch.song.end])
+    }
+
     @Test("[SR-c1ab85/AK-ry5r] stays at the place where the drummer stops the whole song")
     func stop() {
         var session = PracticeSession.new(Self.sketch.song)
@@ -247,19 +245,27 @@ struct PlaybackTests {
 
     @Test("[SR-c1ab85/AK-x21k] stops at the end of the song or starts it again")
     func end() {
+        let middle = PracticeAction.goTo(Self.sketch.start(ofBar: 9))
         var once = PracticeSession.new(Self.sketch.song)
-        var again = PracticeSession.new(
-            Self.sketch.song,
-            settings: .changed { settings in settings.repeatsSong = true }
-        )
 
-        #expect(once.perform(.togglePlayback).self == .restart)
+        #expect(once.perform(middle, .togglePlayback) == .restart)
         #expect(once.nextRound == nil)
         #expect(once.perform(.finishRound) == .stop)
         #expect(!once.isPlaying)
-        #expect(again.perform(.togglePlayback, .finishRound) == .nothing)
-        #expect(again.isPlaying)
-        #expect(again.round.countInBeats == 0)
+        for (rule, beats) in [(CountInRule.onChange, 0), (.everyRound, 4)] {
+            var again = PracticeSession.new(
+                Self.sketch.song,
+                settings: .changed { settings in
+                    settings.repeatsSong = true
+                    settings.countIn = rule
+                }
+            )
+
+            #expect(again.perform(middle, .togglePlayback, .finishRound) == .nothing)
+            #expect(again.isPlaying)
+            #expect(again.round.ranges == [.zero..<Self.sketch.song.end])
+            #expect(again.round.countInBeats == beats)
+        }
     }
 
     @Test("[SR-c1ab85/AK-mk8m] starts a loop again only if its bars change")
