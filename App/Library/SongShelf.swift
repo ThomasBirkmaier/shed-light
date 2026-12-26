@@ -119,6 +119,7 @@ final class SongShelf {
             let record: SongRecord? = try? store.record(of: id)
             return EarlierVersion(
                 id: id,
+                name: song.fileName,
                 title: song.title,
                 files: try? store.files(of: id),
                 drumMap: record?.drumMap,
@@ -285,7 +286,7 @@ final class SongShelf {
         }
         let reading: SongReading = try await SongReader.read(
             try store.files(of: id).midi,
-            recording: try await .listen(to: audio),
+            recording: try await RecordingAnalysis.listen(to: audio).analysis,
             drumMap: last.drumMap ?? library.drumMap,
             after: last.placement
         )

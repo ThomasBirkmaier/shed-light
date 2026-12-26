@@ -30,9 +30,9 @@ struct SongFileTests {
     }
 
     /// Lets a file take the place of one of the song.
-    private func replace(_ part: RecordingPart?, with file: URL) async throws {
+    private func replace(_ part: SongPart, with file: URL) async throws {
         let tray: ImportTray = folder.tray(for: shelf, replacing: song)
-        await tray.add([file], as: part)
+        await tray.add(file, as: part, for: nil)
         let draft: ImportDraft = try #require(tray.ready.first)
         #expect(try shelf.add(draft, drumMap: tray.drumMap) == song)
     }
@@ -41,7 +41,8 @@ struct SongFileTests {
     func knowsNames() async throws {
         #expect(try files.originalNames == [.band: "Song.wav", .score: "Song.mid"])
 
-        try await replace(nil, with: folder.write(MIDIFile.bytes(bars: 2, keys: []), to: "Drums final.mid"))
+        let score: URL = try folder.write(MIDIFile.bytes(bars: 2, keys: []), to: "Drums final.mid")
+        try await replace(.score, with: score)
 
         #expect(try files.originalNames == [.band: "Song.wav", .score: "Drums final.mid"])
     }

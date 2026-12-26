@@ -9,10 +9,9 @@ them.
 ## Add a song
 
 A song needs its audio file and the MIDI file with its drums. The drums can also
-have an audio file of their own, which is called like the song with "Drums" at
-the end; they then have a loudness of their own. Both audio files start at the
-same moment. The MIDI file can start later: the app finds its place and puts
-empty bars before it.
+have an audio file of their own, and then a loudness of their own. Both audio
+files start at the same moment. The MIDI file can start later: the app finds its
+place and puts empty bars before it.
 
 The app has a folder of its own in iCloud Drive, called ShedLoop. Export the files
 of a song straight into it, and the song comes into the open app by itself, as
@@ -38,8 +37,10 @@ Export from Logic Pro like this:
 Logic offers the last folder again for the next bounce. When it asks, click
 Replace. Keep the Logic project itself in another place.
 
-You can also add files by hand: tap the list of the songs at the top left, then
-the plus, and choose the files together. AirDrop works as well.
+You can also add files by hand: tap the plus in the library, then Add songs, and
+choose the files together. The app listens to them and shows which one it takes
+for the song, for the drums and for the notes. Tap a line to choose another file.
+The names can be anything. AirDrop works as well.
 
 Markers in the MIDI file become the sections of the song. The app suggests the
 fills, and it reads drum maps of Addictive Drums 2.

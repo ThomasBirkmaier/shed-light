@@ -22,6 +22,25 @@ extension WorkFolder {
         }
     }
 
+    /// Writes the files of a song, whose recordings have names that say nothing.
+    func writeParts() throws -> PartFiles {
+        let bars: Int = 8
+        let beatCount: Int = 32
+        let secondsPerBeat: Double = 0.5
+        let duration: Double = Double(beatCount) * secondsPerBeat
+        let clicks: [Double] = (0..<beatCount)
+            .filter { beat in !Self.rests.contains(beat) }
+            .map { beat in Double(beat) * secondsPerBeat }
+        let drums: [Int16] = WAVFile.samples(clicks: clicks, duration: duration)
+        let band: [Int16] = WAVFile.samples(ofNoise: duration)
+        return PartFiles(
+            score: try write(MIDIFile.bytes(bars: bars, keys: [], rests: Self.rests), to: "Parts/Score.mid"),
+            drums: try write(WAVFile.bytes(of: drums), to: "Parts/One.wav"),
+            band: try write(WAVFile.bytes(of: band), to: "Parts/Two.wav"),
+            mix: try write(WAVFile.bytes(of: zip(drums, band).map(+)), to: "Parts/Three.wav")
+        )
+    }
+
     /// Writes a MIDI file and an audio file with a click for each stroke.
     ///
     /// - Parameters:

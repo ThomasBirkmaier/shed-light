@@ -29,7 +29,11 @@ final class ImportTray {
     /// Reads the open song again after the library got another drum map.
     @ObservationIgnored private let drumMapChanged: () async -> Void
     /// All files so far.
-    @ObservationIgnored private var files: [ImportFile] = []
+    @ObservationIgnored private var pile: ImportPile = .init()
+    /// The recordings that the app should still compare with each other.
+    @ObservationIgnored private var questions: [SoundQuestion] = []
+    /// Listens to the recordings.
+    @ObservationIgnored private let ear: RecordingEar = .init()
     /// The drums that the drummer gave to keys here, or nothing for a key without a drum.
     private var assignments: [UInt8: DrumInstrument?] = [:]
     /// The work on the files.
@@ -44,7 +48,7 @@ final class ImportTray {
     /// The songs that the app can take into the library, those of an album in the order of their tracks.
     var ready: [ImportDraft] {
         let places: [(track: Int, index: Int)] = drafts.enumerated()
-            .filter { _, draft in draft.reading != nil }
+            .filter { _, draft in draft.reading != nil && draft.isNew }
             .map { index, draft in (draft.tags?.track ?? .max, index) }
         return places.sorted(by: <).map { place in drafts[place.index] }
     }
@@ -56,6 +60,20 @@ final class ImportTray {
     }
     /// Tells whether the app still works on files, so that something can change.
     var isBusy: Bool { jobs.isBusy }
+
+    /// The song that all files are a new version of, before it gets the first one.
+    private var unchangedSong: ImportDraft? {
+        replacedSong?.files.map { files in
+            let score: SongFiles = .init(
+                name: files.name,
+                album: nil,
+                midi: files.midi,
+                audio: nil,
+                drums: nil
+            )
+            return ImportDraft(files: score, earlier: replacedSong)
+        }
+    }
 
     /// Creates an empty tray.
     ///
@@ -76,17 +94,39 @@ final class ImportTray {
         self.drumMapChanged = drumMapChanged
     }
 
-    /// Takes files and the content of folders, whose names tell what they hold.
+    /// Takes files and the content of folders, for which the app finds out what they hold.
     func add(_ urls: [URL]) async {
-        await add(urls, as: nil)
+        await copy(urls) { [self] files in
+            if replacedSong == nil {
+                pile.add(files)
+            } else {
+                pile.add(files, for: drafts.first.map(chosenSong))
+            }
+        }
     }
 
-    /// Takes files and the content of folders, which can come one after the other.
+    /// Takes a file for a part of a song, whatever its name says.
     ///
     /// - Parameters:
-    ///   - urls: The places of the files and folders.
-    ///   - part: What each audio file among them holds, or nothing if their names decide.
-    func add(_ urls: [URL], as part: RecordingPart?) async {
+    ///   - url: The place of the file.
+    ///   - part: The part.
+    ///   - draft: The song, or nothing for the one that all files are a new version of.
+    func add(_ url: URL, as part: SongPart, for draft: ImportDraft?) async {
+        await copy([url]) { [self] files in
+            // The song can have other files by now.
+            let current: ImportDraft? =
+                replacedSong == nil
+                ? drafts.first { other in other.origin == draft?.origin } : drafts.first ?? unchangedSong
+            guard let file: ImportFile = files.first, let song: ImportDraft = current else {
+                pile.add(files)
+                return
+            }
+            pile.add(file.url, as: part, of: chosenSong(song), besides: others(than: song))
+        }
+    }
+
+    /// Copies files and the content of folders, which can come one after the other, and reads the songs then.
+    private func copy(_ urls: [URL], take: @escaping ([ImportFile]) -> Void) async {
         // Files that the system hands over one by one belong together, so each keeps its message.
         if !isBusy {
             problems = []
@@ -100,7 +140,8 @@ final class ImportTray {
                 problems += [Self.kindsNote]
             }
             await takeDrumMap(from: harvest.files)
-            takeSongs(from: harvest.files, as: part)
+            take(harvest.files.filter { file in file.kind != .drumMap })
+            sortFiles()
             await read()
         }
     }
@@ -128,8 +169,11 @@ final class ImportTray {
 
     /// Forgets a song that is in the library now.
     func drop(_ draft: ImportDraft) {
-        let taken: [URL?] = [draft.files.midi, draft.files.audio, draft.files.drums]
-        files.removeAll { file in taken.contains(file.url) }
+        if replacedSong == nil {
+            pile.drop(draft.origin, with: draft.files)
+        } else {
+            pile = .init()
+        }
         drafts.removeAll { other in other.id == draft.id }
     }
 
@@ -148,16 +192,39 @@ final class ImportTray {
         await jobs.run(read)
     }
 
-    /// Lets the recordings of the band and of the drums change their places.
-    func swapRecordings(of draft: ImportDraft) async {
+    /// Returns the recordings among which the drummer can choose the song and its drums.
+    func recordings(for draft: ImportDraft) -> [ImportFile] {
+        pile.recordings(in: draft.files.album, besides: others(than: draft))
+    }
+
+    /// Returns the files of the other songs.
+    private func others(than draft: ImportDraft) -> [SongFiles] {
+        drafts.filter { other in other.id != draft.id }.map(\.files)
+    }
+
+    /// Returns a song with its files as they are now, which nothing but the drummer changes from here on.
+    private func chosenSong(_ draft: ImportDraft) -> ChosenSong {
+        let known: ChosenSong? = pile.songs.first { song in song.origin == draft.origin }
+        return ChosenSong(
+            origin: draft.origin,
+            earlier: draft.earlier,
+            files: draft.files,
+            refused: known?.refused ?? []
+        )
+    }
+
+    /// Lets the drummer say which recording holds a part of a song.
+    ///
+    /// Two recordings can change their places.
+    ///
+    /// - Parameters:
+    ///   - recording: The recording, or nothing if none of the new ones should have this part.
+    ///   - part: The part.
+    ///   - draft: The song.
+    func choose(_ recording: ImportFile?, as part: RecordingPart, for draft: ImportDraft) async {
         await jobs.run { [self] in
-            for index: Int in files.indices {
-                if files[index].url == draft.files.audio {
-                    files[index].chosenPart = .drums
-                } else if files[index].url == draft.files.drums {
-                    files[index].chosenPart = .band
-                }
-            }
+            let song: ChosenSong = chosenSong(draft)
+            pile.choose(recording?.url, as: part, of: song, besides: others(than: draft))
             sortFiles()
             await read()
         }
@@ -179,46 +246,44 @@ final class ImportTray {
         }
     }
 
-    /// Takes new files of songs, where a file with the same name is a better version of the one before.
-    private func takeSongs(from new: [ImportFile], as part: RecordingPart?) {
-        var songs: [ImportFile] = new.filter { file in file.kind != .drumMap }
-        for index: Int in songs.indices where songs[index].kind == .audio {
-            songs[index].chosenPart = part
-        }
-        files.removeAll { old in
-            replacedSong == nil
-                ? songs.contains(where: old.isEarlierVersion) : songs.contains(where: old.isForSamePart)
-        }
-        files += songs
-        sortFiles()
-    }
-
-    /// Sorts all files into songs and keeps what the drummer has entered for them.
+    /// Sorts all files into songs and keeps what the drummer has entered for them, and their order.
     private func sortFiles() {
-        let new: [ImportDraft]
-        if let song: EarlierVersion = replacedSong {
-            new = [ImportDraft(newVersionOf: song, files: files)].compactMap(\.self)
-            leftovers = []
-        } else {
-            let sorter: ImportSorter = .init(files, for: shelf)
-            new = sorter.drafts
-            leftovers = sorter.leftovers
-        }
-        drafts = new.map { draft in
+        let sorter: ImportSorter =
+            if let song: EarlierVersion = replacedSong {
+                ImportSorter(pile, for: song)
+            } else {
+                ImportSorter(pile, for: shelf)
+            }
+        leftovers = sorter.leftovers
+        questions = sorter.hearing.questions
+        let new: [ImportDraft] = sorter.drafts.map { draft in
             if let same: ImportDraft = drafts.first(where: { old in old.files == draft.files }) {
                 return same
             }
-            if let old: ImportDraft = drafts.first(where: draft.isVersionOfSameSong) {
+            if let old: ImportDraft = draft.predecessor(among: drafts) {
                 draft.takeEntries(of: old)
             }
             return draft
         }
+        let places: [(place: Int, index: Int)] = new.enumerated().map { index, draft in
+            let old: ImportDraft? = drafts.first { old in old === draft } ?? draft.predecessor(among: drafts)
+            return (drafts.firstIndex { other in other === old } ?? drafts.count, index)
+        }
+        drafts = places.sorted(by: <).map { place in new[place.index] }
     }
 
     /// Reads all songs one after the other, because each recording needs much memory.
     private func read() async {
+        // An answer can show which files belong together, so that there are other questions.
+        while let question: SoundQuestion = questions.first {
+            let song: ImportDraft? = drafts.first { draft in draft.files.midi == question.score }
+            let map: DrumMap = song?.drumMap(or: drumMap) ?? drumMap
+            pile.note(await .listen(for: question, drumMap: map, by: ear))
+            sortFiles()
+        }
         for draft: ImportDraft in drafts {
-            await draft.read(with: drumMap)
+            await draft.read(with: drumMap, by: ear)
+            await draft.findDrumsInSong(by: ear)
         }
     }
 

@@ -15,6 +15,9 @@ public struct SongFiles: Hashable, Sendable {
     /// The names that the files of a song in the library had when they came in; files from earlier times have none.
     public var originalNames: [SongPart: String] = [:]
 
+    /// The recordings that the song has.
+    public var recordings: [URL] { [audio, drums].compactMap(\.self) }
+
     /// Names the files of a song.
     ///
     /// - Parameters:

@@ -156,8 +156,8 @@ struct NewVersionTests {
 
         let tray: ImportTray = await newSongs([recording, score])
 
-        #expect(tray.drafts.map(\.replaced?.id) == [other, song])
-        #expect(tray.drafts.map(\.keepsScore) == [false, true])
+        #expect(tray.drafts.map(\.replaced?.id) == [song, other])
+        #expect(tray.drafts.map(\.keepsScore) == [true, false])
     }
 
     @Test("[SR-887067/AK-rn4n] finds the song of a MIDI file whose new recording has another name")
@@ -296,7 +296,8 @@ struct NewVersionTests {
         let names: [String?] = [draft.files.audio, draft.files.drums].map(\.?.lastPathComponent)
         #expect(Set(names) == ["Rest.wav", "Beat.wav"])
 
-        await tray.swapRecordings(of: draft)
+        let drums: ImportFile? = tray.recordings(for: draft).first { file in file.url == draft.files.drums }
+        await tray.choose(drums, as: .band, for: draft)
 
         let swapped: ImportDraft = try #require(tray.drafts.first)
         #expect([swapped.files.drums, swapped.files.audio].map(\.?.lastPathComponent) == names)

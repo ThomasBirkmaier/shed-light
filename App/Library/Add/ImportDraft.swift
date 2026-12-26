@@ -15,6 +15,8 @@ final class ImportDraft: Identifiable {
 
     /// The files of the song.
     let files: SongFiles
+    /// The MIDI file that the song had before the drummer chose any file for it.
+    let origin: URL
     /// The song of the library that these files can be a new version of, or nothing if there is none.
     let earlier: EarlierVersion?
     /// The title that the song gets.
@@ -34,8 +36,15 @@ final class ImportDraft: Identifiable {
     private(set) var tags: SongTags?
     /// How far the app is with the files.
     private(set) var state: State = .reading
-    /// What the app heard in a recording, or nothing before it listened to one.
-    @ObservationIgnored private var heard: (file: URL, analysis: RecordingAnalysis)?
+    /// What the recording of the song has to do with that of its drums, or nothing without both or before the app
+    /// has compared them.
+    private(set) var comparison: SoundComparison?
+
+    /// Tells whether the song still has the drums in it although they have a recording of their own.
+    var hasDrumsTwice: Bool { comparison.map { shared in shared != .different } ?? false }
+
+    /// Tells whether the title is neither that of the files nor that of the song in the library.
+    private var hasEnteredTitle: Bool { title != earlier?.title ?? tags?.title ?? files.name }
 
     /// The song whose place the files take, or nothing if they become a song of their own.
     var replaced: EarlierVersion? { replacesEarlier ? earlier : nil }
@@ -49,8 +58,11 @@ final class ImportDraft: Identifiable {
     /// The album that the song comes from, or nothing for a single song: the folder counts more than the recording.
     var album: String? { files.album ?? tags?.album }
 
-    /// Tells whether only recordings are new.
+    /// Tells whether the song keeps the MIDI file in the library.
     var keepsScore: Bool { files.midi == earlier?.files?.midi }
+
+    /// Tells whether the song gets anything new.
+    var isNew: Bool { !keepsScore || !files.recordings.isEmpty }
 
     /// Tells whether the song has a drum map of its own.
     var usesOwnDrumMap: Bool { replacesEarlier && ownDrumMap != nil }
@@ -68,39 +80,23 @@ final class ImportDraft: Identifiable {
     /// - Parameters:
     ///   - files: The files.
     ///   - earlier: The song of the library that these files can be a new version of, or nothing if there is none.
-    init(files: SongFiles, earlier: EarlierVersion?) {
+    ///   - origin: The MIDI file that the song had before the drummer chose any file for it.
+    init(files: SongFiles, earlier: EarlierVersion?, origin: URL) {
         self.files = files
         self.earlier = earlier
+        self.origin = origin
         title = earlier?.title ?? files.name
         replacesEarlier = earlier != nil
         ownDrumMap = earlier?.drumMap
     }
 
-    /// Takes new files of a song in the library, and its MIDI file if none is new.
-    ///
-    /// It fails without a new file or without any MIDI file.
+    /// Takes files that nobody chose for the song.
     ///
     /// - Parameters:
-    ///   - song: The song.
-    ///   - files: The new files, of which the last one of each kind counts.
-    convenience init?(newVersionOf song: EarlierVersion, files: [ImportFile]) {
-        let score: ImportFile? = files.last { file in file.kind == .midi }
-        let recordings: RecordingPair = .init(files.filter { file in file.kind == .audio })
-        let first: ImportFile? = score ?? recordings.band ?? recordings.drums
-        guard let name: String = first?.songTitle, let midi: URL = score?.url ?? song.files?.midi
-        else {
-            return nil
-        }
-        self.init(
-            files: SongFiles(
-                name: name,
-                album: nil,
-                midi: midi,
-                audio: recordings.band?.url,
-                drums: recordings.drums?.url
-            ),
-            earlier: song
-        )
+    ///   - files: The files.
+    ///   - earlier: The song of the library that these files can be a new version of, or nothing if there is none.
+    convenience init(files: SongFiles, earlier: EarlierVersion?) {
+        self.init(files: files, earlier: earlier, origin: files.midi)
     }
 
     /// Tells whether another draft is for the same song of the library.
@@ -108,12 +104,23 @@ final class ImportDraft: Identifiable {
         earlier != nil && earlier?.id == other.earlier?.id
     }
 
+    /// Finds the draft that this one follows, because the drummer added files or chose others.
+    func predecessor(among drafts: [ImportDraft]) -> ImportDraft? {
+        drafts.first(where: isVersionOfSameSong)
+            ?? drafts.first { draft in draft.origin == origin }
+            ?? drafts.first { draft in !Set(draft.files.recordings).isDisjoint(with: files.recordings) }
+    }
+
     /// Takes what the drummer has entered for a draft of the same song with other files.
     func takeEntries(of old: ImportDraft) {
-        title = old.title
-        // Without a MIDI file of its own, it cannot become another song.
-        replacesEarlier = old.replacesEarlier || keepsScore
-        ownDrumMap = old.ownDrumMap
+        if isVersionOfSameSong(as: old) {
+            title = old.title
+            // Without a MIDI file of its own, it cannot become another song.
+            replacesEarlier = old.replacesEarlier || keepsScore
+            ownDrumMap = old.ownDrumMap
+        } else if earlier == nil, old.hasEnteredTitle {
+            title = old.title
+        }
         if files.midi == old.files.midi {
             unknownKeys = old.unknownKeys
         }
@@ -134,11 +141,15 @@ final class ImportDraft: Identifiable {
 
     /// Reads the files, or reads the MIDI file again for another drum map or another recording.
     ///
-    /// - Parameter common: The drum map for all songs.
-    func read(with common: DrumMap) async {
+    /// - Parameters:
+    ///   - common: The drum map for all songs.
+    ///   - ear: Listens to the recordings.
+    func read(with common: DrumMap, by ear: RecordingEar) async {
         await readTags()
         do {
-            let analysis: RecordingAnalysis? = try await listen()
+            // The drums alone tell best where the strokes lie, and both recordings start at the same moment.
+            let analysis: RecordingAnalysis? =
+                if let file: URL = drums ?? audio { try await ear.listen(to: file) } else { nil }
             let drumMap: DrumMap = drumMap(or: common)
             let song: SongReading = try await SongReader.read(
                 files.midi,
@@ -153,6 +164,24 @@ final class ImportDraft: Identifiable {
         }
     }
 
+    /// Finds out whether the drums sound in the recording of the song, too.
+    ///
+    /// Until then, the app has read only the drums. So a recording that it cannot read shows itself here.
+    ///
+    /// - Parameter ear: Listens to the recordings.
+    func findDrumsInSong(by ear: RecordingEar) async {
+        guard reading != nil, let audio: URL, let drums: URL else {
+            comparison = nil
+            return
+        }
+        do {
+            comparison = try await ear.compare(audio, with: drums)
+        } catch {
+            comparison = nil
+            state = .failed(ErrorWords.text(for: error))
+        }
+    }
+
     /// Reads what the recording says about itself; a title that the drummer entered stays.
     private func readTags() async {
         guard tags == nil, let file: URL = files.audio ?? files.drums else {
@@ -163,20 +192,5 @@ final class ImportDraft: Identifiable {
         if earlier == nil, title == files.name, let name: String = read.title {
             title = name
         }
-    }
-
-    /// Listens to a recording unless the app has heard it already.
-    ///
-    /// The drums alone tell best where the strokes lie, and both recordings start at the same moment.
-    private func listen() async throws -> RecordingAnalysis? {
-        guard let file: URL = drums ?? audio else {
-            return nil
-        }
-        if let heard: (file: URL, analysis: RecordingAnalysis), heard.file == file {
-            return heard.analysis
-        }
-        let analysis: RecordingAnalysis = try await .listen(to: file)
-        heard = (file, analysis)
-        return analysis
     }
 }
