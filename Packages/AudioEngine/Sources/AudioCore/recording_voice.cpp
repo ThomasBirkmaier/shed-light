@@ -89,6 +89,10 @@ void RecordingVoice::start(double position, double rate) SHEDLOOP_REALTIME {
 }
 
 auto RecordingVoice::change_rate(double position, double rate) SHEDLOOP_REALTIME -> bool {
+  if (recording_ == nullptr) {
+    // The layers can still know places in the recording before.
+    return true;
+  }
   if (is_exact_ != std::is_eq(rate <=> 1.0)) {
     return false;
   }
