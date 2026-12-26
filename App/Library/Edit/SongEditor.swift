@@ -1,7 +1,7 @@
 import PracticeCore
 import SwiftUI
 
-/// Changes the title, the album and the playlists of a song.
+/// Changes the title, the files, the album and the playlists of a song.
 struct SongEditor: View {
     /// The state of the app.
     let app: AppModel
@@ -24,6 +24,17 @@ struct SongEditor: View {
         }
     }
 
+    /// Tells whether the screen for a new version of this song is open.
+    private var isReplacing: Binding<Bool> {
+        Binding {
+            app.tray?.replacedSong?.id == song.id
+        } set: { isOpen in
+            if !isOpen {
+                app.tray = nil
+            }
+        }
+    }
+
     var body: some View {
         List {
             Section("Title") {
@@ -32,6 +43,7 @@ struct SongEditor: View {
                 }
             }
             .listRowBackground(Color.panel)
+            files
             albums
             playlists
             Section("Drums") {
@@ -52,6 +64,26 @@ struct SongEditor: View {
         .background(.stage)
         .navigationTitle(song.title)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: isReplacing) {
+            if let tray: ImportTray = app.tray {
+                AddSongsScreen(app: app, tray: tray)
+            }
+        }
+    }
+
+    /// The way to a new version of the song.
+    private var files: some View {
+        Section {
+            Button("Replace MIDI or audio", systemImage: "arrow.triangle.2.circlepath") {
+                app.openTray(replacing: song.id)
+            }
+            .frame(minHeight: Theme.touchSize)
+        } header: {
+            Text("Files")
+        } footer: {
+            Text("Choose one new file or both. Your loops, your sections and your progress stay.")
+        }
+        .listRowBackground(Color.panel)
     }
 
     /// The album of the song.

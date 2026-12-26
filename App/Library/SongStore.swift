@@ -17,9 +17,10 @@ protocol SongStore: AnyObject {
     /// Finds the files of a song.
     func files(of song: LibrarySong.ID) throws -> SongFiles
 
-    /// Moves files into the store, where they take the place of the earlier files of the song.
+    /// Copies files into the store, where they take the place of the earlier files of the song.
     ///
-    /// Without a new recording, the song keeps the one that it has.
+    /// Without a new recording, the song keeps the one that it has. A new recording alone comes with the MIDI file that
+    /// the store holds already.
     func take(_ files: SongFiles, for song: LibrarySong.ID) throws
 
     /// Deletes everything that belongs to a song.

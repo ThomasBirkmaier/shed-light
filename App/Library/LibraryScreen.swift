@@ -12,10 +12,10 @@ struct LibraryScreen: View {
     /// The songs, albums and performances.
     private var library: Library { app.shelf?.library ?? .empty }
 
-    /// Tells whether the screen for new songs is open.
+    /// Tells whether the screen for new songs is open; that for a new version of a song belongs to this song.
     private var isAdding: Binding<Bool> {
         Binding {
-            app.tray != nil
+            app.tray.map { tray in tray.replacedSong == nil } ?? false
         } set: { isOpen in
             if !isOpen {
                 app.tray = nil
@@ -34,7 +34,7 @@ struct LibraryScreen: View {
                         Button("Close", systemImage: "xmark") { app.isLibraryOpen = false }
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Add songs", systemImage: "plus") { app.openTray() }
+                        Button("Add songs", systemImage: "plus") { app.openTray(replacing: nil) }
                     }
                 }
                 .navigationDestination(for: LibraryPage.self, destination: page)
@@ -92,7 +92,7 @@ struct LibraryScreen: View {
                     .font(.narrow(Theme.TextSize.title, weight: .heavy))
                 Text("A song needs its audio file and the MIDI file with your drums.")
                     .foregroundStyle(.mutedInk)
-                MainButton(title: "Add a song") { app.openTray() }
+                MainButton(title: "Add a song") { app.openTray(replacing: nil) }
             }
             .padding(.vertical, Theme.spacing)
         }

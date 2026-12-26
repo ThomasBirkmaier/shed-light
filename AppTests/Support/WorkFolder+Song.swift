@@ -5,9 +5,16 @@ import Testing
 @testable import ShedLoop
 
 extension WorkFolder {
-    /// Returns an empty tray for a library.
-    func tray(for shelf: SongShelf) -> ImportTray {
-        ImportTray(for: shelf, folder: url.appending(path: "Tray \(UUID().uuidString)")) {
+    /// Returns an empty tray for new songs.
+    func tray(for shelf: SongShelf) -> ImportTray { tray(for: shelf, replacing: nil) }
+
+    /// Returns an empty tray for a new version of a song, or for new songs.
+    func tray(for shelf: SongShelf, replacing song: LibrarySong.ID?) -> ImportTray {
+        ImportTray(
+            for: shelf,
+            replacing: song,
+            folder: url.appending(path: "Tray \(UUID().uuidString)")
+        ) {
             // No song is open.
         }
     }

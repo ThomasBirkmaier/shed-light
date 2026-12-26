@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import PracticeCore
 
-/// Collects the files of new songs until the drummer takes them into the library.
+/// Collects the files of new songs, or of a new version of a song, until the drummer takes them into the library.
 @Observable
 final class ImportTray {
     /// Tells which files the app takes, after others came.
@@ -20,10 +20,8 @@ final class ImportTray {
     /// The name of the drum map that came with the files, or nothing if none did.
     private(set) var drumMapName: String?
 
-    /// The keys that had no drum when a song came in, with the number of strokes on them.
-    ///
-    /// A key stays here after the drummer gave it a drum, so that a mistake can be put right.
-    private(set) var unknownKeys: [UInt8: Int] = [:]
+    /// The song that the files are a new version of, or nothing if they can be any songs.
+    let replacedSong: EarlierVersion?
 
     /// The library that the songs are for.
     @ObservationIgnored private let shelf: SongShelf
@@ -38,6 +36,12 @@ final class ImportTray {
 
     /// The songs that the app can take into the library.
     var ready: [ImportDraft] { drafts.filter { draft in draft.reading != nil } }
+    /// The keys without a drum in the songs that wait, with the number of strokes on them.
+    ///
+    /// A key stays here after the drummer gave it a drum, so that a mistake can be put right.
+    var unknownKeys: [UInt8: Int] {
+        drafts.reduce(into: [:]) { keys, draft in keys.merge(draft.unknownKeys, uniquingKeysWith: +) }
+    }
     /// Tells whether the app still works on files, so that something can change.
     var isBusy: Bool { jobs.isBusy }
 
@@ -45,10 +49,17 @@ final class ImportTray {
     ///
     /// - Parameters:
     ///   - shelf: The library that the songs are for.
+    ///   - song: The song that the files are a new version of, or nothing if they can be any songs.
     ///   - folder: A folder for the copies of the files; the tray creates it and deletes it at its end.
     ///   - drumMapChanged: Reads the open song again after the library got another drum map.
-    init(for shelf: SongShelf, folder: URL, drumMapChanged: @escaping () async -> Void) {
+    init(
+        for shelf: SongShelf,
+        replacing song: LibrarySong.ID?,
+        folder: URL,
+        drumMapChanged: @escaping () async -> Void
+    ) {
         self.shelf = shelf
+        replacedSong = song.flatMap(shelf.earlierVersion)
         self.folder = folder
         self.drumMapChanged = drumMapChanged
         drumMap = shelf.library.drumMap
@@ -74,9 +85,24 @@ final class ImportTray {
         }
     }
 
-    /// Gives a key another drum, or none.
+    /// Returns the drum of an unknown key, or nothing as long as it has none in one of the songs that ask for it.
+    func instrument(forKey key: UInt8) -> DrumInstrument? {
+        let asking: [ImportDraft] = drafts.filter { draft in draft.unknownKeys[key] != nil }
+        let known: [DrumInstrument] = asking.compactMap { draft in
+            draft.drumMap(or: drumMap).instruments[key]
+        }
+        return known.count == asking.count ? known.first : nil
+    }
+
+    /// Gives an unknown key another drum, or none, in all songs that ask for it.
     func assign(_ instrument: DrumInstrument?, toKey key: UInt8) async {
-        drumMap = drumMap.assigning(instrument, toKey: key)
+        let asking: [ImportDraft] = drafts.filter { draft in draft.unknownKeys[key] != nil }
+        if asking.contains(where: { draft in !draft.usesOwnDrumMap }) {
+            drumMap = drumMap.assigning(instrument, toKey: key)
+        }
+        for draft: ImportDraft in asking where draft.usesOwnDrumMap {
+            draft.assign(instrument, toKey: key)
+        }
         await jobs.run(read)
     }
 
@@ -120,28 +146,42 @@ final class ImportTray {
     /// Takes new files of songs, where a file with the same name is a better version of the one before.
     private func takeSongs(from new: [ImportFile]) {
         let songs: [ImportFile] = new.filter { file in file.kind != .drumMap }
-        files.removeAll { old in songs.contains(where: old.isEarlierVersion) }
+        files.removeAll { old in
+            // One song has only one file of each kind, whatever their names are.
+            replacedSong == nil
+                ? songs.contains(where: old.isEarlierVersion)
+                : songs.contains { new in new.kind == old.kind }
+        }
         files += songs
         sortFiles()
     }
 
-    /// Sorts all files into songs and keeps the songs whose files stay the same.
+    /// Sorts all files into songs and keeps what the drummer has entered for them.
     private func sortFiles() {
-        let pairing: ImportPairing = .init(files)
-        let old: [ImportDraft] = drafts
-        drafts = pairing.songs.map { song in
-            old.first { draft in draft.files == song }
-                ?? ImportDraft(files: song, earlier: shelf.earlierVersion(of: song))
+        let new: [ImportDraft]
+        if let song: EarlierVersion = replacedSong {
+            new = [ImportDraft(newVersionOf: song, files: files)].compactMap(\.self)
+            leftovers = []
+        } else {
+            let sorter: ImportSorter = .init(files, for: shelf)
+            new = sorter.drafts
+            leftovers = sorter.leftovers
         }
-        leftovers = pairing.leftovers
+        drafts = new.map { draft in
+            if let same: ImportDraft = drafts.first(where: { old in old.files == draft.files }) {
+                return same
+            }
+            if let old: ImportDraft = drafts.first(where: draft.isVersionOfSameSong) {
+                draft.takeEntries(of: old)
+            }
+            return draft
+        }
     }
 
     /// Reads all songs one after the other, because each recording needs much memory.
     private func read() async {
         for draft: ImportDraft in drafts {
             await draft.read(with: drumMap)
-            let strokes: [UInt8: Int] = draft.reading?.song.score.source.unknownKeys ?? [:]
-            unknownKeys.merge(strokes) { _, new in new }
         }
     }
 

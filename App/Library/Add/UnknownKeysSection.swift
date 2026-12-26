@@ -1,4 +1,3 @@
-import PracticeCore
 import SwiftUI
 
 /// Asks which drums the keys play that the drum map does not know.
@@ -12,7 +11,7 @@ struct UnknownKeysSection: View {
                 KeyRow(
                     key: key,
                     strokeCount: tray.unknownKeys[key],
-                    instrument: tray.drumMap.instruments[key]
+                    instrument: tray.instrument(forKey: key)
                 ) { instrument in
                     Task { await tray.assign(instrument, toKey: key) }
                 }

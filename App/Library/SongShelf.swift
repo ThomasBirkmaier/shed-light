@@ -33,7 +33,7 @@ final class SongShelf {
     /// Takes a song out of a tray into the library.
     ///
     /// - Parameters:
-    ///   - draft: The song; its files move into the library.
+    ///   - draft: The song; the library gets copies of its files.
     ///   - drumMap: The drum of each key, which from now on holds for the whole library.
     /// - Returns: The identity of the song, or nothing if the app could not read its files.
     /// - Throws: The error of a store that is full.
@@ -47,6 +47,9 @@ final class SongShelf {
         // A new export of a song keeps the changes and the progress of the drummer.
         var record: SongRecord = try earlier.flatMap(store.record) ?? .new
         record.audioOffset = reading.alignment?.offset ?? 0
+        if record.drumMap != nil {
+            record.drumMap = draft.ownDrumMap
+        }
         let summary: SongSummary = .init(of: reading.song.with(edits: record.edits), record: record)
         let id: LibrarySong.ID = earlier ?? changed.addSong(draft.files, summary: summary)
         changed.update(id, summary: summary)
@@ -63,11 +66,29 @@ final class SongShelf {
     /// Finds the song that new files are a later version of, or returns nothing if they are a new song.
     ///
     /// Files that come without an album also find a song that the drummer has moved into an album.
-    func earlierVersion(of files: SongFiles) -> EarlierVersion? {
+    ///
+    /// - Parameters:
+    ///   - name: The common name of the files, without their extensions.
+    ///   - album: The name of the folder that the files came in, or nothing.
+    /// - Returns: The song in the library, or nothing.
+    func earlierVersion(named name: String, in album: String?) -> EarlierVersion? {
         let songs: [LibrarySong] =
-            files.album.map(library.songs(inAlbumNamed:)) ?? library.singles + library.songs
-        return songs.first { song in song.fileName == files.name }.map { song in
-            EarlierVersion(id: song.id, title: song.title, audio: try? store.files(of: song.id).audio)
+            album.map(library.songs(inAlbumNamed:)) ?? library.singles + library.songs
+        return songs.first { song in song.fileName == name }.flatMap { song in earlierVersion(of: song.id) }
+    }
+
+    /// Finds out what a new version of a song has to know about the song.
+    ///
+    /// - Parameter id: The identity of the song.
+    /// - Returns: The facts, or nothing if there is no such song.
+    func earlierVersion(of id: LibrarySong.ID) -> EarlierVersion? {
+        library.song(id).map { song in
+            EarlierVersion(
+                id: id,
+                title: song.title,
+                files: try? store.files(of: id),
+                drumMap: (try? store.record(of: id))?.drumMap
+            )
         }
     }
 

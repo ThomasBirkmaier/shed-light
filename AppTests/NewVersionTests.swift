@@ -1,0 +1,226 @@
+import Foundation
+import PracticeCore
+import Testing
+
+@testable import ShedLoop
+
+/// Checks how new files take the place of those of a song.
+@Suite("New version of a song")
+struct NewVersionTests {
+    /// The files of the test.
+    private let folder: WorkFolder
+    /// Keeps the songs.
+    private let store: FileStore
+    /// The library with the song.
+    private let shelf: SongShelf
+    /// The song: 8 bars, a recording that starts late, and a loop.
+    private let song: LibrarySong.ID
+    /// What the drummer did in the song before.
+    private let record: SongRecord
+
+    /// Prepares a library with one song.
+    init() async throws {
+        folder = try WorkFolder()
+        store = FileStore(folder: folder.url.appending(path: "Store"))
+        shelf = try SongShelf(store: store)
+        let files: URL = try folder.writeSong("Song", lateBy: 0.11)
+        let tray: ImportTray = folder.tray(for: shelf)
+        await tray.add([files.appendingPathExtension("mid"), files.appendingPathExtension("wav")])
+        let draft: ImportDraft = try #require(tray.ready.first)
+        song = try #require(try shelf.add(draft, drumMap: tray.drumMap))
+        let opened: SongShelf.OpenedSong = try await shelf.open(song)
+        var session: PracticeSession = .init(song: opened.song, record: opened.record, settings: .standard)
+        _ = session.handle(.addLoop(opened.song.practiceBars[2].range))
+        try shelf.save(session, of: song)
+        record = session.record
+    }
+
+    /// Lets files take the place of those of the song, as the drummer does at the song itself.
+    private func replace(with files: [URL]) async throws -> SongShelf.OpenedSong {
+        let tray: ImportTray = folder.tray(for: shelf, replacing: song)
+        await tray.add(files)
+        #expect(tray.drafts.count == 1)
+        let draft: ImportDraft = try #require(tray.ready.first)
+        #expect(try shelf.add(draft, drumMap: tray.drumMap) == song)
+        #expect(shelf.library.songs.map(\.title) == ["Song"])
+        return try await shelf.open(song)
+    }
+
+    @Test("[SR-fec05e/AK-hr8f] replaces the MIDI file alone by one with another name")
+    func replacesScore() async throws {
+        let recording: Recording = try await shelf.open(song).recording
+
+        let again: SongShelf.OpenedSong = try await replace(
+            with: [try folder.write(MIDIFile.bytes(bars: 12, keys: []), to: "Drums final.mid")]
+        )
+
+        #expect(again.song.score.notes.count == 12 * 4)
+        #expect(again.recording.left == recording.left)
+        #expect(again.record.edits == record.edits)
+        #expect(again.record.progress == record.progress)
+    }
+
+    @Test("[SR-fec05e/AK-c054] replaces the audio file alone by another one and measures its start again")
+    func replacesRecording() async throws {
+        let before: SongShelf.OpenedSong = try await shelf.open(song)
+        let delay: Double = 0.23
+        let files: URL = try folder.writeSong("Band final", lateBy: delay)
+
+        let again: SongShelf.OpenedSong = try await replace(with: [files.appendingPathExtension("wav")])
+
+        #expect(again.song.score.notes == before.song.score.notes)
+        #expect(again.recording.left != before.recording.left)
+        #expect(abs(again.record.audioOffset - delay) < 0.005)
+        #expect(again.record.edits == record.edits)
+    }
+
+    @Test("[SR-fec05e/AK-hsy2] takes the last file of each kind for the song")
+    func takesLastFile() async throws {
+        let tray: ImportTray = folder.tray(for: shelf, replacing: song)
+        await tray.add([try folder.write(MIDIFile.bytes(bars: 2, keys: []), to: "First.mid")])
+        await tray.add([try folder.write(MIDIFile.bytes(bars: 4, keys: []), to: "Second.mid")])
+
+        #expect(tray.drafts.map(\.files.midi.lastPathComponent) == ["Second.mid"])
+        #expect(tray.leftovers.isEmpty)
+    }
+
+    @Test("[SR-887067/AK-qjr4] finds the song of an audio file that comes alone")
+    func findsSongOfRecording() async throws {
+        let delay: Double = 0.23
+        let tray: ImportTray = folder.tray(for: shelf)
+        let files: URL = try folder.writeSong("New/Song", lateBy: delay)
+        let other: URL = try folder.writeSong("New/Other", lateBy: delay)
+
+        await tray.add([files.appendingPathExtension("wav"), other.appendingPathExtension("wav")])
+
+        #expect(tray.leftovers.map(\.name) == ["Other"])
+        let draft: ImportDraft = try #require(tray.ready.first)
+        #expect(try shelf.add(draft, drumMap: tray.drumMap) == song)
+        #expect(abs(try shelf.record(of: song).audioOffset - delay) < 0.005)
+    }
+
+    @Test("[SR-fec05e/AK-pdyg] keeps the drum map of the song and adds a new key to it alone")
+    func keepsDrumMap() async throws {
+        let common: DrumMap = shelf.library.drumMap
+        let own: DrumMap = .init(instruments: [36: .snare])
+        try shelf.setDrumMap(own, of: song)
+        let tray: ImportTray = folder.tray(for: shelf, replacing: song)
+
+        await tray.add([try folder.write(MIDIFile.bytes(bars: 2, keys: [90, 90]), to: "Drums final.mid")])
+        #expect(tray.unknownKeys == [90: 2])
+        await tray.assign(.china, toKey: 90)
+        #expect(tray.instrument(forKey: 90) == .china)
+        let draft: ImportDraft = try #require(tray.ready.first)
+        _ = try shelf.add(draft, drumMap: tray.drumMap)
+
+        #expect(try shelf.record(of: song).drumMap == own.assigning(.china, toKey: 90))
+        #expect(shelf.library.drumMap == common)
+        #expect(try await shelf.open(song).song.score.notes.map(\.instrument).contains(.china))
+    }
+
+    /// Puts files among those of new songs, in the order in which they come.
+    private func newSongs(_ files: [URL]) async -> ImportTray {
+        let tray: ImportTray = folder.tray(for: shelf)
+        for file: URL in files {
+            await tray.add([file])
+        }
+        return tray
+    }
+
+    @Test("[SR-887067/AK-d2ns] gives a song of the library only one new version")
+    func makesOneVersion() async throws {
+        let files: URL = try folder.writeSong("New/Song", lateBy: 0.23)
+        let recording: URL = files.appendingPathExtension("wav")
+        let copy: URL = files.appendingPathExtension("aif")
+        try FileManager.default.copyItem(at: recording, to: copy)
+
+        let tray: ImportTray = folder.tray(for: shelf)
+        await tray.add([files.appendingPathExtension("mid"), recording, copy])
+
+        #expect(tray.drafts.map(\.replaced?.id) == [song])
+        #expect(tray.leftovers.map(\.name) == ["Song"])
+    }
+
+    @Test("[SR-887067/AK-wykk] keeps the files of two songs of the library apart")
+    func keepsSongsApart() async throws {
+        let first: ImportTray = await newSongs([
+            try folder.write(MIDIFile.bytes(bars: 4, keys: []), to: "Other.mid")
+        ])
+        let other: LibrarySong.ID = try #require(
+            try shelf.add(first.drafts[0], drumMap: first.drumMap)
+        )
+        let recording: URL = try folder.writeSong("New/Song", lateBy: 0.23).appendingPathExtension("wav")
+        let score: URL = try folder.write(MIDIFile.bytes(bars: 6, keys: []), to: "New/Other.mid")
+
+        let tray: ImportTray = await newSongs([recording, score])
+
+        #expect(tray.drafts.map(\.replaced?.id) == [other, song])
+        #expect(tray.drafts.map(\.keepsScore) == [false, true])
+    }
+
+    @Test("[SR-887067/AK-rn4n] finds the song of a MIDI file whose new recording has another name")
+    func findsSongOfScore() async throws {
+        let files: URL = try folder.writeSong("New/Song", lateBy: 0.23)
+        let recording: URL = folder.url.appending(path: "New/Band final.wav")
+        try FileManager.default.moveItem(at: files.appendingPathExtension("wav"), to: recording)
+
+        let tray: ImportTray = await newSongs([files.appendingPathExtension("mid"), recording])
+
+        #expect(tray.drafts.map(\.replaced?.id) == [song])
+        #expect(tray.drafts.first?.files.audio?.lastPathComponent == "Band final.wav")
+    }
+
+    @Test("[SR-fec05e/AK-vgk1] keeps the title and the drums that the drummer chose when another file comes")
+    func keepsEntries() async throws {
+        try shelf.setDrumMap(DrumMap(instruments: [36: .kick]), of: song)
+        let tray: ImportTray = folder.tray(for: shelf, replacing: song)
+        await tray.add([try folder.write(MIDIFile.bytes(bars: 8, keys: [90]), to: "Drums final.mid")])
+        await tray.assign(.china, toKey: 90)
+        try #require(tray.drafts.first).title = "Better"
+
+        let recording: URL = try folder.writeSong("Band final", lateBy: 0.23).appendingPathExtension("wav")
+        await tray.add([recording])
+
+        let draft: ImportDraft = try #require(tray.ready.first)
+        #expect(draft.title == "Better")
+        #expect(draft.ownDrumMap?.instruments[90] == .china)
+        #expect(tray.unknownKeys == [90: 1])
+        await tray.remove(draft)
+        #expect(tray.unknownKeys.isEmpty)
+    }
+
+    @Test("[SR-b3e2f5/AK-zvps] changes only the drum maps that did not know a key")
+    func changesAskingMaps() async throws {
+        let own: DrumMap = .init(instruments: [36: .kick, 90: .ride])
+        try shelf.setDrumMap(own, of: song)
+        let keys: [UInt8] = [90]
+        let tray: ImportTray = await newSongs([
+            try folder.write(MIDIFile.bytes(bars: 2, keys: keys), to: "New/Song.mid"),
+            try folder.write(MIDIFile.bytes(bars: 2, keys: keys), to: "New/Another.mid")
+        ])
+
+        #expect(tray.unknownKeys == [90: 1])
+        await tray.assign(.china, toKey: 90)
+
+        #expect(tray.drumMap.instruments[90] == .china)
+        #expect(tray.drafts.compactMap(\.ownDrumMap) == [own])
+    }
+
+    @Test("[SR-887067/AK-qxk8] can take the same files again after a failure")
+    func takesFilesAgain() throws {
+        let files: URL = try folder.writeSong("New/Song", lateBy: 0.23)
+        let new: SongFiles = .init(
+            name: "Song",
+            album: nil,
+            midi: files.appendingPathExtension("mid"),
+            audio: files.appendingPathExtension("wav")
+        )
+
+        try store.take(new, for: song)
+        try store.take(new, for: song)
+
+        let kept: SongFiles = try store.files(of: song)
+        #expect(try Data(contentsOf: kept.midi) == Data(contentsOf: new.midi))
+        #expect(try Data(contentsOf: try #require(kept.audio)) == Data(contentsOf: try #require(new.audio)))
+    }
+}
