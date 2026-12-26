@@ -13,6 +13,7 @@ folder="$(mktemp -d)"
 readonly folder
 trap 'rm -rf "${folder}"' EXIT
 readonly APP="com.thomasbirkmaier.shedloop"
+readonly CONTAINER="iCloud.com.thomasbirkmaier.shedloop"
 readonly ISSUER="00000000-0000-4000-8000-000000000000"
 passed=0
 status=0
@@ -73,13 +74,14 @@ case "$1" in
             -days 10 -outform DER -out "${made}/distribution.cer" 2> /dev/null
         cp "${made}/distribution.cer" "${HOME}/Downloads/"
         ;;
-    */profiles/add)
+    */profiles/add | */profiles/list)
         cat > "${made}/profile.plist" << PROFILE
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>DeveloperCertificates</key><array><data>$(base64 -i "${made}/distribution.cer")</data></array>
 <key>Entitlements</key><dict>
 <key>application-identifier</key><string>TEAM123456.${PROFILE_APP}</string>
+<key>com.apple.developer.icloud-container-identifiers</key><array><string>${PROFILE_CONTAINER}</string></array>
 </dict>
 <key>ExpirationDate</key><date>${PROFILE_END}T00:00:00Z</date>
 <key>TeamIdentifier</key><array><string>TEAM123456</string></array>
@@ -149,10 +151,12 @@ run() {
     env HOME="${home}" PATH="${home}/bin:${PATH}" "$@" > "${home}/output.txt" 2>&1 || status=$?
 }
 
-# Runs the setup with a profile for the given app that ends on the given day.
+# Runs the setup, or the part of it that the last argument names, with a profile
+# for the given app and iCloud container that ends on the given day.
 run_setup() {
     printf 'not an issuer\n%s\n' "${ISSUER}" > "${home}/made/answers.txt"
-    run PROFILE_APP="$1" PROFILE_END="$2" /bin/bash "${scripts}/set-up-signing.sh" < "${home}/made/answers.txt"
+    run PROFILE_APP="$1" PROFILE_CONTAINER="$2" PROFILE_END="$3" \
+        /bin/bash "${scripts}/set-up-signing.sh" "${@:4}" < "${home}/made/answers.txt"
 }
 
 # Runs the upload of an archive with the stored secrets.
@@ -173,7 +177,7 @@ run_upload() {
 
 echo "Case: everything is right, and the certificate ends in ten days"
 prepare complete
-run_setup "${APP}" 2099-01-01
+run_setup "${APP}" "${CONTAINER}" 2099-01-01
 secrets="${home}/secrets"
 made="${home}/made"
 check "the setup finishes" test "${status}" -eq 0
@@ -221,9 +225,24 @@ unset UPLOAD_RESULT
 check "the upload fails" test "${status}" -ne 0
 check "the reason is named" output_has "App Store Connect did not accept the build"
 
+echo "Case: only the profile is new"
+find "${secrets}" -type f -delete
+run_setup "${APP}" "${CONTAINER}" 2098-01-01 profile
+check "the setup finishes" test "${status}" -eq 0
+check "the new profile is stored" test -s "${secrets}/PROVISIONING_PROFILE"
+rm -f "${secrets}/PROVISIONING_PROFILE"
+check "the other secrets stay as they are" no_file_in "${secrets}"
+check "nothing is left in the downloads" no_file_in "${home}/Downloads"
+
+echo "Case: the profile lacks the iCloud container"
+run_setup "${APP}" iCloud.com.example.other 2099-01-01 profile
+check "the setup stops" test "${status}" -ne 0
+check "the setup names the container" output_has "does not allow the iCloud container ${CONTAINER}"
+check "nothing is stored" no_file_in "${secrets}"
+
 echo "Case: the profile is for another app"
 prepare other-app
-run_setup com.example.other 2099-01-01
+run_setup com.example.other "${CONTAINER}" 2099-01-01
 check "the setup stops" test "${status}" -ne 0
 check "the setup names the right app" output_has "not for ${APP}"
 check "nothing is stored" no_file_in "${home}/secrets"
@@ -232,7 +251,7 @@ check "nothing is left in the downloads" no_file_in "${home}/Downloads"
 echo "Case: GitHub refuses a secret"
 prepare refused
 export REFUSED_SECRET=UPLOAD_KEY
-run_setup "${APP}" 2099-01-01
+run_setup "${APP}" "${CONTAINER}" 2099-01-01
 unset REFUSED_SECRET
 check "the setup stops" test "${status}" -ne 0
 check "no key is left in the downloads" no_file_in "${home}/Downloads"
@@ -240,7 +259,7 @@ check "the key to revoke is named" output_has "The key TESTKEY123 cannot be down
 
 echo "Case: the profile has expired"
 prepare expired
-run_setup "${APP}" 2020-01-01
+run_setup "${APP}" "${CONTAINER}" 2020-01-01
 check "the setup finishes" test "${status}" -eq 0
 run_upload
 check "the upload stops" test "${status}" -ne 0
