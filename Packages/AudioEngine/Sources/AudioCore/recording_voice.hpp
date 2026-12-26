@@ -1,7 +1,7 @@
 /// @file
 /// Plays one place of the recording at a rate.
-#ifndef SHEDLOOP_BAND_VOICE_HPP
-#define SHEDLOOP_BAND_VOICE_HPP
+#ifndef SHEDLOOP_RECORDING_VOICE_HPP
+#define SHEDLOOP_RECORDING_VOICE_HPP
 
 #include <array>
 #include <cstddef>
@@ -9,9 +9,9 @@
 #include <span>
 
 #include "attack_map.hpp"
-#include "band_layer.hpp"
 #include "parts.hpp"
 #include "realtime.hpp"
+#include "recording_layer.hpp"
 
 namespace shedloop {
 
@@ -21,13 +21,13 @@ namespace shedloop {
 /// A layer needs 65 ms from its start to its attack. With three of them, two can prepare
 /// while one plays, so attacks that sound about 35 ms apart each get a fresh layer. Where they
 /// follow faster, one of them or the one after them gets none and sounds softer.
-class BandVoice {
+class RecordingVoice {
  public:
   /// Reserves all memory.
-  explicit BandVoice(double sample_rate);
+  explicit RecordingVoice(double sample_rate);
 
   /// Takes another recording or none.
-  void take_band(const Band* band) SHEDLOOP_REALTIME;
+  void take(const Recording* recording) SHEDLOOP_REALTIME;
 
   /// Starts at a position.
   void start(double position, double rate) SHEDLOOP_REALTIME;
@@ -73,7 +73,8 @@ class BandVoice {
   /// The first attack at which a layer can take over that begins `earliest` frames from now
   /// or later.
   [[nodiscard]] auto next_turn(double earliest) const SHEDLOOP_REALTIME -> std::optional<Turn>;
-  [[nodiscard]] auto first_anchor(double position) const SHEDLOOP_REALTIME -> BandLayer::Anchor;
+  [[nodiscard]] auto first_anchor(double position) const SHEDLOOP_REALTIME
+      -> RecordingLayer::Anchor;
   /// The number of the layer that began last.
   [[nodiscard]] auto newest() const SHEDLOOP_REALTIME -> std::size_t {
     return change_count_ == 0 ? current_ : changes_[change_count_ - 1].layer;
@@ -83,14 +84,14 @@ class BandVoice {
   void plan_turn() SHEDLOOP_REALTIME;
   void render_stretched(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME;
   void render_step(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME;
-  [[nodiscard]] auto clock() const SHEDLOOP_REALTIME -> BandLayer::Clock {
+  [[nodiscard]] auto clock() const SHEDLOOP_REALTIME -> RecordingLayer::Clock {
     return {.even = position_, .rate = rate_, .frame = frame_};
   }
 
   double sample_rate_;
-  const Band* band_{nullptr};
+  const Recording* recording_{nullptr};
   AttackMap map_;
-  std::array<BandLayer, layer_count> layers_;
+  std::array<RecordingLayer, layer_count> layers_;
   std::size_t current_{0};
   /// The changes that have begun, in their order. Only the first one is heard.
   std::array<Change, layer_count - 1> changes_{};
@@ -105,4 +106,4 @@ class BandVoice {
 
 }  // namespace shedloop
 
-#endif  // SHEDLOOP_BAND_VOICE_HPP
+#endif  // SHEDLOOP_RECORDING_VOICE_HPP

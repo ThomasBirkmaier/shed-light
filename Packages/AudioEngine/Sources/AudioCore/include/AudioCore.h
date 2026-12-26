@@ -1,8 +1,8 @@
 /// @file
 /// C interface of the ShedLoop audio core.
 ///
-/// One engine keeps the only clock of the app. It plays the band recording, the
-/// drums from hits and the click from meters, and moves from round to round
+/// One engine keeps the only clock of the app. It plays the recording of the band,
+/// that of the drums and the click from meters, and moves from round to round
 /// without a gap. All three come out in one stream, so that no output delay can
 /// pull them apart.
 ///
@@ -83,56 +83,6 @@ typedef struct sl_tick_range {
   int64_t end;
 } sl_tick_range;
 
-/// The sounds of the drum kit.
-typedef enum sl_drum {
-  /// Bass drum.
-  SL_DRUM_KICK = 0,
-  /// Snare, hit in the middle.
-  SL_DRUM_SNARE = 1,
-  /// Stick laid across the snare.
-  SL_DRUM_SIDE_STICK = 2,
-  /// Hand clap.
-  SL_DRUM_CLAP = 3,
-  /// Highest tom.
-  SL_DRUM_TOM_1 = 4,
-  /// Second tom.
-  SL_DRUM_TOM_2 = 5,
-  /// Third tom.
-  SL_DRUM_TOM_3 = 6,
-  /// Lowest tom.
-  SL_DRUM_FLOOR_TOM = 7,
-  /// Hi-hat, closed.
-  SL_DRUM_HAT_CLOSED = 8,
-  /// Hi-hat, closed with the foot.
-  SL_DRUM_HAT_PEDAL = 9,
-  /// Hi-hat, open; a closed or foot stroke ends its sound.
-  SL_DRUM_HAT_OPEN = 10,
-  /// Ride cymbal.
-  SL_DRUM_RIDE = 11,
-  /// Bell of the ride cymbal.
-  SL_DRUM_RIDE_BELL = 12,
-  /// Crash cymbal on the left.
-  SL_DRUM_CRASH_LEFT = 13,
-  /// Crash cymbal on the right.
-  SL_DRUM_CRASH_RIGHT = 14,
-  /// Splash cymbal.
-  SL_DRUM_SPLASH = 15,
-  /// China cymbal.
-  SL_DRUM_CHINA = 16,
-  /// Any other instrument: a neutral wooden sound.
-  SL_DRUM_OTHER = 17
-} sl_drum;
-
-/// One stroke of the drum part.
-typedef struct sl_drum_hit {
-  /// When the stroke sounds.
-  int64_t tick;
-  /// What is hit.
-  sl_drum drum;
-  /// How hard, 1 to 127.
-  uint8_t velocity;
-} sl_drum_hit;
-
 /// When a soft click sounds halfway between two beats.
 typedef enum sl_between {
   /// Never.
@@ -170,21 +120,29 @@ typedef struct sl_song {
   size_t tempo_change_count;
   /// What the click counts.
   sl_click_track click;
-  /// Strokes in the order of their ticks. Of several strokes on one drum at one
-  /// tick only the hardest sounds.
-  const sl_drum_hit* drum_hits;
-  /// The number of strokes.
-  size_t drum_hit_count;
-  /// The band at the sample rate of the engine; a mono recording gives the same
-  /// pointer for both sides, a song without a recording gives a null pointer. A sample that is
-  /// no number or lies beyond 16 times full scale comes from a damaged file and is silent.
+  /// The ticks of the drum strokes, in their order. They make no sound: they tell where the
+  /// recordings have strokes that have to stay sharp at another rate.
+  const int64_t* stroke_ticks;
+  /// The number of ticks.
+  size_t stroke_tick_count;
+  /// The recording of the band at the sample rate of the engine; a mono recording gives the
+  /// same pointer for both sides, a song without a recording gives a null pointer. It holds
+  /// the drums too, unless they have a recording of their own. A sample that is no number or
+  /// lies beyond 16 times full scale comes from a damaged file and is silent.
   const float* band_left;
   /// The right side of the band.
   const float* band_right;
-  /// The number of samples of each side.
+  /// The number of samples of each side of the band.
   size_t band_frame_count;
-  /// Tick 0 sounds together with this second of the recording, up to 24 hours to either side.
-  /// There is silence before and after the recording.
+  /// The recording of the drums alone, in the same form. It starts together with that of the
+  /// band.
+  const float* drums_left;
+  /// The right side of the drums.
+  const float* drums_right;
+  /// The number of samples of each side of the drums.
+  size_t drums_frame_count;
+  /// Tick 0 sounds together with this second of both recordings, up to 24 hours to either
+  /// side. There is silence before and after a recording.
   double band_offset_seconds;
 } sl_song;
 
@@ -202,8 +160,6 @@ typedef struct sl_round {
   /// meter where the round starts, at the rate of the round. The first sounds like
   /// the first beat of a bar.
   uint32_t count_in_beats;
-  /// Whether the drum part sounds.
-  bool plays_drums;
   /// Whether the round starts again when it ends and no next round is set.
   bool repeats;
 } sl_round;
@@ -243,9 +199,9 @@ typedef struct sl_click_sound {
 /// The levels of the parts; 0 is silent, 1 is the level of the source, 4 the most. Each
 /// starts at 0.7, which leaves room for the sum. A limiter keeps peaks below full scale.
 typedef struct sl_levels {
-  /// The band recording.
+  /// The recording of the band.
   double band;
-  /// The drums made from hits.
+  /// The recording of the drums.
   double drums;
   /// All clicks.
   double click;
@@ -294,26 +250,21 @@ typedef struct sl_clock {
 } sl_clock;
 
 /// Creates an engine for a sample rate of 8000 to 192000 Hz and writes it to
-/// `engine`. It makes the sounds of the drum kit, which takes a moment.
+/// `engine`.
 sl_status sl_engine_create(double sample_rate, sl_engine** engine) SL_NOEXCEPT;
 
 /// Releases an engine whose audio callback has ended for good.
 void sl_engine_destroy(sl_engine* engine) SL_NOEXCEPT;
 
-/// Stops and takes another song. The search for the strokes in the recording takes about a
+/// Stops and takes another song. The search for the strokes in the recordings takes about a
 /// second for a song of some minutes; until it ends, the old song plays on. If calls overlap,
 /// the song of the call that began last stays.
 sl_status sl_engine_load_song(sl_engine* engine, const sl_song* song) SL_NOEXCEPT;
 
-/// Takes another drum part for the song, also while it plays. The strokes that were found in
-/// the recording stay; if they were found with a wrong drum part, load the song again.
-sl_status sl_engine_set_drum_hits(sl_engine* engine, const sl_drum_hit* hits,
-                                  size_t count) SL_NOEXCEPT;
-
-/// Moves the recording against the song, also while it plays: tick 0 then sounds together with
-/// this second of the recording, up to 24 hours to either side. That holds until the call for
-/// another offset or another song. Clicks, drums and position stay. A round that plays moves
-/// over with a short crossfade.
+/// Moves the recordings against the song, also while they play: tick 0 then sounds together
+/// with this second of both, up to 24 hours to either side. That holds until the call for
+/// another offset or another song. Clicks and position stay. A round that plays moves over
+/// with a short crossfade.
 sl_status sl_engine_set_band_offset(sl_engine* engine, double seconds) SL_NOEXCEPT;
 
 /// Takes another click for the song, also while it plays.
@@ -335,11 +286,7 @@ sl_status sl_engine_stop(sl_engine* engine) SL_NOEXCEPT;
 /// nothing plays, the call has no effect.
 sl_status sl_engine_set_rate(sl_engine* engine, double rate) SL_NOEXCEPT;
 
-/// Turns the drum part on or off for the round that plays, now and for its repeats. While
-/// nothing plays, the call has no effect.
-sl_status sl_engine_set_plays_drums(sl_engine* engine, bool plays_drums) SL_NOEXCEPT;
-
-/// Sets the levels of the parts.
+/// Sets the levels of the parts, also while they play.
 sl_status sl_engine_set_levels(sl_engine* engine, sl_levels levels) SL_NOEXCEPT;
 
 /// Sets how a kind of click sounds.

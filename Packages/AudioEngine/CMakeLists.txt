@@ -83,12 +83,7 @@ add_library(audio_core STATIC
     Sources/AudioCore/attack_finder.cpp
     Sources/AudioCore/attack_map.cpp
     Sources/AudioCore/audio_core.cpp
-    Sources/AudioCore/band_layer.cpp
-    Sources/AudioCore/band_player.cpp
-    Sources/AudioCore/band_voice.cpp
     Sources/AudioCore/click_synth.cpp
-    Sources/AudioCore/drum_kit.cpp
-    Sources/AudioCore/drum_sampler.cpp
     Sources/AudioCore/engine.cpp
     Sources/AudioCore/limiter.cpp
     Sources/AudioCore/loudness.cpp
@@ -96,6 +91,10 @@ add_library(audio_core STATIC
     Sources/AudioCore/parts.cpp
     Sources/AudioCore/player.cpp
     Sources/AudioCore/position_log.cpp
+    Sources/AudioCore/recording_layer.cpp
+    Sources/AudioCore/recording_player.cpp
+    Sources/AudioCore/recording_voice.cpp
+    Sources/AudioCore/recordings.cpp
     Sources/AudioCore/stretcher.cpp
     Sources/AudioCore/time_map.cpp)
 target_include_directories(audio_core PUBLIC Sources/AudioCore/include PRIVATE Sources/AudioCore)
@@ -108,10 +107,10 @@ target_link_libraries(catch2 PUBLIC checks)
 add_executable(audio_core_tests
     Tests/AudioCoreTests/c_interface.c
     Tests/AudioCoreTests/click_tests.cpp
-    Tests/AudioCoreTests/drum_tests.cpp
     Tests/AudioCoreTests/input_tests.cpp
     Tests/AudioCoreTests/interface_tests.cpp
     Tests/AudioCoreTests/mix_tests.cpp
+    Tests/AudioCoreTests/recordings_tests.cpp
     Tests/AudioCoreTests/round_tests.cpp
     Tests/AudioCoreTests/stretch_tests.cpp
     Tests/AudioCoreTests/studio.cpp

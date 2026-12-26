@@ -60,7 +60,6 @@ final class EngineMetronome: Metronome {
                 ranges: [0..<Self.beatsPerRound * ticksPerBeat],
                 rate: rate,
                 countInBeats: 0,
-                playsDrums: false,
                 repeats: true
             )
             try engine.play(round, from: 0)

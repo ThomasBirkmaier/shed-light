@@ -8,8 +8,6 @@ public struct Round: Hashable, Sendable {
     public var rate: Double
     /// Beats counted in before the round, 0 to 16.
     public var countInBeats: Int
-    /// Whether the drum part sounds.
-    public var playsDrums: Bool
     /// Whether the round starts again when it ends and no next round is set.
     public var repeats: Bool
 
@@ -19,14 +17,12 @@ public struct Round: Hashable, Sendable {
         ranges: [Range<Int>],
         rate: Double = 1,
         countInBeats: Int = 0,
-        playsDrums: Bool = true,
         repeats: Bool = false
     ) {
         self.identifier = identifier
         self.ranges = ranges
         self.rate = rate
         self.countInBeats = countInBeats
-        self.playsDrums = playsDrums
         self.repeats = repeats
     }
 }

@@ -61,20 +61,20 @@ auto strokes(float level = stroke_level) -> std::vector<float> {
   return band;
 }
 
-/// Loads a song into an engine that plays nothing but its band, and starts it.
+/// Loads a song into an engine that plays nothing but its recordings, and starts it.
 void play(const Studio& studio, const Song& song, double rate) {
-  studio.set_levels(1.0, 0.0, 0.0);
+  studio.set_levels(1.0, 1.0, 0.0);
   studio.load(song);
   studio.play({.ranges = {{.start = 0, .end = beats * quarter}}, .rate = rate});
 }
 
 /// Plays a recording that is the same on both sides.
 void play(const Studio& studio, const std::vector<float>& band, double rate,
-          const std::vector<sl_drum_hit>& hits = {}) {
+          const std::vector<std::int64_t>& notes = {}) {
   Song song;
   song.band_left = band;
   song.band_right = band;
-  song.hits = hits;
+  song.strokes = notes;
   play(studio, song, rate);
 }
 
@@ -126,13 +126,13 @@ auto level_of(std::span<const float> samples) -> double {
   return std::sqrt(power / static_cast<double>(samples.size()));
 }
 
-/// A soft note of the drum part each `ticks` ticks, from tick `ticks` on.
-auto notes_each(std::int64_t ticks) -> std::vector<sl_drum_hit> {
-  std::vector<sl_drum_hit> hits;
+/// A note of the drum part each `ticks` ticks, from tick `ticks` on.
+auto notes_each(std::int64_t ticks) -> std::vector<std::int64_t> {
+  std::vector<std::int64_t> notes;
   for (std::int64_t tick = ticks; tick < beats * quarter; tick += ticks) {
-    hits.push_back({.tick = tick, .drum = SL_DRUM_HAT_CLOSED, .velocity = 50});
+    notes.push_back(tick);
   }
-  return hits;
+  return notes;
 }
 
 /// A silent song in which one tick is one frame.
@@ -151,7 +151,7 @@ void add_named_stroke(Song& song, std::int64_t start) {
   constexpr std::size_t length = 10 * millisecond;
   add_stroke(song.band_left, start, stroke_level, length);
   add_stroke(song.band_right, start, stroke_level, length);
-  song.hits.push_back({.tick = start, .drum = SL_DRUM_SNARE, .velocity = 100});
+  song.strokes.push_back(start);
 }
 
 /// Plays the band of a song in which one tick is one frame, from a frame on.
@@ -224,26 +224,27 @@ TEST_CASE("[SR-e82f54/AK-yh39] A stroke is not heard before its beat at any temp
   }
 }
 
-TEST_CASE("[SR-e82f54/AK-sf95] The drum part names the strokes that the band covers") {
+TEST_CASE("[SR-e82f54/AK-sf95] The drum part names the strokes that other sounds cover") {
   constexpr double rate = 0.5;
   constexpr float soft_level = 0.03F;
   constexpr double low_hertz = 100.0;
   constexpr std::int64_t late = 3 * millisecond;
   constexpr std::int64_t offset = 100 * millisecond;
   const bool has_others = GENERATE(false, true);
+  const bool is_band = GENERATE(false, true);
   auto band = tone(low_hertz, tone_level);
   Song song;
   for (std::int64_t beat = 1; beat < beats; ++beat) {
     const std::int64_t start = (beat * quarter_frames) + late + offset;
     add_stroke(band, start, beat % 2 == 0 ? soft_level : stroke_level);
-    song.hits.push_back({.tick = beat * quarter, .drum = SL_DRUM_SNARE, .velocity = 100});
+    song.strokes.push_back(beat * quarter);
     if (has_others) {
       // The drum part does not know these.
       add_stroke(band, start + (quarter_frames / 3), stroke_level);
     }
   }
-  song.band_left = band;
-  song.band_right = band;
+  (is_band ? song.band_left : song.drums_left) = band;
+  (is_band ? song.band_right : song.drums_right) = band;
   song.band_offset_seconds = static_cast<double>(offset) / studio::sample_rate;
   Studio studio;
   play(studio, song, rate);
@@ -538,9 +539,9 @@ TEST_CASE("[SR-e82f54/AK-gn31] Notes without a stroke in the recording change no
   for (std::int64_t stroke = 1; stroke <= last_stroke; ++stroke) {
     add_stroke(band, stroke * half_beat, stroke_level);
   }
-  const auto play_chord = [&band](const std::vector<sl_drum_hit>& hits) -> std::vector<float> {
+  const auto play_chord = [&band](const std::vector<std::int64_t>& notes) -> std::vector<float> {
     Studio studio;
-    play(studio, band, rate, hits);
+    play(studio, band, rate, notes);
     studio.render(2 * frames);
     const auto chord = part_of(studio, frame_of(studio, (last_stroke + 1) * half_beat, rate),
                                (2 * frames) - quarter_frames);
@@ -554,8 +555,12 @@ TEST_CASE("[SR-e82f54/AK-gn31] Notes without a stroke in the recording change no
 
 TEST_CASE("[SR-e82f54/AK-bnvf] A stroke at the very start of the recording keeps its start") {
   constexpr double rate = 0.5;
+  const bool is_named = GENERATE(false, true);
   Song song = song_in_frames();
   add_named_stroke(song, 0);
+  if (!is_named) {
+    song.strokes.clear();
+  }
   Studio studio;
   play_from(studio, song, 0, rate);
   studio.render(2 * quarter_frames);
@@ -571,8 +576,7 @@ TEST_CASE("[SR-e82f54/AK-f96m] A stroke in a quiet part of a loud song keeps its
   std::ranges::fill(std::span{band}.first(frames / 2), 0.0F);
   add_stroke(band, start, soft_level);
   Studio studio;
-  play(studio, band, rate,
-       {{.tick = std::int64_t{2} * quarter, .drum = SL_DRUM_SNARE, .velocity = 20}});
+  play(studio, band, rate, {std::int64_t{2} * quarter});
   studio.render(frames);
   const auto recorded = std::span{band}.subspan(start, 10 * millisecond);
   CHECK(unlikeness(studio, frame_of(studio, start, rate), recorded) <= 0.06F * soft_level);

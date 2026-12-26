@@ -1,28 +1,28 @@
 /// @file
-/// Plays the recording of the band.
-#ifndef SHEDLOOP_BAND_PLAYER_HPP
-#define SHEDLOOP_BAND_PLAYER_HPP
+/// Plays one recording of a song.
+#ifndef SHEDLOOP_RECORDING_PLAYER_HPP
+#define SHEDLOOP_RECORDING_PLAYER_HPP
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 
-#include "band_voice.hpp"
 #include "parts.hpp"
 #include "ramp.hpp"
 #include "realtime.hpp"
+#include "recording_voice.hpp"
 
 namespace shedloop {
 
-/// Plays the recording and joins two places in it with a short crossfade.
-class BandPlayer {
+/// Plays a recording and joins two places in it with a short crossfade.
+class RecordingPlayer {
  public:
   /// Reserves all memory.
-  explicit BandPlayer(double sample_rate);
+  explicit RecordingPlayer(double sample_rate);
 
-  /// Takes another recording or none, while the band is silent. It stands at its own offset.
-  void take_band(const Band* band) SHEDLOOP_REALTIME;
+  /// Takes another recording or none, while nothing plays. It stands at its own offset.
+  void take(const Recording* recording) SHEDLOOP_REALTIME;
 
   /// Moves the recording against the song: sample `offset` then sounds at position 0. What
   /// plays stays as it is until the next start. Returns whether that is a change.
@@ -49,7 +49,7 @@ class BandPlayer {
  private:
   /// One place in the recording.
   struct Track {
-    BandVoice voice;
+    RecordingVoice voice;
     Ramp level{0.0F};
   };
 
@@ -64,7 +64,7 @@ class BandPlayer {
   }
 
   std::array<Track, track_count> tracks_;
-  const Band* band_{nullptr};
+  const Recording* recording_{nullptr};
   /// How far the recording was moved since it was loaded. It counts its places from the
   /// offset it had then.
   std::int64_t shift_{0};
@@ -76,4 +76,4 @@ class BandPlayer {
 
 }  // namespace shedloop
 
-#endif  // SHEDLOOP_BAND_PLAYER_HPP
+#endif  // SHEDLOOP_RECORDING_PLAYER_HPP

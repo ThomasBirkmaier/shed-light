@@ -38,11 +38,14 @@ auto Song::view() const -> sl_song {
           .tempo_changes = tempo_changes.data(),
           .tempo_change_count = tempo_changes.size(),
           .click = click(),
-          .drum_hits = hits.data(),
-          .drum_hit_count = hits.size(),
+          .stroke_ticks = strokes.data(),
+          .stroke_tick_count = strokes.size(),
           .band_left = band_left.data(),
           .band_right = band_right.data(),
           .band_frame_count = band_left.size(),
+          .drums_left = drums_left.data(),
+          .drums_right = drums_right.data(),
+          .drums_frame_count = drums_left.size(),
           .band_offset_seconds = band_offset_seconds};
 }
 
@@ -52,7 +55,6 @@ auto Round::view() const -> sl_round {
           .range_count = ranges.size(),
           .rate = rate,
           .count_in_beats = count_in_beats,
-          .plays_drums = plays_drums,
           .repeats = repeats};
 }
 

@@ -1,8 +1,8 @@
 /// The levels of the parts; 0 is silent, 1 is the level of the source, 4 the most.
 public struct Levels: Hashable, Sendable {
-    /// The band recording.
+    /// The recording of the band.
     public var band: Double
-    /// The drums made from hits.
+    /// The recording of the drums.
     public var drums: Double
     /// All clicks.
     public var click: Double

@@ -3,12 +3,14 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <span>
 #include <utility>
 #include <variant>
+#include <vector>
 
 #include "AudioCore.h"
 #include "click_synth.hpp"
@@ -49,8 +51,6 @@ void release_content(const Command& command) {
     release(load->band);
     release(load->drums);
     release(load->clicks);
-  } else if (const auto* const drums = std::get_if<SetDrums>(&command)) {
-    release(drums->drums);
   } else if (const auto* const clicks = std::get_if<SetClicks>(&command)) {
     release(clicks->clicks);
   } else if (const auto* const play = std::get_if<Play>(&command)) {
@@ -100,19 +100,27 @@ auto Engine::load_song(const sl_song& song) -> sl_status {
   const auto prepared = std::make_shared<const Song>(Song{
       .map = *std::move(map), .end_tick = song.end_tick, .meters = {meters.begin(), meters.end()}});
   const Timeline timeline = this->timeline(*prepared);
-  std::unique_ptr<DrumPart> drums =
-      make_drum_part(timeline, span_of(song.drum_hits, song.drum_hit_count));
+  const std::optional<std::vector<double>> strokes =
+      stroke_positions(timeline, span_of(song.stroke_ticks, song.stroke_tick_count));
+  const std::optional<std::int64_t> offset = offset_frames(song.band_offset_seconds, sample_rate_);
   std::unique_ptr<ClickPart> clicks = make_click_part(
       timeline, meters, span_of(song.click.cues, song.click.cue_count), song.click.between);
-  if (drums == nullptr || clicks == nullptr) {
+  if (!strokes.has_value() || !offset.has_value() || clicks == nullptr) {
     return SL_STATUS_INVALID_ARGUMENT;
   }
-  std::unique_ptr<Band> band = make_band(span_of(song.band_left, song.band_frame_count),
-                                         span_of(song.band_right, song.band_frame_count),
-                                         song.band_offset_seconds, sample_rate_, *drums);
-  if (band == nullptr) {
-    return SL_STATUS_INVALID_ARGUMENT;
-  }
+  const std::span<const float> drums_left = span_of(song.drums_left, song.drums_frame_count);
+  const std::span<const float> drums_right = span_of(song.drums_right, song.drums_frame_count);
+  // The search takes most of the time, so it looks at both recordings at once.
+  std::future<std::unique_ptr<Recording>> searched_drums =
+      std::async([&]() -> std::unique_ptr<Recording> {
+        return make_recording(drums_left, drums_right, *offset, sample_rate_, *strokes);
+      });
+  // Without the drums, the recording of the band has no attack where a stroke is.
+  std::unique_ptr<Recording> band =
+      make_recording(span_of(song.band_left, song.band_frame_count),
+                     span_of(song.band_right, song.band_frame_count), *offset, sample_rate_,
+                     drums_left.empty() ? std::span{*strokes} : std::span<const double>{});
+  std::unique_ptr<Recording> drums = searched_drums.get();
   const std::scoped_lock<std::mutex> control{control_mutex_};
   if (call < loaded_call_) {
     // A later call was faster. Its song has already taken the place of this one.
@@ -128,22 +136,6 @@ auto Engine::load_song(const sl_song& song) -> sl_status {
   song_ = prepared;
   ++song_count_;
   loaded_call_ = call;
-  return SL_STATUS_OK;
-}
-
-auto Engine::set_drum_hits(std::span<const sl_drum_hit> hits) -> sl_status {
-  const std::scoped_lock<std::mutex> control{control_mutex_};
-  if (song_ == nullptr) {
-    return SL_STATUS_NO_SONG;
-  }
-  std::unique_ptr<DrumPart> drums = make_drum_part(timeline(*song_), hits);
-  if (drums == nullptr) {
-    return SL_STATUS_INVALID_ARGUMENT;
-  }
-  if (!send(SetDrums{.drums = drums.get()})) {
-    return SL_STATUS_BUSY;
-  }
-  static_cast<void>(drums.release());
   return SL_STATUS_OK;
 }
 
@@ -237,11 +229,6 @@ auto Engine::set_rate(double rate) -> sl_status {
   }
   const std::scoped_lock<std::mutex> control{control_mutex_};
   return send(SetRate{.rate = rate}) ? SL_STATUS_OK : SL_STATUS_BUSY;
-}
-
-auto Engine::set_plays_drums(bool plays_drums) -> sl_status {
-  const std::scoped_lock<std::mutex> control{control_mutex_};
-  return send(SetPlaysDrums{.plays_drums = plays_drums}) ? SL_STATUS_OK : SL_STATUS_BUSY;
 }
 
 auto Engine::set_levels(const sl_levels& levels) -> sl_status {

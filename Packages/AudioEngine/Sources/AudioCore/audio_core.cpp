@@ -51,9 +51,11 @@ auto is_complete(const sl_click_track& click) -> bool {
 
 auto is_complete(const sl_song& song) -> bool {
   return is_list(song.tempo_changes, song.tempo_change_count) && is_complete(song.click) &&
-         is_list(song.drum_hits, song.drum_hit_count) &&
+         is_list(song.stroke_ticks, song.stroke_tick_count) &&
          is_list(song.band_left, song.band_frame_count) &&
-         is_list(song.band_right, song.band_frame_count);
+         is_list(song.band_right, song.band_frame_count) &&
+         is_list(song.drums_left, song.drums_frame_count) &&
+         is_list(song.drums_right, song.drums_frame_count);
 }
 
 }  // namespace
@@ -77,15 +79,6 @@ auto sl_engine_load_song(sl_engine* engine, const sl_song* song) noexcept -> sl_
     return SL_STATUS_INVALID_ARGUMENT;
   }
   return guard([&]() -> sl_status { return engine->engine.load_song(*song); });
-}
-
-auto sl_engine_set_drum_hits(sl_engine* engine, const sl_drum_hit* hits, std::size_t count) noexcept
-    -> sl_status {
-  if (engine == nullptr || !is_list(hits, count)) {
-    return SL_STATUS_INVALID_ARGUMENT;
-  }
-  return guard(
-      [&]() -> sl_status { return engine->engine.set_drum_hits(shedloop::span_of(hits, count)); });
 }
 
 auto sl_engine_set_band_offset(sl_engine* engine, double seconds) noexcept -> sl_status {
@@ -125,12 +118,6 @@ auto sl_engine_stop(sl_engine* engine) noexcept -> sl_status {
 auto sl_engine_set_rate(sl_engine* engine, double rate) noexcept -> sl_status {
   return engine == nullptr ? SL_STATUS_INVALID_ARGUMENT
                            : guard([&]() -> sl_status { return engine->engine.set_rate(rate); });
-}
-
-auto sl_engine_set_plays_drums(sl_engine* engine, bool plays_drums) noexcept -> sl_status {
-  return engine == nullptr
-             ? SL_STATUS_INVALID_ARGUMENT
-             : guard([&]() -> sl_status { return engine->engine.set_plays_drums(plays_drums); });
 }
 
 auto sl_engine_set_levels(sl_engine* engine, sl_levels levels) noexcept -> sl_status {

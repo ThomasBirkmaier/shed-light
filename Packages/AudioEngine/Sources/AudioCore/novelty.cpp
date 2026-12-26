@@ -159,8 +159,8 @@ Novelty::Novelty(std::span<const float> left, std::span<const float> right, doub
   for (std::size_t step = 0; step < steps; ++step) {
     std::vector<float>& now = levels[step % levels.size()];
     spectrum.measure(step, now);
-    const Growth grown = step < lag ? Growth{.mean = 0.0F, .largest = 0.0F}
-                                    : growth(levels[(step + 1) % levels.size()], now);
+    // Before the recording there is silence, so its first sound is new.
+    const Growth grown = growth(levels[(step + 1) % levels.size()], now);
     means_.push_back(grown.mean);
     largest_.push_back(grown.largest);
   }

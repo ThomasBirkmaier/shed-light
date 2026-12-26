@@ -1,6 +1,6 @@
 internal import AudioCore
 
-/// Plays rounds of a song: the band recording, drums made from hits, and a click, all from
+/// Plays rounds of a song: the recording of the band, that of the drums, and a click, all from
 /// one clock.
 ///
 /// Every function but `load` returns at once. All may be called from any thread but the audio
@@ -22,8 +22,6 @@ public final class Engine: @unchecked Sendable {
     }
 
     /// Creates an engine for a sample rate of 8000 to 192 000 Hz.
-    ///
-    /// It makes the sounds of the drum kit, which takes a moment.
     public init(sampleRate: Double) throws(EngineError) {
         var created: OpaquePointer?
         try Self.check(unsafe sl_engine_create(sampleRate, &created))
@@ -35,18 +33,23 @@ public final class Engine: @unchecked Sendable {
 
     /// Stops and takes another song.
     ///
-    /// The recording has the sample rate of the engine; a mono recording gives the same samples for
-    /// both sides, a song without a recording gives none. The engine copies them and searches them
-    /// for strokes, which takes about a second for a song of some minutes, so call it away from the
-    /// main thread. Until then, the old song plays on. If calls overlap, the song of the call that
-    /// began last stays. A sample that is no number or lies beyond 16 times full scale comes from a
-    /// damaged file and is silent.
+    /// The recordings have the sample rate of the engine and start together. A mono recording gives
+    /// the same samples for both sides; for a recording that the song does not have, both sides are
+    /// empty. The recording of the band holds the drums too, unless they have one of their own. A
+    /// sample that is no number or lies beyond 16 times full scale comes from a damaged file and is
+    /// silent.
+    ///
+    /// The engine copies the samples and searches them for strokes, which takes about a second for
+    /// a song of some minutes, so call it away from the main thread. Until then, the old song plays
+    /// on. If calls overlap, the song of the call that began last stays.
     public func load(
         _ song: Song,
         bandLeft: UnsafeBufferPointer<Float>,
-        bandRight: UnsafeBufferPointer<Float>
+        bandRight: UnsafeBufferPointer<Float>,
+        drumsLeft: UnsafeBufferPointer<Float> = unsafe UnsafeBufferPointer(start: nil, count: 0),
+        drumsRight: UnsafeBufferPointer<Float> = unsafe UnsafeBufferPointer(start: nil, count: 0)
     ) throws(EngineError) {
-        guard bandLeft.count == bandRight.count else {
+        guard bandLeft.count == bandRight.count, drumsLeft.count == drumsRight.count else {
             throw .invalidArgument
         }
         let tempoChanges = try song.tempoChanges.map { change throws(EngineError) in
@@ -56,21 +59,24 @@ public final class Engine: @unchecked Sendable {
             )
         }
         let ticksPerQuarter = try Self.int32(song.ticksPerQuarter)
-        let hits = try Self.convert(song.drumHits)
+        let strokeTicks = song.strokeTicks.map(Int64.init)
         let status = try unsafe Self.withClickTrack(song.click) { click in
             tempoChanges.withUnsafeBufferPointer { tempoChanges in
-                hits.withUnsafeBufferPointer { hits in
+                strokeTicks.withUnsafeBufferPointer { strokeTicks in
                     var view = unsafe sl_song(
                         ticks_per_quarter: ticksPerQuarter,
                         end_tick: Int64(song.endTick),
                         tempo_changes: tempoChanges.baseAddress,
                         tempo_change_count: tempoChanges.count,
                         click: click,
-                        drum_hits: hits.baseAddress,
-                        drum_hit_count: hits.count,
+                        stroke_ticks: strokeTicks.baseAddress,
+                        stroke_tick_count: strokeTicks.count,
                         band_left: bandLeft.baseAddress,
                         band_right: bandRight.baseAddress,
                         band_frame_count: bandLeft.count,
+                        drums_left: drumsLeft.baseAddress,
+                        drums_right: drumsRight.baseAddress,
+                        drums_frame_count: drumsLeft.count,
                         band_offset_seconds: song.bandOffsetSeconds
                     )
                     return unsafe sl_engine_load_song(core, &view)
@@ -80,23 +86,11 @@ public final class Engine: @unchecked Sendable {
         try Self.check(status)
     }
 
-    /// Takes another drum part for the song, also while it plays.
+    /// Moves the recordings against the song, also while they play.
     ///
-    /// The strokes that were found in the recording stay. If they were found with a wrong drum
-    /// part, load the song again.
-    public func setDrumHits(_ hits: [DrumHit]) throws(EngineError) {
-        try Self.check(
-            try Self.convert(hits).withUnsafeBufferPointer { list in
-                unsafe sl_engine_set_drum_hits(core, list.baseAddress, list.count)
-            }
-        )
-    }
-
-    /// Moves the recording against the song, also while it plays.
-    ///
-    /// Tick 0 then sounds together with this second of the recording, as with
+    /// Tick 0 then sounds together with this second of both recordings, as with
     /// `Song.bandOffsetSeconds`. That holds until the call for another offset or another song.
-    /// Clicks, drums and position stay. A round that plays moves over with a short crossfade, so
+    /// Clicks and position stay. A round that plays moves over with a short crossfade, so
     /// about ten calls a second are enough for a slider.
     public func setBandOffset(seconds: Double) throws(EngineError) {
         try Self.check(unsafe sl_engine_set_band_offset(core, seconds))
@@ -151,14 +145,7 @@ public final class Engine: @unchecked Sendable {
         try Self.check(unsafe sl_engine_set_rate(core, rate))
     }
 
-    /// Turns the drum part on or off for the round that plays, now and for its repeats.
-    ///
-    /// While nothing plays, it has no effect.
-    public func setPlaysDrums(_ playsDrums: Bool) throws(EngineError) {
-        try Self.check(unsafe sl_engine_set_plays_drums(core, playsDrums))
-    }
-
-    /// Sets the levels of the parts.
+    /// Sets the levels of the parts, also while they play.
     public func setLevels(_ levels: Levels) throws(EngineError) {
         let view = sl_levels(band: levels.band, drums: levels.drums, click: levels.click)
         try Self.check(unsafe sl_engine_set_levels(core, view))

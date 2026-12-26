@@ -1,4 +1,4 @@
-#include "band_layer.hpp"
+#include "recording_layer.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -25,31 +25,31 @@ constexpr double close = 48.0;
 
 }  // namespace
 
-BandLayer::BandLayer(double sample_rate)
+RecordingLayer::RecordingLayer(double sample_rate)
     : stretcher_{sample_rate}, left_(stretcher_.length()), right_(stretcher_.length()) {}
 
-void BandLayer::begin(const Anchor& anchor) SHEDLOOP_REALTIME {
+void RecordingLayer::begin(const Anchor& anchor) SHEDLOOP_REALTIME {
   stretcher_.reset();
   anchor_ = anchor;
   last_attack_.reset();
   until_block_ = 0;
 }
 
-void BandLayer::end_at(const AttackMap& map, std::optional<std::size_t> attack,
-                       double rate) SHEDLOOP_REALTIME {
+void RecordingLayer::end_at(const AttackMap& map, std::optional<std::size_t> attack,
+                            double rate) SHEDLOOP_REALTIME {
   last_attack_ = attack;
   if (attack.has_value()) {
     end_ = map.attacks()[*attack] - map.lead(*attack, rate);
   }
 }
 
-void BandLayer::render(const Band& band, const AttackMap& map, const Clock& clock,
-                       std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
+void RecordingLayer::render(const Recording& recording, const AttackMap& map, const Clock& clock,
+                            std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
   std::size_t done = 0;
   while (done < left.size()) {
     if (until_block_ == 0) {
       const auto passed = static_cast<double>(done);
-      place_block(band, map,
+      place_block(recording, map,
                   {.even = clock.even + (passed * clock.rate),
                    .rate = clock.rate,
                    .frame = clock.frame + passed});
@@ -62,8 +62,8 @@ void BandLayer::render(const Band& band, const AttackMap& map, const Clock& cloc
   }
 }
 
-auto BandLayer::speed_around(const AttackMap& map, const Clock& middle,
-                             const AttackMap::Place& place) const SHEDLOOP_REALTIME -> double {
+auto RecordingLayer::speed_around(const AttackMap& map, const Clock& middle,
+                                  const AttackMap::Place& place) const SHEDLOOP_REALTIME -> double {
   const double reach = static_cast<double>(stretcher_.length() - stretcher_.interval()) / 2.0;
   double nearest = std::numeric_limits<double>::max();
   double speed = place.speed;
@@ -92,8 +92,8 @@ auto BandLayer::speed_around(const AttackMap& map, const Clock& middle,
   return speed;
 }
 
-void BandLayer::place_block(const Band& band, const AttackMap& map,
-                            const Clock& clock) SHEDLOOP_REALTIME {
+void RecordingLayer::place_block(const Recording& recording, const AttackMap& map,
+                                 const Clock& clock) SHEDLOOP_REALTIME {
   const Clock middle{.even = clock.even + (latency() * clock.rate),
                      .rate = clock.rate,
                      .frame = clock.frame + latency()};
@@ -105,12 +105,12 @@ void BandLayer::place_block(const Band& band, const AttackMap& map,
   place.position = std::round(place.position);
   const double first = place.position + static_cast<double>(stretcher_.look_ahead()) -
                        static_cast<double>(left_.size());
-  band.read(static_cast<std::int64_t>(first), left_, right_);
+  recording.read(static_cast<std::int64_t>(first), left_, right_);
   mirror(first);
   stretcher_.place(left_, right_, speed_around(map, middle, place));
 }
 
-void BandLayer::mirror(double first) SHEDLOOP_REALTIME {
+void RecordingLayer::mirror(double first) SHEDLOOP_REALTIME {
   if (!last_attack_.has_value()) {
     return;
   }

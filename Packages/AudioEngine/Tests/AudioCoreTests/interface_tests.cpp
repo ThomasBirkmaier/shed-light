@@ -21,8 +21,9 @@ TEST_CASE("Control, display and audio run at the same time") {
   Song song;
   song.band_left.assign(96'000, 0.25F);
   song.band_right = song.band_left;
-  song.hits = {{.tick = 0, .drum = SL_DRUM_KICK, .velocity = 100},
-               {.tick = 480, .drum = SL_DRUM_SNARE, .velocity = 100}};
+  song.drums_left = song.band_left;
+  song.drums_right = song.band_left;
+  song.strokes = {0, 480};
   studio.load(song);
   sl_engine* const engine = studio.engine();
 
@@ -37,7 +38,6 @@ TEST_CASE("Control, display and audio run at the same time") {
                          .range_count = ranges.size(),
                          .rate = 1.0,
                          .count_in_beats = 1,
-                         .plays_drums = true,
                          .repeats = true};
     int count = 0;
     while (!is_done) {
@@ -47,9 +47,8 @@ TEST_CASE("Control, display and audio run at the same time") {
           sl_engine_play(engine, &round, 0),
           sl_engine_set_next_round(engine, &round),
           sl_engine_set_rate(engine, 0.75),
-          sl_engine_set_drum_hits(engine, song.hits.data(), song.hits.size()),
+          sl_engine_set_band_offset(engine, 0.001 * (count % 3)),
           sl_engine_set_click_track(engine, &click),
-          sl_engine_set_plays_drums(engine, count % 2 == 0),
           sl_engine_try_click(engine, SL_CLICK_OTHER),
           sl_engine_set_levels(engine, {.band = 0.5, .drums = 0.5, .click = 0.5}),
           sl_engine_stop(engine)};

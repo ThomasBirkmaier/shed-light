@@ -7,7 +7,7 @@ rationale: A damaged file then leads to a message instead of a crash. Assumed.
 requirement-type: functional
 acceptance-criteria:
   - key: cpjb
-    text: Given a song with a tempo of 0, a meter of 0/4, an unordered list of hits, a velocity of 0 or a length above 24 hours, when the app loads it, then the audio core refuses it.
+    text: Given a song with a tempo of 0, a meter of 0/4, an unordered list of strokes, a stroke before its start or after its end, or a length above 24 hours, when the app loads it, then the audio core refuses it.
   - key: py8v
     text: Given a round without a passage, with a passage past the end of the song, with a passage below 0.05 s, with a rate of 0 or with 17 beats of count-in, when the app starts it, then the audio core refuses it.
   - key: gs6p

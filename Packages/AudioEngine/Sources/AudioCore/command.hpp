@@ -14,26 +14,21 @@ namespace shedloop {
 /// Stop and take another song. The pointers of this and the following commands hand
 /// their objects over to the audio callback, which gives them back when it is done.
 struct LoadSong {
-  /// The recording.
-  const Band* band;
-  /// The strokes.
-  const DrumPart* drums;
+  /// The recording of the band, or a null pointer.
+  const Recording* band;
+  /// The recording of the drums, or a null pointer.
+  const Recording* drums;
   /// The clicks.
   const ClickPart* clicks;
-};
-/// Take another drum part.
-struct SetDrums {
-  /// The strokes.
-  const DrumPart* drums;
 };
 /// Take another click.
 struct SetClicks {
   /// The clicks.
   const ClickPart* clicks;
 };
-/// Move the recording against the song.
+/// Move the recordings against the song.
 struct SetBandOffset {
-  /// The sample that sounds at position 0 of the song.
+  /// Their sample that sounds at position 0 of the song.
   std::int64_t frames;
 };
 /// Start a round now.
@@ -52,11 +47,6 @@ struct Stop {};
 struct SetRate {
   /// The new rate.
   double rate;
-};
-/// Turn the drum part of the round that plays on or off.
-struct SetPlaysDrums {
-  /// Whether it sounds.
-  bool plays_drums;
 };
 /// Set the levels of the parts.
 struct SetLevels {
@@ -78,11 +68,11 @@ struct TryClick {
 
 /// An object that the audio callback no longer uses. It goes back to the control functions,
 /// because releasing memory can wait for a lock of the allocator.
-using Returned = std::variant<const Band*, const DrumPart*, const ClickPart*, const RoundPlan*>;
+using Returned = std::variant<const Recording*, const ClickPart*, const RoundPlan*>;
 
 /// Any command.
-using Command = std::variant<Stop, LoadSong, SetDrums, SetClicks, SetBandOffset, Play, SetNextRound,
-                             SetRate, SetPlaysDrums, SetLevels, SetClickSound, TryClick>;
+using Command = std::variant<Stop, LoadSong, SetClicks, SetBandOffset, Play, SetNextRound, SetRate,
+                             SetLevels, SetClickSound, TryClick>;
 
 }  // namespace shedloop
 

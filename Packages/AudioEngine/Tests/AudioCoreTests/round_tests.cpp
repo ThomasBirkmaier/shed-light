@@ -34,17 +34,6 @@ TEST_CASE("[SR-80884b/AK-bw2p] A hundred passes stay on the grid") {
   CHECK(is_grid(clicks, beat_frames));
 }
 
-TEST_CASE("[SR-80884b/AK-xn5w] A hit on the first tick starts each pass") {
-  Studio studio;
-  studio.set_levels(0.0, 1.0, 0.0);
-  studio.load({.hits = {{.tick = bar, .drum = SL_DRUM_OTHER, .velocity = 100}}});
-  studio.play({.ranges = {{.start = bar, .end = 2 * bar}}, .repeats = true});
-  studio.render((3 * bar_frames) + 4000);
-  const auto hits = find_onsets(studio.sound().left);
-  CHECK(hits.size() == 4);
-  CHECK(is_grid(hits, bar_frames));
-}
-
 TEST_CASE("[SR-e4e622/AK-jby9] The next round follows at once") {
   Studio studio;
   studio.load({});
@@ -199,15 +188,12 @@ TEST_CASE("[SR-fed316/AK-xk08] Only the click sounds in the count-in") {
   Studio studio;
   studio.set_levels(1.0, 1.0, 0.0);
   const std::vector<float> band(static_cast<std::size_t>(2 * bar_frames), 0.25F);
-  studio.load({.hits = {{.tick = 480, .drum = SL_DRUM_SNARE, .velocity = 100},
-                        {.tick = bar, .drum = SL_DRUM_SNARE, .velocity = 100}},
-               .band_left = band,
-               .band_right = band});
+  studio.load({.band_left = band, .band_right = band, .drums_left = band, .drums_right = band});
   studio.play({.ranges = {{.start = bar, .end = 2 * bar}}, .count_in_beats = 4});
   studio.render(2 * bar_frames);
   const auto onsets = find_onsets(studio.sound().left);
   REQUIRE(onsets.size() == 1);
-  // The recording fades in just before the passage.
+  // The recordings fade in just before the passage.
   CHECK(onsets.front().frame > bar_frames);
   CHECK(onsets.front().frame < bar_frames + studio::reaction);
 }

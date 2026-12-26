@@ -1,4 +1,4 @@
-#include "band_player.hpp"
+#include "recording_player.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -11,27 +11,28 @@
 
 namespace shedloop {
 
-BandPlayer::BandPlayer(double sample_rate)
-    : tracks_{Track{.voice = BandVoice{sample_rate}}, Track{.voice = BandVoice{sample_rate}},
-              Track{.voice = BandVoice{sample_rate}}} {}
+RecordingPlayer::RecordingPlayer(double sample_rate)
+    : tracks_{Track{.voice = RecordingVoice{sample_rate}},
+              Track{.voice = RecordingVoice{sample_rate}},
+              Track{.voice = RecordingVoice{sample_rate}}} {}
 
-void BandPlayer::take_band(const Band* band) SHEDLOOP_REALTIME {
-  band_ = band;
+void RecordingPlayer::take(const Recording* recording) SHEDLOOP_REALTIME {
+  recording_ = recording;
   shift_ = 0;
   for (Track& track : tracks_) {
-    track.voice.take_band(band);
+    track.voice.take(recording);
   }
 }
 
-auto BandPlayer::set_offset(std::int64_t offset) SHEDLOOP_REALTIME -> bool {
-  if (band_ == nullptr) {
+auto RecordingPlayer::set_offset(std::int64_t offset) SHEDLOOP_REALTIME -> bool {
+  if (recording_ == nullptr) {
     return false;
   }
-  const std::int64_t shift = offset - band_->offset();
+  const std::int64_t shift = offset - recording_->offset();
   return std::exchange(shift_, shift) != shift;
 }
 
-auto BandPlayer::silent_track() SHEDLOOP_REALTIME -> std::size_t {
+auto RecordingPlayer::silent_track() SHEDLOOP_REALTIME -> std::size_t {
   std::size_t index = (current_ + 1) % track_count;
   while (index != current_ && !tracks_[index].level.is_silent()) {
     index = (index + 1) % track_count;
@@ -39,7 +40,7 @@ auto BandPlayer::silent_track() SHEDLOOP_REALTIME -> std::size_t {
   return index;
 }
 
-void BandPlayer::start(double position, double rate, std::size_t frames) SHEDLOOP_REALTIME {
+void RecordingPlayer::start(double position, double rate, std::size_t frames) SHEDLOOP_REALTIME {
   const std::size_t next = silent_track();
   tracks_[current_].level.move(0.0F, frames);
   current_ = next;
@@ -48,12 +49,13 @@ void BandPlayer::start(double position, double rate, std::size_t frames) SHEDLOO
   crossfade_frames_ = frames;
 }
 
-void BandPlayer::fade_out(std::size_t frames) SHEDLOOP_REALTIME {
+void RecordingPlayer::fade_out(std::size_t frames) SHEDLOOP_REALTIME {
   tracks_[current_].level.move(0.0F, frames);
 }
 
-void BandPlayer::change_rate(double position, double rate, std::size_t frames) SHEDLOOP_REALTIME {
-  const BandVoice& voice = tracks_[current_].voice;
+void RecordingPlayer::change_rate(double position, double rate,
+                                  std::size_t frames) SHEDLOOP_REALTIME {
+  const RecordingVoice& voice = tracks_[current_].voice;
   if (tracks_[current_].voice.change_rate(place_of(position), rate)) {
     return;
   }
@@ -65,7 +67,7 @@ void BandPlayer::change_rate(double position, double rate, std::size_t frames) S
   start(position + (static_cast<double>(fade) * rate), rate, fade);
 }
 
-void BandPlayer::render(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
+void RecordingPlayer::render(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
   std::ranges::fill(left, 0.0F);
   std::ranges::fill(right, 0.0F);
   const std::span<float> track_left = std::span{scratch_left_}.first(left.size());

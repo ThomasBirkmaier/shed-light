@@ -3,34 +3,12 @@ import PracticeCore
 
 /// Says what the practice logic knows about a song in the terms of the engine.
 enum EngineTranslation {
-    /// The sound of each instrument.
-    private static let drums: [DrumInstrument: AudioEngine.Drum] = [
-        .china: .china,
-        .clap: .clap,
-        .crashLeft: .crashLeft,
-        .crashRight: .crashRight,
-        .floorTom: .floorTom,
-        .hiHatClosed: .hatClosed,
-        .hiHatOpen: .hatOpen,
-        .hiHatPedal: .hatPedal,
-        .kick: .kick,
-        .other: .other,
-        .ride: .ride,
-        .rideBell: .rideBell,
-        .sideStick: .sideStick,
-        .snare: .snare,
-        .splash: .splash,
-        .tom1: .tom1,
-        .tom2: .tom2,
-        .tom3: .tom3
-    ]
-
     /// Translates a song.
     ///
     /// - Parameters:
     ///   - song: The song.
     ///   - click: What the click counts.
-    ///   - offset: The second of the recording at which the song starts.
+    ///   - offset: The second of the recordings at which the song starts.
     /// - Returns: The song in the terms of the engine.
     static func song(_ song: PracticeCore.Song, click: ClickGrid, offset: Double) -> AudioEngine.Song {
         AudioEngine.Song(
@@ -43,8 +21,7 @@ enum EngineTranslation {
                 )
             },
             click: track(click, between: .off),
-            // No round plays the strokes, but they tell the engine where a slowed-down recording has to stay sharp.
-            drumHits: hits(song.notes),
+            strokeTicks: song.notes.map(\.position.ticks),
             bandOffsetSeconds: offset
         )
     }
@@ -62,16 +39,5 @@ enum EngineTranslation {
             cues: click.announcements.map { range in range.lowerBound.ticks..<range.upperBound.ticks },
             between: between
         )
-    }
-
-    /// Translates strokes.
-    private static func hits(_ notes: [DrumNote]) -> [DrumHit] {
-        notes.map { note in
-            DrumHit(
-                tick: note.position.ticks,
-                drum: drums[note.instrument] ?? .other,
-                velocity: Int(note.velocity)
-            )
-        }
     }
 }

@@ -38,29 +38,6 @@ struct Timeline {
   }
 };
 
-/// The strokes of the drum part.
-class DrumPart {
- public:
-  /// One stroke.
-  struct Stroke {
-    /// Where in the song.
-    double position;
-    /// What is hit.
-    sl_drum drum;
-    /// How hard, 1 to 127.
-    std::uint8_t velocity;
-  };
-
-  /// Takes the strokes in the order of their positions.
-  explicit DrumPart(std::vector<Stroke> strokes) : strokes_{std::move(strokes)} {}
-
-  /// The strokes in the order of their positions.
-  [[nodiscard]] auto strokes() const noexcept -> std::span<const Stroke> { return strokes_; }
-
- private:
-  std::vector<Stroke> strokes_;
-};
-
 /// The clicks of the song.
 class ClickPart {
  public:
@@ -89,13 +66,13 @@ class ClickPart {
   sl_between between_;
 };
 
-/// The recording of the band.
-class Band {
+/// A recording of the song, such as that of the band.
+class Recording {
  public:
   /// Takes both sides; position 0 of the song sounds with sample `offset`. The attacks
   /// are places in the song, in their order.
-  Band(std::vector<float> left, std::vector<float> right, std::int64_t offset,
-       std::vector<double> attacks)
+  Recording(std::vector<float> left, std::vector<float> right, std::int64_t offset,
+            std::vector<double> attacks)
       : left_{std::move(left)},
         right_{std::move(right)},
         offset_{offset},
@@ -113,9 +90,6 @@ class Band {
 
   /// The sample that sounds at position 0 of the song.
   [[nodiscard]] auto offset() const SHEDLOOP_REALTIME -> std::int64_t { return offset_; }
-
-  /// Whether there is any recording.
-  [[nodiscard]] auto empty() const noexcept -> bool { return left_.empty(); }
 
  private:
   std::vector<float> left_;
@@ -155,8 +129,6 @@ class RoundPlan {
     double rate{1.0};
     /// The number of beats counted in.
     std::uint32_t count_in_beats{0};
-    /// Whether the drum part sounds.
-    bool plays_drums{true};
     /// Whether the round starts again when no other follows.
     bool repeats{false};
     /// Where the first pass starts.
@@ -175,9 +147,9 @@ class RoundPlan {
   Content content_;
 };
 
-/// Builds the drum part, or nothing if a stroke is out of its range or order.
-[[nodiscard]] auto make_drum_part(const Timeline& timeline, std::span<const sl_drum_hit> hits)
-    -> std::unique_ptr<DrumPart>;
+/// The positions of the strokes, or nothing if a tick is out of its range or order.
+[[nodiscard]] auto stroke_positions(const Timeline& timeline, std::span<const std::int64_t> ticks)
+    -> std::optional<std::vector<double>>;
 
 /// Builds the clicks, or nothing if a meter or a cue is out of its range or order.
 [[nodiscard]] auto make_click_part(const Timeline& timeline, std::span<const sl_meter> meters,
@@ -189,12 +161,12 @@ class RoundPlan {
 [[nodiscard]] auto offset_frames(double offset_seconds, double sample_rate)
     -> std::optional<std::int64_t>;
 
-/// Copies the recording and finds its attacks, or returns nothing if the offset is out of
-/// its range. The drum part tells where attacks are likely. For a song of some minutes, this
-/// takes about a second.
-[[nodiscard]] auto make_band(std::span<const float> left, std::span<const float> right,
-                             double offset_seconds, double sample_rate, const DrumPart& drums)
-    -> std::unique_ptr<Band>;
+/// Copies a recording and finds its attacks, or returns nothing if it has no samples. Its
+/// sample `offset` sounds at position 0 of the song. `strokes` are the positions in the song
+/// at which attacks are likely. For a song of some minutes, this takes about a second.
+[[nodiscard]] auto make_recording(std::span<const float> left, std::span<const float> right,
+                                  std::int64_t offset, double sample_rate,
+                                  std::span<const double> strokes) -> std::unique_ptr<Recording>;
 
 /// Builds the plan of a round, or nothing if a value is out of its range. The first
 /// pass starts at `start_tick`. `meters` are the valid meters of the song.

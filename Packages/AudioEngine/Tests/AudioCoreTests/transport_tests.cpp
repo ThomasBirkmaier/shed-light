@@ -79,9 +79,7 @@ TEST_CASE("[SR-ed505a/AK-pn9s] A stop is silent after a moment") {
   Studio studio;
   studio.set_levels(1.0, 1.0, 1.0);
   const std::vector<float> band(static_cast<std::size_t>(2 * bar_frames), 0.25F);
-  studio.load({.hits = {{.tick = 480, .drum = SL_DRUM_CRASH_LEFT, .velocity = 100}},
-               .band_left = band,
-               .band_right = band});
+  studio.load({.band_left = band, .band_right = band, .drums_left = band, .drums_right = band});
   studio.play({.ranges = {{.start = 0, .end = 2 * bar}}});
   studio.render(quarter_frames + 1500);
   studio.stop();

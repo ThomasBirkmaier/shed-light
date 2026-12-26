@@ -8,7 +8,7 @@ struct EngineTests {
         endTick: 480 * 32,
         tempoChanges: [TempoChange(tick: 0, microsecondsPerQuarter: 500_000)],
         click: ClickTrack(meters: [Meter(tick: 0, numerator: 4, denominator: 4)]),
-        drumHits: [DrumHit(tick: 0, drum: .kick, velocity: 100)]
+        strokeTicks: [0]
     )
 
     private static func makeEngine() throws -> Engine {
@@ -51,6 +51,30 @@ struct EngineTests {
         #expect(engine.clock.hostTime == 5)
     }
 
+    @Test("The drums sound from their own recording at their own level")
+    func drumsHaveTheirOwnRecording() throws {
+        let engine = try Engine(sampleRate: 48_000)
+        let band = [Float](repeating: 0.5, count: 48_000)
+        let drums = [Float](repeating: 0.25, count: 48_000)
+        try band.withUnsafeBufferPointer { band in
+            try drums.withUnsafeBufferPointer { drums in
+                unsafe try engine.load(
+                    Self.song,
+                    bandLeft: band,
+                    bandRight: band,
+                    drumsLeft: drums,
+                    drumsRight: drums
+                )
+            }
+        }
+        try engine.setLevels(Levels(band: 0, drums: 1, click: 0))
+        try engine.play(Round(identifier: 1, ranges: [0..<1_920]), from: 0)
+
+        let samples = Self.render(engine, frameCount: 4_096, hostTime: 0)
+
+        #expect(samples.last == 0.25)
+    }
+
     @Test("A count-in reports its beats")
     func countInReportsBeats() throws {
         let engine = try Self.makeEngine()
@@ -69,9 +93,6 @@ struct EngineTests {
         #expect(throws: EngineError.invalidArgument) { try engine.play(negative, from: 0) }
         #expect(throws: EngineError.invalidArgument) { try engine.setRate(9) }
         #expect(throws: EngineError.invalidArgument) { try engine.setBandOffset(seconds: 100_000) }
-        #expect(throws: EngineError.invalidArgument) {
-            try engine.setDrumHits([DrumHit(tick: 0, drum: .snare, velocity: 256)])
-        }
         #expect(throws: EngineError.invalidArgument) { try Engine(sampleRate: 1) }
     }
 
