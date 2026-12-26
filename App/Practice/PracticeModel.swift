@@ -98,7 +98,7 @@ final class PracticeModel {
         heardPosition = nil
         let old: PracticeSession = session
         let effect: PlaybackEffect = session.handle(action)
-        player.follow(session, after: old.song)
+        player.follow(session, after: old)
         play(effect)
         if session.isPlaying, !old.isPlaying || action == .startOver {
             startCount += 1

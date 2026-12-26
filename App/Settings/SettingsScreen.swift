@@ -39,6 +39,9 @@ struct SettingsScreen: View {
                 RepeatControl(app: app, kind: "List")
                 link("Folder in iCloud Drive", detail: app.keeper?.summary, to: .folder)
                 PanelHeading(title: "Sound")
+                if let practice: PracticeModel = app.practice {
+                    loudness(of: practice)
+                }
                 link("Match picture to sound", detail: soundName, to: .sync)
                 link("Drum map for all songs", detail: nil, to: .drumMap(nil))
                 PanelHeading(title: "About")
@@ -123,6 +126,16 @@ struct SettingsScreen: View {
             ChoiceControl(choices: Self.shownNotes, chosen: practice.session.settings.notation) { aid in
                 practice.set(\.notation, to: aid)
             }
+        }
+    }
+
+    /// The setting that makes songs from different sources equally loud.
+    private func loudness(of practice: PracticeModel) -> some View {
+        SettingRow(name: "Loudness") {
+            ChoiceControl(
+                choices: [Choice(title: "Equal", value: true), Choice(title: "As recorded", value: false)],
+                chosen: practice.session.settings.matchesLoudness
+            ) { isEqual in practice.set(\.matchesLoudness, to: isEqual) }
         }
     }
 

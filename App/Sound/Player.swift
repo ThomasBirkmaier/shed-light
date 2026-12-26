@@ -31,6 +31,11 @@ protocol Player: AnyObject {
     /// - Parameter offset: The second of the recordings at which the song starts.
     func setOffset(_ offset: Double)
 
+    /// Changes how much louder both recordings of the song play, also while they play.
+    ///
+    /// - Parameter gain: The gain in decibels.
+    func setGain(_ gain: Double)
+
     /// Stops, and takes the same song with other bars before its notes; the recordings stay.
     ///
     /// - Parameters:

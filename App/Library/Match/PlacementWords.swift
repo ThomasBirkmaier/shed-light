@@ -4,11 +4,11 @@ import PracticeCore
 /// The words for how sure the place of the notes in the recording is, and what the drummer can do about it.
 struct PlacementWords: Equatable {
     /// The one thing that the drummer can do about the place.
-    enum Offer {
+    enum Offer: String {
         /// To take it as right.
-        case confirm
+        case confirm = "Looks right"
         /// To go back to the place that the app had.
-        case undo
+        case undo = "Undo"
     }
 
     private static let millisecondsPerSecond: Double = 1_000

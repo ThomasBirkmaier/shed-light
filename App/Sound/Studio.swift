@@ -44,6 +44,8 @@ final class Studio {
     @ObservationIgnored private var player: EnginePlayer?
     /// How loud everything is and what the click sounds like.
     @ObservationIgnored private var settings: SoundSettings
+    /// How much louder the recordings of the open song play, in decibels.
+    @ObservationIgnored private var songGain: Double = 0
     /// How much later than the system knows the sound arrives, in seconds.
     @ObservationIgnored var extraDelay: TimeInterval = 0
     /// Takes an error that happens while playing.
@@ -96,6 +98,7 @@ final class Studio {
         let song: AudioEngine.Song = EngineTranslation.song(session.song, click: click)
         try await Self.load(song, recordings: recordings, into: engine)
         hasDrums = !recordings.drums.left.isEmpty
+        setGain(session.gainDecibels)
         let next: EnginePlayer = .init(
             engine: engine,
             wakeOutput: { [weak self] in
@@ -103,6 +106,7 @@ final class Studio {
                 self?.wake()
             },
             delay: { [weak self] in self?.delay ?? 0 },
+            changeGain: { [weak self] gain in self?.setGain(gain) },
             report: { [weak self] error in self?.report(error) }
         )
         next.setClick(click)
@@ -112,12 +116,23 @@ final class Studio {
         return next
     }
 
+    /// Changes how much louder the recordings of the open song play, in decibels.
+    private func setGain(_ gain: Double) {
+        songGain = gain
+        do {
+            try engine.setLevels(settings.levels(songGain: songGain))
+        } catch {
+            report(error)
+        }
+        output.settle(length: Self.settingLength)
+    }
+
     /// Changes how loud everything is and what the click sounds like.
     func apply(_ settings: SoundSettings) {
         self.settings = settings
         player?.setOffbeats(settings.between)
         do {
-            try engine.setLevels(settings.levels)
+            try engine.setLevels(settings.levels(songGain: songGain))
             try engine.setClickSound(settings.firstBeat.sound, for: .first)
             try engine.setClickSound(settings.otherBeats.sound, for: .other)
         } catch {
@@ -152,7 +167,7 @@ final class Studio {
     private func prepareMetronome(isStarting: Bool) throws {
         guard isStarting else {
             player?.restoreClick()
-            try engine.setLevels(settings.levels)
+            try engine.setLevels(settings.levels(songGain: songGain))
             return
         }
         let common: TimeSignature = .standard

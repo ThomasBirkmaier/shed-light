@@ -21,6 +21,9 @@ public struct PracticeSettings: Hashable, Codable, Sendable {
     /// Tells whether practising a section leaves out long rests.
     public var skipsRests: Bool = true
 
+    /// Tells whether the app plays all songs at the same loudness, unless the drummer chose a gain for one.
+    public var matchesLoudness: Bool = true
+
     /// How much help the notes give.
     public var notation: NotationAid = .everything
 
@@ -42,6 +45,7 @@ public struct PracticeSettings: Hashable, Codable, Sendable {
         try read(.countInBars, into: &countInBars)
         try read(.repetition, into: &repetition)
         try read(.skipsRests, into: &skipsRests)
+        try read(.matchesLoudness, into: &matchesLoudness)
         try read(.notation, into: &notation)
         try read(.announcement, into: &announcement)
     }

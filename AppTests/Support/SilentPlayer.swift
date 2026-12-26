@@ -22,6 +22,8 @@ final class SilentPlayer: Player {
     private var song: Song
     /// The second of the recordings at which the song starts.
     private(set) var offset: Double
+    /// How much louder the recordings play, in decibels.
+    private(set) var gain: Double = 0
     /// Tells the current time on the clock of the display.
     private let now: () -> TimeInterval
     /// The round that plays, or nothing if the player is silent.
@@ -94,6 +96,10 @@ final class SilentPlayer: Player {
 
     func setOffset(_ offset: Double) {
         self.offset = offset
+    }
+
+    func setGain(_ gain: Double) {
+        self.gain = gain
     }
 
     func replaceSong(with song: Song, click _: ClickGrid) {

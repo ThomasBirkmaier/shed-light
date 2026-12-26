@@ -36,9 +36,9 @@ nonisolated struct Recording: Sendable {
     }
 
     /// Lets some work use the samples of both ears where they are, because a copy takes much memory.
-    func withSamples(
-        _ use: (_ left: UnsafeBufferPointer<Float>, _ right: UnsafeBufferPointer<Float>) throws -> Void
-    ) rethrows {
+    func withSamples<Result>(
+        _ use: (_ left: UnsafeBufferPointer<Float>, _ right: UnsafeBufferPointer<Float>) throws -> Result
+    ) rethrows -> Result {
         try left.withUnsafeBufferPointer { left in
             try right.withUnsafeBufferPointer { right in try unsafe use(left, right) }
         }

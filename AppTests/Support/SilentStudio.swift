@@ -17,6 +17,8 @@ final class SilentStudio {
     private let delay: TimeInterval
     /// The errors that the players reported.
     private(set) var errors: [any Error] = []
+    /// How much louder the recordings play, in decibels.
+    private var gain: Double = 0
     /// The time on the clock of the display.
     private(set) var time: TimeInterval = 100
     /// Plays the song that is open, or nothing before the first one.
@@ -44,6 +46,7 @@ final class SilentStudio {
                 // The test asks for the sound itself.
             },
             delay: { [delay] in delay },
+            changeGain: { [weak self] gain in self?.gain = gain },
             report: { [weak self] error in self?.errors.append(error) }
         )
         player = next
@@ -54,7 +57,7 @@ final class SilentStudio {
 
     /// Changes how loud everything is.
     func apply(_ settings: SoundSettings) throws {
-        try engine.setLevels(settings.levels)
+        try engine.setLevels(settings.levels(songGain: gain))
     }
 
     /// Returns what the drummer hears now.

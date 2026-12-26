@@ -2,12 +2,14 @@
 public struct SongRecord: Hashable, Codable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case audioOffset
+        case chosenGain
         case drumMap
         case edits
         case loops
         case otherTempoRatio
         case placement
         case position
+        case suggestedGain
         case tempoRatio
         case version
     }
@@ -42,6 +44,12 @@ public struct SongRecord: Hashable, Codable, Sendable {
     /// The last ratio besides the one of the original tempo, or nothing if the drummer has chosen none.
     private(set) var otherTempoRatio: Double?
 
+    /// The gain in decibels that makes the recordings as loud as those of other songs, or nothing if it is not known.
+    public private(set) var suggestedGain: Double?
+
+    /// The gain in decibels that the drummer chose, or nothing if the app chooses it.
+    public internal(set) var chosenGain: Double?
+
     /// Creates a record of a song at its original tempo.
     init(placement: SongPlacement, drumMap: DrumMap?, edits: SongEdits) {
         self.placement = placement
@@ -69,6 +77,8 @@ public struct SongRecord: Hashable, Codable, Sendable {
         position = try container.decodeIfPresent(Position.self, forKey: .position) ?? .zero
         tempoRatio = try container.decodeIfPresent(Double.self, forKey: .tempoRatio) ?? Tempo.original
         otherTempoRatio = try container.decodeIfPresent(Double.self, forKey: .otherTempoRatio)
+        suggestedGain = SongGain.supported(try container.decodeIfPresent(Double.self, forKey: .suggestedGain))
+        chosenGain = SongGain.supported(try container.decodeIfPresent(Double.self, forKey: .chosenGain))
         for ratio: Double in [tempoRatio, otherTempoRatio].compactMap(\.self)
         where !Tempo.supportedRatios.contains(ratio) {
             throw DecodingError.dataCorrupted(
@@ -91,6 +101,8 @@ public struct SongRecord: Hashable, Codable, Sendable {
         try container.encode(position, forKey: .position)
         try container.encode(tempoRatio, forKey: .tempoRatio)
         try container.encodeIfPresent(otherTempoRatio, forKey: .otherTempoRatio)
+        try container.encodeIfPresent(suggestedGain, forKey: .suggestedGain)
+        try container.encodeIfPresent(chosenGain, forKey: .chosenGain)
     }
 
     /// Takes the place of the next version of a song.
@@ -123,6 +135,11 @@ public struct SongRecord: Hashable, Codable, Sendable {
         position = position > .zero ? place.movedStart(position) : .zero
         placement = song.placement
     }
+
+    /// Remembers the gain in decibels that new recordings call for, or that it is not known.
+    ///
+    /// A gain that the drummer chose still holds.
+    public mutating func suggestGain(_ decibels: Double?) { suggestedGain = SongGain.supported(decibels) }
 
     /// Remembers the tempo at which the song plays from now on.
     mutating func setTempoRatio(_ ratio: Double) {
