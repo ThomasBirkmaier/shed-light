@@ -54,6 +54,12 @@ assumed.
   built and tested on Linux, in the image that `checks.yml` names.
 - `Packages/PracticeCore` reads MIDI files and drum maps, divides songs, leads
   through practice and keeps the library. It plays and draws nothing.
+- `Packages/AudioEngine` is the audio core: C++ in `Sources/AudioCore` that plays
+  the song, and a thin Swift interface around it in `Sources/AudioEngine`. It
+  knows no device, so all of its tests render to memory on Linux. The app only
+  calls `AudioEngine`.
+- Everything that the audio callback reaches carries `SHEDLOOP_REALTIME`. Clang
+  then refuses each call in it that can wait or allocate.
 - A test names the acceptance criterion that it checks in its comment, such as
   `[SR-344672/AK-fsr6]`, because a Swift function name cannot hold the brackets.
   In the packages, the name of the test holds it.
@@ -78,6 +84,9 @@ version and the hash of every tool. To run them before a commit:
 - `scripts/test-package.sh <package>`, in the image of the job "Package" and with
   its SwiftLint
 - `shellcheck --enable=all --severity=style scripts/*.sh`
+- `scripts/test-audio-core.sh` with each of `lint`, `gcc`, `address`, `thread`,
+  `realtime` and `memory`, in the image that the workflow names, after
+  `scripts/install-cpp-tools.sh`
 - `reqseq workspace check --workspace reqseq-practices --fail-on warning`, and
   the same for `spec`
 - `gitleaks git .` and `gitleaks dir .`; the workflow scans more paths than the
