@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <span>
+#include <utility>
 
 #include "parts.hpp"
 #include "realtime.hpp"
@@ -14,9 +16,19 @@ BandPlayer::BandPlayer(double sample_rate)
               Track{.voice = BandVoice{sample_rate}}} {}
 
 void BandPlayer::take_band(const Band* band) SHEDLOOP_REALTIME {
+  band_ = band;
+  shift_ = 0;
   for (Track& track : tracks_) {
     track.voice.take_band(band);
   }
+}
+
+auto BandPlayer::set_offset(std::int64_t offset) SHEDLOOP_REALTIME -> bool {
+  if (band_ == nullptr) {
+    return false;
+  }
+  const std::int64_t shift = offset - band_->offset();
+  return std::exchange(shift_, shift) != shift;
 }
 
 auto BandPlayer::silent_track() SHEDLOOP_REALTIME -> std::size_t {
@@ -31,7 +43,7 @@ void BandPlayer::start(double position, double rate, std::size_t frames) SHEDLOO
   const std::size_t next = silent_track();
   tracks_[current_].level.move(0.0F, frames);
   current_ = next;
-  tracks_[current_].voice.start(position - (static_cast<double>(frames) * rate), rate);
+  tracks_[current_].voice.start(place_of(position) - (static_cast<double>(frames) * rate), rate);
   tracks_[current_].level.move(1.0F, frames);
   crossfade_frames_ = frames;
 }
@@ -41,7 +53,7 @@ void BandPlayer::fade_out(std::size_t frames) SHEDLOOP_REALTIME {
 }
 
 void BandPlayer::change_rate(double position, double rate, std::size_t frames) SHEDLOOP_REALTIME {
-  if (!tracks_[current_].voice.change_rate(position, rate)) {
+  if (!tracks_[current_].voice.change_rate(place_of(position), rate)) {
     start(position + (static_cast<double>(frames) * rate), rate, frames);
   }
 }

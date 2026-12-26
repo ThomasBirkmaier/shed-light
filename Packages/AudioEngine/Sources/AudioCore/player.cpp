@@ -110,6 +110,8 @@ void Player::carry_out(const Command& command) SHEDLOOP_REALTIME {
     give_back(clicks_);
     clicks_ = clicks->clicks;
     find_parts(std::max(leg_.start, std::nextafter(position() - leg_.rate, position())));
+  } else if (const auto* const offset = std::get_if<SetBandOffset>(&command)) {
+    set_band_offset(offset->frames);
   } else if (const auto* const play_round = std::get_if<Play>(&command)) {
     play(play_round->round);
   } else if (const auto* const next = std::get_if<SetNextRound>(&command)) {
@@ -186,6 +188,13 @@ void Player::set_rate(double rate) SHEDLOOP_REALTIME {
     band_player_.change_rate(leg_.first_position, rate, fade_frames_);
   }
   write_anchor();
+}
+
+void Player::set_band_offset(std::int64_t frames) SHEDLOOP_REALTIME {
+  if (band_player_.set_offset(frames) && leg_.state == SL_STATE_PLAYING) {
+    band_player_.start(position() + (static_cast<double>(fade_frames_) * leg_.rate), leg_.rate,
+                       fade_frames_);
+  }
 }
 
 void Player::set_plays_drums(bool plays_drums) SHEDLOOP_REALTIME {

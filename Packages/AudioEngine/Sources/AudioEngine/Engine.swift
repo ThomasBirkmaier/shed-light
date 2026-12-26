@@ -88,6 +88,16 @@ public final class Engine: @unchecked Sendable {
         )
     }
 
+    /// Moves the recording against the song, also while it plays.
+    ///
+    /// Tick 0 then sounds together with this second of the recording, as with
+    /// `Song.bandOffsetSeconds`. That holds until the call for another offset or another song.
+    /// Clicks, drums and position stay. A round that plays moves over with a short crossfade, so
+    /// about ten calls a second are enough for a slider.
+    public func setBandOffset(seconds: Double) throws(EngineError) {
+        try Self.check(unsafe sl_engine_set_band_offset(core, seconds))
+    }
+
     /// Takes another click for the song, also while it plays.
     public func setClickTrack(_ click: ClickTrack) throws(EngineError) {
         try Self.check(

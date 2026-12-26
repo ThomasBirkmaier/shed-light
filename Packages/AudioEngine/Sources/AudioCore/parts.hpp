@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -18,6 +19,9 @@
 #include "time_map.hpp"
 
 namespace shedloop {
+
+/// The longest song: a day. The recording may lie that far away from its notes.
+constexpr double max_song_seconds = 86'400.0;
 
 /// What the conversion from ticks to positions needs.
 struct Timeline {
@@ -107,6 +111,9 @@ class Band {
     return attacks_;
   }
 
+  /// The sample that sounds at position 0 of the song.
+  [[nodiscard]] auto offset() const SHEDLOOP_REALTIME -> std::int64_t { return offset_; }
+
   /// Whether there is any recording.
   [[nodiscard]] auto empty() const noexcept -> bool { return left_.empty(); }
 
@@ -176,6 +183,11 @@ class RoundPlan {
 [[nodiscard]] auto make_click_part(const Timeline& timeline, std::span<const sl_meter> meters,
                                    std::span<const sl_tick_range> cues, sl_between between)
     -> std::unique_ptr<ClickPart>;
+
+/// The sample that sounds at position 0 of the song, or nothing if the offset is out of its
+/// range.
+[[nodiscard]] auto offset_frames(double offset_seconds, double sample_rate)
+    -> std::optional<std::int64_t>;
 
 /// Copies the recording and finds its attacks, or returns nothing if the offset is out of
 /// its range. The drum part tells where attacks are likely. For a song of some minutes, this

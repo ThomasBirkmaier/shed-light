@@ -37,6 +37,8 @@ class Engine {
   [[nodiscard]] auto load_song(const sl_song& song) -> sl_status;
   /// Takes another drum part.
   [[nodiscard]] auto set_drum_hits(std::span<const sl_drum_hit> hits) -> sl_status;
+  /// Moves the recording against the song.
+  [[nodiscard]] auto set_band_offset(double seconds) -> sl_status;
   /// Takes another click.
   [[nodiscard]] auto set_click_track(const sl_click_track& click) -> sl_status;
   /// Starts a round now.

@@ -100,6 +100,7 @@ class Player {
   void play(const RoundPlan* round) SHEDLOOP_REALTIME;
   void stop(std::optional<LoadSong> song) SHEDLOOP_REALTIME;
   void set_rate(double rate) SHEDLOOP_REALTIME;
+  void set_band_offset(std::int64_t frames) SHEDLOOP_REALTIME;
   void set_plays_drums(bool plays_drums) SHEDLOOP_REALTIME;
   void take_drums(const DrumPart* drums) SHEDLOOP_REALTIME;
   void take_clicks(const ClickPart* clicks) SHEDLOOP_REALTIME;

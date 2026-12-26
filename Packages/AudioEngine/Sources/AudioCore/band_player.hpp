@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <span>
 
 #include "band_voice.hpp"
@@ -20,8 +21,12 @@ class BandPlayer {
   /// Reserves all memory.
   explicit BandPlayer(double sample_rate);
 
-  /// Takes another recording or none, while the band is silent.
+  /// Takes another recording or none, while the band is silent. It stands at its own offset.
   void take_band(const Band* band) SHEDLOOP_REALTIME;
+
+  /// Moves the recording against the song: sample `offset` then sounds at position 0. What
+  /// plays stays as it is until the next start. Returns whether that is a change.
+  [[nodiscard]] auto set_offset(std::int64_t offset) SHEDLOOP_REALTIME -> bool;
 
   /// Moves to another place in `frames` frames: the recording then stands at `position`,
   /// at full level, so that a stroke right there keeps its attack.
@@ -53,8 +58,16 @@ class BandPlayer {
   static constexpr std::size_t max_block = 256;
 
   [[nodiscard]] auto silent_track() SHEDLOOP_REALTIME -> std::size_t;
+  /// The place in the recording that sounds at a position in the song.
+  [[nodiscard]] auto place_of(double position) const SHEDLOOP_REALTIME -> double {
+    return position + static_cast<double>(shift_);
+  }
 
   std::array<Track, track_count> tracks_;
+  const Band* band_{nullptr};
+  /// How far the recording was moved since it was loaded. It counts its places from the
+  /// offset it had then.
+  std::int64_t shift_{0};
   std::size_t current_{0};
   std::size_t crossfade_frames_{0};
   std::array<float, max_block> scratch_left_{};

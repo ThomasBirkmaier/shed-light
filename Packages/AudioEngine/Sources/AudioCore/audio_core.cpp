@@ -88,6 +88,12 @@ auto sl_engine_set_drum_hits(sl_engine* engine, const sl_drum_hit* hits, std::si
       [&]() -> sl_status { return engine->engine.set_drum_hits(shedloop::span_of(hits, count)); });
 }
 
+auto sl_engine_set_band_offset(sl_engine* engine, double seconds) noexcept -> sl_status {
+  return engine == nullptr
+             ? SL_STATUS_INVALID_ARGUMENT
+             : guard([&]() -> sl_status { return engine->engine.set_band_offset(seconds); });
+}
+
 auto sl_engine_set_click_track(sl_engine* engine, const sl_click_track* click) noexcept
     -> sl_status {
   if (engine == nullptr || click == nullptr || !is_complete(*click)) {

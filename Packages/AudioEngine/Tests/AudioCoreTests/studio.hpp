@@ -109,6 +109,8 @@ class Studio {
   void set_next(const Round& round) const;
   /// Changes the rate.
   void set_rate(double rate) const;
+  /// Moves the recording against the song.
+  void set_band_offset(double seconds) const;
   /// Stops.
   void stop() const;
   /// Plays on for some frames, in blocks of the size set last.

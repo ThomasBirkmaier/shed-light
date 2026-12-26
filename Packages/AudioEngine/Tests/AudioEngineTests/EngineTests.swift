@@ -68,6 +68,7 @@ struct EngineTests {
 
         #expect(throws: EngineError.invalidArgument) { try engine.play(negative, from: 0) }
         #expect(throws: EngineError.invalidArgument) { try engine.setRate(9) }
+        #expect(throws: EngineError.invalidArgument) { try engine.setBandOffset(seconds: 100_000) }
         #expect(throws: EngineError.invalidArgument) {
             try engine.setDrumHits([DrumHit(tick: 0, drum: .snare, velocity: 256)])
         }

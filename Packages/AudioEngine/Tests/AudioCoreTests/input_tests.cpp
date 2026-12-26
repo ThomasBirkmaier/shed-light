@@ -93,6 +93,8 @@ TEST_CASE("[SR-22bfef/AK-gs6p] An unusable setting is refused") {
   CHECK(refuses(sl_engine_set_rate(engine, 1.51)));
   CHECK(refuses(sl_engine_set_rate(engine, 0.24)));
   CHECK(refuses(sl_engine_set_rate(engine, not_a_number)));
+  CHECK(refuses(sl_engine_set_band_offset(engine, 86'401.0)));
+  CHECK(refuses(sl_engine_set_band_offset(engine, not_a_number)));
 }
 
 TEST_CASE("[SR-22bfef/AK-wxzp] A refused round leaves the one that plays") {
@@ -109,6 +111,7 @@ TEST_CASE("[SR-22bfef/AK-q7w5] A round needs a song") {
   const Studio studio;
   CHECK(play(studio, {.ranges = {{.start = 0, .end = bar}}}) == SL_STATUS_NO_SONG);
   CHECK(sl_engine_set_drum_hits(studio.engine(), nullptr, 0) == SL_STATUS_NO_SONG);
+  CHECK(sl_engine_set_band_offset(studio.engine(), 0.0) == SL_STATUS_NO_SONG);
 }
 
 TEST_CASE("[SR-22bfef/AK-r8cq] Too many waiting requests are refused") {
