@@ -65,3 +65,11 @@ in the developer account:
 The container stands in `Configuration/ShedLoop.entitlements`, in
 `Configuration/Info.plist` and in `CloudFolder`. The upload fails if the signed
 app has lost it.
+
+## Privacy manifest
+
+Apple wants a reason for each use of certain functions of iOS, such as the time
+of a file. `App/PrivacyInfo.xcprivacy` gives them. A change that uses another
+function of
+[Apple's list](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)
+adds its reason there, or App Store Connect can refuse the build.
