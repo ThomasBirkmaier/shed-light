@@ -1,0 +1,251 @@
+---
+name: Checks
+
+"on":
+  pull_request:
+    # "edited" checks a changed title again: it becomes the first line on main.
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+  schedule:
+    # A new vulnerability or secret pattern can turn up without any change here.
+    - cron: "17 4 * * 1"
+
+permissions: {}
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  commits:
+    name: Commit messages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read  # Check out the repository.
+    steps:
+      - name: Check out the full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install the locked packages
+        run: npm ci
+      - name: Check every commit of the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: npx --no-install commitlint --from "${BASE}" --to "${HEAD}" --strict --verbose
+      - name: Check the title as it will stand on main
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          printf '%s (#%s)\n' "${TITLE}" "${NUMBER}" |
+            npx --no-install commitlint --strict --verbose
+      - name: Check the newest commit on main
+        if: github.event_name != 'pull_request'
+        run: npx --no-install commitlint --last --strict --verbose
+
+  texts:
+    name: Texts and workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read  # Check out the repository.
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      SHELLCHECK_VERSION: 0.12.0
+      SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install the locked packages
+        run: |
+          npm ci
+          python3 -m venv "${RUNNER_TEMP}/venv"
+          "${RUNNER_TEMP}/venv/bin/pip" install --quiet --require-hashes --only-binary :all: \
+            --requirement tools/requirements.txt
+          echo "${RUNNER_TEMP}/venv/bin" >> "${GITHUB_PATH}"
+      - name: Install actionlint and ShellCheck
+        run: |
+          mkdir "${RUNNER_TEMP}/bin"
+          cd "${RUNNER_TEMP}"
+          curl --fail --silent --show-error --location --output actionlint.tar.gz \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  actionlint.tar.gz" | sha256sum --check --strict
+          tar --extract --gzip --file actionlint.tar.gz --directory bin actionlint
+          curl --fail --silent --show-error --location --output shellcheck.tar.xz \
+            "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          echo "${SHELLCHECK_SHA256}  shellcheck.tar.xz" | sha256sum --check --strict
+          tar --extract --xz --file shellcheck.tar.xz --directory bin --strip-components 1 \
+            "shellcheck-v${SHELLCHECK_VERSION}/shellcheck"
+          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+      - name: Lint Markdown
+        run: npx --no-install markdownlint-cli2
+      - name: Lint YAML
+        run: yamllint --strict .
+      - name: Lint the workflows and their shell code
+        env:
+          SHELLCHECK_OPTS: --enable=all --severity=style
+        run: actionlint
+      - name: Audit the workflows for security problems
+        run: zizmor --offline --persona=auditor .
+
+  practices:
+    name: Practices and requirements
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read  # Check out the repository.
+    env:
+      REQSEQ_VERSION: 0.21.0
+      REQSEQ_SHA256: 23af26600836c8ac8f5e7f39ed9d086eac1629e2360463fbf6c048f5181d16c6
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install ReqSeq
+        run: |
+          cd "${RUNNER_TEMP}"
+          curl --fail --silent --show-error --location --output reqseq.tgz \
+            "https://github.com/ThomasBirkmaier/ReqSeq/releases/download/v${REQSEQ_VERSION}/reqseq-cli-${REQSEQ_VERSION}.tgz"
+          echo "${REQSEQ_SHA256}  reqseq.tgz" | sha256sum --check --strict
+          tar --extract --gzip --file reqseq.tgz
+          mkdir bin
+          ln --symbolic "${RUNNER_TEMP}/package/dist/bin.js" bin/reqseq
+          chmod +x package/dist/bin.js
+          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+      - name: Check the practices
+        run: reqseq workspace check --workspace reqseq-practices --fail-on warning
+      - name: Check the requirements
+        run: reqseq workspace check --workspace spec --fail-on warning
+      - name: Check that every requirement type requires a rationale
+        run: |
+          reqseq metamodel get --workspace spec --json > "${RUNNER_TEMP}/metamodel.json"
+          jq --exit-status '
+            [.types[] | select(.meaning == "requirement") | .required | index("rationale") != null]
+            | length > 0 and all
+          ' "${RUNNER_TEMP}/metamodel.json"
+
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read  # Check out the repository.
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+      GITLEAKS_CONFIG_SHA256: e163e53b9e7e8a8511e77271e2b323ed057759542a6d988258afe3a1fa329caf
+    steps:
+      - name: Check out the full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Gitleaks
+        run: |
+          mkdir "${RUNNER_TEMP}/bin"
+          cd "${RUNNER_TEMP}"
+          curl --fail --silent --show-error --location --output gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check --strict
+          tar --extract --gzip --file gitleaks.tar.gz --directory bin gitleaks
+          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+      - name: Make the scan cover every path
+        # The default configuration skips lock files, PDF files and more.
+        run: |
+          cd "${RUNNER_TEMP}"
+          curl --fail --silent --show-error --location --output default.toml \
+            "https://raw.githubusercontent.com/gitleaks/gitleaks/v${GITLEAKS_VERSION}/config/gitleaks.toml"
+          echo "${GITLEAKS_CONFIG_SHA256}  default.toml" | sha256sum --check --strict
+          sed '1,/^]$/{/^paths = \[$/,/^]$/d}' default.toml > gitleaks.toml
+          grep --quiet 'package-lock' default.toml
+          if grep --quiet 'package-lock' gitleaks.toml; then exit 1; fi
+      - name: Scan every commit, merges included
+        run: |
+          gitleaks git --config "${RUNNER_TEMP}/gitleaks.toml" --ignore-gitleaks-allow \
+            --log-opts="--full-history --all -m" --redact --verbose .
+      - name: Scan every file
+        run: |
+          gitleaks dir --config "${RUNNER_TEMP}/gitleaks.toml" --ignore-gitleaks-allow \
+            --redact --verbose .
+      - name: Refuse key and certificate files in any commit
+        run: |
+          git log --all --format= --name-only -- \
+            '*.p8' '*.p12' '*.pfx' '*.pem' '*.key' '*.keychain' \
+            '*.mobileprovision' '*.provisionprofile' \
+            > "${RUNNER_TEMP}/key-files.txt"
+          cat "${RUNNER_TEMP}/key-files.txt"
+          test ! -s "${RUNNER_TEMP}/key-files.txt"
+
+  dependencies:
+    name: Known vulnerabilities
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read  # Check out the repository.
+    env:
+      OSV_SCANNER_VERSION: 2.7.1
+      OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install OSV-Scanner
+        run: |
+          mkdir "${RUNNER_TEMP}/bin"
+          cd "${RUNNER_TEMP}"
+          curl --fail --silent --show-error --location --output bin/osv-scanner \
+            "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SCANNER_SHA256}  bin/osv-scanner" | sha256sum --check --strict
+          chmod +x bin/osv-scanner
+          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+      - name: Audit the locked versions
+        run: osv-scanner scan source --recursive .
+
+  passed:
+    name: All checks passed
+    # Runs even after a failure: GitHub counts a skipped required check as passed.
+    if: always()
+    needs: [commits, texts, practices, secrets, dependencies]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Refuse any result other than success
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "${RESULTS}"
+          for result in ${RESULTS}; do
+            test "${result}" = success
+          done

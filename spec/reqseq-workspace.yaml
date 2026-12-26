@@ -1,0 +1,13 @@
+reqseq-workspace: 1
+name: ShedLoop
+reqseq-version: 0.21.0
+repositories:
+  - name: spec
+    url: ""
+    main: true
+metamodel:
+  repository: spec
+  path: metamodel
+evidence:
+  - repository: spec
+    path: evidence

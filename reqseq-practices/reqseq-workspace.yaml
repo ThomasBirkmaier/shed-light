@@ -1,0 +1,29 @@
+reqseq-workspace: 1
+name: Practices
+repositories:
+  - { name: practices, url: "", main: true }
+  - { name: automation-security, url: "", path: packages/automation-security }
+  - { name: change-checks, url: "", path: packages/change-checks }
+  - { name: change-description, url: "", path: packages/change-description }
+  - { name: change-flow, url: "", path: packages/change-flow }
+  - { name: code, url: "", path: packages/code }
+  - { name: code-quality, url: "", path: packages/code-quality }
+  - { name: coding-basics, url: "", path: packages/coding-basics }
+  - { name: commit-messages, url: "", path: packages/commit-messages }
+  - { name: dependencies, url: "", path: packages/dependencies }
+  - { name: documentation, url: "", path: packages/documentation }
+  - { name: error-handling, url: "", path: packages/error-handling }
+  - { name: input-validation, url: "", path: packages/input-validation }
+  - { name: moments, url: "", path: packages/moments }
+  - { name: neutral-text, url: "", path: packages/neutral-text }
+  - { name: reqseq-requirement-writing, url: "", path: packages/reqseq-requirement-writing }
+  - { name: requirement-writing, url: "", path: packages/requirement-writing }
+  - { name: requirements, url: "", path: packages/requirements }
+  - { name: secrets, url: "", path: packages/secrets }
+  - { name: supply-chain, url: "", path: packages/supply-chain }
+  - { name: testing, url: "", path: packages/testing }
+  - { name: toolchain, url: "", path: packages/toolchain }
+metamodel: { repository: practices, path: metamodel }
+evidence:
+  - { repository: practices, path: evidence }
+reqseq-version: 0.21.0

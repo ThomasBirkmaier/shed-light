@@ -1,0 +1,6 @@
+---
+# The first line of a commit names the kind of change and what it does.
+extends:
+  - "@commitlint/config-conventional"
+# Without this, messages such as "Merge ..." or "fixup! ..." pass unchecked.
+defaultIgnores: false
