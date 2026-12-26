@@ -14,8 +14,11 @@ repositories:
   - { name: documentation, url: "", path: packages/documentation }
   - { name: error-handling, url: "", path: packages/error-handling }
   - { name: input-validation, url: "", path: packages/input-validation }
+  - { name: license-compliance, url: "", path: packages/license-compliance }
   - { name: moments, url: "", path: packages/moments }
   - { name: neutral-text, url: "", path: packages/neutral-text }
+  - { name: practice-authoring, url: "", path: packages/practice-authoring }
+  - { name: realtime-audio, url: "", path: packages/realtime-audio }
   - { name: reqseq-requirement-writing, url: "", path: packages/reqseq-requirement-writing }
   - { name: requirement-writing, url: "", path: packages/requirement-writing }
   - { name: requirements, url: "", path: packages/requirements }
@@ -23,6 +26,7 @@ repositories:
   - { name: supply-chain, url: "", path: packages/supply-chain }
   - { name: testing, url: "", path: packages/testing }
   - { name: toolchain, url: "", path: packages/toolchain }
+  - { name: undefined-behavior, url: "", path: packages/undefined-behavior }
 metamodel: { repository: practices, path: metamodel }
 evidence:
   - { repository: practices, path: evidence }

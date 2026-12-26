@@ -27,6 +27,14 @@ you to the rules for exactly that act.
 - No song, audio file or MIDI file of someone else enters the repository. It is
   public, and its history keeps every file.
 
+## Practices written here
+
+The packages `license-compliance`, `realtime-audio` and `undefined-behavior` in
+`reqseq-practices/packages/` are the project's own. All other packages come from
+<https://thomasbirkmaier.github.io/ReqSeq-practices/>. An update of those
+replaces the folder, so keep the three packages and their lines in
+`reqseq-practices/reqseq-workspace.yaml`.
+
 ## Requirements
 
 The requirements of the app stand in the ReqSeq workspace `spec/`. Use the skill
