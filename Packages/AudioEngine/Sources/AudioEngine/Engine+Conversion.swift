@@ -27,6 +27,17 @@ extension Engine {
         return result
     }
 
+    /// Both sides of a recording for the C interface; they hold as long as the buffers do.
+    static func recording(
+        left: UnsafeBufferPointer<Float>,
+        right: UnsafeBufferPointer<Float>
+    ) throws(EngineError) -> sl_recording {
+        guard left.count == right.count else {
+            throw .invalidArgument
+        }
+        return unsafe sl_recording(left: left.baseAddress, right: right.baseAddress, frame_count: left.count)
+    }
+
     static func convert(_ ranges: [Range<Int>]) -> [sl_tick_range] {
         ranges.map { sl_tick_range(start: Int64($0.lowerBound), end: Int64($0.upperBound)) }
     }

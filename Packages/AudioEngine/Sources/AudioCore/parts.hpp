@@ -66,6 +66,17 @@ class ClickPart {
   sl_between between_;
 };
 
+/// The two sides of a recording; both have the same length.
+struct Sides {
+  /// The left side.
+  std::span<const float> left;
+  /// The right side.
+  std::span<const float> right;
+};
+
+/// The two sides of a recording that came through the C interface.
+[[nodiscard]] auto sides_of(const sl_recording& recording) -> Sides;
+
 /// A recording of the song, such as that of the band.
 class Recording {
  public:
@@ -164,9 +175,12 @@ class RoundPlan {
 /// Copies a recording and finds its attacks, or returns nothing if it has no samples. Its
 /// sample `offset` sounds at position 0 of the song. `strokes` are the positions in the song
 /// at which attacks are likely. For a song of some minutes, this takes about a second.
-[[nodiscard]] auto make_recording(std::span<const float> left, std::span<const float> right,
-                                  std::int64_t offset, double sample_rate,
+[[nodiscard]] auto make_recording(const Sides& sides, std::int64_t offset, double sample_rate,
                                   std::span<const double> strokes) -> std::unique_ptr<Recording>;
+
+/// Whether a sample is no number or far louder than any recording, as in a damaged file. A
+/// single one of them would stay in every sound that is calculated from it.
+[[nodiscard]] auto is_damaged(float sample) -> bool;
 
 /// Builds the plan of a round, or nothing if a value is out of its range. The first
 /// pass starts at `start_tick`. `meters` are the valid meters of the song.

@@ -81,10 +81,19 @@ TEST_CASE("[SR-22bfef/AK-gs6p] An unusable setting is refused") {
   const auto refuses = [](sl_status status) -> bool {
     return status == SL_STATUS_INVALID_ARGUMENT;
   };
-  CHECK(sl_engine_set_levels(engine, {.band = 4.0, .drums = 0.0, .click = 1.0}) == SL_STATUS_OK);
-  CHECK(refuses(sl_engine_set_levels(engine, {.band = -0.1, .drums = 1.0, .click = 1.0})));
-  CHECK(refuses(sl_engine_set_levels(engine, {.band = 1.0, .drums = not_a_number, .click = 1.0})));
-  CHECK(refuses(sl_engine_set_levels(engine, {.band = 1.0, .drums = 1.0, .click = 4.1})));
+  CHECK(sl_engine_set_levels(
+            engine, {.band = 4.0, .drums = 0.0, .click = 1.0, .song_gain_decibels = 0.0}) ==
+        SL_STATUS_OK);
+  CHECK(refuses(sl_engine_set_levels(
+      engine, {.band = -0.1, .drums = 1.0, .click = 1.0, .song_gain_decibels = 0.0})));
+  CHECK(refuses(sl_engine_set_levels(
+      engine, {.band = 1.0, .drums = not_a_number, .click = 1.0, .song_gain_decibels = 0.0})));
+  CHECK(refuses(sl_engine_set_levels(
+      engine, {.band = 1.0, .drums = 1.0, .click = 4.1, .song_gain_decibels = 0.0})));
+  for (const double gain : {-24.1, 24.1, not_a_number}) {
+    CHECK(refuses(sl_engine_set_levels(
+        engine, {.band = 1.0, .drums = 1.0, .click = 1.0, .song_gain_decibels = gain})));
+  }
   CHECK(refuses(sl_engine_set_click_sound(
       engine, SL_CLICK_FIRST, {.timbre = SL_TIMBRE_BEEP, .pitch_hertz = 99.0, .level = 1.0})));
   CHECK(refuses(sl_engine_set_click_sound(

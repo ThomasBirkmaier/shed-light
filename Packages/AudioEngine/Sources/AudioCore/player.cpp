@@ -115,9 +115,8 @@ void Player::carry_out(const Command& command) SHEDLOOP_REALTIME {
     set_rate(rate->rate);
   } else if (const auto* const levels = std::get_if<SetLevels>(&command)) {
     const auto frames = static_cast<std::size_t>(level_seconds * sample_rate_);
-    recordings_.set_levels(static_cast<float>(levels->levels.band),
-                           static_cast<float>(levels->levels.drums), frames);
-    click_level_.move(static_cast<float>(levels->levels.click), frames);
+    recordings_.set_levels(levels->band, levels->drums, frames);
+    click_level_.move(levels->click, frames);
   } else if (const auto* const sound = std::get_if<SetClickSound>(&command)) {
     click_synth_.set_sound(sound->kind, sound->sound);
   } else if (const auto* const click = std::get_if<TryClick>(&command)) {

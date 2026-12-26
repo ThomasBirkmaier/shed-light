@@ -16,6 +16,7 @@
 #include "AudioCore.h"
 #include "attack_finder.hpp"
 #include "realtime.hpp"
+#include "span_of.hpp"
 
 namespace shedloop {
 
@@ -109,20 +110,19 @@ void append_clicks(const Timeline& timeline, const sl_meter& meter, std::int64_t
   }
 }
 
-/// Copies samples and puts silence where one is no number or far louder than any recording. A
-/// single one of them would stay in every sound that is calculated from it.
+/// Copies samples and puts silence where one is damaged.
 auto without_damage(std::span<const float> samples) -> std::vector<float> {
-  // 24 dB beyond full scale.
-  constexpr float loudest = 16.0F;
   std::vector<float> clean(samples.begin(), samples.end());
-  std::ranges::replace_if(
-      clean,
-      [](float sample) -> bool { return !std::isfinite(sample) || std::abs(sample) > loudest; },
-      0.0F);
+  std::ranges::replace_if(clean, is_damaged, 0.0F);
   return clean;
 }
 
 }  // namespace
+
+auto sides_of(const sl_recording& recording) -> Sides {
+  return {.left = span_of(recording.left, recording.frame_count),
+          .right = span_of(recording.right, recording.frame_count)};
+}
 
 void Recording::read(std::int64_t position, std::span<float> left,
                      std::span<float> right) const SHEDLOOP_REALTIME {
@@ -191,19 +191,24 @@ auto offset_frames(double offset_seconds, double sample_rate) -> std::optional<s
   return std::llround(offset_seconds * sample_rate);
 }
 
-auto make_recording(std::span<const float> left, std::span<const float> right, std::int64_t offset,
-                    double sample_rate, std::span<const double> strokes)
-    -> std::unique_ptr<Recording> {
-  if (left.empty()) {
+auto is_damaged(float sample) -> bool {
+  // 24 dB beyond full scale.
+  constexpr float loudest = 16.0F;
+  return !std::isfinite(sample) || std::abs(sample) > loudest;
+}
+
+auto make_recording(const Sides& sides, std::int64_t offset, double sample_rate,
+                    std::span<const double> strokes) -> std::unique_ptr<Recording> {
+  if (sides.left.empty()) {
     return nullptr;
   }
-  std::vector<float> clean_left = without_damage(left);
-  std::vector<float> clean_right = without_damage(right);
+  std::vector<float> clean_left = without_damage(sides.left);
+  std::vector<float> clean_right = without_damage(sides.right);
   std::vector<double> hints;
   hints.reserve(strokes.size());
   for (const double stroke : strokes) {
     const double place = stroke + static_cast<double>(offset);
-    if (place >= 0.0 && place < static_cast<double>(left.size())) {
+    if (place >= 0.0 && place < static_cast<double>(sides.left.size())) {
       hints.push_back(place);
     }
   }

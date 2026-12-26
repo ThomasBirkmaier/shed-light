@@ -101,6 +101,47 @@ struct EngineTests {
         #expect(after.tick > before.tick)
     }
 
+    @Test("A song that is too quiet gets a gain that both of its recordings follow")
+    func quietSongGetsGain() throws {
+        let samples = (0..<96_000).map { frame in frame.isMultiple(of: 48) ? Float(0.01) : -0.01 }
+        let empty = unsafe UnsafeBufferPointer<Float>(start: nil, count: 0)
+        let engine = try Self.makeEngine()
+        let (gain, gainOfDrums) = try samples.withUnsafeBufferPointer { samples in
+            unsafe try engine.load(
+                Self.song,
+                bandLeft: samples,
+                bandRight: samples,
+                drumsLeft: samples,
+                drumsRight: samples
+            )
+            return (
+                unsafe try SongLoudness.suggestedGain(
+                    sampleRate: 48_000,
+                    bandLeft: samples,
+                    bandRight: samples
+                ),
+                unsafe try SongLoudness.suggestedGain(
+                    sampleRate: 48_000,
+                    bandLeft: empty,
+                    bandRight: empty,
+                    drumsLeft: samples,
+                    drumsRight: samples
+                )
+            )
+        }
+        #expect(gain > 0)
+        #expect(gain == gainOfDrums)
+        #expect(Levels.songGainRange.contains(gain))
+
+        for (band, drums) in [(1.0, 0.0), (0.0, 1.0)] {
+            try engine.setLevels(Levels(band: band, drums: drums, click: 0, songGainDecibels: gain))
+            try engine.play(Round(identifier: 1, ranges: [0..<1_920]), from: 0)
+            let sound = Self.render(engine, frameCount: 4_096, hostTime: 0)
+            #expect(sound.suffix(1_024).contains { abs($0) > 0.02 })
+        }
+        #expect(throws: EngineError.invalidArgument) { try engine.setLevels(Levels(songGainDecibels: 25)) }
+    }
+
     @Test("Input that the engine cannot use is refused")
     func refusesUnusableInput() throws {
         let engine = try Self.makeEngine()

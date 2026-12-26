@@ -49,9 +49,8 @@ public final class Engine: @unchecked Sendable {
         drumsLeft: UnsafeBufferPointer<Float> = unsafe UnsafeBufferPointer(start: nil, count: 0),
         drumsRight: UnsafeBufferPointer<Float> = unsafe UnsafeBufferPointer(start: nil, count: 0)
     ) throws(EngineError) {
-        guard bandLeft.count == bandRight.count, drumsLeft.count == drumsRight.count else {
-            throw .invalidArgument
-        }
+        let band = try unsafe Self.recording(left: bandLeft, right: bandRight)
+        let drums = try unsafe Self.recording(left: drumsLeft, right: drumsRight)
         let tempoChanges = try song.tempoChanges.map { change throws(EngineError) in
             sl_tempo_change(
                 tick: Int64(change.tick),
@@ -71,12 +70,8 @@ public final class Engine: @unchecked Sendable {
                         click: click,
                         stroke_ticks: strokeTicks.baseAddress,
                         stroke_tick_count: strokeTicks.count,
-                        band_left: bandLeft.baseAddress,
-                        band_right: bandRight.baseAddress,
-                        band_frame_count: bandLeft.count,
-                        drums_left: drumsLeft.baseAddress,
-                        drums_right: drumsRight.baseAddress,
-                        drums_frame_count: drumsLeft.count,
+                        band: band,
+                        drums: drums,
                         band_offset_seconds: song.bandOffsetSeconds
                     )
                     return unsafe sl_engine_load_song(core, &view)
@@ -166,7 +161,12 @@ public final class Engine: @unchecked Sendable {
 
     /// Sets the levels of the parts, also while they play.
     public func setLevels(_ levels: Levels) throws(EngineError) {
-        let view = sl_levels(band: levels.band, drums: levels.drums, click: levels.click)
+        let view = sl_levels(
+            band: levels.band,
+            drums: levels.drums,
+            click: levels.click,
+            song_gain_decibels: levels.songGainDecibels
+        )
         try Self.check(unsafe sl_engine_set_levels(core, view))
     }
 
