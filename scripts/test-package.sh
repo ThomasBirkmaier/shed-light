@@ -1,0 +1,45 @@
+#!/bin/bash
+# Lints, builds and tests one local package, and fails on every warning.
+#
+# scripts/test-package.sh <name of the folder in Packages>
+#
+# It needs the Swift toolchain and SwiftLint in the versions of the job "Package".
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+[[ $# -eq 1 && -f "Packages/$1/Package.swift" ]] || {
+    echo "Usage: scripts/test-package.sh <name of the folder in Packages>" >&2
+    exit 2
+}
+package="Packages/$1"
+
+# A new folder makes the compiler read every file. SwiftLint would skip each file
+# that the log does not name.
+folder="$(mktemp -d)"
+trap 'rm -rf "${folder}"' EXIT
+log="${folder}/build.log"
+
+swiftlint lint --strict --quiet "${package}"
+swift format lint --strict --recursive "${package}"
+
+# With --verbose, the package manager writes its call for the manifest as a warning.
+readonly MANIFEST_CALL="^warning: '[^']+': [^ ]+/swift-frontend "
+
+# The log names every call of the compiler, which SwiftLint needs below. The
+# settings that turn warnings into errors do not reach the package manager.
+swift build --build-tests --verbose --package-path "${package}" --scratch-path "${folder}/build" \
+    > "${log}" 2>&1 || {
+    cat "${log}" >&2
+    exit 1
+}
+if grep --fixed-strings 'warning: ' "${log}" | grep --invert-match --extended-regexp "${MANIFEST_CALL}"; then
+    echo "The build has the warnings above." >&2
+    exit 1
+fi
+
+# Swift Testing runs the tests side by side, so no test can rely on another one
+# that ran before it.
+swift test --skip-build --package-path "${package}" --scratch-path "${folder}/build"
+
+swiftlint analyze --strict --compiler-log-path "${log}" "${package}"

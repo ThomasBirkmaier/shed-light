@@ -49,8 +49,14 @@ assumed.
   a setting has one place and can carry its reason.
 - `scripts/build-app.sh` builds the app for the checks and for TestFlight. It
   fails on every warning, also on those that no build setting turns into an error.
+- `Packages/` holds everything that needs no iPhone, one Swift package for each
+  subject. No package knows another one; the app joins them. So each of them is
+  built and tested on Linux, in the image that `checks.yml` names.
+- `Packages/PracticeCore` reads MIDI files and drum maps, divides songs, leads
+  through practice and keeps the library. It plays and draws nothing.
 - A test names the acceptance criterion that it checks in its comment, such as
   `[SR-344672/AK-fsr6]`, because a Swift function name cannot hold the brackets.
+  In the packages, the name of the test holds it.
 
 ## Commits and pull requests
 
@@ -69,6 +75,8 @@ version and the hash of every tool. To run them before a commit:
 - `yamllint --strict .` and `zizmor --persona=auditor .`, installed from
   `tools/requirements.txt`
 - `actionlint` with `SHELLCHECK_OPTS="--enable=all --severity=style"`
+- `scripts/test-package.sh <package>`, in the image of the job "Package" and with
+  its SwiftLint
 - `shellcheck --enable=all --severity=style scripts/*.sh`
 - `reqseq workspace check --workspace reqseq-practices --fail-on warning`, and
   the same for `spec`
@@ -79,8 +87,8 @@ version and the hash of every tool. To run them before a commit:
 These need a Mac with the Xcode version that the workflow names:
 
 - `swiftlint lint --strict` and
-  `xcrun swift-format lint --strict --recursive App AppUITests`; `.swift-format`
-  turns on every rule
+  `xcrun swift-format lint --strict --recursive App AppUITests Packages`;
+  `.swift-format` turns on every rule
 - `scripts/build-app.sh test build`, then
   `swiftlint analyze --strict --compiler-log-path build/build-for-testing.log`
 - `scripts/build-app.sh archive build 1`
