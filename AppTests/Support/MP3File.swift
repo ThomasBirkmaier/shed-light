@@ -18,8 +18,16 @@ enum MP3File {
     ///   - track: Its place in the album, as in "1/6".
     /// - Returns: The bytes of about one second.
     static func bytes(title: String, album: String, track: String) -> [UInt8] {
+        bytes(["TIT2": title, "TALB": album, "TRCK": track])
+    }
+
+    /// Returns the bytes of a file with other tags.
+    ///
+    /// - Parameter texts: The text for the name of each tag, such as "TPE1" for the artist of the song.
+    /// - Returns: The bytes of about one second.
+    static func bytes(_ texts: KeyValuePairs<String, String>) -> [UInt8] {
         let frameCount: Int = 40
-        let tags: [UInt8] = text("TIT2", title) + text("TALB", album) + text("TRCK", track)
+        let tags: [UInt8] = texts.flatMap { name, words in text(name, words) }
         let frame: [UInt8] = frameStart + .init(repeating: 0, count: frameLength - frameStart.count)
         let sound: [[UInt8]] = .init(repeating: frame, count: frameCount)
         // The size at the start uses only seven bits of each byte.
