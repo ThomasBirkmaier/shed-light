@@ -2,7 +2,7 @@
 public enum PracticeTarget: Hashable, Codable, Sendable {
     /// A place on its own.
     ///
-    /// Fills with nearly the same strokes share the target of the first of them.
+    /// Fills with nearly the same strokes have targets of their own but share their progress.
     case fill(spot: SpotID)
 
     /// A place within the bars around it.

@@ -75,7 +75,14 @@ public struct SongRecord: Hashable, Codable, Sendable {
 
     /// Returns the highest tempo that the drummer confirmed for a place, alone or within its riff, or 0.
     public func best(for spot: Spot) -> Int {
-        max(best(for: .fill(spot: spot.twin ?? spot.id)), best(for: .riff(spot: spot.id)))
+        max(bestAlone(for: spot), best(for: .riff(spot: spot.id)))
+    }
+
+    /// Returns the highest tempo that the drummer confirmed for a place on its own, or 0.
+    ///
+    /// The tempo of a fill with nearly the same strokes counts as well.
+    func bestAlone(for spot: Spot) -> Int {
+        spot.group.map { place in best(for: .fill(spot: place)) }.max() ?? 0
     }
 
     /// Returns the highest tempo that the drummer confirmed for a target, or 0.
@@ -84,6 +91,23 @@ public struct SongRecord: Hashable, Codable, Sendable {
     /// Remembers the tempo at which a target plays next.
     mutating func setTempo(_ tempo: Int, for target: PracticeTarget) {
         progress[target] = TargetProgress(tempo: tempo, best: progress[target]?.best)
+    }
+
+    /// Gives each fill the progress of those with nearly the same strokes.
+    ///
+    /// So a fill that a new export brings keeps the progress even if a later one lacks the fills that had it before.
+    mutating func shareProgress(in song: Song) {
+        for spot: Spot in song.spots where spot.group.count > 1 {
+            let targets: [PracticeTarget] = spot.group.map(PracticeTarget.fill)
+            let best: Int = bestAlone(for: spot)
+            let tempo: Int? = targets.compactMap { target in progress[target]?.tempo }.first
+            for target: PracticeTarget in targets where best > 0 || tempo != nil {
+                progress[target] = TargetProgress(
+                    tempo: progress[target]?.tempo ?? tempo,
+                    best: best > 0 ? best : nil
+                )
+            }
+        }
     }
 
     /// Drops the progress of a target.

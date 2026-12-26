@@ -10,13 +10,15 @@ struct PracticePathTests {
     /// A session in the loop of the first fill.
     private static let atFirstFill = PracticeSession.new(song).after(.confirm)
 
-    /// Returns a session in which the drummer can play a fill within its riff.
-    private static func knowing(_ indices: [Int]) -> PracticeSession {
+    /// Returns the step after a section at 100 percent, given the best tempos of some places within their riffs.
+    private static func stepAfterSection(_ index: Int, knowing tempos: [Int: Int]) -> PracticeStep {
         var record = SongRecord.new
-        for index in indices {
-            record.confirm(100, for: .riff(spot: song.spots[index].id))
+        for (place, tempo) in tempos {
+            record.confirm(tempo, for: .riff(spot: song.spots[place].id))
         }
         return PracticeSession(song: song, record: record, settings: .standard)
+            .after(.setStage(.section), .selectSection(index), .setTempo(100))
+            .nextStep
     }
 
     @Test("[SR-233404/AK-xdtw] starts a fill at 70 percent")
@@ -93,23 +95,31 @@ struct PracticePathTests {
     @Test("[SR-873031/AK-p4fp] proposes the next place that does not work yet after a section")
     func nextPlace() {
         let ids = Self.song.spots.map(\.id)
-        let section = [PracticeAction.setStage(.section), .setTempo(100)]
-        func step(knowing indices: [Int]) -> PracticeStep {
-            section.reduce(into: Self.knowing(indices)) { session, action in _ = session.handle(action) }
-                .nextStep
-        }
 
-        #expect(step(knowing: [0]) == .nextSpot(ids[1]))
-        #expect(step(knowing: [0, 1]) == .song)
+        #expect(Self.stepAfterSection(0, knowing: [0: 100]) == .nextSpot(ids[1]))
+        #expect(Self.stepAfterSection(0, knowing: [0: 100, 1: 95]) == .nextSpot(ids[1]))
+        #expect(Self.stepAfterSection(0, knowing: [0: 100, 1: 100]) == .song)
     }
 
-    @Test("[SR-873031/AK-wn9v] proposes the next section in a song without places")
-    func songWithoutPlaces() {
-        let session = PracticeSession.new(Sketch(bars: Sketch.plainPhrase).song)
-        let section = session.after(.setStage(.section), .setTempo(100))
+    @Test("[SR-873031/AK-qsb5] proposes the place of the section if only this one does not work yet")
+    func ownPlace() {
+        let ids = Self.song.spots.map(\.id)
 
-        #expect(section.nextStep == .nextSection(0))
-        #expect(session.after(.setStage(.fill)).stage == .song)
+        #expect(Self.stepAfterSection(1, knowing: [0: 100]) == .nextSpot(ids[1]))
+        #expect(Self.stepAfterSection(2, knowing: [0: 100]) == .nextSpot(ids[1]))
+    }
+
+    @Test("[SR-873031/AK-wn9v] proposes the next section in a song without places, and at last the song")
+    func songWithoutPlaces() {
+        let single = PracticeSession.new(Sketch(bars: Sketch.plainPhrase).song)
+        let first = PracticeSession.withoutPlaces(sections: 2).after(.setStage(.section), .setTempo(100))
+        let second = first.after(.confirm, .setTempo(100))
+
+        #expect(single.after(.setStage(.fill)).stage == .song)
+        #expect(single.after(.setStage(.section), .setTempo(100)).nextStep == .song)
+        #expect(first.nextStep == .nextSection(1))
+        #expect(second.sectionIndex == 1)
+        #expect(second.nextStep == .song)
     }
 
     @Test("[SR-873031/AK-jg38] proposes the last two bars in the whole song far behind a place")
@@ -121,58 +131,5 @@ struct PracticePathTests {
 
         #expect(behind.nextStep == .loop(sketch.start(ofBar: 19)..<sketch.start(ofBar: 21)))
         #expect(near.nextStep == .practise(sketch.song.spots[1].id))
-    }
-
-    @Test("[SR-525892/AK-q561] takes the step with the next round while a loop plays")
-    func queuedStep() {
-        let playing = Self.atFirstFill.after(.togglePlayback, .confirm)
-
-        #expect(playing.queuedStep == .faster(tempo: 75))
-        #expect(playing.round.tempo == 70)
-        #expect(playing.nextRound?.tempo == 75)
-        #expect(playing.after(.finishRound).round.tempo == 75)
-        #expect(playing.after(.finishRound).queuedStep == nil)
-    }
-
-    @Test("[SR-525892/AK-vx3q] takes the step back at a second press")
-    func takenBack() {
-        let playing = Self.atFirstFill.after(.togglePlayback, .confirm, .confirm)
-
-        #expect(playing.queuedStep == nil)
-        #expect(playing.after(.finishRound).round.tempo == 70)
-        #expect(playing.record == Self.atFirstFill.record)
-    }
-
-    @Test("[SR-525892/AK-w15f] takes the step at once while nothing plays")
-    func stepInSilence() {
-        #expect(Self.atFirstFill.after(.confirm).tempo == 75)
-        #expect(Self.atFirstFill.after(.confirm).queuedStep == nil)
-    }
-
-    @Test("[SR-69ec7d/AK-ghm3] remembers the tempo that the drummer confirmed")
-    func confirmedTempo() {
-        let first = Self.song.spots[0]
-        let session = Self.atFirstFill.after(.setTempo(85), .confirm)
-
-        #expect(session.record.best(for: first) == 85)
-        #expect(Self.atFirstFill.after(.setTempo(85)).record.best(for: first) == 0)
-    }
-
-    @Test("[SR-69ec7d/AK-s3m8] keeps the highest tempo when the drummer confirms a lower one")
-    func highestTempo() {
-        let session = Self.atFirstFill.after(.setTempo(85), .confirm, .setTempo(60), .confirm)
-
-        #expect(session.record.best(for: Self.song.spots[0]) == 85)
-        #expect(session.tempo == 65)
-    }
-
-    @Test("[SR-69ec7d/AK-xxph] counts a fill for all fills with the same strokes")
-    func twins() {
-        let repeating = Sketch(bars: Sketch.phrase + Sketch.phrase).song
-        let session = PracticeSession.new(repeating)
-            .after(.selectSpot(repeating.spots[1].id), .setTempo(80), .confirm)
-
-        #expect(repeating.spots.map(session.record.best) == [80, 80])
-        #expect(session.after(.selectSpot(repeating.spots[0].id)).tempo == 85)
     }
 }

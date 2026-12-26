@@ -79,7 +79,8 @@ struct LoopPlanner {
     ///
     /// Of a long rest only the last bar stays, unless the bars hold no stroke at all.
     func rangesWithoutRests(of bars: Range<Int>) -> [PositionRange] {
-        guard settings.skipsRests, !song.notes(in: range(of: bars)).isEmpty else {
+        let isSilent: Bool = song.rests.contains { rest in rest.clamped(to: bars) == bars }
+        guard settings.skipsRests, !isSilent else {
             return [range(of: bars)]
         }
         var ranges: [PositionRange] = []
@@ -92,6 +93,12 @@ struct LoopPlanner {
             start = rest.upperBound - 1
         }
         return ranges + [range(of: start..<bars.upperBound)]
+    }
+
+    /// Tells whether the tempo jumps at the start of the given bars if a round changes the percentage.
+    func jumps(at bars: Range<Int>, from old: Int, to new: Int) -> Bool {
+        let start: Double = song.tempoMap.beatsPerMinute(at: range(of: bars).lowerBound)
+        return start * Double(abs(new - old)) > Self.audibleTempoJump * Double(Tempo.original)
     }
 
     /// Tells whether the tempo or the time signature jumps from the end of the given bars back to their start.

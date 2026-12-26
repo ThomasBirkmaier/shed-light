@@ -136,6 +136,29 @@ struct LoopTests {
         #expect(session.round.ranges == [song.sections[0].range])
     }
 
+    @Test("[SR-f351a9/AK-kzb7] keeps a section without strokes whole if the next one starts a little early")
+    func earlyStroke() {
+        let rests = [Sketch.Bar](repeating: Sketch.rest, count: 8)
+        let song = Sketch(
+            bars: rests + Sketch.plainPhrase,
+            markers: [0: "Intro", 8: "Verse"],
+            delays: [8: -100]
+        )
+        .song
+        let session = PracticeSession.new(song).after(.setStage(.section))
+
+        #expect(session.round.ranges == [song.sections[0].range])
+    }
+
+    @Test("[SR-f351a9/AK-s2z7] repeats a section from the end of the rest at its start")
+    func repeatedRest() {
+        let resting = Sketch(bars: [Sketch.Bar](repeating: Sketch.rest, count: 6) + Sketch.phrase)
+        let session = PracticeSession.new(resting.song).after(.setStage(.section), .togglePlayback)
+
+        #expect(session.position == resting.start(ofBar: 5))
+        #expect(session.after(.reach(resting.start(ofBar: 9)), .finishRound).position == session.position)
+    }
+
     @Test("[SR-f351a9/AK-c6xh] keeps the rests in the whole song")
     func wholeSong() {
         let rests = [Sketch.Bar](repeating: Sketch.rest, count: 6)
