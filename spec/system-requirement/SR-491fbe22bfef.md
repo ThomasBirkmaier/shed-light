@@ -11,7 +11,7 @@ acceptance-criteria:
   - key: py8v
     text: Given a round without a passage, with a passage past the end of the song, with a passage below 0.05 s, with a rate of 0 or with 17 beats of count-in, when the app starts it, then the audio core refuses it.
   - key: gs6p
-    text: Given a level that is negative or not a number, a pitch below 100 Hz or a rate above 1.5, when the app sets it, then the audio core refuses it.
+    text: Given a level that is negative or not a number, a pitch below 100 Hz, a rate above 1.5 or a recording more than 24 hours away from the song, when the app sets it, then the audio core refuses it.
   - key: wxzp
     text: Given a round that plays, when the app hands over a round that is refused, then the round that plays goes on.
   - key: q7w5

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <numbers>
 #include <span>
 #include <vector>
 
@@ -22,6 +23,7 @@ namespace {
 constexpr std::int64_t bar = std::int64_t{4} * quarter;
 constexpr std::int64_t bar_frames = 4 * quarter_frames;
 constexpr double second = studio::sample_rate;
+constexpr double millisecond = 48.0;
 
 /// A recording in which no two places are alike and that stays below a level.
 auto unique_band(std::int64_t frames, float level) -> std::vector<float> {
@@ -30,6 +32,18 @@ auto unique_band(std::int64_t frames, float level) -> std::vector<float> {
   for (std::int64_t frame = 0; frame < frames; ++frame) {
     state = (state * 48271U) % 2147483647U;
     band.push_back(level * ((2.0F * static_cast<float>(state) / 2147483647.0F) - 1.0F));
+  }
+  return band;
+}
+
+/// A recording with a stroke on each beat that fades within 0.05 s.
+auto strokes_on(std::int64_t beats) -> std::vector<float> {
+  constexpr std::int64_t stroke_frames = 2'400;
+  std::vector<float> band;
+  for (std::int64_t frame = 0; frame < beats * quarter_frames; ++frame) {
+    const std::int64_t place = frame % quarter_frames;
+    const float fade = 1.0F - (static_cast<float>(place) / static_cast<float>(stroke_frames));
+    band.push_back(0.5F * std::max(fade, 0.0F) * std::cos(static_cast<float>(place) * 0.1F));
   }
   return band;
 }
@@ -105,6 +119,28 @@ TEST_CASE("[SR-0cbd9c/AK-trvf] A recording can start after the song") {
   CHECK(std::abs(lag_of(studio, band, 12'000, -0.1)) <= studio::tolerance);
 }
 
+TEST_CASE("[SR-0cbd9c/AK-czc2] A recording can lie many bars away from the song") {
+  // As long as the offset.
+  constexpr std::int64_t bars = 6;
+  const auto band = unique_band((bars + 2) * bar_frames, 0.4F);
+  const double offset = GENERATE(-12.0, 12.0);
+  const double rate = GENERATE(0.5, 1.0);
+  Song song = song_with(band, offset);
+  song.hits = {{.tick = 0, .drum = SL_DRUM_KICK, .velocity = 100},
+               {.tick = 10 * bar, .drum = SL_DRUM_KICK, .velocity = 100}};
+  const std::int64_t start = offset < 0.0 ? bars * bar : 0;
+  Studio studio;
+  studio.set_levels(1.0, 0.0, 0.0);
+  studio.load(song);
+  studio.play({.ranges = {{.start = start, .end = start + bar}}, .rate = rate});
+  studio.render(bar_frames);
+  if (rate < 1.0) {
+    CHECK(peak_of(studio.sound().left) > 0.2F);
+  } else {
+    CHECK(std::abs(lag_of(studio, band, 5'000, offset)) <= studio::tolerance);
+  }
+}
+
 TEST_CASE("[SR-0cbd9c/AK-h7nj] The song plays on after the end of the recording") {
   Studio studio;
   studio.set_levels(1.0, 0.0, 1.0);
@@ -116,18 +152,9 @@ TEST_CASE("[SR-0cbd9c/AK-h7nj] The song plays on after the end of the recording"
 
 TEST_CASE("[SR-0cbd9c/AK-m3k6] The recording keeps time at half the tempo") {
   constexpr std::int64_t beats = 8;
-  constexpr std::int64_t stroke_frames = 2'400;
-  constexpr double millisecond = 48.0;
-  std::vector<float> band(static_cast<std::size_t>(beats * quarter_frames), 0.0F);
-  for (std::int64_t frame = 0; frame < beats * quarter_frames; ++frame) {
-    const std::int64_t place = frame % quarter_frames;
-    const float fade = 1.0F - (static_cast<float>(place) / static_cast<float>(stroke_frames));
-    band[static_cast<std::size_t>(frame)] =
-        0.5F * std::max(fade, 0.0F) * std::cos(static_cast<float>(place) * 0.1F);
-  }
   Studio studio;
   studio.set_levels(1.0, 0.0, 0.0);
-  studio.load(song_with(band));
+  studio.load(song_with(strokes_on(beats)));
   studio.play({.ranges = {{.start = 0, .end = beats * quarter}}, .rate = 0.5});
   studio.render(2 * beats * quarter_frames);
   // The start of the round fades in over the first stroke.
@@ -138,6 +165,110 @@ TEST_CASE("[SR-0cbd9c/AK-m3k6] The recording keeps time at half the tempo") {
     CHECK(std::abs((studio.position(stroke).seconds * second) -
                    static_cast<double>(beat * quarter_frames)) <= millisecond);
   }
+}
+
+TEST_CASE("[SR-47a6f4/AK-qm45] The recording moves while the round plays, the click stays") {
+  constexpr std::int64_t beats = 8;
+  constexpr double move = 0.02;
+  const double rate = GENERATE(0.5, 1.0);
+  const double from = GENERATE(0.0, 2.0 * move);
+  const Song song = song_with(strokes_on(beats), from);
+  Studio studio;
+  studio.set_levels(1.0, 0.0, 0.0);
+  studio.load(song);
+  studio.play({.ranges = {{.start = 0, .end = beats * quarter}}, .rate = rate});
+  studio.render(quarter_frames);
+  studio.set_band_offset(move);
+  studio.render(static_cast<std::int64_t>(static_cast<double>(beats * quarter_frames) / rate));
+  const auto beat_frames = std::llround(static_cast<double>(quarter_frames) / rate);
+  for (std::int64_t beat = 2; beat < beats; ++beat) {
+    const std::int64_t stroke =
+        studio::find_louder(studio.sound().left, (beat * beat_frames) - (beat_frames / 2), 0.1F);
+    CHECK(std::abs(((studio.position(stroke).seconds + move) * second) -
+                   static_cast<double>(beat * quarter_frames)) <= millisecond);
+  }
+
+  Studio click;
+  click.set_levels(0.0, 0.0, 1.0);
+  click.load(song);
+  // The band is silent as soon as its level has moved.
+  click.render(studio::reaction);
+  click.play({.ranges = {{.start = 0, .end = beats * quarter}}, .rate = rate});
+  click.render(quarter_frames);
+  click.set_band_offset(move);
+  click.render(static_cast<std::int64_t>(static_cast<double>(beats * quarter_frames) / rate));
+  const auto onsets = find_onsets(click.sound().left);
+  CHECK(onsets.size() == static_cast<std::size_t>(beats));
+  CHECK(studio::is_grid(onsets, static_cast<double>(quarter_frames) / rate));
+}
+
+TEST_CASE("[SR-47a6f4/AK-jgyq] A moved recording keeps its place in the next pass") {
+  const auto band = unique_band(4 * bar_frames, 0.4F);
+  const std::int64_t start = GENERATE(0, bar);
+  Studio studio;
+  studio.set_levels(1.0, 0.0, 0.0);
+  studio.load(song_with(band));
+  studio.play({.ranges = {{.start = start, .end = start + bar}}, .repeats = true});
+  studio.render(quarter_frames);
+  studio.set_band_offset(0.05);
+  studio.render(2 * bar_frames);
+  CHECK(std::abs(lag_of(studio, band, 2 * quarter_frames, 0.05)) <= studio::tolerance);
+  CHECK(std::abs(lag_of(studio, band, bar_frames + quarter_frames, 0.05)) <= studio::tolerance);
+}
+
+TEST_CASE(
+    "[SR-47a6f4/AK-qzfv] A recording that moves while nothing plays starts at its new place") {
+  const auto band = unique_band(2 * bar_frames, 0.4F);
+  Studio studio;
+  studio.set_levels(1.0, 0.0, 0.0);
+  studio.load(song_with(band, 0.1));
+  studio.set_band_offset(0.3);
+  studio.render(quarter_frames);
+  CHECK(peak_of(studio.sound().left) <= 0.0F);
+  studio.play({.ranges = {{.start = 0, .end = bar}}});
+  studio.render(bar_frames);
+  CHECK(std::abs(lag_of(studio, band, quarter_frames + 5'000, 0.3)) <= studio::tolerance);
+}
+
+TEST_CASE("[SR-47a6f4/AK-t241] A recording that moves again and again makes no click") {
+  constexpr double hertz = 440.0;
+  constexpr float level = 0.5F;
+  constexpr int moves = 40;
+  const double rate = GENERATE(0.5, 1.0);
+  std::vector<float> band;
+  for (std::int64_t frame = 0; frame < 4 * bar_frames; ++frame) {
+    const double turns = hertz * static_cast<double>(frame) / second;
+    band.push_back(level * static_cast<float>(std::sin(2.0 * std::numbers::pi * turns)));
+  }
+  Studio studio;
+  studio.set_levels(1.0, 0.0, 0.0);
+  studio.load(song_with(band));
+  studio.play({.ranges = {{.start = 0, .end = 4 * bar}}, .rate = rate});
+  studio.render(quarter_frames);
+  for (int count = 1; count <= moves; ++count) {
+    studio.set_band_offset(0.0013 * count);
+    studio.render(quarter_frames / 10);
+  }
+  float largest_step = 0.0F;
+  const auto& sound = studio.sound().left;
+  for (std::size_t index = 1; index < sound.size(); ++index) {
+    largest_step = std::max(largest_step, std::abs(sound[index] - sound[index - 1]));
+  }
+  const auto tone_step = static_cast<float>(2.0 * std::numbers::pi * hertz / second) * level;
+  CHECK(peak_of(sound) > 0.9F * level);
+  CHECK(largest_step <= 2.0F * tone_step);
+}
+
+TEST_CASE("[SR-47a6f4/AK-m9k5] Another song brings its own place") {
+  const auto band = unique_band(2 * bar_frames, 0.4F);
+  Studio studio;
+  studio.set_levels(1.0, 0.0, 0.0);
+  studio.load(song_with(band));
+  studio.set_band_offset(0.3);
+  studio.load(song_with(band, 0.1));
+  studio.play({.ranges = {{.start = 0, .end = bar}}});
+  studio.render(bar_frames);
+  CHECK(std::abs(lag_of(studio, band, 5'000, 0.1)) <= studio::tolerance);
 }
 
 TEST_CASE("[SR-80884b/AK-p5s9] An attack on the first tick keeps its level in each pass") {

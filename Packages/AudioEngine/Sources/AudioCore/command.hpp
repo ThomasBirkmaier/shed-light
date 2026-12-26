@@ -3,6 +3,7 @@
 #ifndef SHEDLOOP_COMMAND_HPP
 #define SHEDLOOP_COMMAND_HPP
 
+#include <cstdint>
 #include <variant>
 
 #include "AudioCore.h"
@@ -29,6 +30,11 @@ struct SetDrums {
 struct SetClicks {
   /// The clicks.
   const ClickPart* clicks;
+};
+/// Move the recording against the song.
+struct SetBandOffset {
+  /// The sample that sounds at position 0 of the song.
+  std::int64_t frames;
 };
 /// Start a round now.
 struct Play {
@@ -75,8 +81,8 @@ struct TryClick {
 using Returned = std::variant<const Band*, const DrumPart*, const ClickPart*, const RoundPlan*>;
 
 /// Any command.
-using Command = std::variant<Stop, LoadSong, SetDrums, SetClicks, Play, SetNextRound, SetRate,
-                             SetPlaysDrums, SetLevels, SetClickSound, TryClick>;
+using Command = std::variant<Stop, LoadSong, SetDrums, SetClicks, SetBandOffset, Play, SetNextRound,
+                             SetRate, SetPlaysDrums, SetLevels, SetClickSound, TryClick>;
 
 }  // namespace shedloop
 

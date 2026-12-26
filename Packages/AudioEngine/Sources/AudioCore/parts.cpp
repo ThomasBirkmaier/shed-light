@@ -24,7 +24,6 @@ namespace {
 constexpr double min_rate = 0.25;
 constexpr double max_rate = 1.5;
 constexpr double min_range_seconds = 0.05;
-constexpr double max_offset_seconds = 10.0;
 constexpr std::size_t max_ranges = 4096;
 constexpr std::uint32_t max_count_in_beats = 16;
 constexpr std::uint8_t max_velocity = 127;
@@ -193,19 +192,30 @@ auto make_click_part(const Timeline& timeline, std::span<const sl_meter> meters,
   return std::make_unique<ClickPart>(std::move(clicks), between);
 }
 
+auto offset_frames(double offset_seconds, double sample_rate) -> std::optional<std::int64_t> {
+  // The comparison is false for a value that is no number.
+  if (!(std::abs(offset_seconds) <= max_song_seconds)) {
+    return std::nullopt;
+  }
+  return std::llround(offset_seconds * sample_rate);
+}
+
 auto make_band(std::span<const float> left, std::span<const float> right, double offset_seconds,
                double sample_rate, const DrumPart& drums) -> std::unique_ptr<Band> {
-  // The comparison is false for a value that is no number.
-  if (!(std::abs(offset_seconds) <= max_offset_seconds)) {
+  const std::optional<std::int64_t> frames = offset_frames(offset_seconds, sample_rate);
+  if (!frames.has_value()) {
     return nullptr;
   }
-  const std::int64_t offset = std::llround(offset_seconds * sample_rate);
+  const std::int64_t offset = *frames;
   std::vector<float> clean_left = without_damage(left);
   std::vector<float> clean_right = without_damage(right);
   std::vector<double> hints;
   hints.reserve(drums.strokes().size());
   for (const DrumPart::Stroke& stroke : drums.strokes()) {
-    hints.push_back(stroke.position + static_cast<double>(offset));
+    const double place = stroke.position + static_cast<double>(offset);
+    if (place >= 0.0 && place < static_cast<double>(left.size())) {
+      hints.push_back(place);
+    }
   }
   std::vector<double> attacks = find_attacks(clean_left, clean_right, sample_rate, hints);
   for (double& attack : attacks) {

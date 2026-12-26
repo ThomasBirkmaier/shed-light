@@ -10,7 +10,9 @@ public struct Song: Hashable, Sendable {
     public var click: ClickTrack
     /// Strokes in the order of their ticks.
     public var drumHits: [DrumHit]
-    /// Tick 0 sounds together with this second of the recording, -10 to 10.
+    /// Tick 0 sounds together with this second of the recording.
+    ///
+    /// Up to 24 hours to either side are possible. There is silence before and after the recording.
     public var bandOffsetSeconds: Double
 
     /// Creates a song.

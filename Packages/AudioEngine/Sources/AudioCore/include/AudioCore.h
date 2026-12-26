@@ -182,7 +182,8 @@ typedef struct sl_song {
   const float* band_right;
   /// The number of samples of each side.
   size_t band_frame_count;
-  /// Tick 0 sounds together with this second of the recording, -10 to 10.
+  /// Tick 0 sounds together with this second of the recording, up to 24 hours to either side.
+  /// There is silence before and after the recording.
   double band_offset_seconds;
 } sl_song;
 
@@ -306,6 +307,12 @@ sl_status sl_engine_load_song(sl_engine* engine, const sl_song* song) SL_NOEXCEP
 /// Takes another drum part for the song, also while it plays.
 sl_status sl_engine_set_drum_hits(sl_engine* engine, const sl_drum_hit* hits,
                                   size_t count) SL_NOEXCEPT;
+
+/// Moves the recording against the song, also while it plays: tick 0 then sounds together with
+/// this second of the recording, up to 24 hours to either side. That holds until the call for
+/// another offset or another song. Clicks, drums and position stay. A round that plays moves
+/// over with a short crossfade.
+sl_status sl_engine_set_band_offset(sl_engine* engine, double seconds) SL_NOEXCEPT;
 
 /// Takes another click for the song, also while it plays.
 sl_status sl_engine_set_click_track(sl_engine* engine, const sl_click_track* click) SL_NOEXCEPT;

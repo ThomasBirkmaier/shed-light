@@ -22,7 +22,6 @@ namespace shedloop {
 
 namespace {
 
-constexpr double max_song_seconds = 86'400.0;
 constexpr double max_level = 4.0;
 
 auto is_level(double level) -> bool { return level >= 0.0 && level <= max_level; }
@@ -146,6 +145,18 @@ auto Engine::set_drum_hits(std::span<const sl_drum_hit> hits) -> sl_status {
   }
   static_cast<void>(drums.release());
   return SL_STATUS_OK;
+}
+
+auto Engine::set_band_offset(double seconds) -> sl_status {
+  const std::optional<std::int64_t> frames = offset_frames(seconds, sample_rate_);
+  if (!frames.has_value()) {
+    return SL_STATUS_INVALID_ARGUMENT;
+  }
+  const std::scoped_lock<std::mutex> control{control_mutex_};
+  if (song_ == nullptr) {
+    return SL_STATUS_NO_SONG;
+  }
+  return send(SetBandOffset{.frames = *frames}) ? SL_STATUS_OK : SL_STATUS_BUSY;
 }
 
 auto Engine::set_click_track(const sl_click_track& click) -> sl_status {

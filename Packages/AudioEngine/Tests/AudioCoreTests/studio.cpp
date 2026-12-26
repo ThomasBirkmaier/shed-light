@@ -90,6 +90,10 @@ void Studio::set_next(const Round& round) const {
 
 void Studio::set_rate(double rate) const { require(sl_engine_set_rate(engine(), rate)); }
 
+void Studio::set_band_offset(double seconds) const {
+  require(sl_engine_set_band_offset(engine(), seconds));
+}
+
 void Studio::stop() const { require(sl_engine_stop(engine())); }
 
 void Studio::set_levels(double band, double drums, double click) const {
