@@ -5,6 +5,10 @@ strict: true
 included:
   - App
   - AppUITests
+  - Packages
+# The package manager generates these files.
+excluded:
+  - Packages/*/.build
 opt_in_rules:
   - all
 analyzer_rules:
@@ -16,16 +20,42 @@ disabled_rules:
   # it. Writing the word out would tell a reader nothing new.
   - explicit_acl
   - explicit_top_level_acl
+  # Contradicts redundant_string_enum_value, which forbids to repeat the name of a
+  # case as its raw value.
+  - explicit_enum_raw_value
   # Contradicts redundant_self, which allows `self` only where the compiler needs it.
   - explicit_self
+  # Contradicts the rule UseLetInEveryBoundCaseVariable of swift-format, which
+  # shows at each name that it is new.
+  - pattern_matching_keywords
   # Demands the library Nimble; XCTest checks the same without a dependency.
   - prefer_nimble
+  # Contradicts redundant_string_enum_value as well.
+  - raw_value_for_camel_cased_codable_enum
   # An empty deinit in every class would hide the one that releases something.
   - required_deinit
-# The value next to a local constant shows its type; properties name theirs.
+# The value next to a local constant shows its type; properties name theirs, unless
+# the value starts with the name of the type, which redundant_type_annotation
+# forbids to repeat.
 explicit_type_interface:
+  allow_redundancy: true
   excluded:
     - local
+# Coordinates have no better names, and those of Apple are the same. The
+# protocol Identifiable asks for the name `id`.
+identifier_name:
+  excluded:
+    - id
+    - x
+    - y
 # By default it looks only into closures.
 redundant_self:
   only_in_closures: false
+# SwiftLint has no rule for a test that checks nothing and therefore always passes.
+custom_rules:
+  test_without_expectation:
+    name: Test Without Expectation
+    message: Every test needs an expectation, or else it always passes
+    regex: '@Test\b(?:(?!\n(?: {4})?\}|#expect\b|#require\b)[\s\S])*\n(?: {4})?\}'
+    included:
+      - Packages/.*/Tests/.*\.swift
