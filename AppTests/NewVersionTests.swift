@@ -64,14 +64,14 @@ struct NewVersionTests {
     @Test("[SR-fec05e/AK-c054] replaces the audio file alone by another one and measures its start again")
     func replacesRecording() async throws {
         let before: SongShelf.OpenedSong = try await shelf.open(song)
-        let delay: Double = 0.23
+        let delay: Double = 0.05
         let files: URL = try folder.writeSong("Band final", lateBy: delay)
 
         let again: SongShelf.OpenedSong = try await replace(with: [files.appendingPathExtension("wav")])
 
         #expect(again.song.score.notes == before.song.score.notes)
         #expect(again.recordings.band.left != before.recordings.band.left)
-        #expect(abs(again.record.audioOffset - delay) < 0.005)
+        #expect(abs(again.record.placement.audioOffset - delay) < 0.005)
         #expect(again.record.edits == record.edits)
     }
 
@@ -87,7 +87,7 @@ struct NewVersionTests {
 
     @Test("[SR-887067/AK-qjr4] finds the song of an audio file that comes alone")
     func findsSongOfRecording() async throws {
-        let delay: Double = 0.23
+        let delay: Double = 0.05
         let tray: ImportTray = folder.tray(for: shelf)
         let files: URL = try folder.writeSong("New/Song", lateBy: delay)
         let other: URL = try folder.writeSong("New/Other", lateBy: delay)
@@ -97,7 +97,7 @@ struct NewVersionTests {
         #expect(tray.leftovers.map(\.name) == ["Other"])
         let draft: ImportDraft = try #require(tray.ready.first)
         #expect(try shelf.add(draft, drumMap: tray.drumMap) == song)
-        #expect(abs(try shelf.record(of: song).audioOffset - delay) < 0.005)
+        #expect(abs(try shelf.record(of: song).placement.audioOffset - delay) < 0.005)
     }
 
     @Test("[SR-fec05e/AK-pdyg] keeps the drum map of the song and adds a new key to it alone")

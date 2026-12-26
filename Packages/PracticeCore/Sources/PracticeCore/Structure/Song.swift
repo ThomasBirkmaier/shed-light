@@ -11,7 +11,13 @@ public struct Song: Hashable, Sendable {
     /// can last a moment longer.
     private static let audioOverhang: Double = 0.05
 
-    /// The score that the song follows from.
+    /// The score of the MIDI file, before it has a place in the recording.
+    let file: Score
+
+    /// The place of the MIDI file in the recording.
+    public let placement: SongPlacement
+
+    /// The score that the song follows from: the MIDI file behind the empty bars of its placement.
     public let score: Score
 
     /// The length of the audio in seconds, if it is known.
@@ -20,7 +26,7 @@ public struct Song: Hashable, Sendable {
     /// The changes of the drummer.
     public let edits: SongEdits
 
-    /// The bars as the MIDI file counts them.
+    /// The bars with the time signatures of the MIDI file, from the empty bars before it on.
     public let bars: [Bar]
 
     /// The bars as a drummer counts them.
@@ -47,19 +53,21 @@ public struct Song: Hashable, Sendable {
     /// The length of the song in seconds at its original tempo.
     public var duration: Double { tempoMap.seconds(at: end) }
 
-    /// Creates the song of a score.
+    /// Creates the song of a MIDI file at its place in the recording.
     ///
     /// The song ends with the bar that holds the last stroke or the end of the audio, whichever comes later.
-    public init(score: Score, audioDuration: Double?, edits: SongEdits) {
-        let lastStroke: Position = score.notes.last?.position.nearestSixtyFourth.advanced(by: 1) ?? .zero
+    public init(file: Score, placement: SongPlacement, audioDuration: Double?, edits: SongEdits) {
+        let placed: Score = file.behind(placement.leadIn)
+        let lastStroke: Position = placed.notes.last?.position.nearestSixtyFourth.advanced(by: 1) ?? .zero
         let audioEnd: Position =
-            audioDuration.map { seconds in score.tempoMap.position(atSeconds: seconds - Self.audioOverhang) }
-            ?? .zero
+            audioDuration.map { seconds in
+                placed.tempoMap.position(atSeconds: seconds - placement.audioOffset - Self.audioOverhang)
+            } ?? .zero
         let latest: Position = max(lastStroke, audioEnd)
         var starts: [SectionStart] = []
-        let barGrid: BarGrid = .init(meterChanges: score.meterChanges, end: latest) { grid in
+        let barGrid: BarGrid = .init(meterChanges: placed.meterChanges, end: latest) { grid in
             starts = SectionStart.all(
-                markers: score.markers,
+                markers: placed.markers,
                 edits: edits,
                 grid: grid,
                 end: grid.bars.last?.range.upperBound ?? .zero
@@ -67,18 +75,19 @@ public struct Song: Hashable, Sendable {
             return Set(starts.map(\.position))
         }
         let strokes: [ArraySlice<DrumNote>] = barGrid.practiceBars.map { bar in
-            score.notes.counted(in: bar.range)
+            placed.notes.counted(in: bar.range)
         }
         let outline: [Section] = Self.outline(starts: starts, bars: barGrid.practiceBars)
-        let finder: FillFinder = .init(bars: barGrid.practiceBars, notes: strokes)
-        let fills: [PositionRange] = outline.flatMap { section in finder.fills(in: section.bars) }
-        self.score = score
+        let fills: [PositionRange] = Self.fills(in: outline, bars: barGrid.practiceBars, notes: strokes)
+        self.file = file
+        self.placement = placement
+        score = placed
         self.audioDuration = audioDuration
         self.edits = edits
         bars = barGrid.bars
         practiceBars = barGrid.practiceBars
         sections = Self.withGrooves(outline, bars: barGrid.practiceBars, notes: strokes, fills: fills)
-        spots = SpotList(notes: score.notes, bars: barGrid.practiceBars, sections: outline)
+        spots = SpotList(notes: placed.notes, bars: barGrid.practiceBars, sections: outline)
             .spots(fills: fills, edits: edits)
         rests = Self.rests(in: strokes)
     }
@@ -98,6 +107,23 @@ public struct Song: Hashable, Sendable {
                 range: start.position..<next,
                 bars: first..<bars.firstIndex(atOrAfter: next, by: \.range.lowerBound),
                 groove: nil
+            )
+        }
+    }
+
+    /// Returns the fills of all sections.
+    ///
+    /// The bars before the first stroke belong to no beat, so they must not count when bars are compared.
+    private static func fills(
+        in sections: [Section],
+        bars: [PracticeBar],
+        notes: [ArraySlice<DrumNote>]
+    ) -> [PositionRange] {
+        let first: Int = notes.firstIndex { strokes in !strokes.isEmpty } ?? notes.count
+        let finder: FillFinder = .init(bars: Array(bars[first...]), notes: Array(notes[first...]))
+        return sections.flatMap { section in
+            finder.fills(
+                in: max(section.bars.lowerBound - first, 0)..<max(section.bars.upperBound - first, 0)
             )
         }
     }
@@ -138,8 +164,11 @@ public struct Song: Hashable, Sendable {
     }
 
     /// Returns the same song with other changes of the drummer.
-    public func with(edits: SongEdits) -> Self {
-        Self(score: score, audioDuration: audioDuration, edits: edits)
+    public func with(edits: SongEdits) -> Self { with(edits: edits, placement: placement) }
+
+    /// Returns the same song with other changes of the drummer and at another place in the recording.
+    func with(edits: SongEdits, placement: SongPlacement) -> Self {
+        Self(file: file, placement: placement, audioDuration: audioDuration, edits: edits)
     }
 
     /// Returns the strokes in the given stretch.

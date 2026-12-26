@@ -14,8 +14,10 @@ struct ImportFindings {
         var id: String { text }
     }
 
-    /// The number of milliseconds in a second.
-    private static let milliseconds: Double = 1_000
+    /// The shortest distance that the drummer reads, in seconds.
+    private static let shortestDistance: Double = 0.01
+    /// The number of digits behind the point of such a distance.
+    private static let distanceDigits: Int = 2
 
     /// The lines from top to bottom.
     let list: [Finding]
@@ -63,21 +65,23 @@ struct ImportFindings {
         .compactMap(\.self)
     }
 
-    /// Describes how the recording lies to the MIDI file.
+    /// Describes where the MIDI file starts in the recording.
     private static func finding(for alignment: AudioAlignment) -> Finding {
         guard alignment.isReliable else {
             return Finding(
-                text:
-                    "The app cannot tell whether the audio and the MIDI file start together. Please listen.",
+                text: "The app is not sure where the MIDI file starts in the audio. Please listen.",
                 isFine: false
             )
         }
-        let distance: Int = .init((abs(alignment.offset) * milliseconds).rounded())
-        guard distance > 0 else {
+        let distance: Double = abs(alignment.offset)
+        guard distance >= shortestDistance else {
             return Finding(text: "The audio and the MIDI file start together", isFine: true)
         }
-        let direction: String = alignment.offset > 0 ? "late" : "early"
-        let text: String = "The audio starts \(distance) ms \(direction); the app makes up for it"
+        let seconds: String = distance.formatted(.number.precision(.fractionLength(distanceDigits)))
+        let text: String =
+            alignment.offset > 0
+            ? "The MIDI file starts \(seconds) seconds into the audio"
+            : "The audio starts \(seconds) seconds into the MIDI file"
         return Finding(text: text, isFine: true)
     }
 

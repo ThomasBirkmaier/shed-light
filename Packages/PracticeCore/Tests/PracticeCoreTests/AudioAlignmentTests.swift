@@ -85,6 +85,7 @@ struct AudioAlignmentTests {
     func likelyShift(tempo: Int) {
         let alignment = Self.alignment(of: Self.oneBeat, tempo: tempo, shift: 0.108)
 
+        #expect(alignment.isFound)
         #expect(!alignment.isReliable)
         #expect(abs(alignment.offset - 0.108) <= 0.005)
     }
@@ -120,6 +121,7 @@ struct AudioAlignmentTests {
         #expect(other.alignment(with: Self.song) == .unknown)
         #expect(AudioAlignment.measure(Self.song, against: silence) == .unknown)
         #expect(AudioAlignment.unknown.offset == 0)
+        #expect(!AudioAlignment.unknown.isFound)
         #expect(!AudioAlignment.unknown.isReliable)
     }
 }

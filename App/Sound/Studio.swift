@@ -96,7 +96,7 @@ final class Studio {
         let song: AudioEngine.Song = EngineTranslation.song(
             session.song,
             click: click,
-            offset: session.record.audioOffset
+            offset: session.record.placement.audioOffset
         )
         try await Self.load(song, recordings: recordings, into: engine)
         hasDrums = !recordings.drums.left.isEmpty

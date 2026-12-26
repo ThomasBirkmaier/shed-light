@@ -1,6 +1,6 @@
-/// The bars of a song, once as the MIDI file counts them and once as a drummer counts them.
+/// The bars of a song, once with the time signatures of the MIDI file and once as a drummer counts them.
 struct BarGrid: Hashable {
-    /// The bars of the MIDI file.
+    /// The bars with the time signatures of the MIDI file.
     let bars: [Bar]
 
     /// The bars that a drummer counts.

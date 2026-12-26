@@ -42,4 +42,23 @@ public struct SongEdits: Hashable, Codable, Sendable {
             removedMarkers: try container.decode(Set<Position>.self, forKey: .removedMarkers)
         )
     }
+
+    /// Returns the changes at other places; those without a new place are gone.
+    func moved(to newPlace: (Position) -> Position?) -> Self { moved(spotsTo: newPlace, markersTo: newPlace) }
+
+    /// Returns the changes with the fills and the section starts at other places; those without a new one are gone.
+    func moved(
+        spotsTo newSpot: (Position) -> Position?,
+        markersTo newMarker: (Position) -> Position?
+    ) -> Self {
+        Self(
+            removedSpots: Set(
+                removedSpots.compactMap { spot in newSpot(spot.start).map(SpotID.init(start:)) }
+            ),
+            addedMarkers: addedMarkers.compactMap { marker in
+                newMarker(marker.position).map { place in Marker(position: place, name: marker.name) }
+            },
+            removedMarkers: Set(removedMarkers.compactMap(newMarker))
+        )
+    }
 }

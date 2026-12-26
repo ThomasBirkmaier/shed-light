@@ -5,20 +5,22 @@ public struct SongRecord: Hashable, Codable, Sendable {
         case drumMap
         case edits
         case otherTempoRatio
+        case placement
         case tempoRatio
         case version
     }
 
     /// The version of the stored form.
     ///
-    /// Version 1 had a tempo and a best tempo for each place instead of one tempo for the song.
-    public static let version: Int = 2
+    /// Version 1 had a tempo and a best tempo for each place instead of one tempo for the song. Up to version 2, the
+    /// song started with the MIDI file.
+    public static let version: Int = 3
 
     /// The record of a song that nobody has practised yet.
-    public static let new: Self = .init(audioOffset: 0, drumMap: nil, edits: .unchanged)
+    public static let new: Self = .init(placement: .unmeasured, drumMap: nil, edits: .unchanged)
 
-    /// The second of the audio at which the song starts; it is negative if the audio starts later than the song.
-    public var audioOffset: Double
+    /// The place of the MIDI file in the recording.
+    public internal(set) var placement: SongPlacement
 
     /// The map for the keys of the MIDI file, or nothing if the map of the library holds.
     public var drumMap: DrumMap?
@@ -33,8 +35,8 @@ public struct SongRecord: Hashable, Codable, Sendable {
     private(set) var otherTempoRatio: Double?
 
     /// Creates a record of a song at its original tempo.
-    init(audioOffset: Double, drumMap: DrumMap?, edits: SongEdits) {
-        self.audioOffset = audioOffset
+    init(placement: SongPlacement, drumMap: DrumMap?, edits: SongEdits) {
+        self.placement = placement
         self.drumMap = drumMap
         self.edits = edits
     }
@@ -47,7 +49,11 @@ public struct SongRecord: Hashable, Codable, Sendable {
             throw StoredDataError.newerVersion(storedVersion)
         }
         self.init(
-            audioOffset: try container.decode(Double.self, forKey: .audioOffset),
+            placement: try container.decodeIfPresent(SongPlacement.self, forKey: .placement)
+                ?? .init(
+                    oldOffset: container.decode(Double.self, forKey: .audioOffset),
+                    codingPath: decoder.codingPath
+                ),
             drumMap: try container.decodeIfPresent(DrumMap.self, forKey: .drumMap),
             edits: try container.decode(SongEdits.self, forKey: .edits)
         )
@@ -68,11 +74,32 @@ public struct SongRecord: Hashable, Codable, Sendable {
     public func encode(to encoder: any Encoder) throws {
         var container: KeyedEncodingContainer<CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(Self.version, forKey: .version)
-        try container.encode(audioOffset, forKey: .audioOffset)
+        try container.encode(placement, forKey: .placement)
         try container.encodeIfPresent(drumMap, forKey: .drumMap)
         try container.encode(edits, forKey: .edits)
         try container.encode(tempoRatio, forKey: .tempoRatio)
         try container.encodeIfPresent(otherTempoRatio, forKey: .otherTempoRatio)
+    }
+
+    /// Takes the place of a song that comes from another MIDI file than before.
+    ///
+    /// The new file has the strokes at the same places of the recording as the old one, so the changes of the drummer
+    /// stay there. If the place of the old file is not known, they go with the strokes.
+    public mutating func replaceFile(with song: Song) {
+        guard placement.isKnown else {
+            move(with: song)
+            return
+        }
+        edits = FileChange(from: placement, to: song).kept(edits)
+        placement = song.placement
+    }
+
+    /// Takes the new place of a song that comes from the same MIDI file as before.
+    ///
+    /// The changes of the drummer go with the strokes.
+    public mutating func move(with song: Song) {
+        edits = PlacementChange(from: placement, to: song.placement, of: song.file).moved(edits)
+        placement = song.placement
     }
 
     /// Remembers the tempo at which the song plays from now on.

@@ -41,13 +41,31 @@ struct StorageTests {
             .removeSectionStart(3),
             .removeSpot(Self.song.spots[0].id)
         )
-        session.record.audioOffset = 0.112
+        session.record.placement = SongPlacement(
+            leadIn: 61_440,
+            audioOffset: 0.112,
+            start: 2.112,
+            source: .byHand,
+            measuredStart: 2.1
+        )
         session.record.drumMap = DrumMap.generalMIDI.assigning(.china, toKey: 60)
 
         #expect(try Self.reread(session.record) == session.record)
         #expect(session.record != .new)
         #expect(try Self.reread(SongRecord.new) == .new)
         #expect(try Self.reread(session.after(.toggleTempo).record).tempoRatio == 0.75)
+    }
+
+    @Test("[SR-ce4c4b/AK-sxxx] remembers that the drummer set the place of the strokes")
+    func placeByHand() throws {
+        let session = PracticeSession.new(Self.song).after(.moveStrokes(.beats(5)))
+        let record = try Self.reread(session.record)
+        let opened = PracticeSession(song: Self.song, record: record, settings: .standard)
+
+        #expect(record == session.record)
+        #expect(record.placement.source == .byHand)
+        #expect(opened.song.firstStrokeBar == 2)
+        #expect(opened.song == session.song)
     }
 
     @Test("[SR-223073/AK-gn80] reads the record of a song that had loops and a tempo for each place")
@@ -69,10 +87,20 @@ struct StorageTests {
         let record = try Self.read(SongRecord.self, stored)
         let session = PracticeSession(song: Self.song, record: record, settings: .standard)
 
-        #expect(record.audioOffset == 0.5)
         #expect(record.tempoRatio == 1)
         #expect(record.edits.removedSpots == [removed])
         #expect(session.song.spots.map(\.id) == [Self.song.spots[1].id])
+    }
+
+    @Test("[SR-223073/AK-cq40] reads the shift that an older version stored", arguments: [1, 2])
+    func oldPlace(version: Int) throws {
+        let edits = #""edits": {"addedMarkers": [], "removedMarkers": [], "removedSpots": []}"#
+        let record = try Self.read(
+            SongRecord.self,
+            #"{"version": \#(version), "audioOffset": 0.5, "tempoRatio": 1, \#(edits)}"#
+        )
+
+        #expect(record.placement == SongPlacement(leadIn: 0, audioOffset: 0.5, source: .unmeasured))
     }
 
     @Test("[SR-223073/AK-sjjx] reads back the settings")
@@ -122,9 +150,10 @@ struct StorageTests {
         let stored = [try JSONEncoder().encode(SongRecord.new), try JSONEncoder().encode(Library.empty)]
             .compactMap { data in String(data: data, encoding: .utf8) }
 
-        #expect(stored.count { text in text.contains(#""version":2"#) } == 2)
-        #expect(throws: StoredDataError.newerVersion(3)) {
-            try Self.read(SongRecord.self, #"{"version": 3}"#)
+        #expect(stored.count { text in text.contains(#""version":3"#) } == 1)
+        #expect(stored.count { text in text.contains(#""version":2"#) } == 1)
+        #expect(throws: StoredDataError.newerVersion(4)) {
+            try Self.read(SongRecord.self, #"{"version": 4}"#)
         }
         #expect(throws: StoredDataError.newerVersion(9)) {
             try Self.read(Library.self, #"{"version": 9}"#)
@@ -139,6 +168,34 @@ struct StorageTests {
 
             #expect(damaged != new)
             #expect(throws: DecodingError.self) { try Self.read(SongRecord.self, damaged) }
+        }
+    }
+
+    @Test(
+        "[SR-34f17a/AK-xfpj] refuses a place that no MIDI file can have",
+        arguments: [
+            SongPlacement(leadIn: -1, audioOffset: 0, source: .byHand),
+            SongPlacement(leadIn: .max, audioOffset: 0, source: .byHand),
+            SongPlacement(leadIn: 0, audioOffset: 86_401, source: .byHand),
+            SongPlacement(leadIn: 0, audioOffset: -86_401, source: .byHand),
+            SongPlacement(leadIn: 0, audioOffset: 0, start: 86_401, source: .byHand, measuredStart: 0),
+            SongPlacement(leadIn: 0, audioOffset: 0, start: 0, source: .byHand, measuredStart: 86_401)
+        ]
+    )
+    func damagedPlace(placement: SongPlacement) throws {
+        var record = SongRecord.new
+        record.placement = placement
+        let stored = try JSONEncoder().encode(record)
+
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(SongRecord.self, from: stored) }
+    }
+
+    @Test("[SR-34f17a/AK-xfpj] refuses an old shift that no recording can have")
+    func damagedShift() {
+        let edits = #""edits": {"addedMarkers": [], "removedMarkers": [], "removedSpots": []}"#
+
+        #expect(throws: DecodingError.self) {
+            try Self.read(SongRecord.self, #"{"version": 2, "audioOffset": 90000, \#(edits)}"#)
         }
     }
 

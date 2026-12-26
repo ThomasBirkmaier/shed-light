@@ -72,6 +72,79 @@ struct SongShelfTests {
         #expect(!again.recordings.band.left.isEmpty)
     }
 
+    /// Takes a song with its recording into a library and adds a section start in bar 5.
+    private func addSong(_ files: URL, to shelf: SongShelf) async throws -> LibrarySong.ID {
+        let (draft, tray): (ImportDraft, ImportTray) = try await draft(
+            [files.appendingPathExtension("mid"), files.appendingPathExtension("wav")],
+            for: shelf
+        )
+        let id: LibrarySong.ID = try #require(try shelf.add(draft, drumMap: tray.drumMap))
+        let opened: SongShelf.OpenedSong = try await shelf.open(id)
+        var session: PracticeSession = .init(song: opened.song, record: opened.record, settings: .standard)
+        _ = session.handle(.addSectionStart(opened.song.practiceBars[4].range.lowerBound, name: "Riff"))
+        try shelf.save(session, of: id)
+        return id
+    }
+
+    /// Returns the number of the bar in which the section that the drummer added starts.
+    private func sectionBar(in id: LibrarySong.ID, of shelf: SongShelf) async throws -> Int? {
+        let song: PracticeCore.Song = try await shelf.open(id).song
+        let section: Section? = song.sections.first { section in section.name == "Riff" }
+        return song.practiceBars.first { bar in bar.range.lowerBound == section?.range.lowerBound }?.number
+    }
+
+    @Test("[SR-887067/AK-rkdr] keeps a section at its stroke in a recording with more bars")
+    func keepsStrokeOfSection() async throws {
+        let shelf: SongShelf = try .init(store: store)
+        let id: LibrarySong.ID = try await addSong(try folder.writeSong("Song", lateBy: 0.11), to: shelf)
+        #expect(try await sectionBar(in: id, of: shelf) == 5)
+
+        let song: URL = try folder.writeSong("Song", lateBy: 4.11)
+        let (second, tray): (ImportDraft, ImportTray) = try await draft(
+            [song.appendingPathExtension("mid"), song.appendingPathExtension("wav")],
+            for: shelf
+        )
+        _ = try shelf.add(second, drumMap: tray.drumMap)
+
+        #expect(try await sectionBar(in: id, of: shelf) == 7)
+    }
+
+    @Test("[SR-887067/AK-jzpm] keeps a section at its bar when a new MIDI file starts earlier")
+    func keepsBarOfSection() async throws {
+        let shelf: SongShelf = try .init(store: store)
+        let id: LibrarySong.ID = try await addSong(try folder.writeSong("Song", lateBy: 4.11), to: shelf)
+        #expect(try await sectionBar(in: id, of: shelf) == 5)
+
+        let beats: Int = 4
+        let rests: [Int] = Array(0..<beats) + WorkFolder.rests.map { beat in beat + beats }
+        let midi: URL = try folder.write(
+            MIDIFile.bytes(bars: 9, keys: [], rests: Set(rests)),
+            to: "Song.mid"
+        )
+        let (second, tray): (ImportDraft, ImportTray) = try await draft([midi], for: shelf)
+        _ = try shelf.add(second, drumMap: tray.drumMap)
+
+        #expect(try await shelf.open(id).song.practiceBars.count == 10)
+        #expect(try await sectionBar(in: id, of: shelf) == 5)
+    }
+
+    @Test("[SR-7c8327/AK-d7n4] gives a song of an older version of the app its empty bars")
+    func placesOldSong() async throws {
+        let shelf: SongShelf = try .init(store: store)
+        let id: LibrarySong.ID = try await addSong(try folder.writeSong("Song", lateBy: 4.11), to: shelf)
+        let edits: String = #"{"addedMarkers": [], "removedMarkers": [], "removedSpots": []}"#
+        try folder.write(
+            Array(#"{"version": 2, "audioOffset": 0.11, "edits": \#(edits)}"#.utf8),
+            to: "Store/songs/\(id.uuidString)/record.json"
+        )
+
+        let opened: SongShelf.OpenedSong = try await shelf.open(id)
+
+        #expect(opened.song.practiceBars.count == 10)
+        #expect(opened.record.placement.source == .measured)
+        #expect(try SongShelf(store: store).record(of: id) == opened.record)
+    }
+
     @Test("[SR-887067/AK-qfrw] makes a second song of files with the same name if the drummer wants so")
     func addsSecondSong() async throws {
         let shelf: SongShelf = try .init(store: store)

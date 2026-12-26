@@ -109,9 +109,7 @@ final class AppModel {
         await attempt { [self] in
             let record: SongRecord = try store.demoRecord() ?? .new
             let song: PracticeCore.Song = .init(
-                score: DemoSong.score,
-                audioDuration: nil,
-                edits: record.edits
+                file: DemoSong.score, placement: record.placement, audioDuration: nil, edits: record.edits
             )
             try await show(
                 PracticeSession(song: song, record: record, settings: settings.practice),

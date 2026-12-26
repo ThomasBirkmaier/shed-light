@@ -30,6 +30,14 @@ final class SongShelf {
         library = try store.library() ?? .empty
     }
 
+    /// Tells whether two files have the same content.
+    private static func isEqual(_ first: URL, _ second: URL) -> Bool {
+        FileManager.default.contentsEqual(
+            atPath: first.path(percentEncoded: false),
+            andPath: second.path(percentEncoded: false)
+        )
+    }
+
     /// Takes a song out of a tray into the library.
     ///
     /// - Parameters:
@@ -46,9 +54,13 @@ final class SongShelf {
         let earlier: LibrarySong.ID? = draft.replaced.flatMap { song in library.song(song.id) }?.id
         // A new export of a song keeps the changes and the progress of the drummer.
         var record: SongRecord = try earlier.flatMap(store.record) ?? .new
-        record.audioOffset = reading.alignment?.offset ?? 0
         if record.drumMap != nil {
             record.drumMap = draft.ownDrumMap
+        }
+        if let midi: URL = try earlier.map(store.files)?.midi, Self.isEqual(midi, draft.files.midi) {
+            record.move(with: reading.song)
+        } else {
+            record.replaceFile(with: reading.song)
         }
         let summary: SongSummary = .init(of: reading.song.with(edits: record.edits))
         let id: LibrarySong.ID = earlier ?? changed.addSong(draft.files, summary: summary)
@@ -84,11 +96,13 @@ final class SongShelf {
     /// - Returns: The facts, or nothing if there is no such song.
     func earlierVersion(of id: LibrarySong.ID) -> EarlierVersion? {
         library.song(id).map { song in
-            EarlierVersion(
+            let record: SongRecord? = try? store.record(of: id)
+            return EarlierVersion(
                 id: id,
                 title: song.title,
                 files: try? store.files(of: id),
-                drumMap: (try? store.record(of: id))?.drumMap
+                drumMap: record?.drumMap,
+                placement: record?.placement ?? .unmeasured
             )
         }
     }
@@ -100,27 +114,26 @@ final class SongShelf {
     /// - Throws: The reason why the app cannot read the files of the song.
     func open(_ id: LibrarySong.ID) async throws -> OpenedSong {
         let files: SongFiles = try store.files(of: id)
-        let record: SongRecord = try store.record(of: id) ?? .new
+        // The drums alone tell best where the strokes lie, and both recordings start at the same moment.
+        if let recording: URL = files.drums ?? files.audio {
+            try await place(id, in: recording)
+        }
+        let record: SongRecord = try record(of: id)
         let recordings: SongRecordings = try await .read(from: files)
         let song: Song = try await SongReader.read(
             files.midi,
             duration: recordings.duration,
             drumMap: record.drumMap ?? library.drumMap,
-            edits: record.edits
+            record: record
         )
+        try keepSummary(of: song, for: id)
         return OpenedSong(song: song, record: record, recordings: recordings)
     }
 
     /// Keeps the changes and the progress in a song.
     func save(_ session: PracticeSession, of id: LibrarySong.ID) throws {
         try store.save(session.record, of: id)
-        let summary: SongSummary = .init(of: session.song)
-        guard library.song(id)?.summary != summary else {
-            return
-        }
-        var changed: Library = library
-        changed.update(id, summary: summary)
-        try keep(changed)
+        try keepSummary(of: session.song, for: id)
     }
 
     /// Reads the changes and the progress in a song.
@@ -141,7 +154,7 @@ final class SongShelf {
             try store.files(of: id).midi,
             duration: nil,
             drumMap: try record(of: id).drumMap ?? library.drumMap,
-            edits: .unchanged
+            record: .new
         )
         return song.score.source.keys
     }
@@ -179,6 +192,37 @@ final class SongShelf {
         changed.remove(song: id)
         try keep(changed)
         try store.remove(id)
+    }
+
+    /// Finds the place of a MIDI file in the recording if nobody has looked for it yet.
+    ///
+    /// Older versions of the app started each song with its MIDI file.
+    private func place(_ id: LibrarySong.ID, in audio: URL) async throws {
+        let last: SongRecord = try record(of: id)
+        guard last.placement.source == .unmeasured else {
+            return
+        }
+        let reading: SongReading = try await SongReader.read(
+            try store.files(of: id).midi,
+            recording: try await .listen(to: audio),
+            drumMap: last.drumMap ?? library.drumMap,
+            after: last.placement
+        )
+        // The drummer can have changed the song in the meantime.
+        var record: SongRecord = try record(of: id)
+        record.move(with: reading.song)
+        try store.save(record, of: id)
+    }
+
+    /// Keeps what the list shows about a song.
+    private func keepSummary(of song: Song, for id: LibrarySong.ID) throws {
+        let summary: SongSummary = .init(of: song)
+        guard library.song(id)?.summary != summary else {
+            return
+        }
+        var changed: Library = library
+        changed.update(id, summary: summary)
+        try keep(changed)
     }
 
     /// Keeps a changed list.

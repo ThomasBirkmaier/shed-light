@@ -36,13 +36,13 @@ public struct ImportReport: Hashable, Sendable {
     /// The number of those parts that count as drums.
     public let drumPartCount: Int
 
-    /// The number of bars as the MIDI file counts them.
+    /// The number of bars with the time signatures of the MIDI file, with the empty bars before it.
     public let barCount: Int
 
     /// The number of bars as a drummer counts them.
     public let practiceBarCount: Int
 
-    /// The different time signatures of the file in the order in which they occur.
+    /// The different time signatures of the song in the order in which they occur.
     public let timeSignatures: [TimeSignature]
 
     /// The number of stretches with a tempo of their own.

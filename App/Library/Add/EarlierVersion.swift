@@ -10,4 +10,6 @@ struct EarlierVersion: Equatable {
     let files: SongFiles?
     /// The drum of each key in this song, or nothing if the song uses the drum map for all songs.
     let drumMap: DrumMap?
+    /// The place of the MIDI file in the recording.
+    let placement: SongPlacement
 }
