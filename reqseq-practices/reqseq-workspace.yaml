@@ -16,6 +16,7 @@ repositories:
   - { name: input-validation, url: "", path: packages/input-validation }
   - { name: moments, url: "", path: packages/moments }
   - { name: neutral-text, url: "", path: packages/neutral-text }
+  - { name: practice-authoring, url: "", path: packages/practice-authoring }
   - { name: reqseq-requirement-writing, url: "", path: packages/reqseq-requirement-writing }
   - { name: requirement-writing, url: "", path: packages/requirement-writing }
   - { name: requirements, url: "", path: packages/requirements }
