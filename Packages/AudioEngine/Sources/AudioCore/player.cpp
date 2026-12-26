@@ -95,7 +95,7 @@ void Player::carry_out(const Command& command) SHEDLOOP_REALTIME {
   } else if (const auto* const clicks = std::get_if<SetClicks>(&command)) {
     give_back(clicks_);
     clicks_ = clicks->clicks;
-    find_click(std::max(leg_.start, std::nextafter(position() - leg_.rate, position())));
+    find_click();
   } else if (const auto* const offset = std::get_if<SetBandOffset>(&command)) {
     set_band_offset(offset->frames);
   } else if (const auto* const play_round = std::get_if<Play>(&command)) {
@@ -355,7 +355,8 @@ void Player::land(const Jump& jump) SHEDLOOP_REALTIME {
     recordings_.change_rate(leg_.first_position, leg_.rate, fade_frames_);
   }
   next_count_in_beat_ = 0;
-  find_click(leg_.start);
+  clicks_due_from_ = leg_.start;
+  find_click();
   write_anchor();
 }
 
@@ -439,6 +440,7 @@ void Player::trigger_clicks(double last_position, std::size_t frames) SHEDLOOP_R
       }
     }
   }
+  clicks_due_from_ = std::nextafter(last_position, std::numeric_limits<double>::max());
 }
 
 auto Player::delay_to(double target, std::size_t frames) const SHEDLOOP_REALTIME -> std::size_t {
@@ -455,12 +457,13 @@ auto Player::sounds(const ClickPart::Click& click) const SHEDLOOP_REALTIME -> bo
          (clicks_->between() == SL_BETWEEN_WHEN_SLOW && seconds >= slow_seconds);
 }
 
-void Player::find_click(double from) SHEDLOOP_REALTIME {
+void Player::find_click() SHEDLOOP_REALTIME {
   next_click_ = 0;
   if (clicks_ != nullptr) {
     const auto clicks = clicks_->clicks();
     next_click_ = static_cast<std::size_t>(
-        std::ranges::lower_bound(clicks, from, {}, &ClickPart::Click::position) - clicks.begin());
+        std::ranges::lower_bound(clicks, clicks_due_from_, {}, &ClickPart::Click::position) -
+        clicks.begin());
   }
 }
 

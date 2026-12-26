@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <array>
 #include <catch_amalgamated.hpp>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -97,6 +98,40 @@ TEST_CASE("[SR-3b9e0f/AK-tp2t] The click follows another click track at once") {
   CHECK(kinds_of(clicks) == "1xxx1xx");
   REQUIRE(clicks.size() == 7);
   CHECK(is_grid(std::span{clicks}.subspan(2), 0.5 * static_cast<double>(quarter_frames)));
+}
+
+TEST_CASE("[SR-3b9e0f/AK-hhnk] The same click track again changes no sample") {
+  constexpr double rate = 0.9;
+  // The round starts after two fades of 8 ms.
+  constexpr std::int64_t start = 768;
+  const double next_rate = GENERATE(0.4, 1.5);
+  // At these tempos, beats lie between two frames.
+  const std::int32_t tempo = GENERATE(range(451'100, 451'108));
+  const double beat = tempo * 1.0e-6 * studio::sample_rate / rate;
+  // Around the second beat, and while the sound already moves back to the start.
+  const auto second = std::llround(beat);
+  const std::int64_t moment =
+      start + GENERATE_COPY(range(second - 2, second + 3), values({(2 * second) - 192}));
+  Song song;
+  song.tempo_changes = {{.tick = 0, .microseconds_per_quarter = tempo}};
+  Studio with;
+  Studio without;
+  for (Studio* const studio : {&with, &without}) {
+    studio->load(song);
+    studio->play({.ranges = {{.start = 0, .end = std::int64_t{2} * quarter}},
+                  .rate = rate,
+                  .repeats = true});
+    studio->render(moment);
+    studio->set_rate(next_rate);
+  }
+  const sl_click_track click = song.click();
+  CHECK(sl_engine_set_click_track(with.engine(), &click) == SL_STATUS_OK);
+  for (Studio* const studio : {&with, &without}) {
+    studio->render(quarter_frames / 2);
+  }
+  CAPTURE(next_rate, tempo, moment);
+  const bool is_same = with.sound().left == without.sound().left;
+  CHECK(is_same);
 }
 
 TEST_CASE("[SR-836f86/AK-jw82] The first beat of a bar has its own click") {
