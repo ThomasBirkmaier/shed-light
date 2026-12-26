@@ -7,16 +7,13 @@ import Testing
 struct StylesTests {
     /// A stage on which the rows have their usual size.
     private static let stage = Stage(width: 412, height: 520)
+    /// The width of a sixteenth note in points.
+    private static let scale: Double = 22
 
     /// The picture of a bar in a style.
     private static func picture(of tab: Tab, in style: NotationStyle) throws -> any RowPicture {
         let song = TabSong([tab])
-        let layout = StageLayout(
-            excerpt: Excerpt(range: song.range, measures: song.measures, fills: song.fills, visibility: .all),
-            score: song.score,
-            stage: stage,
-            style: style
-        )
+        let layout = song.layout(visibility: .all, stage: stage, style: style, scale: scale)
         return style.picture(of: try #require(layout.rows.first))
     }
 
@@ -29,7 +26,7 @@ struct StylesTests {
     func heights() throws {
         let bar = Tab.groove([.snare: "X---", .kick: "X---"])
         let middles = try NotationStyle.allCases.map { style in
-            try Self.picture(of: bar, in: style).ground(during: nil).compactMap { mark -> Double? in
+            try Self.picture(of: bar, in: style).names().compactMap { mark -> Double? in
                 if case .label(let label) = mark, ["Kick", "Snare"].contains(label.text) {
                     return label.origin.y
                 }
@@ -48,7 +45,7 @@ struct StylesTests {
             in: .handPath
         )
 
-        #expect(Self.boxes(of: Palette.handPath.tint, in: picture).count == 7)
+        #expect(Self.boxes(of: Palette.handPath, in: picture).count == 7)
     }
 
     @Test("[SR-f71d30/AK-n7rb] lets the hands rest")
@@ -58,7 +55,7 @@ struct StylesTests {
             in: .handPath
         )
 
-        #expect(Self.boxes(of: Palette.handPath.tint, in: picture).isEmpty)
+        #expect(Self.boxes(of: Palette.handPath, in: picture).isEmpty)
     }
 
     @Test("[SR-f71d30/AK-p02v] stops the line at a cymbal")
@@ -68,7 +65,7 @@ struct StylesTests {
             in: .handPath
         )
 
-        #expect(Self.boxes(of: Palette.handPath.tint, in: picture).isEmpty)
+        #expect(Self.boxes(of: Palette.handPath, in: picture).isEmpty)
     }
 
     @Test("[SR-ae8870/AK-kddx] draws one beam over the hits of a beat")
@@ -90,12 +87,8 @@ struct StylesTests {
     @Test("[SR-ae8870/AK-g4dq] keeps a beam below the numbers of the beats")
     func highBeam() throws {
         let song = TabSong([.groove([.leftCrash: "X-X-------------", .kick: "X-X-------------"])])
-        let layout = StageLayout(
-            excerpt: Excerpt(range: song.range, measures: song.measures, fills: song.fills, visibility: .all),
-            score: song.score,
-            stage: Stage(width: Self.stage.width, height: 90),
-            style: .score
-        )
+        let lowStage = Stage(width: Self.stage.width, height: 90)
+        let layout = song.layout(visibility: .all, stage: lowStage, style: .score, scale: Self.scale)
         let picture = NotationStyle.score.picture(of: try #require(layout.rows.first))
         let lines = picture.hits().filter { $0.tint.opacity < 1 }.compactMap(\.bounds)
         let top = try #require(lines.map(\.y).min())

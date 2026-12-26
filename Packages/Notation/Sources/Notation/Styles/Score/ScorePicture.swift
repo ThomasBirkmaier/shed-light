@@ -12,7 +12,7 @@ struct ScorePicture: LanePicture {
     }
 
     /// The width at the left of a row that holds the names of the drums and half of a head on the first beat.
-    static let margin: Double = 70
+    static let margin: Double = 64
 
     let playedOpacity: Double = 0.4
     let geometry: RowGeometry
@@ -33,7 +33,7 @@ struct ScorePicture: LanePicture {
                 width: geometry.x(of: geometry.row.range.upperBound) - start,
                 height: Metrics.staffLineWidth
             )
-            return .fill(.box(line), Palette.staffLine.tint)
+            return .fill(.box(line), Palette.staffLine)
         }
     }
 
@@ -44,7 +44,7 @@ struct ScorePicture: LanePicture {
     /// Prepares a row for drawing.
     init(row: Row) {
         geometry = RowGeometry(row: row, margin: Self.margin)
-        ground = RowGround(geometry: geometry, beats: row.beats, division: .lines, nameTint: \.tint)
+        ground = RowGround(geometry: geometry, beats: row.beats, division: .lines)
         heads = ScoreHeads(geometry: geometry)
         beams = ScoreBeams(geometry: geometry)
     }
@@ -56,8 +56,8 @@ struct ScorePicture: LanePicture {
     func soundingHits(at position: Double) -> [Mark] {
         let sounding = geometry.row.ownNotes.filter { note in note.sounds(for: 1, at: position) }
         return sounding.flatMap { note in
-            heads.marks(of: note, growth: Metrics.ring, tint: Palette.stage.tint)
-                + heads.marks(of: note, growth: Metrics.growth, tint: Palette.now.tint)
+            heads.marks(of: note, growth: Metrics.ring, tint: Palette.stage)
+                + heads.marks(of: note, growth: Metrics.growth, tint: Palette.hit)
         }
     }
 }

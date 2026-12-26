@@ -15,7 +15,8 @@ struct BlocksTests {
     /// The pictures of the bars of a song, each in a row of its own.
     private static func pictures(_ tabs: Tab...) -> [any RowPicture] {
         let song = TabSong(tabs)
-        return song.measures.flatMap { song.layout(of: $0.range, visibility: .all, stage: stage).rows }
+        // A bar fills a row of its own at this width of a sixteenth note.
+        return song.layout(visibility: .all, stage: stage, style: .blocks, scale: 22).rows
             .map(NotationStyle.blocks.picture)
     }
 
@@ -130,14 +131,14 @@ struct BlocksTests {
         #expect(try #require(heights.first) <= #require(heights.last).half)
     }
 
-    @Test("[SR-4f42f3/AK-pcpm] covers a hit with white while it sounds")
+    @Test("[SR-4f42f3/AK-pcpm] covers a hit with the brightest color while it sounds")
     func sound() throws {
         let picture = try #require(Self.pictures(.groove([.snare: "----X-----------"])).first)
         let hit = try #require(picture.hitBoxes(on: .snare).first)
         let marks = picture.soundingHits(at: Self.hitTime)
         let light = try #require(marks.first?.bounds)
 
-        #expect(marks.map(\.tint) == [Palette.now.tint])
+        #expect(marks.map(\.tint) == [Palette.hit])
         #expect(light.x <= hit.x)
         #expect(light.x + light.width >= hit.x + hit.width)
         #expect(light.y <= hit.y)

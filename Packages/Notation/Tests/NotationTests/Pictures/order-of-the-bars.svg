@@ -1,65 +1,102 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="830" height="250" font-family="Sofia Sans Extra Condensed">
-<rect width="100%" height="100%" fill="#0F1217" fill-opacity="1"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="654" height="246" font-family="Inter">
+<rect width="100%" height="100%" fill="#060606" fill-opacity="1"/>
+<clipPath id="clip0"><rect x="51" width="398.67" y="0" height="246"/></clipPath>
+<g transform="translate(-199.33 0)" opacity="1" clip-path="url(#clip0)">
+<path d="M51.5 35H52.5A0 0 0 0 1 52.5 35V246A0 0 0 0 1 52.5 246H51.5A0 0 0 0 1 51.5 246V35A0 0 0 0 1 51.5 35Z" fill="#565656" fill-opacity="1"/>
+<path d="M101.33 54H102.33A0 0 0 0 1 102.33 54V246A0 0 0 0 1 102.33 246H101.33A0 0 0 0 1 101.33 246V54A0 0 0 0 1 101.33 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<path d="M151.17 54H152.17A0 0 0 0 1 152.17 54V246A0 0 0 0 1 152.17 246H151.17A0 0 0 0 1 151.17 246V54A0 0 0 0 1 151.17 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<path d="M201 54H202A0 0 0 0 1 202 54V246A0 0 0 0 1 202 246H201A0 0 0 0 1 201 246V54A0 0 0 0 1 201 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<path d="M250.83 35H251.83A0 0 0 0 1 251.83 35V246A0 0 0 0 1 251.83 246H250.83A0 0 0 0 1 250.83 246V35A0 0 0 0 1 250.83 35Z" fill="#565656" fill-opacity="1"/>
+<path d="M300.67 54H301.67A0 0 0 0 1 301.67 54V246A0 0 0 0 1 301.67 246H300.67A0 0 0 0 1 300.67 246V54A0 0 0 0 1 300.67 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<path d="M350.5 54H351.5A0 0 0 0 1 351.5 54V246A0 0 0 0 1 351.5 246H350.5A0 0 0 0 1 350.5 246V54A0 0 0 0 1 350.5 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<path d="M400.33 54H401.33A0 0 0 0 1 401.33 54V246A0 0 0 0 1 401.33 246H400.33A0 0 0 0 1 400.33 246V54A0 0 0 0 1 400.33 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<text x="56" y="47" font-size="12" font-weight="600" fill="#E6E6E6" fill-opacity="1">1</text>
+<text x="105.83" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">2</text>
+<text x="155.67" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">3</text>
+<text x="205.5" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">4</text>
+<text x="255.33" y="47" font-size="12" font-weight="600" fill="#E6E6E6" fill-opacity="1">1</text>
+<text x="305.17" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">2</text>
+<text x="355" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">3</text>
+<text x="404.83" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">4</text>
+</g>
+<clipPath id="clip19"><rect x="51" width="348.83" y="0" height="246"/></clipPath>
+<g transform="translate(199.33 0)" opacity="1" clip-path="url(#clip19)">
+<path d="M258.83 52H392.33A8 8 0 0 1 400.33 60V238A8 8 0 0 1 392.33 246H258.83A8 8 0 0 1 250.83 238V60A8 8 0 0 1 258.83 52Z" fill="#151515" fill-opacity="1"/>
+<path d="M51.5 35H52.5A0 0 0 0 1 52.5 35V246A0 0 0 0 1 52.5 246H51.5A0 0 0 0 1 51.5 246V35A0 0 0 0 1 51.5 35Z" fill="#565656" fill-opacity="1"/>
+<path d="M101.33 54H102.33A0 0 0 0 1 102.33 54V246A0 0 0 0 1 102.33 246H101.33A0 0 0 0 1 101.33 246V54A0 0 0 0 1 101.33 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<path d="M151.17 54H152.17A0 0 0 0 1 152.17 54V246A0 0 0 0 1 152.17 246H151.17A0 0 0 0 1 151.17 246V54A0 0 0 0 1 151.17 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<path d="M201 54H202A0 0 0 0 1 202 54V246A0 0 0 0 1 202 246H201A0 0 0 0 1 201 246V54A0 0 0 0 1 201 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<path d="M250.83 35H251.83A0 0 0 0 1 251.83 35V246A0 0 0 0 1 251.83 246H250.83A0 0 0 0 1 250.83 246V35A0 0 0 0 1 250.83 35Z" fill="#565656" fill-opacity="1"/>
+<path d="M275.75 54H276.75A0 0 0 0 1 276.75 54V246A0 0 0 0 1 276.75 246H275.75A0 0 0 0 1 275.75 246V54A0 0 0 0 1 275.75 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<path d="M300.67 54H301.67A0 0 0 0 1 301.67 54V246A0 0 0 0 1 301.67 246H300.67A0 0 0 0 1 300.67 246V54A0 0 0 0 1 300.67 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<path d="M325.58 54H326.58A0 0 0 0 1 326.58 54V246A0 0 0 0 1 326.58 246H325.58A0 0 0 0 1 325.58 246V54A0 0 0 0 1 325.58 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<path d="M350.5 54H351.5A0 0 0 0 1 351.5 54V246A0 0 0 0 1 351.5 246H350.5A0 0 0 0 1 350.5 246V54A0 0 0 0 1 350.5 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<path d="M375.42 54H376.42A0 0 0 0 1 376.42 54V246A0 0 0 0 1 376.42 246H375.42A0 0 0 0 1 375.42 246V54A0 0 0 0 1 375.42 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<text x="56" y="47" font-size="12" font-weight="600" fill="#E6E6E6" fill-opacity="1">1</text>
+<text x="105.83" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">2</text>
+<text x="155.67" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">3</text>
+<text x="205.5" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">4</text>
+<text x="255.33" y="47" font-size="12" font-weight="600" fill="#E6E6E6" fill-opacity="1">1</text>
+<text x="280.25" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">2</text>
+<text x="305.17" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">3</text>
+<text x="330.08" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">4</text>
+<text x="355" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">5</text>
+<text x="379.92" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">6</text>
+</g>
+<clipPath id="clip43"><rect x="51" width="199.33" y="0" height="246"/></clipPath>
+<g transform="translate(548.17 0)" opacity="1" clip-path="url(#clip43)">
+<path d="M51.5 35H52.5A0 0 0 0 1 52.5 35V246A0 0 0 0 1 52.5 246H51.5A0 0 0 0 1 51.5 246V35A0 0 0 0 1 51.5 35Z" fill="#565656" fill-opacity="1"/>
+<path d="M101.33 54H102.33A0 0 0 0 1 102.33 54V246A0 0 0 0 1 102.33 246H101.33A0 0 0 0 1 101.33 246V54A0 0 0 0 1 101.33 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<path d="M151.17 54H152.17A0 0 0 0 1 152.17 54V246A0 0 0 0 1 152.17 246H151.17A0 0 0 0 1 151.17 246V54A0 0 0 0 1 151.17 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<path d="M201 54H202A0 0 0 0 1 202 54V246A0 0 0 0 1 202 246H201A0 0 0 0 1 201 246V54A0 0 0 0 1 201 54Z" fill="#1C1C1C" fill-opacity="1"/>
+<text x="56" y="47" font-size="12" font-weight="600" fill="#E6E6E6" fill-opacity="1">1</text>
+<text x="105.83" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">2</text>
+<text x="155.67" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">3</text>
+<text x="205.5" y="47" font-size="12" font-weight="400" fill="#7D7D7D" fill-opacity="1">4</text>
+</g>
+<clipPath id="clip54"><rect x="0" width="513.81" y="0" height="246"/></clipPath>
+<g transform="translate(-199.33 0)" opacity="1" clip-path="url(#clip54)">
+<path d="M63 57H240.33A8 8 0 0 1 248.33 65V238A8 8 0 0 1 240.33 246H63A8 8 0 0 1 55 238V65A8 8 0 0 1 63 57Z" fill="#151515" fill-opacity="1"/>
+<text x="65" y="158.98" font-size="22" font-weight="600" fill="#E6E6E6" fill-opacity="1">5</text>
+<path d="M262.33 57H439.67A8 8 0 0 1 447.67 65V238A8 8 0 0 1 439.67 246H262.33A8 8 0 0 1 254.33 238V65A8 8 0 0 1 262.33 57Z" fill="#151515" fill-opacity="1"/>
+<text x="264.33" y="158.98" font-size="22" font-weight="600" fill="#E6E6E6" fill-opacity="1">6</text>
+</g>
+<g transform="translate(-199.33 0)" opacity="1">
+</g>
+<clipPath id="clip63"><rect x="0" width="463.98" y="0" height="246"/></clipPath>
+<g transform="translate(199.33 0)" opacity="1" clip-path="url(#clip63)">
+<path d="M63 57H240.33A8 8 0 0 1 248.33 65V238A8 8 0 0 1 240.33 246H63A8 8 0 0 1 55 238V65A8 8 0 0 1 63 57Z" fill="#151515" fill-opacity="1"/>
+<text x="65" y="158.98" font-size="22" font-weight="600" fill="#E6E6E6" fill-opacity="1">7</text>
+<path d="M262.33 57H389.83A8 8 0 0 1 397.83 65V238A8 8 0 0 1 389.83 246H262.33A8 8 0 0 1 254.33 238V65A8 8 0 0 1 262.33 57Z" fill="#151515" fill-opacity="1"/>
+<text x="264.33" y="158.98" font-size="22" font-weight="600" fill="#E6E6E6" fill-opacity="1">8</text>
+</g>
+<g transform="translate(199.33 0)" opacity="1">
+</g>
+<clipPath id="clip72"><rect x="0" width="314.48" y="0" height="246"/></clipPath>
+<g transform="translate(548.17 0)" opacity="1" clip-path="url(#clip72)">
+<path d="M63 57H240.33A8 8 0 0 1 248.33 65V238A8 8 0 0 1 240.33 246H63A8 8 0 0 1 55 238V65A8 8 0 0 1 63 57Z" fill="#151515" fill-opacity="1"/>
+<text x="65" y="158.98" font-size="22" font-weight="600" fill="#E6E6E6" fill-opacity="1">9</text>
+</g>
+<g transform="translate(548.17 0)" opacity="1">
+</g>
 <g transform="translate(0 0)" opacity="1">
-<path d="M319 0H563A6 6 0 0 1 569 6V244A6 6 0 0 1 563 250H319A6 6 0 0 1 313 244V6A6 6 0 0 1 319 0Z" fill="#1C222C" fill-opacity="1"/>
-<path d="M57 0H59A0 0 0 0 1 59 0V250A0 0 0 0 1 59 250H57A0 0 0 0 1 57 250V0A0 0 0 0 1 57 0Z" fill="#6F7B8E" fill-opacity="1"/>
-<text x="63" y="16" font-size="19" font-weight="900" fill="#DFE6F0" fill-opacity="1">1</text>
-<path d="M121.5 20H122.5A0 0 0 0 1 122.5 20V250A0 0 0 0 1 122.5 250H121.5A0 0 0 0 1 121.5 250V20A0 0 0 0 1 121.5 20Z" fill="#2A313C" fill-opacity="1"/>
-<text x="127" y="16" font-size="19" font-weight="600" fill="#97A2B4" fill-opacity="1">2</text>
-<path d="M185.5 20H186.5A0 0 0 0 1 186.5 20V250A0 0 0 0 1 186.5 250H185.5A0 0 0 0 1 185.5 250V20A0 0 0 0 1 185.5 20Z" fill="#2A313C" fill-opacity="1"/>
-<text x="191" y="16" font-size="19" font-weight="600" fill="#97A2B4" fill-opacity="1">3</text>
-<path d="M249.5 20H250.5A0 0 0 0 1 250.5 20V250A0 0 0 0 1 250.5 250H249.5A0 0 0 0 1 249.5 250V20A0 0 0 0 1 249.5 20Z" fill="#2A313C" fill-opacity="1"/>
-<text x="255" y="16" font-size="19" font-weight="600" fill="#97A2B4" fill-opacity="1">4</text>
-<path d="M313 0H315A0 0 0 0 1 315 0V250A0 0 0 0 1 315 250H313A0 0 0 0 1 313 250V0A0 0 0 0 1 313 0Z" fill="#6F7B8E" fill-opacity="1"/>
-<text x="319" y="16" font-size="19" font-weight="900" fill="#DFE6F0" fill-opacity="1">1</text>
-<path d="M378 0H442A0 0 0 0 1 442 0V250A0 0 0 0 1 442 250H378A0 0 0 0 1 378 250V0A0 0 0 0 1 378 0Z" fill="#D7E6FF" fill-opacity="0.08"/>
-<path d="M377.5 20H378.5A0 0 0 0 1 378.5 20V250A0 0 0 0 1 378.5 250H377.5A0 0 0 0 1 377.5 250V20A0 0 0 0 1 377.5 20Z" fill="#2A313C" fill-opacity="1"/>
-<text x="383" y="16" font-size="22" font-weight="900" fill="#FFFFFF" fill-opacity="1">2</text>
-<path d="M441.5 20H442.5A0 0 0 0 1 442.5 20V250A0 0 0 0 1 442.5 250H441.5A0 0 0 0 1 441.5 250V20A0 0 0 0 1 441.5 20Z" fill="#2A313C" fill-opacity="1"/>
-<text x="447" y="16" font-size="19" font-weight="600" fill="#97A2B4" fill-opacity="1">3</text>
-<path d="M505.5 20H506.5A0 0 0 0 1 506.5 20V250A0 0 0 0 1 506.5 250H505.5A0 0 0 0 1 505.5 250V20A0 0 0 0 1 505.5 20Z" fill="#2A313C" fill-opacity="1"/>
-<text x="511" y="16" font-size="19" font-weight="600" fill="#97A2B4" fill-opacity="1">4</text>
-<path d="M569 0H571A0 0 0 0 1 571 0V250A0 0 0 0 1 571 250H569A0 0 0 0 1 569 250V0A0 0 0 0 1 569 0Z" fill="#6F7B8E" fill-opacity="1"/>
-<text x="575" y="16" font-size="19" font-weight="900" fill="#DFE6F0" fill-opacity="1">1</text>
-<path d="M633.5 20H634.5A0 0 0 0 1 634.5 20V250A0 0 0 0 1 634.5 250H633.5A0 0 0 0 1 633.5 250V20A0 0 0 0 1 633.5 20Z" fill="#2A313C" fill-opacity="1"/>
-<text x="639" y="16" font-size="19" font-weight="600" fill="#97A2B4" fill-opacity="1">2</text>
-<path d="M697.5 20H698.5A0 0 0 0 1 698.5 20V250A0 0 0 0 1 698.5 250H697.5A0 0 0 0 1 697.5 250V20A0 0 0 0 1 697.5 20Z" fill="#2A313C" fill-opacity="1"/>
-<text x="703" y="16" font-size="19" font-weight="600" fill="#97A2B4" fill-opacity="1">3</text>
-<path d="M761.5 20H762.5A0 0 0 0 1 762.5 20V250A0 0 0 0 1 762.5 250H761.5A0 0 0 0 1 761.5 250V20A0 0 0 0 1 761.5 20Z" fill="#2A313C" fill-opacity="1"/>
-<text x="767" y="16" font-size="19" font-weight="600" fill="#97A2B4" fill-opacity="1">4</text>
-<text x="0" y="242.85" font-size="18" font-weight="700" fill="#6FABDB" fill-opacity="0.4">Kick</text>
-<text x="0" y="216.31" font-size="18" font-weight="700" fill="#F1E9E2" fill-opacity="0.4">Snare</text>
-<text x="0" y="190.98" font-size="18" font-weight="700" fill="#EA5C40" fill-opacity="0.4">Floor</text>
-<text x="0" y="166.85" font-size="18" font-weight="700" fill="#F27C45" fill-opacity="0.4">Tom 3</text>
-<text x="0" y="142.72" font-size="18" font-weight="700" fill="#F99A57" fill-opacity="0.4">Tom 2</text>
-<text x="0" y="118.6" font-size="18" font-weight="700" fill="#FFC08C" fill-opacity="0.4">Tom 1</text>
-<text x="0" y="97.49" font-size="18" font-weight="700" fill="#C4AD5E" fill-opacity="0.4">Hi-Hat</text>
-<text x="0" y="79.39" font-size="18" font-weight="700" fill="#C4AD5E" fill-opacity="0.4">Ride</text>
-<text x="0" y="61.29" font-size="18" font-weight="700" fill="#C4AD5E" fill-opacity="0.4">Extra</text>
-<text x="0" y="40.18" font-size="18" font-weight="700" fill="#FFCF3D" fill-opacity="0.4">Cymbal</text>
-</g>
-<clipPath id="clip38"><rect x="0" width="419.6" y="0" height="250"/></clipPath>
-<g transform="translate(0 0)" opacity="0.38" clip-path="url(#clip38)">
-<path d="M69 25H303A8 8 0 0 1 311 33V242A8 8 0 0 1 303 250H69A8 8 0 0 1 61 242V33A8 8 0 0 1 69 25Z" fill="#6FABDB" fill-opacity="0.45"/>
-<text x="71" y="149.06" font-size="34" font-weight="900" fill="#DFE6F0" fill-opacity="1">3</text>
-<path d="M325 25H559A8 8 0 0 1 567 33V242A8 8 0 0 1 559 250H325A8 8 0 0 1 317 242V33A8 8 0 0 1 325 25Z" fill="#FF7A59" fill-opacity="0.45"/>
-<text x="327" y="149.06" font-size="34" font-weight="900" fill="#DFE6F0" fill-opacity="1">4</text>
-<path d="M581 25H815A8 8 0 0 1 823 33V242A8 8 0 0 1 815 250H581A8 8 0 0 1 573 242V33A8 8 0 0 1 581 25Z" fill="#6FABDB" fill-opacity="0.45"/>
-<text x="583" y="149.06" font-size="34" font-weight="900" fill="#DFE6F0" fill-opacity="1">5</text>
-</g>
-<clipPath id="clip47"><rect x="419.6" width="410.4" y="0" height="250"/></clipPath>
-<g transform="translate(0 0)" opacity="1" clip-path="url(#clip47)">
-<path d="M69 25H303A8 8 0 0 1 311 33V242A8 8 0 0 1 303 250H69A8 8 0 0 1 61 242V33A8 8 0 0 1 69 25Z" fill="#6FABDB" fill-opacity="0.45"/>
-<text x="71" y="149.06" font-size="34" font-weight="900" fill="#DFE6F0" fill-opacity="1">3</text>
-<path d="M325 25H559A8 8 0 0 1 567 33V242A8 8 0 0 1 559 250H325A8 8 0 0 1 317 242V33A8 8 0 0 1 325 25Z" fill="#FF7A59" fill-opacity="0.45"/>
-<text x="327" y="149.06" font-size="34" font-weight="900" fill="#DFE6F0" fill-opacity="1">4</text>
-<path d="M581 25H815A8 8 0 0 1 823 33V242A8 8 0 0 1 815 250H581A8 8 0 0 1 573 242V33A8 8 0 0 1 581 25Z" fill="#6FABDB" fill-opacity="0.45"/>
-<text x="583" y="149.06" font-size="34" font-weight="900" fill="#DFE6F0" fill-opacity="1">5</text>
+<path d="M52 8.5H654A0 0 0 0 1 654 8.5V9.5A0 0 0 0 1 654 9.5H52A0 0 0 0 1 52 9.5V8.5A0 0 0 0 1 52 8.5Z" fill="#2C2C2C" fill-opacity="1"/>
+<path d="M-265.44 36.2H-263.44A0 0 0 0 1 -263.44 36.2V246A0 0 0 0 1 -263.44 246H-265.44A0 0 0 0 1 -265.44 246V36.2A0 0 0 0 1 -265.44 36.2Z" fill="#F3F3F3" fill-opacity="1"/>
+<path d="M-267.14 36.2A2.7 4.2 0 1 1 -261.74 36.2A2.7 4.2 0 1 1 -267.14 36.2Z" fill="#F3F3F3" fill-opacity="1"/>
 </g>
 <g transform="translate(0 0)" opacity="1">
+<path d="M0 0H48A0 0 0 0 1 48 0V246A0 0 0 0 1 48 246H0A0 0 0 0 1 0 246V0A0 0 0 0 1 0 0Z" fill="#060606" fill-opacity="1"/>
 </g>
 <g transform="translate(0 0)" opacity="1">
-<path d="M416.1 22H423.1A0 0 0 0 1 423.1 22V250A0 0 0 0 1 423.1 250H416.1A0 0 0 0 1 416.1 250V22A0 0 0 0 1 416.1 22Z" fill="#0F1217" fill-opacity="1"/>
-<path d="M418.35 22H420.85A0 0 0 0 1 420.85 22V250A0 0 0 0 1 420.85 250H418.35A0 0 0 0 1 418.35 250V22A0 0 0 0 1 418.35 22Z" fill="#FFFFFF" fill-opacity="1"/>
+<text x="0" y="239.77" font-size="12" font-weight="400" fill="#E6E6E6" fill-opacity="0.82">Kick</text>
+<text x="0" y="218.67" font-size="12" font-weight="400" fill="#E6E6E6" fill-opacity="0.82">Snare</text>
+<text x="0" y="197.57" font-size="12" font-weight="400" fill="#E6E6E6" fill-opacity="0.82">Floor</text>
+<text x="0" y="176.47" font-size="12" font-weight="400" fill="#E6E6E6" fill-opacity="0.82">Tom 3</text>
+<text x="0" y="155.37" font-size="12" font-weight="400" fill="#E6E6E6" fill-opacity="0.82">Tom 2</text>
+<text x="0" y="134.28" font-size="12" font-weight="400" fill="#E6E6E6" fill-opacity="0.82">Tom 1</text>
+<text x="0" y="116.34" font-size="12" font-weight="400" fill="#E6E6E6" fill-opacity="0.82">Hi-Hat</text>
+<text x="0" y="101.57" font-size="12" font-weight="400" fill="#E6E6E6" fill-opacity="0.82">Ride</text>
+<text x="0" y="86.8" font-size="12" font-weight="400" fill="#E6E6E6" fill-opacity="0.82">Extra</text>
+<text x="0" y="68.87" font-size="12" font-weight="400" fill="#E6E6E6" fill-opacity="0.82">Cymbal</text>
 </g>
 </svg>

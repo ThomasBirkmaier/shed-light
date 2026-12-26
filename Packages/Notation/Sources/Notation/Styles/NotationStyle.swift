@@ -11,6 +11,9 @@ public enum NotationStyle: String, CaseIterable, Sendable {
     /// Stems and beams join the hits, as in a printed score.
     case score = "Score"
 
+    /// The width of a sixteenth note in points below which every style looks like the one with blocks.
+    private static let narrowestStep: Double = 3.2
+
     /// The width at the left of each row that the names of the drums need, in points.
     public var namesWidth: Double {
         switch self {
@@ -38,12 +41,14 @@ public enum NotationStyle: String, CaseIterable, Sendable {
 
     /// The height in points that a row can use.
     ///
-    /// - Parameter drums: The drums and cymbals that the row has lines for.
+    /// - Parameters:
+    ///   - drums: The drums and cymbals that the row has lines for.
+    ///   - stage: The place where the row stands.
     /// - Returns: The height; more would only tear the lines apart.
-    func largestHeight(for drums: Set<Drum>) -> Double {
+    func largestHeight(for drums: Set<Drum>, on stage: Stage) -> Double {
         switch self {
         case .blocks, .grid, .handPath, .score:
-            RowGeometry.largestHeight(for: drums)
+            RowGeometry.largestHeight(for: drums, laneHeight: stage.laneHeight)
         }
     }
 
@@ -52,9 +57,10 @@ public enum NotationStyle: String, CaseIterable, Sendable {
     /// - Parameter row: The row to draw.
     /// - Returns: The picture of the row.
     public func picture(of row: Row) -> any RowPicture {
-        switch self {
+        // Only blocks stay readable while many bars stand close together.
+        switch row.scale < Self.narrowestStep ? .blocks : self {
         case .blocks:
-            BlocksPicture(row: row)
+            BlocksPicture(row: row, margin: margin)
 
         case .grid:
             GridPicture(row: row)

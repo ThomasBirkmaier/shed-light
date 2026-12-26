@@ -1,14 +1,14 @@
-/// One line of music on the stage, as every style of notation receives it.
+/// A few bars of the song, as every style of notation receives them.
+///
+/// The rows of a song stand side by side and look like one long line of music.
 public struct Row: Sendable {
-    /// The time that brings the row to the stage, in sixteenth notes from the start of the song.
-    public let entry: Double
     /// The time that the row shows, in sixteenth notes from the start of the song.
     public let range: Range<Double>
     /// The width of the row in points.
     public let width: Double
     /// The height of the row in points.
     public let height: Double
-    /// The bars of the row.
+    /// The bars of the row and the one after it.
     let measures: [Measure]
     /// The bars of the row that show their captions in place of their hits.
     let captionedMeasures: [Measure]
@@ -19,7 +19,11 @@ public struct Row: Sendable {
     /// The times of the fills that reach into the row.
     let fills: [Range<Double>]
     /// The width of one sixteenth note in points.
-    let scale: Double
+    public let scale: Double
+    /// The height in points that a mark gets at most.
+    let largestMark: Double
+    /// The height in points that the line of a drum gets at most.
+    let laneHeight: Double
 
     /// The hits of the row itself.
     var ownNotes: [Note] {
@@ -29,6 +33,11 @@ public struct Row: Sendable {
     /// The beats of the row in the order of their time.
     var beats: [Beat] {
         measures.flatMap(\.beats).filter { contains($0.start) }
+    }
+
+    /// Whether a line can join a hit at a time with others: the last hit of the row leads to the next row.
+    func isJoined(_ position: Double) -> Bool {
+        contains(position) || measures.last?.contains(position) == true
     }
 
     /// Whether a time belongs to the row and not only to its surroundings.

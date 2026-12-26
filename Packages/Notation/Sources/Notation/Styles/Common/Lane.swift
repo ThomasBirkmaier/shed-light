@@ -18,54 +18,41 @@ enum Lane: String {
     /// The lines that hang from the top of a row, from the top to the bottom.
     static let hanging: [Self] = [.cymbals, .other, .ride, .hiHat]
 
-    /// The weight of the kick and the snare, which carry the most.
-    private static let anchorWeight: Double = 1.1
     /// The weight of a line that keeps time.
-    private static let quietWeight: Double = 0.75
+    private static let quietWeight: Double = 0.7
 
     /// Whether the line keeps time in the background and therefore shows small, calm marks.
     var isQuiet: Bool { self == .hiHat || self == .ride || self == .other }
 
     /// How much of the height of a row the line gets in comparison with the others.
-    var weight: Double {
-        switch self {
-        case .kick, .snare:
-            Self.anchorWeight
-
-        case .hiHat, .other, .ride:
-            Self.quietWeight
-
-        case .cymbals, .floorTom, .highTom, .lowTom, .middleTom:
-            1
-        }
-    }
+    var weight: Double { isQuiet ? Self.quietWeight : 1 }
 
     /// The color of the line.
     var tint: Tint {
         switch self {
         case .cymbals:
-            Palette.cymbals.tint
+            Palette.cymbals
 
         case .floorTom:
-            Palette.floorTom.tint
+            Palette.floorTom
 
         case .hiHat, .other, .ride:
-            Palette.quiet.tint
+            Palette.quiet
 
         case .highTom:
-            Palette.highTom.tint
+            Palette.highTom
 
         case .kick:
-            Palette.kick.tint
+            Palette.kick
 
         case .lowTom:
-            Palette.lowTom.tint
+            Palette.lowTom
 
         case .middleTom:
-            Palette.middleTom.tint
+            Palette.middleTom
 
         case .snare:
-            Palette.snare.tint
+            Palette.snare
         }
     }
 

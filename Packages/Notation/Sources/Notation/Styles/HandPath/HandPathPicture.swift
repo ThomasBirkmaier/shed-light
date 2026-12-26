@@ -12,7 +12,7 @@ struct HandPathPicture: LanePicture {
     }
 
     /// The width at the left of a row that holds the names of the drums and half of a mark on the first beat.
-    static let margin: Double = 70
+    static let margin: Double = 64
 
     let playedOpacity: Double = 0.45
     let geometry: RowGeometry
@@ -30,7 +30,7 @@ struct HandPathPicture: LanePicture {
     /// Prepares a row for drawing.
     init(row: Row) {
         geometry = RowGeometry(row: row, margin: Self.margin)
-        ground = RowGround(geometry: geometry, beats: row.beats, division: .lines, nameTint: \.tint)
+        ground = RowGround(geometry: geometry, beats: row.beats, division: .lines)
         marks = HandPathMarks(geometry: geometry)
         line = HandPathLine(geometry: geometry)
     }
@@ -40,8 +40,8 @@ struct HandPathPicture: LanePicture {
             note.sounds(for: min(1, marks.way(from: note)), at: position)
         }
         return sounding.flatMap { note in
-            marks.mark(of: note, growth: Metrics.ring, tint: Palette.now.tint)
-                + marks.mark(of: note, growth: Metrics.gap, tint: Palette.stage.tint)
+            marks.mark(of: note, growth: Metrics.ring, tint: Palette.hit)
+                + marks.mark(of: note, growth: Metrics.gap, tint: Palette.stage)
                 + marks.mark(of: note)
         }
     }

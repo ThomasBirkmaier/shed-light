@@ -6,6 +6,8 @@ struct Beat: Equatable {
     let start: Double
     /// The length of the beat in sixteenth notes.
     let length: Double
+    /// The bar of the beat.
+    let measure: Measure
 
     /// The end of the beat, in sixteenth notes from the start of the song.
     var end: Double { start + length }
