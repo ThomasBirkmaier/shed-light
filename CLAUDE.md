@@ -49,5 +49,6 @@ version and the hash of every tool. To run them before a commit:
 - `actionlint` with `SHELLCHECK_OPTS="--enable=all --severity=style"`
 - `reqseq workspace check --workspace reqseq-practices --fail-on warning`, and
   the same for `spec`
-- `gitleaks git .` and `gitleaks dir .`
+- `gitleaks git .` and `gitleaks dir .`; the workflow scans more paths than the
+  default configuration
 - `osv-scanner scan source --recursive .`
