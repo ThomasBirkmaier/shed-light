@@ -45,14 +45,14 @@ struct AddSongsScreen: View {
         .background(.stage)
         .navigationTitle(tray.drafts.count > 1 ? "Add \(tray.drafts.count) songs" : "Add a song")
         .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaBar(edge: .bottom) {
             if !tray.drafts.isEmpty {
                 MainButton(title: addTitle) {
                     Task { await app.takeSongs() }
                 }
                 .disabled(tray.isBusy || tray.ready.isEmpty)
-                .padding(.horizontal, Theme.margin)
-                .padding(.bottom, Theme.spacing)
+                .scenePadding(.horizontal)
+                .padding(.vertical, Theme.spacing)
             }
         }
         .fileImporter(

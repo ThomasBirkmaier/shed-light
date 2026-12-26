@@ -50,7 +50,7 @@ struct LoopMenu: View {
             SettingRow(name: "Drums") { control(\.drums, Self.drums) }
             SettingRow(name: "After 4 rounds") { control(\.automation, Self.automation) }
             SettingRow(name: "Count-in") { control(\.countIn, Self.countIn) }
-            SettingRow(name: "Rests of 4 bars") { control(\.skipsRests, Self.rests) }
+            SettingRow(name: "Long rests") { control(\.skipsRests, Self.rests) }
             SettingRow(name: "End of the song") { control(\.repeatsSong, Self.repeats) }
             MenuNote(
                 text: """

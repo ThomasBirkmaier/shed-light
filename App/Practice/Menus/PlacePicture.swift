@@ -3,9 +3,11 @@ import SwiftUI
 
 /// The hits of a place as a small picture, by which a drummer knows a fill at a glance.
 struct PlacePicture: View {
-    /// The size of the picture of a bar in points.
-    private static let width: CGFloat = 64
+    /// The size of the picture in points; a place of one bar fills it too, so that all names stand in one line.
+    private static let width: CGFloat = 89
     private static let height: CGFloat = 34
+    /// The space between two bars.
+    private static let spacing: CGFloat = 1
     /// The rounding of a bar.
     private static let radius: CGFloat = 4
     /// The largest number of bars that have room in a row of the list.
@@ -29,8 +31,14 @@ struct PlacePicture: View {
         )
     }
 
+    /// The width of one bar.
+    private var barWidth: CGFloat {
+        let count: CGFloat = .init(min(bars.count, Self.largestCount))
+        return (Self.width - Self.spacing * (count - 1)) / count
+    }
+
     var body: some View {
-        HStack(spacing: 1) {
+        HStack(spacing: Self.spacing) {
             ForEach(Array(thumbnails.enumerated()), id: \.offset) { index, thumbnail in
                 bar(thumbnail, number: index + 1)
             }
@@ -42,13 +50,13 @@ struct PlacePicture: View {
     @ViewBuilder
     private func bar(_ thumbnail: BarThumbnail, number: Int) -> some View {
         let marks: [Mark] = thumbnail.marks(
-            width: Self.width,
+            width: barWidth,
             height: Self.height,
             number: number
         )
         if let image: CGImage = MarkPainter.image(
             of: marks,
-            in: CGRect(x: 0, y: 0, width: Self.width, height: Self.height),
+            in: CGRect(x: 0, y: 0, width: barWidth, height: Self.height),
             scale: scale
         ) {
             Image(decorative: image, scale: scale)

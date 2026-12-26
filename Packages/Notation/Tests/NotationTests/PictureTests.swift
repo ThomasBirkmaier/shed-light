@@ -36,6 +36,20 @@ struct PictureTests {
         #expect(try !Self.differs(picture.text, from: "\(style.rawValue) \(scene.rawValue)"))
     }
 
+    @Test
+    func `draws the order of the bars as approved`() throws {
+        let stage = Scene.songOnItsSide.stage
+        let song = SampleSong.song
+        let picture = StagePicture(
+            layout: song.layout(of: song.range, visibility: .order, stage: stage),
+            stage: stage,
+            style: .blocks,
+            position: Scene.fillUpright.position
+        )
+
+        #expect(try !Self.differs(picture.text, from: "Order of the bars"))
+    }
+
     /// Bars with their numbers, with the colors of the drums, and with dashes only.
     @Test("[SR-c9317b/AK-m345] draws the bars of the overview as approved", arguments: [100, 56, 16])
     func overview(width: Int) throws {

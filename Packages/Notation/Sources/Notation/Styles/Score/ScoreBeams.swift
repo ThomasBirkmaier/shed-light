@@ -87,7 +87,8 @@ struct ScoreBeams {
             return []
         }
         let tint = top.tint.opacity(Metrics.opacity)
-        let beam = max(0, top.y - Metrics.stemLength - Metrics.beamWidth)
+        // The numbers of the beats stay free, so the stems of the highest line can be shorter.
+        let beam = max(RowGeometry.headHeight, top.y - Metrics.stemLength - Metrics.beamWidth)
         let start = group.moments.count > 1 ? beam + Metrics.beamWidth : nil
         let stems = group.moments.flatMap { moment in stem(at: moment, from: start, tint: tint) }
         guard start != nil else {

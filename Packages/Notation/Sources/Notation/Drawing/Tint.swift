@@ -20,7 +20,7 @@ public struct Tint: Equatable, Sendable {
     /// Describes a color that covers everything below it.
     ///
     /// - Parameter rgb: The color as three bytes for red, green and blue.
-    init(rgb: UInt32) {
+    public init(rgb: UInt32) {
         self.init(rgb: rgb, opacity: 1)
     }
 

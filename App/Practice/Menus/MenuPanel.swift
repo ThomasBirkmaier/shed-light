@@ -59,6 +59,7 @@ struct MenuPanel: View {
             ViewThatFits(in: .vertical) {
                 paddedContent
                 ScrollView { paddedContent }
+                    .modifier(ScrollFade())
             }
         }
         .frame(maxWidth: Theme.menuWidth)

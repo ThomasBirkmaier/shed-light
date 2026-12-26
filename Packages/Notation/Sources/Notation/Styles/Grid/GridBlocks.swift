@@ -25,9 +25,9 @@ struct GridBlocks {
     /// The places of the row.
     let geometry: RowGeometry
 
-    /// The color of a hit: one for the foot, one for the hands on the drums and one for the metal.
+    /// The color of a hit: all toms share one, and the others keep the one that they have in every style.
     static func tint(of lane: Lane) -> Tint {
-        [.snare, .floorTom, .lowTom, .middleTom, .highTom].contains(lane) ? Palette.lowTom.tint : lane.tint
+        [.floorTom, .lowTom, .middleTom, .highTom].contains(lane) ? Palette.lowTom.tint : lane.tint
     }
 
     /// Whether a hit belongs to the voice of the metal.

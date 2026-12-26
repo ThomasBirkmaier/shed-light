@@ -23,7 +23,7 @@ struct PlacesMenu: View {
                     best: model.session.record.best(for: spot),
                     isChosen: isChosen(spot)
                 ) {
-                    PlacePicture(picture: model.picture, bars: song.practiceBarIndices(of: spot.range))
+                    PlacePicture(picture: model.picture, bars: song.pictureBarIndices(of: spot))
                 } choose: {
                     model.send(.selectSpot(spot.id))
                     close()

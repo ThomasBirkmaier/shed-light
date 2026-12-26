@@ -16,7 +16,13 @@ struct TabSong {
     init(_ tabs: [Tab]) {
         let bars: [Measure] = tabs.reduce(into: []) { bars, tab in
             let start = bars.last?.end ?? 0
-            bars.append(Measure(start: start, end: start + tab.length, beatLength: tab.beatLength))
+            let caption = Caption(
+                text: bars.isEmpty ? "Verse" : String(bars.count + 1),
+                tint: tab.isFill ? Palette.fill.tint : Palette.kick.tint
+            )
+            bars.append(
+                Measure(start: start, end: start + tab.length, beatLength: tab.beatLength, caption: caption)
+            )
         }
         measures = bars
         fills = zip(tabs, bars).filter { tab, _ in tab.isFill }.reduce(into: []) { fills, entry in

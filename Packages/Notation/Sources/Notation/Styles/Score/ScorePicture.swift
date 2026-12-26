@@ -37,6 +37,10 @@ struct ScorePicture: LanePicture {
         }
     }
 
+    var strokes: [Mark] {
+        beams.marks + geometry.row.ownNotes.flatMap(heads.marks)
+    }
+
     /// Prepares a row for drawing.
     init(row: Row) {
         geometry = RowGeometry(row: row, margin: Self.margin)
@@ -47,10 +51,6 @@ struct ScorePicture: LanePicture {
 
     func ground(during beat: Int?) -> [Mark] {
         ground.marks(playedBeat: beat) + staffLines
-    }
-
-    func hits() -> [Mark] {
-        beams.marks + geometry.row.ownNotes.flatMap(heads.marks)
     }
 
     func soundingHits(at position: Double) -> [Mark] {

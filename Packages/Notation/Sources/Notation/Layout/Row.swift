@@ -10,6 +10,8 @@ public struct Row: Sendable {
     public let height: Double
     /// The bars of the row.
     let measures: [Measure]
+    /// The bars of the row that show their captions in place of their hits.
+    let captionedMeasures: [Measure]
     /// The hits of the row and those shortly before and after it.
     let notes: [Note]
     /// The drums and cymbals of the song, so that each of them keeps its height in every row.

@@ -43,8 +43,8 @@ struct SongRow: View {
                             .frame(height: Self.lineHeight)
                     }
                 }
-                if let progress: Int = summary?.progress {
-                    Text("\(progress)%")
+                if let progress: Int = summary?.progress, progress > 0 {
+                    Text("fills at \(progress)%")
                         .font(.narrow(Theme.TextSize.detail, weight: .semibold))
                         .foregroundStyle(.mutedInk)
                 }

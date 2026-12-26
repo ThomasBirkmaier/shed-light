@@ -23,16 +23,16 @@ struct HandPathPicture: LanePicture {
     /// The line between the hits.
     private let line: HandPathLine
 
+    var strokes: [Mark] {
+        marks.feet + line.marks + geometry.row.ownNotes.flatMap { note in marks.mark(of: note) }
+    }
+
     /// Prepares a row for drawing.
     init(row: Row) {
         geometry = RowGeometry(row: row, margin: Self.margin)
         ground = RowGround(geometry: geometry, beats: row.beats, division: .lines, nameTint: \.tint)
         marks = HandPathMarks(geometry: geometry)
         line = HandPathLine(geometry: geometry)
-    }
-
-    func hits() -> [Mark] {
-        marks.feet + line.marks + geometry.row.ownNotes.flatMap { note in marks.mark(of: note) }
     }
 
     func soundingHits(at position: Double) -> [Mark] {

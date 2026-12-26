@@ -155,11 +155,7 @@ struct PracticeWording {
 
     /// The name of a section; sections with the same name get a number.
     func name(of section: Section) -> String {
-        guard let name: String = section.name else {
-            return "Part \(section.index + 1)"
-        }
-        let isSingle: Bool = song.sections.count { other in other.name == name } == 1
-        return isSingle ? name : "\(name) \(section.occurrence)"
+        song.name(of: section)
     }
 
     /// The name of a place, such as `Fill 2`.
@@ -205,22 +201,33 @@ struct PracticeWording {
         song.sections[song.sectionIndex(at: song.practiceBars[index].range.lowerBound)]
     }
 
-    /// The musical place of a spot, such as `end of Verse`.
+    /// The musical place of a spot, such as `into Chorus`, or its bars if it lies within a section.
     func place(of spot: Spot) -> String {
-        let section: Section = song.sections[spot.sectionIndex]
-        let next: Int = section.index + 1
-        if spot.leadsToNextSection, next < song.sections.count {
-            return "into \(name(of: song.sections[next]))"
-        }
-        return "\(name(of: section)), bar \(spot.barIndex - section.bars.lowerBound + 1)"
+        spot.kind == .loop ? bars(of: spot) : sectionAfter(spot) ?? bars(of: spot)
     }
 
-    /// The bar of a spot and what follows it, such as `Verse, bar 8, into Chorus`.
+    /// The bars of a spot and what follows it, such as `Verse, bar 8, into Chorus`.
     func fullPlace(of spot: Spot) -> String {
-        let section: Section = song.sections[spot.sectionIndex]
-        let bar: String = "\(name(of: section)), bar \(spot.barIndex - section.bars.lowerBound + 1)"
-        return spot.leadsToNextSection && section.index + 1 < song.sections.count
-            ? "\(bar), \(place(of: spot))" : bar
+        guard spot.kind != .loop, let next: String = sectionAfter(spot) else {
+            return bars(of: spot)
+        }
+        // A change is the line between two sections, so it has no bar of its own.
+        let start: String =
+            spot.kind == .transition ? "end of \(name(of: song.sections[spot.sectionIndex]))" : bars(of: spot)
+        return "\(start), \(next)"
+    }
+
+    /// The bars of a spot, such as `Verse, bar 8` or `Verse, bars 2 to 4`.
+    private func bars(of spot: Spot) -> String {
+        let notice: Notice = notice(forBars: song.practiceBarIndices(of: spot.range))
+        return [notice.title, notice.detail].compactMap(\.self).joined(separator: ", ")
+    }
+
+    /// The section that starts where a spot ends, such as `into Chorus`, or nothing if none does.
+    private func sectionAfter(_ spot: Spot) -> String? {
+        let next: Int = spot.sectionIndex + 1
+        return spot.leadsToNextSection && next < song.sections.count
+            ? "into \(name(of: song.sections[next]))" : nil
     }
 
     /// The name of the place with an identity.

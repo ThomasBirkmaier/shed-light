@@ -71,7 +71,10 @@ final class PracticeModel {
         case .fills:
             .fills
 
-        case .memory, .structure:
+        case .memory:
+            .beats
+
+        case .structure:
             .order
         }
     }
