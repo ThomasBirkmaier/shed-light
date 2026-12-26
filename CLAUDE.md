@@ -44,9 +44,10 @@ assumed.
 
 ## App
 
-- `App/` holds the user interface, `AppUITests/` the tests that use it, and
-  `Configuration/` every build setting. The project file sets none of its own, so
-  a setting has one place and can carry its reason.
+- `App/` holds the user interface, `AppTests/` the tests of what lies behind it,
+  `AppUITests/` the tests that use it, and `Configuration/` every build setting.
+  The project file sets none of its own, so a setting has one place and can carry
+  its reason.
 - `scripts/build-app.sh` builds the app for the checks and for TestFlight. It
   fails on every warning, also on those that no build setting turns into an error.
 - `Packages/` holds everything that needs no iPhone, one Swift package for each
@@ -102,7 +103,7 @@ version and the hash of every tool. To run them before a commit:
 These need a Mac with the Xcode version that the workflow names:
 
 - `swiftlint lint --strict` and
-  `xcrun swift-format lint --strict --recursive App AppUITests Packages`;
+  `xcrun swift-format lint --strict --recursive App AppTests AppUITests Packages`;
   `.swift-format` turns on every rule
 - `scripts/build-app.sh test build`, then
   `swiftlint analyze --strict --compiler-log-path build/build-for-testing.log`

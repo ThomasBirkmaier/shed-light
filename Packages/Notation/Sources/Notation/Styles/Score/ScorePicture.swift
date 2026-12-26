@@ -12,7 +12,7 @@ struct ScorePicture: LanePicture {
     }
 
     /// The width at the left of a row that holds the names of the drums and half of a head on the first beat.
-    static let margin: Double = 64
+    static let margin: Double = 70
 
     let playedOpacity: Double = 0.4
     let geometry: RowGeometry

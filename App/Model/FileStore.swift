@@ -1,0 +1,125 @@
+import Foundation
+import PracticeCore
+
+/// Keeps the data of the app as files in a folder.
+final class FileStore: AppStore, SongStore {
+    /// The names of the files.
+    private enum FileName {
+        static let settings: String = "settings.json"
+        static let demo: String = "demo.json"
+        static let library: String = "library.json"
+        /// The folder that holds a folder for each song.
+        static let songs: String = "songs"
+        /// The changes and the progress in a song.
+        static let record: String = "record.json"
+        static let midi: String = "notes.mid"
+        /// The recording keeps the extension of the drummer's file.
+        static let audio: String = "band"
+    }
+
+    /// The folder with the files.
+    private let folder: URL
+    /// Writes a value as text that a person can read, too.
+    private let encoder: JSONEncoder = .init()
+    /// Reads a value.
+    private let decoder: JSONDecoder = .init()
+
+    /// Uses a folder, which need not exist yet.
+    init(folder: URL) {
+        self.folder = folder
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    }
+
+    func settings() throws -> AppSettings? {
+        try read(AppSettings.self, from: folder.appending(path: FileName.settings))
+    }
+
+    func save(settings: AppSettings) throws {
+        try write(settings, to: folder.appending(path: FileName.settings))
+    }
+
+    func demoRecord() throws -> SongRecord? {
+        try read(SongRecord.self, from: folder.appending(path: FileName.demo))
+    }
+
+    func save(demoRecord: SongRecord) throws {
+        try write(demoRecord, to: folder.appending(path: FileName.demo))
+    }
+
+    func library() throws -> Library? {
+        try read(Library.self, from: folder.appending(path: FileName.library))
+    }
+
+    func save(library: Library) throws {
+        try write(library, to: folder.appending(path: FileName.library))
+    }
+
+    func record(of song: LibrarySong.ID) throws -> SongRecord? {
+        try read(SongRecord.self, from: folder(of: song).appending(path: FileName.record))
+    }
+
+    func save(_ record: SongRecord, of song: LibrarySong.ID) throws {
+        try write(record, to: folder(of: song).appending(path: FileName.record))
+    }
+
+    func files(of song: LibrarySong.ID) throws -> SongFiles {
+        let place: URL = folder(of: song)
+        return SongFiles(
+            name: FileName.midi,
+            album: nil,
+            midi: place.appending(path: FileName.midi),
+            audio: try audio(in: place)
+        )
+    }
+
+    func take(_ files: SongFiles, for song: LibrarySong.ID) throws {
+        let manager: FileManager = .default
+        let place: URL = folder(of: song)
+        try manager.createDirectory(at: place, withIntermediateDirectories: true)
+        let midi: URL = place.appending(path: FileName.midi)
+        let oldAudio: URL? = files.audio == nil ? nil : try audio(in: place)
+        for old: URL in [midi, oldAudio].compactMap(\.self)
+        where manager.fileExists(atPath: old.path(percentEncoded: false)) {
+            try manager.removeItem(at: old)
+        }
+        try manager.moveItem(at: files.midi, to: midi)
+        if let audio: URL = files.audio {
+            let name: String = "\(FileName.audio).\(audio.pathExtension)"
+            try manager.moveItem(at: audio, to: place.appending(path: name))
+        }
+    }
+
+    func remove(_ song: LibrarySong.ID) throws {
+        try FileManager.default.removeItem(at: folder(of: song))
+    }
+
+    /// Returns the folder of a song.
+    private func folder(of song: LibrarySong.ID) -> URL {
+        folder
+            .appending(path: FileName.songs, directoryHint: .isDirectory)
+            .appending(path: song.uuidString, directoryHint: .isDirectory)
+    }
+
+    /// Finds the recording of a song, or returns nothing if the song has none.
+    private func audio(in folder: URL) throws -> URL? {
+        try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .first { file in file.deletingPathExtension().lastPathComponent == FileName.audio }
+    }
+
+    /// Reads a value from a file, or returns nothing if the file does not exist.
+    private func read<Value: Decodable>(_ type: Value.Type, from file: URL) throws -> Value? {
+        guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
+            return nil
+        }
+        return try decoder.decode(type, from: Data(contentsOf: file))
+    }
+
+    /// Writes a value to a file, so that either the old or the new content is there at any time.
+    private func write(_ value: some Encodable, to file: URL) throws {
+        try FileManager.default.createDirectory(
+            at: file.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try encoder.encode(value).write(to: file, options: .atomic)
+    }
+}

@@ -7,6 +7,9 @@ struct InstalledBuild {
     /// The number that tells two builds of one version apart, or nothing if the bundle names none.
     let number: String?
 
+    /// The version and the build number as a person reads them.
+    var words: String { "version \(version ?? "unknown"), build \(number ?? "unknown")" }
+
     /// Reads both values from the property list of a bundle.
     init(bundle: Bundle) {
         version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String

@@ -1,0 +1,8 @@
+// Settings of the tests that run inside of the app and look behind its screens.
+PRODUCT_BUNDLE_IDENTIFIER = $(APP_BUNDLE_IDENTIFIER).tests
+TEST_HOST = $(BUILT_PRODUCTS_DIR)/ShedLoop.app/ShedLoop
+BUNDLE_LOADER = $(TEST_HOST)
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks @loader_path/Frameworks
+
+// The tests use the code of the app, which runs on the main actor.
+SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor

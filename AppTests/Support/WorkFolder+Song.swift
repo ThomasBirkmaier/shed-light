@@ -1,0 +1,51 @@
+import Foundation
+import PracticeCore
+import Testing
+
+@testable import ShedLoop
+
+extension WorkFolder {
+    /// Returns an empty tray for a library.
+    func tray(for shelf: SongShelf) -> ImportTray {
+        ImportTray(for: shelf, folder: url.appending(path: "Tray \(UUID().uuidString)")) {
+            // No song is open.
+        }
+    }
+
+    /// Writes a MIDI file and an audio file with a click for each stroke.
+    ///
+    /// - Parameters:
+    ///   - name: The name of both files.
+    ///   - delay: How much later the clicks come than the strokes, in seconds.
+    /// - Returns: The place of the files without their extensions.
+    /// - Throws: An error that fails the test.
+    func writeSong(_ name: String, lateBy delay: Double) throws -> URL {
+        let bars: Int = 8
+        let beatCount: Int = 32
+        let secondsPerBeat: Double = 0.5
+        // Without gaps, the strokes would fit the clicks at more than one distance.
+        let rests: Set<Int> = [3, 6, 7, 13, 18, 21] // swiftlint:disable:this no_magic_numbers - See above.
+        let clicks: [Double] = (0..<beatCount)
+            .filter { beat in !rests.contains(beat) }
+            .map { beat in Double(beat) * secondsPerBeat + delay }
+        let duration: Double = .init(beatCount) * secondsPerBeat
+        try write(MIDIFile.bytes(bars: bars, keys: [], rests: rests), to: "\(name).mid")
+        try write(WAVFile.bytes(clicks: clicks, duration: duration), to: "\(name).wav")
+        return url.appending(path: name)
+    }
+
+    /// Takes a song of 8 bars into a library.
+    ///
+    /// - Parameters:
+    ///   - keys: The keys of the first strokes; the kick takes all others.
+    ///   - shelf: The library.
+    /// - Returns: The identity of the song.
+    /// - Throws: An error that fails the test.
+    func importSong(keys: [UInt8], into shelf: SongShelf) async throws -> LibrarySong.ID {
+        let bars: Int = 8
+        let tray: ImportTray = tray(for: shelf)
+        await tray.add([try write(MIDIFile.bytes(bars: bars, keys: keys), to: "Song.mid")])
+        let draft: ImportDraft = try #require(tray.ready.first)
+        return try #require(try shelf.add(draft, drumMap: tray.drumMap))
+    }
+}

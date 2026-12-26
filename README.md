@@ -1,8 +1,19 @@
 # ShedLoop
 
-ShedLoop is an iPhone practice app for drummers, currently in the design phase.
-It is meant to play a song together with its MIDI drum part, loop fills and
-sections on the bar grid, and slow the song down without losing sync.
+ShedLoop is an iPhone practice app for drummers. It plays a song together with
+its MIDI drum part, loops fills and sections on the bar grid with a run-up, and
+slows the song down. The notes always show what the headphones play, also over
+Bluetooth.
+
+## Add a song
+
+A song needs its audio file and the MIDI file with its drums. Both start at the
+same moment. In the app, tap the list of the songs at the top left, then the plus,
+and choose both files together. Files with the same name belong together, and a
+folder becomes an album. AirDrop works as well.
+
+Markers in the MIDI file become the sections of the song. The app suggests the
+fills, and it reads drum maps of Addictive Drums 2.
 
 ## Build
 

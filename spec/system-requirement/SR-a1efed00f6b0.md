@@ -1,0 +1,26 @@
+---
+id: e64ec972-9f3b-42c4-b9f8-a1efed00f6b0
+type: system-requirement
+status: draft
+title: Match the picture with the sound
+rationale: A receiver behind the iPhone delays the sound without telling the system.
+requirement-type: functional
+acceptance-criteria:
+  - key: b97h
+    text: Given a steady click, when eight taps follow their clicks by 180 milliseconds, then the delay is 180 milliseconds.
+  - key: x3hp
+    text: Given a steady click, when seven taps follow their clicks by 150 milliseconds and one by 400 milliseconds, then the delay is 150 milliseconds.
+  - key: zdjy
+    text: Given a steady click, when three taps follow, then the delay is still the one from before.
+  - key: t0hy
+    text: Given a steady click, when all taps come 50 milliseconds before their clicks, then the delay is minus 50 milliseconds.
+  - key: hzgh
+    text: Given a measurement with three taps, when the sound breaks off and five more taps follow, then only these five count.
+  - key: xcc5
+    text: Given a measurement that runs, when another device with a delay of 40 milliseconds takes the sound, then the delay is 40 milliseconds until the drummer has tapped again.
+verification-method: test
+derives-from:
+  - { id: 465ff21b-18dd-4203-96b0-7f269d4065c5, version: n2:2013631c139a6fba, title: See what sounds }
+---
+
+The app must measure how much later than the system knows the sound arrives, from taps of the drummer to a steady click. It takes the mean of the last eight taps without the earliest and the latest one, and rounds it to 10 milliseconds. If the sound breaks off or another device takes it, the measurement starts anew.

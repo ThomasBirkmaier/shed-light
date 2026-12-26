@@ -4,7 +4,7 @@
 /// sounds is white. The fields of the beats take the place of lines, so nothing stands between the hits.
 struct GridPicture: LanePicture {
     /// The width at the left of a row that holds the names of the drums; blocks start at the time of their hit.
-    static let margin: Double = 56
+    static let margin: Double = 62
 
     let playedOpacity: Double = 0.4
     let geometry: RowGeometry

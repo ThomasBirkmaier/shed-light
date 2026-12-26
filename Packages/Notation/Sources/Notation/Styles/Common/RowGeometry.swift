@@ -1,7 +1,7 @@
 /// The places and sizes of the lines in a row, in points.
 struct RowGeometry {
     /// The width that the names of the drums need at the left of a row.
-    static let nameWidth: Double = 52
+    static let nameWidth: Double = 58
     /// The height at the top of a row that holds the numbers of the beats.
     static let headHeight: Double = 22
     /// The height of a line in points that a row with enough room has for a drum.

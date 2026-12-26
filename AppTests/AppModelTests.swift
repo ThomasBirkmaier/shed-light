@@ -1,0 +1,64 @@
+import Foundation
+import PracticeCore
+import Testing
+
+@testable import ShedLoop
+
+/// Checks how the app starts and how it takes songs into its library.
+@Suite("App")
+struct AppModelTests {
+    /// The files of the test.
+    private let folder: WorkFolder
+    /// Keeps what the app saves.
+    private let store: FileStore
+
+    /// Prepares an app without any data.
+    init() throws {
+        folder = try WorkFolder()
+        store = FileStore(folder: folder.url.appending(path: "Store"))
+    }
+
+    /// Starts the app and takes a song into its library.
+    private func importSong(_ name: String) async throws -> AppModel {
+        let app: AppModel = .init(store: store)
+        await app.start()
+        await app.receive([try folder.write(MIDIFile.bytes(bars: 8, keys: []), to: "\(name).mid")])
+        await app.takeSongs()
+        return app
+    }
+
+    @Test("[SR-3f77c2/AK-wv90] opens the last song after a new start")
+    func opensLastSong() async throws {
+        let first: AppModel = try await importSong("Song")
+        #expect(first.practice?.title == "Song")
+        #expect(!first.isLibraryOpen)
+
+        let second: AppModel = .init(store: store)
+        await second.start()
+
+        #expect(second.practice?.title == "Song")
+    }
+
+    @Test("opens the song that the drummer asks for last")
+    func opensNewestRequest() async throws {
+        let app: AppModel = try await importSong("Song")
+        let song: LibrarySong.ID = try #require(app.shelf?.library.songs.first?.id)
+
+        async let first: Void = app.openDemo()
+        async let second: Void = app.open(song)
+        _ = await (first, second)
+
+        #expect(app.practice?.title == "Song")
+    }
+
+    @Test("does not close the list when new files have come in")
+    func keepsListOpen() async throws {
+        let app: AppModel = try await importSong("Song")
+
+        await app.receive([try folder.write(MIDIFile.bytes(bars: 8, keys: []), to: "Next.mid")])
+        await app.openDemo()
+
+        #expect(app.isLibraryOpen)
+        #expect(app.tray?.ready.map(\.title) == ["Next"])
+    }
+}

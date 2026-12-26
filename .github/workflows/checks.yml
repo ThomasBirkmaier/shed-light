@@ -257,7 +257,7 @@ jobs:
           app=true
           if [[ "${GITHUB_EVENT_NAME}" == pull_request ]] &&
             git diff --quiet "${BASE}...${HEAD}" -- \
-              App AppUITests Configuration Packages ShedLoop.xcodeproj scripts \
+              App AppTests AppUITests Configuration Packages ShedLoop.xcodeproj scripts \
               .swift-format .swiftlint.yml .github/workflows/checks.yml; then
             app=false
           fi
@@ -359,7 +359,7 @@ jobs:
       - name: Lint the Swift code
         run: |
           swiftlint lint --strict
-          xcrun swift-format lint --strict --recursive App AppUITests Packages
+          xcrun swift-format lint --strict --recursive App AppTests AppUITests Packages
       - name: Test the scripts for signing and upload
         run: scripts/test-signing.sh
       - name: Build the app and test it in the simulator

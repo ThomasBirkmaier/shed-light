@@ -1,0 +1,152 @@
+import Foundation
+import Observation
+import PracticeCore
+
+/// Collects the files of new songs until the drummer takes them into the library.
+@Observable
+final class ImportTray {
+    /// Tells which files the app takes, after others came.
+    private static let kindsNote: String =
+        "The app can use audio files, MIDI files and drum maps of Addictive Drums 2."
+
+    /// The songs that wait, in the order of their albums and names.
+    private(set) var drafts: [ImportDraft] = []
+    /// The audio files that belong to no song.
+    private(set) var leftovers: [ImportFile] = []
+    /// Why some of the last files did not come in.
+    private(set) var problems: [String] = []
+    /// The drum of each key.
+    private(set) var drumMap: DrumMap
+    /// The name of the drum map that came with the files, or nothing if none did.
+    private(set) var drumMapName: String?
+
+    /// The keys that had no drum when a song came in, with the number of strokes on them.
+    ///
+    /// A key stays here after the drummer gave it a drum, so that a mistake can be put right.
+    private(set) var unknownKeys: [UInt8: Int] = [:]
+
+    /// The library that the songs are for.
+    @ObservationIgnored private let shelf: SongShelf
+    /// The folder for the copies of the files.
+    @ObservationIgnored private let folder: URL
+    /// Reads the open song again after the library got another drum map.
+    @ObservationIgnored private let drumMapChanged: () async -> Void
+    /// All files so far.
+    @ObservationIgnored private var files: [ImportFile] = []
+    /// The work on the files.
+    private let jobs: JobQueue = .init()
+
+    /// The songs that the app can take into the library.
+    var ready: [ImportDraft] { drafts.filter { draft in draft.reading != nil } }
+    /// Tells whether the app still works on files, so that something can change.
+    var isBusy: Bool { jobs.isBusy }
+
+    /// Creates an empty tray.
+    ///
+    /// - Parameters:
+    ///   - shelf: The library that the songs are for.
+    ///   - folder: A folder for the copies of the files; the tray creates it and deletes it at its end.
+    ///   - drumMapChanged: Reads the open song again after the library got another drum map.
+    init(for shelf: SongShelf, folder: URL, drumMapChanged: @escaping () async -> Void) {
+        self.shelf = shelf
+        self.folder = folder
+        self.drumMapChanged = drumMapChanged
+        drumMap = shelf.library.drumMap
+    }
+
+    /// Takes files and the content of folders, which can come one after the other.
+    func add(_ urls: [URL]) async {
+        // Files that the system hands over one by one belong together, so each keeps its message.
+        if !isBusy {
+            problems = []
+        }
+        await jobs.run { [self] in
+            let harvest: FileCollector.Harvest = await FileCollector(folder: folder).collect(urls)
+            problems += harvest.failures.map { failure in
+                "“\(failure.name)” did not come in. \(ErrorWords.text(for: failure.error))"
+            }
+            if harvest.files.isEmpty, harvest.failures.isEmpty, !problems.contains(Self.kindsNote) {
+                problems += [Self.kindsNote]
+            }
+            await takeDrumMap(from: harvest.files)
+            takeSongs(from: harvest.files)
+            await read()
+        }
+    }
+
+    /// Gives a key another drum, or none.
+    func assign(_ instrument: DrumInstrument?, toKey key: UInt8) async {
+        drumMap = drumMap.assigning(instrument, toKey: key)
+        await jobs.run(read)
+    }
+
+    /// Forgets a song that is in the library now.
+    func drop(_ draft: ImportDraft) {
+        files.removeAll { file in file.url == draft.files.midi || file.url == draft.files.audio }
+        drafts.removeAll { other in other.id == draft.id }
+    }
+
+    /// Takes a song out of the tray; its audio file may belong to another MIDI file then.
+    func remove(_ draft: ImportDraft) async {
+        await jobs.run { [self] in
+            drop(draft)
+            sortFiles()
+            await read()
+        }
+    }
+
+    /// Lets the files of a song take the place of those in the library, or makes a song of their own of them.
+    func setReplacesEarlier(_ replacesEarlier: Bool, for draft: ImportDraft) async {
+        draft.replacesEarlier = replacesEarlier
+        await jobs.run(read)
+    }
+
+    /// Uses the last drum map among new files for the library, at once and also without a song.
+    private func takeDrumMap(from new: [ImportFile]) async {
+        guard let file: ImportFile = new.last(where: { file in file.kind == .drumMap }) else {
+            return
+        }
+        do {
+            let map: DrumMap = try file.drumMap()
+            try shelf.change { library in library.drumMap = map }
+            drumMap = map
+            drumMapName = file.name
+            await drumMapChanged()
+        } catch {
+            problems += [ErrorWords.text(for: error)]
+        }
+    }
+
+    /// Takes new files of songs, where a file with the same name is a better version of the one before.
+    private func takeSongs(from new: [ImportFile]) {
+        let songs: [ImportFile] = new.filter { file in file.kind != .drumMap }
+        files.removeAll { old in songs.contains(where: old.isEarlierVersion) }
+        files += songs
+        sortFiles()
+    }
+
+    /// Sorts all files into songs and keeps the songs whose files stay the same.
+    private func sortFiles() {
+        let pairing: ImportPairing = .init(files)
+        let old: [ImportDraft] = drafts
+        drafts = pairing.songs.map { song in
+            old.first { draft in draft.files == song }
+                ?? ImportDraft(files: song, earlier: shelf.earlierVersion(of: song))
+        }
+        leftovers = pairing.leftovers
+    }
+
+    /// Reads all songs one after the other, because each recording needs much memory.
+    private func read() async {
+        for draft: ImportDraft in drafts {
+            await draft.read(with: drumMap)
+            let strokes: [UInt8: Int] = draft.reading?.song.score.source.unknownKeys ?? [:]
+            unknownKeys.merge(strokes) { _, new in new }
+        }
+    }
+
+    deinit {
+        // The system empties the folder for temporary files at some time anyway.
+        try? FileManager.default.removeItem(at: folder)
+    }
+}
