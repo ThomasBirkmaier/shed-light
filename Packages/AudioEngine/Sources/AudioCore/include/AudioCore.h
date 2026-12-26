@@ -298,7 +298,8 @@ sl_status sl_engine_create(double sample_rate, sl_engine** engine) SL_NOEXCEPT;
 /// Releases an engine whose audio callback has ended for good.
 void sl_engine_destroy(sl_engine* engine) SL_NOEXCEPT;
 
-/// Stops and takes another song.
+/// Stops and takes another song. The search for the strokes in the recording takes about a
+/// second for a song of some minutes; until it ends, the old song plays on.
 sl_status sl_engine_load_song(sl_engine* engine, const sl_song* song) SL_NOEXCEPT;
 
 /// Takes another drum part for the song, also while it plays.

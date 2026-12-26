@@ -80,7 +80,10 @@ if(SANITIZERS)
 endif()
 
 add_library(audio_core STATIC
+    Sources/AudioCore/attack_finder.cpp
+    Sources/AudioCore/attack_map.cpp
     Sources/AudioCore/audio_core.cpp
+    Sources/AudioCore/band_layer.cpp
     Sources/AudioCore/band_player.cpp
     Sources/AudioCore/band_voice.cpp
     Sources/AudioCore/click_synth.cpp
@@ -91,6 +94,7 @@ add_library(audio_core STATIC
     Sources/AudioCore/parts.cpp
     Sources/AudioCore/player.cpp
     Sources/AudioCore/position_log.cpp
+    Sources/AudioCore/stretcher.cpp
     Sources/AudioCore/time_map.cpp)
 target_include_directories(audio_core PUBLIC Sources/AudioCore/include PRIVATE Sources/AudioCore)
 target_link_libraries(audio_core PUBLIC checks PRIVATE warnings)
@@ -107,6 +111,7 @@ add_executable(audio_core_tests
     Tests/AudioCoreTests/interface_tests.cpp
     Tests/AudioCoreTests/mix_tests.cpp
     Tests/AudioCoreTests/round_tests.cpp
+    Tests/AudioCoreTests/stretch_tests.cpp
     Tests/AudioCoreTests/studio.cpp
     Tests/AudioCoreTests/transport_tests.cpp)
 target_link_libraries(audio_core_tests PRIVATE audio_core catch2 warnings)

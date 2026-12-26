@@ -36,7 +36,9 @@ public final class Engine: @unchecked Sendable {
     /// Stops and takes another song.
     ///
     /// The recording has the sample rate of the engine; a mono recording gives the same samples for
-    /// both sides, a song without a recording gives none. The engine copies them.
+    /// both sides, a song without a recording gives none. The engine copies them and searches them
+    /// for strokes, which takes about a second for a song of some minutes. Until then, the old song
+    /// plays on.
     public func load(
         _ song: Song,
         bandLeft: UnsafeBufferPointer<Float>,
@@ -129,7 +131,7 @@ public final class Engine: @unchecked Sendable {
 
     /// Changes the rate of the round that plays, now and for its repeats, 0.25 to 1.5.
     ///
-    /// While nothing plays, it has no effect.
+    /// The pitch of the recording stays. While nothing plays, the call has no effect.
     public func setRate(_ rate: Double) throws(EngineError) {
         try Self.check(unsafe sl_engine_set_rate(core, rate))
     }

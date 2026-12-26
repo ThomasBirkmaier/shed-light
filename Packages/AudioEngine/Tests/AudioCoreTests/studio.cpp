@@ -151,6 +151,13 @@ auto find_onsets(std::span<const float> samples, std::int64_t first) -> std::vec
   return onsets;
 }
 
+auto find_louder(std::span<const float> samples, std::int64_t first, float level) -> std::int64_t {
+  const auto rest = samples.subspan(static_cast<std::size_t>(first));
+  const auto louder =
+      std::ranges::find_if(rest, [&](float sample) -> bool { return std::abs(sample) > level; });
+  return first + (louder - rest.begin());
+}
+
 auto kinds_of(std::span<const Onset> onsets) -> std::string {
   constexpr double accuracy = 0.03;
   const auto is_pitch = [](double hertz, double expected) -> bool {

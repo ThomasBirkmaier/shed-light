@@ -130,13 +130,13 @@ TEST_CASE("[SR-0cbd9c/AK-m3k6] The recording keeps time at half the tempo") {
   studio.load(song_with(band));
   studio.play({.ranges = {{.start = 0, .end = beats * quarter}}, .rate = 0.5});
   studio.render(2 * beats * quarter_frames);
-  const auto onsets = find_onsets(studio.sound().left);
-  REQUIRE(onsets.size() == static_cast<std::size_t>(beats));
   // The start of the round fades in over the first stroke.
-  double beat = quarter_frames;
-  for (const Onset& onset : std::span{onsets}.subspan(1)) {
-    CHECK(std::abs((studio.position(onset.frame).seconds * second) - beat) <= millisecond);
-    beat += quarter_frames;
+  for (std::int64_t beat = 1; beat < beats; ++beat) {
+    const std::int64_t place = 2 * beat * quarter_frames;
+    const std::int64_t stroke =
+        studio::find_louder(studio.sound().left, place - (quarter_frames / 2), 0.1F);
+    CHECK(std::abs((studio.position(stroke).seconds * second) -
+                   static_cast<double>(beat * quarter_frames)) <= millisecond);
   }
 }
 

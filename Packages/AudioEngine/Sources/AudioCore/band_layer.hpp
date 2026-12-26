@@ -1,0 +1,84 @@
+/// @file
+/// Stretches the recording from one attack on.
+#ifndef SHEDLOOP_BAND_LAYER_HPP
+#define SHEDLOOP_BAND_LAYER_HPP
+
+#include <cstddef>
+#include <optional>
+#include <span>
+#include <vector>
+
+#include "attack_map.hpp"
+#include "parts.hpp"
+#include "realtime.hpp"
+#include "stretcher.hpp"
+
+namespace shedloop {
+
+/// One of the two stretchers that take turns. Each begins afresh right before an attack,
+/// because only a fresh stretcher repeats the recording exactly.
+class BandLayer {
+ public:
+  /// What the clock says.
+  struct Clock {
+    /// The place in the song at the next frame.
+    double even;
+    /// How fast it moves.
+    double rate;
+    /// The number of the next frame.
+    double frame;
+  };
+
+  /// The place that a fresh layer holds on to.
+  struct Anchor {
+    /// Where in the song.
+    double position;
+    /// The frame in which it sounds.
+    double frame;
+    /// How many frames after it the recording keeps its own speed.
+    double hold;
+  };
+
+  /// Reserves all memory.
+  explicit BandLayer(double sample_rate);
+
+  /// The frames that pass before the first block of a fresh layer is in its middle.
+  [[nodiscard]] auto latency() const SHEDLOOP_REALTIME -> double {
+    return static_cast<double>(stretcher_.latency());
+  }
+
+  /// Forgets everything and holds on to a place.
+  void begin(const Anchor& anchor) SHEDLOOP_REALTIME;
+
+  /// The place that the layer holds on to.
+  [[nodiscard]] auto anchor() const SHEDLOOP_REALTIME -> const Anchor& { return anchor_; }
+
+  /// Names the attack at which the other layer takes over. This one must not let it be
+  /// heard early, so it never looks at it.
+  void end_at(const AttackMap& map, std::optional<std::size_t> attack,
+              double rate) SHEDLOOP_REALTIME;
+
+  /// Writes the next frames.
+  void render(const Band& band, const AttackMap& map, const Clock& clock, std::span<float> left,
+              std::span<float> right) SHEDLOOP_REALTIME;
+
+ private:
+  void place_block(const Band& band, const AttackMap& map, const Clock& clock) SHEDLOOP_REALTIME;
+  /// The speed with which an attack within the block falls on its frame.
+  [[nodiscard]] auto speed_around(const AttackMap& map, const Clock& middle,
+                                  const AttackMap::Place& place) const SHEDLOOP_REALTIME -> double;
+  /// Turns the recording around at the end, so that something goes on there.
+  void mirror(double first) SHEDLOOP_REALTIME;
+
+  Stretcher stretcher_;
+  std::vector<float> left_;
+  std::vector<float> right_;
+  Anchor anchor_{.position = 0.0, .frame = 0.0, .hold = 0.0};
+  std::optional<std::size_t> last_attack_;
+  double end_{0.0};
+  std::size_t until_block_{0};
+};
+
+}  // namespace shedloop
+
+#endif  // SHEDLOOP_BAND_LAYER_HPP

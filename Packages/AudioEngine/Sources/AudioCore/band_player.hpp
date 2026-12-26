@@ -17,6 +17,9 @@ namespace shedloop {
 /// Plays the recording and joins two places in it with a short crossfade.
 class BandPlayer {
  public:
+  /// Reserves all memory.
+  explicit BandPlayer(double sample_rate);
+
   /// Takes another recording or none, while the band is silent.
   void take_band(const Band* band) SHEDLOOP_REALTIME;
 
@@ -27,8 +30,8 @@ class BandPlayer {
   /// Fades to silence within `frames`.
   void fade_out(std::size_t frames) SHEDLOOP_REALTIME;
 
-  /// Goes on at the same place with another rate.
-  void change_rate(double rate) SHEDLOOP_REALTIME;
+  /// Goes on at the same place with another rate, if need be with a crossfade of `frames`.
+  void change_rate(double position, double rate, std::size_t frames) SHEDLOOP_REALTIME;
 
   /// Whether two places sound at once.
   [[nodiscard]] auto is_crossfading() const SHEDLOOP_REALTIME -> bool {

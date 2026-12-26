@@ -156,6 +156,10 @@ struct Onset {
 [[nodiscard]] auto find_onsets(std::span<const float> samples, std::int64_t first = 0)
     -> std::vector<Onset>;
 
+/// The first frame from `first` on in which a sample is louder than a level, or the end.
+[[nodiscard]] auto find_louder(std::span<const float> samples, std::int64_t first, float level)
+    -> std::int64_t;
+
 /// Names the kind of each click by its pitch: 1 for a first beat, x for another beat, - for a
 /// click between beats, ? for anything else.
 [[nodiscard]] auto kinds_of(std::span<const Onset> onsets) -> std::string;

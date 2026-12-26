@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "AudioCore.h"
+#include "attack_finder.hpp"
 #include "realtime.hpp"
 
 namespace shedloop {
@@ -110,6 +111,14 @@ void append_clicks(const Timeline& timeline, const sl_meter& meter, std::int64_t
   }
 }
 
+/// Copies samples and puts silence where one is no number. A single one of them would stay in
+/// every sound that is calculated from it.
+auto without_damage(std::span<const float> samples) -> std::vector<float> {
+  std::vector<float> clean(samples.begin(), samples.end());
+  std::ranges::replace_if(clean, [](float sample) -> bool { return !std::isfinite(sample); }, 0.0F);
+  return clean;
+}
+
 }  // namespace
 
 void Band::read(std::int64_t position, std::span<float> left,
@@ -185,14 +194,25 @@ auto make_click_part(const Timeline& timeline, std::span<const sl_meter> meters,
 }
 
 auto make_band(std::span<const float> left, std::span<const float> right, double offset_seconds,
-               double sample_rate) -> std::unique_ptr<Band> {
+               double sample_rate, const DrumPart& drums) -> std::unique_ptr<Band> {
   // The comparison is false for a value that is no number.
   if (!(std::abs(offset_seconds) <= max_offset_seconds)) {
     return nullptr;
   }
-  return std::make_unique<Band>(std::vector<float>(left.begin(), left.end()),
-                                std::vector<float>(right.begin(), right.end()),
-                                std::llround(offset_seconds * sample_rate));
+  const std::int64_t offset = std::llround(offset_seconds * sample_rate);
+  std::vector<float> clean_left = without_damage(left);
+  std::vector<float> clean_right = without_damage(right);
+  std::vector<double> hints;
+  hints.reserve(drums.strokes().size());
+  for (const DrumPart::Stroke& stroke : drums.strokes()) {
+    hints.push_back(stroke.position + static_cast<double>(offset));
+  }
+  std::vector<double> attacks = find_attacks(clean_left, clean_right, sample_rate, hints);
+  for (double& attack : attacks) {
+    attack -= static_cast<double>(offset);
+  }
+  return std::make_unique<Band>(std::move(clean_left), std::move(clean_right), offset,
+                                std::move(attacks));
 }
 
 auto make_round_plan(const Timeline& timeline, std::span<const sl_meter> meters,

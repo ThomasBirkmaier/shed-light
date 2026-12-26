@@ -42,6 +42,7 @@ Player::Player(double sample_rate, Shared& shared)
       fade_frames_{static_cast<std::size_t>(fade_seconds * sample_rate)},
       shared_{&shared},
       kit_{sample_rate},
+      band_player_{sample_rate},
       drum_sampler_{kit_, sample_rate},
       click_synth_{sample_rate},
       limiter_{sample_rate} {}
@@ -182,7 +183,7 @@ void Player::set_rate(double rate) SHEDLOOP_REALTIME {
   leg_.first_frame = frame_;
   leg_.rate = rate;
   if (leg_.state == SL_STATE_PLAYING) {
-    band_player_.change_rate(rate);
+    band_player_.change_rate(leg_.first_position, rate, fade_frames_);
   }
   write_anchor();
 }
@@ -314,7 +315,7 @@ void Player::land(const Jump& jump) SHEDLOOP_REALTIME {
   leg_ = jump.leg;
   leg_.first_frame = frame_;
   if (jump.is_seamless) {
-    band_player_.change_rate(leg_.rate);
+    band_player_.change_rate(leg_.first_position, leg_.rate, fade_frames_);
   }
   next_count_in_beat_ = 0;
   find_parts(leg_.start);
