@@ -108,7 +108,8 @@ final class ImportTray {
 
     /// Forgets a song that is in the library now.
     func drop(_ draft: ImportDraft) {
-        files.removeAll { file in file.url == draft.files.midi || file.url == draft.files.audio }
+        let taken: [URL?] = [draft.files.midi, draft.files.audio, draft.files.drums]
+        files.removeAll { file in taken.contains(file.url) }
         drafts.removeAll { other in other.id == draft.id }
     }
 
@@ -125,6 +126,21 @@ final class ImportTray {
     func setReplacesEarlier(_ replacesEarlier: Bool, for draft: ImportDraft) async {
         draft.replacesEarlier = replacesEarlier
         await jobs.run(read)
+    }
+
+    /// Lets the recordings of the band and of the drums change their places.
+    func swapRecordings(of draft: ImportDraft) async {
+        await jobs.run { [self] in
+            for index: Int in files.indices {
+                if files[index].url == draft.files.audio {
+                    files[index].chosenPart = .drums
+                } else if files[index].url == draft.files.drums {
+                    files[index].chosenPart = .band
+                }
+            }
+            sortFiles()
+            await read()
+        }
     }
 
     /// Uses the last drum map among new files for the library, at once and also without a song.
@@ -147,10 +163,8 @@ final class ImportTray {
     private func takeSongs(from new: [ImportFile]) {
         let songs: [ImportFile] = new.filter { file in file.kind != .drumMap }
         files.removeAll { old in
-            // One song has only one file of each kind, whatever their names are.
             replacedSong == nil
-                ? songs.contains(where: old.isEarlierVersion)
-                : songs.contains { new in new.kind == old.kind }
+                ? songs.contains(where: old.isEarlierVersion) : songs.contains(where: old.isForSamePart)
         }
         files += songs
         sortFiles()

@@ -30,21 +30,17 @@ struct DraftSection: View {
                 .contentShape(.rect)
                 .buttonStyle(.plain)
             }
-            Text(files)
-                .foregroundStyle(.mutedInk)
-            if tray.replacedSong != nil {
-                // The title of the screen names the song already.
-            } else if let earlier: EarlierVersion = draft.earlier, draft.keepsScore {
-                Text("New recording for “\(earlier.title)”")
-                Text("It takes the place of the one in the library. For another song, add its MIDI file.")
-                    .foregroundStyle(.mutedInk)
-            } else if let earlier: EarlierVersion = draft.earlier {
-                Toggle(isOn: replacesEarlier) {
-                    Text("New version of “\(earlier.title)”")
-                    Text("Your loops and your settings stay.")
-                }
-                .tint(.success)
+            VStack(alignment: .leading) {
+                ForEach(draft.fileLines, id: \.self) { line in Text(line) }
             }
+            .foregroundStyle(.mutedInk)
+            if let title: String = draft.swapTitle {
+                Button(title) {
+                    Task { await tray.swapRecordings(of: draft) }
+                }
+                .disabled(tray.isBusy)
+            }
+            replacement
             state
         } header: {
             if let album: String = draft.files.album {
@@ -54,18 +50,21 @@ struct DraftSection: View {
         .listRowBackground(Color.panel)
     }
 
-    /// The names of the files.
-    private var files: String {
-        let midi: String = draft.files.midi.lastPathComponent
-        if let audio: String = draft.files.audio?.lastPathComponent, draft.keepsScore {
-            return "\(audio) with the MIDI file of “\(draft.earlier?.title ?? draft.title)” in the library"
+    /// Tells which song of the library gets the files, and lets the drummer keep both songs.
+    @ViewBuilder private var replacement: some View {
+        if tray.replacedSong != nil {
+            // The title of the screen names the song already.
+        } else if let earlier: EarlierVersion = draft.earlier, draft.keepsScore {
+            Text("New recording for “\(earlier.title)”")
+            Text("It takes the place of the one in the library. For another song, add its MIDI file.")
+                .foregroundStyle(.mutedInk)
+        } else if let earlier: EarlierVersion = draft.earlier {
+            Toggle(isOn: replacesEarlier) {
+                Text("New version of “\(earlier.title)”")
+                Text("Your loops and your settings stay.")
+            }
+            .tint(.success)
         }
-        if let audio: String = draft.files.audio?.lastPathComponent {
-            return "\(audio) and \(midi)"
-        }
-        return draft.audio == nil
-            ? "\(midi), without audio: the app plays only the click"
-            : "\(midi) with the audio that is in the library"
     }
 
     /// What the app read, or how far it is.

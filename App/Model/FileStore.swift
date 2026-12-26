@@ -15,6 +15,8 @@ final class FileStore: AppStore, SongStore {
         static let midi: String = "notes.mid"
         /// The recording keeps the extension of the drummer's file.
         static let audio: String = "band"
+        /// The recording of the drums keeps the extension of the drummer's file, too.
+        static let drums: String = "drums"
     }
 
     /// The folder with the files.
@@ -68,7 +70,8 @@ final class FileStore: AppStore, SongStore {
             name: FileName.midi,
             album: nil,
             midi: place.appending(path: FileName.midi),
-            audio: try audio(in: place)
+            audio: try recording(FileName.audio, in: place),
+            drums: try recording(FileName.drums, in: place)
         )
     }
 
@@ -81,9 +84,11 @@ final class FileStore: AppStore, SongStore {
         if files.midi != midi {
             try put(files.midi, at: midi, insteadOf: midi)
         }
-        if let audio: URL = files.audio {
-            let name: String = "\(FileName.audio).\(audio.pathExtension)"
-            try put(audio, at: place.appending(path: name), insteadOf: try self.audio(in: place))
+        for (new, name): (URL?, String) in [(files.audio, FileName.audio), (files.drums, FileName.drums)] {
+            if let new: URL {
+                let target: URL = place.appending(path: "\(name).\(new.pathExtension)")
+                try put(new, at: target, insteadOf: try recording(name, in: place))
+            }
         }
     }
 
@@ -101,6 +106,12 @@ final class FileStore: AppStore, SongStore {
         try manager.moveItem(at: copy, to: place)
     }
 
+    func removeDrums(of song: LibrarySong.ID) throws {
+        if let drums: URL = try recording(FileName.drums, in: folder(of: song)) {
+            try FileManager.default.removeItem(at: drums)
+        }
+    }
+
     func remove(_ song: LibrarySong.ID) throws {
         try FileManager.default.removeItem(at: folder(of: song))
     }
@@ -112,10 +123,10 @@ final class FileStore: AppStore, SongStore {
             .appending(path: song.uuidString, directoryHint: .isDirectory)
     }
 
-    /// Finds the recording of a song, or returns nothing if the song has none.
-    private func audio(in folder: URL) throws -> URL? {
+    /// Finds a recording of a song, or returns nothing if the song has none.
+    private func recording(_ name: String, in folder: URL) throws -> URL? {
         try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-            .first { file in file.deletingPathExtension().lastPathComponent == FileName.audio }
+            .first { file in file.deletingPathExtension().lastPathComponent == name }
     }
 
     /// Reads a value from a file, or returns nothing if the file does not exist.

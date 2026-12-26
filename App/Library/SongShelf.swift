@@ -11,8 +11,8 @@ final class SongShelf {
         let song: Song
         /// The changes and the progress of the drummer.
         let record: SongRecord
-        /// The samples of the band.
-        let recording: Recording
+        /// The samples of the band and of the drums.
+        let recordings: SongRecordings
     }
 
     /// The list of all songs, albums and performances.
@@ -74,7 +74,8 @@ final class SongShelf {
     func earlierVersion(named name: String, in album: String?) -> EarlierVersion? {
         let songs: [LibrarySong] =
             album.map(library.songs(inAlbumNamed:)) ?? library.singles + library.songs
-        return songs.first { song in song.fileName == name }.flatMap { song in earlierVersion(of: song.id) }
+        return songs.first { song in PartName.areOfSameSong(song.fileName, name) }
+            .flatMap { song in earlierVersion(of: song.id) }
     }
 
     /// Finds out what a new version of a song has to know about the song.
@@ -100,17 +101,14 @@ final class SongShelf {
     func open(_ id: LibrarySong.ID) async throws -> OpenedSong {
         let files: SongFiles = try store.files(of: id)
         let record: SongRecord = try store.record(of: id) ?? .new
-        var recording: Recording = .silence
-        if let audio: URL = files.audio {
-            recording = try await Recording.read(audio)
-        }
+        let recordings: SongRecordings = try await .read(from: files)
         let song: Song = try await SongReader.read(
             files.midi,
-            duration: files.audio == nil ? nil : recording.duration,
+            duration: recordings.duration,
             drumMap: record.drumMap ?? library.drumMap,
             edits: record.edits
         )
-        return OpenedSong(song: song, record: record, recording: recording)
+        return OpenedSong(song: song, record: record, recordings: recordings)
     }
 
     /// Keeps the changes and the progress in a song.
@@ -165,6 +163,14 @@ final class SongShelf {
             throw LibraryError.usedName(name)
         }
         try change { library in library.rename(album: album, to: name) }
+    }
+
+    /// Tells whether the drums of a song have a recording of their own.
+    func hasDrumRecording(_ id: LibrarySong.ID) -> Bool { (try? store.files(of: id))?.drums != nil }
+
+    /// Deletes the recording of the drums, for a song whose other recording has them in it.
+    func removeDrumRecording(of id: LibrarySong.ID) throws {
+        try store.removeDrums(of: id)
     }
 
     /// Deletes a song with its files.

@@ -32,15 +32,18 @@ final class ImportDraft: Identifiable {
     /// How far the app is with the files.
     private(set) var state: State = .reading
     /// What the app heard in a recording, or nothing before it listened to one.
-    @ObservationIgnored private var heard: (audio: URL, analysis: RecordingAnalysis)?
+    @ObservationIgnored private var heard: (file: URL, analysis: RecordingAnalysis)?
 
     /// The song whose place the files take, or nothing if they become a song of their own.
     var replaced: EarlierVersion? { replacesEarlier ? earlier : nil }
 
-    /// The recording of the song: a MIDI file that comes alone keeps the recording in the library.
+    /// The recording of the band: what comes without one keeps the recording in the library.
     var audio: URL? { files.audio ?? replaced?.files?.audio }
 
-    /// Tells whether only the recording is new.
+    /// The recording of the drums: what comes without one keeps the recording in the library.
+    var drums: URL? { files.drums ?? replaced?.files?.drums }
+
+    /// Tells whether only recordings are new.
     var keepsScore: Bool { files.midi == earlier?.files?.midi }
 
     /// Tells whether the song has a drum map of its own.
@@ -76,13 +79,20 @@ final class ImportDraft: Identifiable {
     ///   - files: The new files, of which the last one of each kind counts.
     convenience init?(newVersionOf song: EarlierVersion, files: [ImportFile]) {
         let score: ImportFile? = files.last { file in file.kind == .midi }
-        let recording: ImportFile? = files.last { file in file.kind == .audio }
-        guard let name: String = (score ?? recording)?.name, let midi: URL = score?.url ?? song.files?.midi
+        let recordings: RecordingPair = .init(files.filter { file in file.kind == .audio })
+        let first: ImportFile? = score ?? recordings.band ?? recordings.drums
+        guard let name: String = first?.songTitle, let midi: URL = score?.url ?? song.files?.midi
         else {
             return nil
         }
         self.init(
-            files: SongFiles(name: name, album: nil, midi: midi, audio: recording?.url),
+            files: SongFiles(
+                name: name,
+                album: nil,
+                midi: midi,
+                audio: recordings.band?.url,
+                drums: recordings.drums?.url
+            ),
             earlier: song
         )
     }
@@ -135,16 +145,18 @@ final class ImportDraft: Identifiable {
         }
     }
 
-    /// Listens to the recording unless the app has heard it already.
+    /// Listens to a recording unless the app has heard it already.
+    ///
+    /// The drums alone tell best where the strokes lie, and both recordings start at the same moment.
     private func listen() async throws -> RecordingAnalysis? {
-        guard let audio: URL else {
+        guard let file: URL = drums ?? audio else {
             return nil
         }
-        if let heard: (audio: URL, analysis: RecordingAnalysis), heard.audio == audio {
+        if let heard: (file: URL, analysis: RecordingAnalysis), heard.file == file {
             return heard.analysis
         }
-        let analysis: RecordingAnalysis = try await .listen(to: audio)
-        heard = (audio, analysis)
+        let analysis: RecordingAnalysis = try await .listen(to: file)
+        heard = (file, analysis)
         return analysis
     }
 }

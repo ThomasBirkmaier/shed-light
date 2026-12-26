@@ -31,6 +31,9 @@ final class Studio {
     /// The device that the drummer listens with, or nothing if the system names none.
     private(set) var device: OutputDevice?
 
+    /// Tells whether the drums of the open song have a recording of their own, so that they can have a loudness.
+    private(set) var hasDrums: Bool = false
+
     /// Makes the sound and keeps the only clock.
     @ObservationIgnored private let engine: Engine
     /// Sends the sound to the device.
@@ -71,35 +74,32 @@ final class Studio {
         try Engine(sampleRate: Recording.sampleRate)
     }
 
-    /// Hands a song to the engine away from the main thread, because the engine copies the recording.
+    /// Hands a song to the engine away from the main thread, because the engine copies the recordings.
     @concurrent
     nonisolated private static func load(
         _ song: AudioEngine.Song,
-        recording: Recording,
+        recordings: SongRecordings,
         into engine: Engine
     ) async throws {
-        try recording.left.withUnsafeBufferPointer { left in
-            try recording.right.withUnsafeBufferPointer { right in
-                try unsafe engine.load(song, bandLeft: left, bandRight: right)
-            }
-        }
+        try engine.load(song, recordings: recordings)
     }
 
     /// Takes another song.
     ///
     /// - Parameters:
     ///   - session: The state of practicing the song.
-    ///   - recording: The samples of the band.
+    ///   - recordings: The samples of the band and of the drums.
     /// - Returns: The player of the song.
     /// - Throws: The error of an engine that cannot take the song.
-    func open(_ session: PracticeSession, recording: Recording) async throws -> EnginePlayer {
+    func open(_ session: PracticeSession, recordings: SongRecordings) async throws -> EnginePlayer {
         let click: ClickGrid = session.song.clickGrid(announcing: session.settings.announcement)
         let song: AudioEngine.Song = EngineTranslation.song(
             session.song,
             click: click,
             offset: session.record.audioOffset
         )
-        try await Self.load(song, recording: recording, into: engine)
+        try await Self.load(song, recordings: recordings, into: engine)
+        hasDrums = !recordings.drums.left.isEmpty
         let next: EnginePlayer = .init(
             engine: engine,
             wakeOutput: { [weak self] in

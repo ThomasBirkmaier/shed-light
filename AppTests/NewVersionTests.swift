@@ -49,14 +49,14 @@ struct NewVersionTests {
 
     @Test("[SR-fec05e/AK-hr8f] replaces the MIDI file alone by one with another name")
     func replacesScore() async throws {
-        let recording: Recording = try await shelf.open(song).recording
+        let recording: Recording = try await shelf.open(song).recordings.band
 
         let again: SongShelf.OpenedSong = try await replace(
             with: [try folder.write(MIDIFile.bytes(bars: 12, keys: []), to: "Drums final.mid")]
         )
 
         #expect(again.song.score.notes.count == 12 * 4)
-        #expect(again.recording.left == recording.left)
+        #expect(again.recordings.band.left == recording.left)
         #expect(again.record.edits == record.edits)
         #expect(again.record.tempoRatio == record.tempoRatio)
     }
@@ -70,7 +70,7 @@ struct NewVersionTests {
         let again: SongShelf.OpenedSong = try await replace(with: [files.appendingPathExtension("wav")])
 
         #expect(again.song.score.notes == before.song.score.notes)
-        #expect(again.recording.left != before.recording.left)
+        #expect(again.recordings.band.left != before.recordings.band.left)
         #expect(abs(again.record.audioOffset - delay) < 0.005)
         #expect(again.record.edits == record.edits)
     }
@@ -214,7 +214,8 @@ struct NewVersionTests {
             name: "Song",
             album: nil,
             midi: files.appendingPathExtension("mid"),
-            audio: files.appendingPathExtension("wav")
+            audio: files.appendingPathExtension("wav"),
+            drums: nil
         )
 
         try store.take(new, for: song)
@@ -223,5 +224,66 @@ struct NewVersionTests {
         let kept: SongFiles = try store.files(of: song)
         #expect(try Data(contentsOf: kept.midi) == Data(contentsOf: new.midi))
         #expect(try Data(contentsOf: try #require(kept.audio)) == Data(contentsOf: try #require(new.audio)))
+    }
+
+    @Test("[SR-e7dd97/AK-hzzh] [SR-e7dd97/AK-fqf6] takes the drums alone for a song and removes them again")
+    func takesDrums() async throws {
+        let before: Recording = try await shelf.open(song).recordings.band
+        let drums: URL = try folder.writeSong("Song Drums", lateBy: 0.11).appendingPathExtension("wav")
+
+        let again: SongShelf.OpenedSong = try await replace(with: [drums])
+
+        #expect(shelf.hasDrumRecording(song))
+        #expect(again.recordings.band.left == before.left)
+        #expect(again.recordings.drums.left == before.left)
+        #expect(again.record.edits == record.edits)
+        try shelf.removeDrumRecording(of: song)
+        #expect(!shelf.hasDrumRecording(song))
+        #expect(try await shelf.open(song).recordings.drums.left.isEmpty)
+    }
+
+    @Test("[SR-e7dd97/AK-qt61] takes the song without its drums and the drums that come without a MIDI file")
+    func takesBothRecordings() async throws {
+        let first: URL = try folder.writeSong("New/Song", lateBy: 0.23).appendingPathExtension("wav")
+        let second: URL = try folder.writeSong("New/Song Drums", lateBy: 0.23).appendingPathExtension("wav")
+
+        let tray: ImportTray = folder.tray(for: shelf)
+        await tray.add([first, second])
+
+        let draft: ImportDraft = try #require(tray.drafts.first)
+        #expect(tray.drafts.count == 1)
+        #expect(tray.leftovers.isEmpty)
+        #expect(draft.files.audio?.lastPathComponent == first.lastPathComponent)
+        #expect(draft.files.drums?.lastPathComponent == second.lastPathComponent)
+        #expect(draft.replaced?.id == song)
+    }
+
+    @Test("[SR-e7dd97/AK-p8y1] takes a recording without drums in place of the whole song that came first")
+    func takesBetterRecording() async throws {
+        let whole: URL = try folder.writeSong("Whole/Song", lateBy: 0)
+        let band: URL = try folder.writeSong("Band/Song no drums", lateBy: 0)
+        let tray: ImportTray = folder.tray(for: shelf, replacing: song)
+        await tray.add([whole.appendingPathExtension("wav")])
+        await tray.add([band.appendingPathExtension("wav")])
+
+        let files: SongFiles = try #require(tray.drafts.first?.files)
+        #expect(files.audio?.lastPathComponent == "Song no drums.wav")
+        #expect(files.drums == nil)
+    }
+
+    @Test("[SR-e7dd97/AK-yb2x] lets the two recordings change their places")
+    func swapsRecordings() async throws {
+        let first: URL = try folder.writeSong("Rest", lateBy: 0.23).appendingPathExtension("wav")
+        let second: URL = try folder.writeSong("Beat", lateBy: 0.23).appendingPathExtension("wav")
+        let tray: ImportTray = folder.tray(for: shelf, replacing: song)
+        await tray.add([second, first])
+        let draft: ImportDraft = try #require(tray.drafts.first)
+        let names: [String?] = [draft.files.audio, draft.files.drums].map(\.?.lastPathComponent)
+        #expect(Set(names) == ["Rest.wav", "Beat.wav"])
+
+        await tray.swapRecordings(of: draft)
+
+        let swapped: ImportDraft = try #require(tray.drafts.first)
+        #expect([swapped.files.drums, swapped.files.audio].map(\.?.lastPathComponent) == names)
     }
 }

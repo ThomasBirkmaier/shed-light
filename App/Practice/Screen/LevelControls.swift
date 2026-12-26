@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The loudness of the song and of the click.
+/// The loudness of the song, of its drums and of the click.
 struct LevelControls: View {
     /// The space between two bars on an upright iPhone, in points.
     private static let spacing: CGFloat = 22
@@ -15,6 +15,9 @@ struct LevelControls: View {
     var body: some View {
         HStack(spacing: isWide ? 0 : Self.spacing) {
             LevelControl(name: "Song", isWide: isWide, level: $app.settings.sound.band, bubble: bubble)
+            if app.studio?.hasDrums == true {
+                LevelControl(name: "Drums", isWide: isWide, level: $app.settings.sound.drums, bubble: bubble)
+            }
             LevelControl(name: "Click", isWide: isWide, level: $app.settings.sound.click, bubble: bubble)
         }
     }

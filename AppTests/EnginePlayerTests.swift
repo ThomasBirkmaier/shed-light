@@ -129,4 +129,19 @@ struct EnginePlayerTests {
         #expect(model.follow(at: studio.time).isSounding)
         #expect((studio.peak > 0) == (click > 0))
     }
+
+    @Test("[SR-e7dd97/AK-nygc] plays the drums as loud as the drummer wants them", arguments: [0, 1])
+    func playsDrums(loudness: Double) async throws {
+        let folder: WorkFolder = try .init()
+        let clicks: [Double] = [0.5, 1, 1.5, 2]
+        let file: URL = try folder.write(WAVFile.bytes(clicks: clicks, duration: 4), to: "Drums.wav")
+        let recordings: SongRecordings = .init(band: .silence, drums: try await .read(file))
+        let model: PracticeModel = try studio.open(song, recordings: recordings)
+        try studio.apply(SoundSettings(drums: SoundLevel(value: loudness), click: SoundLevel(value: 0)))
+        studio.advance()
+        model.send(.togglePlayback)
+        studio.run(for: 4, following: model)
+
+        #expect((studio.peak > 0) == (loudness > 0))
+    }
 }

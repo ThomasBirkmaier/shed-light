@@ -20,24 +20,33 @@ struct ImportSorter {
             let owner: EarlierVersion? = shelf.earlierVersion(named: song.name, in: song.album)
             let scoreOwner: EarlierVersion? = shelf.earlierVersion(named: scoreName, in: song.album)
             if let owner: EarlierVersion, let scoreOwner: EarlierVersion, owner.id != scoreOwner.id {
-                // The names belong to two songs of the library, so the two files do not belong together.
-                recordings += files.filter { file in file.url == song.audio }
-                let score: SongFiles = .init(name: scoreName, album: song.album, midi: song.midi, audio: nil)
+                // The names belong to two songs of the library, so the files do not belong together.
+                recordings += files.filter { file in [song.audio, song.drums].contains(file.url) }
+                let score: SongFiles = .init(
+                    name: scoreName,
+                    album: song.album,
+                    midi: song.midi,
+                    audio: nil,
+                    drums: nil
+                )
                 drafts.append(ImportDraft(files: score, earlier: free(scoreOwner)))
             } else {
                 drafts.append(ImportDraft(files: song, earlier: free(owner ?? scoreOwner)))
             }
         }
-        for recording: ImportFile in recordings {
-            let song: EarlierVersion? = shelf.earlierVersion(named: recording.name, in: recording.album)
-            let draft: ImportDraft? = free(song).flatMap { song in
-                ImportDraft(newVersionOf: song, files: [recording])
+        while let recording: ImportFile = recordings.first {
+            // The band and the drums of a song can come without its MIDI file.
+            let others: [ImportFile] = recordings.filter { file in
+                file.album == recording.album && PartName.areOfSameSong(file.name, recording.name)
             }
+            let song: EarlierVersion? = free(shelf.earlierVersion(named: recording.name, in: recording.album))
+            let draft: ImportDraft? = song.flatMap { song in ImportDraft(newVersionOf: song, files: others) }
             if let draft: ImportDraft {
                 drafts.append(draft)
-            } else {
-                leftovers.append(recording)
             }
+            let taken: [URL?] = [draft?.files.audio, draft?.files.drums]
+            leftovers += others.filter { file in !taken.contains(file.url) }
+            recordings.removeAll(where: others.contains)
         }
     }
 
