@@ -1,22 +1,17 @@
 /// Tells how far a recording is shifted against the MIDI file of the same song.
 ///
-/// A music program and an audio format can both add a little silence at the start of a recording.
+/// A music program puts the start of the exported drums at the start of the MIDI file, even if the recording starts
+/// many bars earlier. Audio formats also add a little silence at the start of a recording.
 public struct AudioAlignment: Hashable, Sendable {
     /// A shift of the recording in moments and in seconds, with the share of the recording that it explains.
     private struct Candidate {
         let shift: Double
         let offset: Double
         let share: Double
-
-        /// Returns the share after a loss for each second of the shift.
-        func likelihood(loss: Double) -> Double { share * (1 - abs(offset) * loss) }
     }
 
     /// The result if the recording and the song do not show any connection.
     public static let unknown: Self = .init(offset: 0, isReliable: false)
-
-    /// The largest shift in seconds that the comparison looks for, in both directions.
-    public static let largestOffset: Double = 0.5
 
     /// Drums and cymbals that sound alike and therefore have the same strength in a recording.
     private static let families: [Set<DrumLane>] = [
@@ -28,33 +23,34 @@ public struct AudioAlignment: Hashable, Sendable {
     private static let minimumGroupSize: Int = 4
 
     /// The share of the recording that the strokes must explain.
-    private static let minimumExplainedShare: Double = 0.02
+    private static let minimumExplainedShare: Double = 0.03
 
     /// The share by which the best shift must be better than every other one.
     ///
-    /// In a song with one beat from start to end, a shift by a quarter note explains the recording just as well.
+    /// In a song with one beat from start to end, a shift by a bar explains the recording almost as well.
     private static let minimumLead: Double = 0.015
-
-    /// The share that a shift loses for each second of its size, because a small shift is more likely.
-    private static let slightLoss: Double = 0.015
-
-    /// The share that a shift loses for each second of its size if the recording does not decide between several ones.
-    private static let strongLoss: Double = 0.2
 
     /// The share of the strokes that must be heard in the recording.
     ///
-    /// Music without the drums has the tempo of the song, but at most places of a stroke no sound starts.
+    /// Music without the drums has the tempo of the song, but at many places of a stroke no sound starts.
     private static let minimumHeardShare: Double = 0.7
 
-    /// The largest shift in seconds that takes part in the comparison.
-    ///
-    /// A recording that starts later than the app looks for would otherwise pass for one that starts a beat earlier.
-    private static let searchedOffset: Double = 1.6
+    /// The share of the strokes that must be heard for a comparison without doubt.
+    private static let clearHeardShare: Double = 0.8
+
+    /// The number of shifts that the rough search hands over to the exact comparison.
+    private static let candidateCount: Int = 60
+
+    /// The number of moments by which the rough search can miss a shift, in both directions.
+    private static let roughness: Int = 6
 
     /// The number of shifts to compare for each moment.
     ///
     /// With fewer of them, a shift that lies between two moments loses against one that lies on a moment.
     private static let shiftsPerMoment: Int = 4
+
+    /// The number of moments before the first stroke and after the last one that count, too.
+    private static let margin: Double = 25
 
     /// The number of moments from the start of a sound to the moment at which it shows best.
     private static let delay: Double = 1
@@ -62,10 +58,7 @@ public struct AudioAlignment: Hashable, Sendable {
     /// Two shifts that are at most this number of seconds apart are the same one.
     private static let samePlace: Double = 0.025
 
-    /// The error in seconds with which the comparison finds a shift at most.
-    private static let tolerance: Double = 0.005
-
-    /// The second of the recording at which the song starts; it is negative if the recording lacks the very start.
+    /// The second of the recording at which the MIDI file starts; it is negative if the recording starts later.
     ///
     /// If the comparison is not sure, this is the most likely one, or 0 if the recording does not have the strokes.
     public let offset: Double
@@ -75,48 +68,39 @@ public struct AudioAlignment: Hashable, Sendable {
 
     /// Compares the strokes of a song with the starts of the sounds in its recording.
     public static func measure(_ song: Song, against onsets: AudioOnsets) -> Self {
-        let fit: StrokeFit = .init(
-            groups: Self.groups(of: song, frameDuration: onsets.frameDuration),
-            curve: Self.normalized(onsets.strengths)
-        )
-        let reach: Int = .init(Self.searchedOffset / onsets.frameDuration) * Self.shiftsPerMoment
-        let candidates: [Candidate] = (-reach...reach).map { step in
-            let shift: Double = .init(step) / Double(Self.shiftsPerMoment)
-            return Candidate(
-                shift: shift,
-                offset: (shift - Self.delay) * onsets.frameDuration,
-                share: fit.explainedShare(at: shift)
-            )
-        }
-        let near: [Candidate] = candidates.filter { other in abs(other.offset) <= Self.largestOffset }
-        let clear: Candidate? = Self.clearWinner(of: candidates)
-        guard let best: Candidate = clear ?? Self.likeliest(of: near, loss: Self.strongLoss),
-            best.share > Self.minimumExplainedShare,
-            fit.heardShare(at: best.shift) > Self.minimumHeardShare
+        let groups: [[Double]] = Self.groups(of: song, frameDuration: onsets.frameDuration)
+        let curve: [Double] = Self.normalized(onsets.strengths)
+        let fit: StrokeFit = .init(groups: groups, curve: curve, margin: Self.margin)
+        let candidates: [Candidate] = StrokeSearch(groups: groups, curve: curve)
+            .bestShifts(count: Self.candidateCount)
+            .flatMap { shift in Self.candidates(near: shift, in: fit, frameDuration: onsets.frameDuration) }
+        guard let best: Candidate = candidates.max(by: { first, second in first.share < second.share }),
+            best.share > Self.minimumExplainedShare
         else {
             return .unknown
         }
-        return Self(
-            offset: best.offset,
-            isReliable: clear != nil && abs(best.offset) <= Self.largestOffset + Self.tolerance
-        )
-    }
-
-    /// Returns the best shift if it is better than every other one, or nothing if several ones are about as good.
-    private static func clearWinner(of candidates: [Candidate]) -> Candidate? {
-        guard let best: Candidate = Self.likeliest(of: candidates, loss: Self.slightLoss) else {
-            return nil
+        let heardShare: Double = fit.heardShare(at: best.shift)
+        guard heardShare > Self.minimumHeardShare else {
+            return .unknown
         }
-        let limit: Double = best.likelihood(loss: Self.slightLoss) / (1 + Self.minimumLead)
-        let rivals: [Candidate] = candidates.filter { other in
+        let hasRival: Bool = candidates.contains { other in
             abs(other.offset - best.offset) > Self.samePlace
+                && other.share * (1 + Self.minimumLead) >= best.share
         }
-        return rivals.contains { rival in rival.likelihood(loss: Self.slightLoss) >= limit } ? nil : best
+        return Self(offset: best.offset, isReliable: !hasRival && heardShare > Self.clearHeardShare)
     }
 
-    /// Returns the shift that is the most likely one if large ones lose the given share for each second.
-    private static func likeliest(of candidates: [Candidate], loss: Double) -> Candidate? {
-        candidates.max { first, second in first.likelihood(loss: loss) < second.likelihood(loss: loss) }
+    /// Returns the exact shifts near one that the rough search found.
+    private static func candidates(near shift: Int, in fit: StrokeFit, frameDuration: Double) -> [Candidate] {
+        (0..<Self.shiftsPerMoment).flatMap { part in
+            let first: Double = Double(shift - Self.roughness) + Double(part) / Double(Self.shiftsPerMoment)
+            return fit.explainedShares(from: first, count: Self.roughness + 1 + Self.roughness)
+                .enumerated()
+                .map { index, share in
+                    let exact: Double = first + Double(index)
+                    return Candidate(shift: exact, offset: (exact - Self.delay) * frameDuration, share: share)
+                }
+        }
     }
 
     /// Returns the moments of the strokes in each family that has enough of them.

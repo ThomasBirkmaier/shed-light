@@ -24,19 +24,33 @@ struct AudioAlignmentTests {
     private static func alignment(of sketch: Sketch, tempo: Int, shift: Double) -> AudioAlignment {
         var sketch = sketch
         sketch.tempos = [0: tempo]
-        var recording = TestRecording(seconds: sketch.song.duration + 1)
+        var recording = TestRecording(seconds: sketch.song.duration + 1 + shift)
         recording.play(sketch.song, shiftedBy: shift)
         return recording.alignment(with: sketch.song)
     }
 
     @Test(
         "[SR-ee5006/AK-ht7y] finds the shift of a recording",
-        arguments: [-0.5, -0.21, -0.05, 0, 0.108, 0.4, 0.5])
+        arguments: [-16, -4.608, -0.5, -0.21, -0.05, 0, 0.108, 0.4, 0.5, 4.608, 30])
     func shifted(shift: Double) {
         let alignment = Self.alignment(of: .threeSections, tempo: 120, shift: shift)
 
         #expect(alignment.isReliable)
         #expect(abs(alignment.offset - shift) <= 0.005)
+    }
+
+    @Test("[SR-ee5006/AK-h4k2] finds the place of a part of the song", arguments: [4, 9, 14])
+    func part(firstBar: Int) {
+        let whole = Sketch.threeSections
+        var recording = TestRecording(seconds: whole.song.duration + 1)
+        recording.play(whole.song, shiftedBy: 0.108)
+        let part = Sketch(bars: Array(whole.bars[firstBar...]))
+        let place = whole.song.tempoMap.seconds(at: whole.start(ofBar: firstBar)) + 0.108
+
+        let alignment = recording.alignment(with: part.song)
+
+        #expect(alignment.isReliable)
+        #expect(abs(alignment.offset - place) <= 0.005)
     }
 
     @Test("[SR-ee5006/AK-k2fc] finds the same shift if the recording comes in pieces")
