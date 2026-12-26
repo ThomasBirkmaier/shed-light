@@ -11,7 +11,9 @@ public struct Library: Hashable, Codable, Sendable {
     }
 
     /// The version of the stored form.
-    public static let version: Int = 1
+    ///
+    /// Version 1 also had the progress of each song.
+    public static let version: Int = 2
 
     /// A library without songs.
     public static let empty: Self = .init()

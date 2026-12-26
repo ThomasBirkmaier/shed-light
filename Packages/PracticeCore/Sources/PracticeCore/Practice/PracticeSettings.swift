@@ -3,36 +3,31 @@ public struct PracticeSettings: Hashable, Codable, Sendable {
     /// The settings of a new installation.
     public static let standard: Self = .init()
 
-    /// The numbers of bars that can lead into a place.
+    /// The numbers of bars that can lead into a fill.
     public static let supportedLeadBars: ClosedRange<Int> = 0...mostBars
 
-    /// The numbers of bars that can follow a place.
+    /// The numbers of bars that can follow a fill.
     public static let supportedTailBars: ClosedRange<Int> = 0...mostBars
+
+    /// The numbers of bars that the app can count in.
+    public static let supportedCountInBars: ClosedRange<Int> = 0...2
 
     private static let mostBars: Int = 8
 
-    /// The number of bars before a place that its loop starts with.
+    /// The number of bars before a fill that its loop starts with.
     public var leadBars: Int = 1
 
-    /// The number of bars after a place that its loop ends with.
-    ///
-    /// Without such a bar, a section with a fill at its end does not play into the next section either.
+    /// The number of bars after a fill that its loop ends with.
     public var tailBars: Int = 1
 
-    /// When the app counts in.
-    public var countIn: CountInRule = .onChange
+    /// The number of bars that the app counts in when the drummer starts to play.
+    public var countInBars: Int = 0
 
-    /// What the app does on its own after four rounds.
-    public var automation: LoopAutomation = .off
-
-    /// Tells whether the whole song starts again when it ends.
-    public var repeatsSong: Bool = false
+    /// What plays after the end of the whole song.
+    public var repetition: Repetition = .off
 
     /// Tells whether practising a section leaves out long rests.
     public var skipsRests: Bool = true
-
-    /// Whether the app plays the drums along.
-    public var drums: DrumPlayback = .always
 
     /// How much help the notes give.
     public var notation: NotationAid = .everything
@@ -52,11 +47,9 @@ public struct PracticeSettings: Hashable, Codable, Sendable {
         }
         try read(.leadBars, into: &leadBars)
         try read(.tailBars, into: &tailBars)
-        try read(.countIn, into: &countIn)
-        try read(.automation, into: &automation)
-        try read(.repeatsSong, into: &repeatsSong)
+        try read(.countInBars, into: &countInBars)
+        try read(.repetition, into: &repetition)
         try read(.skipsRests, into: &skipsRests)
-        try read(.drums, into: &drums)
         try read(.notation, into: &notation)
         try read(.announcement, into: &announcement)
     }

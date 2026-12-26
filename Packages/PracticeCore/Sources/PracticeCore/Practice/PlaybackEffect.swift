@@ -2,15 +2,18 @@
 ///
 /// Whatever it is, the next round can be another one afterwards.
 public enum PlaybackEffect: Hashable, Sendable {
+    /// Go on at the same place, now within the stretches of the session's round.
+    case move
+
     /// Go on playing, or stay silent.
     case nothing
 
     /// Play the round of the session from its start now.
     case restart
 
-    /// Stop playing.
+    /// Stop playing; after the end of a round, the song is over.
     case stop
 
-    /// Go on at the same place with the tempo and the drums of the round and the audible notes of the session.
+    /// Go on at the same place with the tempo of the session's round.
     case update
 }

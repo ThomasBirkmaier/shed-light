@@ -6,7 +6,7 @@ public enum NotationAid: String, CaseIterable, Codable, Sendable {
     /// Only the notes of the fills show.
     case fills
 
-    /// No note shows, and the drums play only in the first bar of each section.
+    /// No note shows.
     case memory
 
     /// Only the sections and their bars show.

@@ -1,7 +1,7 @@
 ---
 id: 546add91-b54f-4022-b207-f15a4f8e2ed2
 type: system-requirement
-status: draft
+status: obsolete
 title: Practise a place within its phrase
 rationale: Most songs repeat after 4 bars, and a drummer leaves the groove only for the end of such a phrase. Assumed.
 requirement-type: functional

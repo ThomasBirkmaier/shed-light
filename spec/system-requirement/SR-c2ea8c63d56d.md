@@ -1,7 +1,7 @@
 ---
 id: c32e48a2-2742-4ace-a679-c2ea8c63d56d
 type: system-requirement
-status: draft
+status: obsolete
 title: Return to the song before the place
 rationale: The drummer tries the place in the song and needs a few bars to get into the groove. Assumed.
 requirement-type: functional

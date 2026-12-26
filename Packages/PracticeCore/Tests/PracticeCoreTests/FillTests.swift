@@ -7,8 +7,9 @@ import Testing
 struct FillTests {
     /// Returns the bar and beat of the start and the length in quarter notes of each fill.
     private static func fills(of bars: [Sketch.Bar]) -> [[Int]] {
-        Sketch(bars: bars).song.spots.filter { spot in spot.kind == .fill }
-            .map { spot in [spot.barIndex, spot.beat, spot.range.length / Position.ticksPerQuarter] }
+        Sketch(bars: bars).song.spots.map { spot in
+            [spot.barIndex, spot.beat, spot.range.length / Position.ticksPerQuarter]
+        }
     }
 
     /// Returns eight bars of the beat with the given bar at the end.
@@ -160,10 +161,11 @@ struct FillTests {
             markers: [0: "Verse", 8: "Break", 11: "Chorus"]
         )
         .song
-        let fills = song.spots.filter { spot in spot.kind == .fill }
 
-        #expect(fills.map(\.barIndex) == [9])
-        #expect(fills.map(\.range.length) == [8 * Position.ticksPerQuarter])
+        #expect(song.spots.map(\.barIndex) == [9])
+        #expect(song.spots.map(\.range.length) == [8 * Position.ticksPerQuarter])
+        #expect(song.spots.map(\.sectionIndex) == [1])
+        #expect(song.spots.map(\.leadsToNextSection) == [true])
     }
 
     @Test("[SR-993de2/AK-jx4g] finds the beat of a fill in a bar of six eighth notes")
@@ -223,19 +225,5 @@ struct FillTests {
 
         #expect(song.spots.map(\.number) == [1, 2, 3])
         #expect(song.spots.map(\.twin) == [nil, nil, song.spots[0].id])
-    }
-
-    @Test("[SR-3e6175/AK-gz2n] proposes a change of section that no fill leads into")
-    func transitions() {
-        let sketch = Sketch(
-            bars: Sketch.phrase + Sketch.plainPhrase + Sketch.plainPhrase,
-            markers: [0: "Verse", 8: "Chorus", 16: "Verse"]
-        )
-        let spots = sketch.song.spots
-
-        #expect(spots.map(\.kind) == [.fill, .transition])
-        #expect(spots.map(\.leadsToNextSection) == [true, true])
-        #expect(spots.map(\.sectionIndex) == [0, 1])
-        #expect(spots.last?.range == sketch.start(ofBar: 16)..<sketch.start(ofBar: 16))
     }
 }

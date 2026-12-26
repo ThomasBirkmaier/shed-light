@@ -1,142 +1,151 @@
 extension PracticeSession {
-    /// Returns the index that lies some steps after the given one; after the last index comes the first.
-    private static func wrapped(_ index: Int, by steps: Int, in count: Int) -> Int {
-        ((index + steps % count) % count + count) % count
-    }
-
-    /// Chooses a place of the list.
-    ///
-    /// In a section or in the whole song, the place starts on its own.
+    /// Repeats a fill with the bars around it.
     mutating func selectSpot(_ id: SpotID) -> PlaybackEffect {
         guard let index: Int = song.spotIndex(of: id) else {
             return .nothing
         }
-        confirmQueuedTempo()
-        stage = stage.needsSpot ? stage : .fill
-        chooseSpot(index)
-        return enter(at: nil)
+        return selectSpot(at: index)
     }
 
-    /// Chooses a section.
-    ///
-    /// The whole song goes on from there, and any other stage becomes the section.
+    /// Repeats the fill with this index with the bars around it.
+    private mutating func selectSpot(at index: Int) -> PlaybackEffect {
+        stage = .fill
+        chooseSpot(index)
+        return changeLoop()
+    }
+
+    /// Repeats a section.
     mutating func selectSection(_ index: Int) -> PlaybackEffect {
         guard song.sections.indices.contains(index) else {
             return .nothing
         }
-        guard stage != .song else {
-            return enter(at: song.sections[index].range.lowerBound)
-        }
-        confirmQueuedTempo()
         stage = .section
-        chooseSection(index)
-        return enter(at: nil)
+        sectionIndex = index
+        return changeLoop()
     }
 
-    /// Goes some places or sections forward or back; after the last one, a loop goes on with the first.
-    mutating func skip(_ count: Int) -> PlaybackEffect {
-        confirmQueuedTempo()
-        let sections: Int = song.sections.count
-        switch stage {
-        case .song:
-            let index: Int = song.sectionIndex(at: position)
-            return selectSection(min(max(index + min(max(count, -sections), sections), 0), sections - 1))
-
-        case .fill where spot != nil, .riff where spot != nil:
-            chooseSpot(Self.wrapped(spotIndex, by: count, in: song.spots.count))
-            return enter(at: nil)
-
-        case .fill, .riff, .section:
-            return selectSection(Self.wrapped(sectionIndex, by: count, in: sections))
-        }
-    }
-
-    /// Changes how much of the song the drummer practises at once.
-    ///
-    /// The whole song goes on a few bars before the place that the drummer leaves.
-    mutating func setStage(_ stage: PracticeStage) -> PlaybackEffect {
-        guard stage != self.stage, !stage.needsSpot || spot != nil else {
+    /// Repeats the practice bars with these indices, as far as the song has them.
+    mutating func loopBars(_ bars: Range<Int>) -> PlaybackEffect {
+        let own: Range<Int> = bars.clamped(to: song.practiceBars.indices)
+        guard !own.isEmpty else {
             return .nothing
         }
-        confirmQueuedTempo()
-        let old: PracticeStage = self.stage
-        self.stage = stage
-        switch (old, stage) {
-        case (.fill, .song), (.riff, .song):
-            let bar: Int = max((spot?.barIndex ?? 0) - Self.approachBars, 0)
-            return enter(at: song.practiceBars[bar].range.lowerBound)
-
-        case (_, .song):
-            return enter(at: section.range.lowerBound)
-
-        case (.song, .section):
-            sectionIndex = song.sectionIndex(at: position)
-
-        case (_, .fill), (_, .riff):
-            chooseSpot(spotIndex)
-
-        default:
-            break
-        }
-        return enter(at: nil)
+        ownBars = own
+        stage = .bars
+        return changeLoop()
     }
 
-    /// Starts the target from the given place, or a loop from its start.
+    /// Changes how much of the song repeats.
     ///
-    /// A song that plays starts at a bar line, and from its first bar if the place is its end.
-    @discardableResult
-    mutating func enter(at position: Position?) -> PlaybackEffect {
-        queuedStep = nil
-        finishedRounds = 0
-        isRoundPartial = false
-        isSilentTurn = false
-        let place: Position = min(position ?? loopRanges.first?.lowerBound ?? .zero, song.end)
-        let isAtEnd: Bool = place == song.end
-        self.position =
-            isPlaying
-            ? (isAtEnd ? .zero : song.practiceBars[song.practiceBarIndex(at: place)].range.lowerBound)
-            : place
-        followMusic()
-        round = makeRound(
-            ranges: stage == .song
-                ? [(isAtEnd ? .zero : self.position)..<song.end] : loopRanges,
-            countsIn: countsInAtStart
-        )
-        return isPlaying ? .restart : .nothing
+    /// From the whole song, the drummer comes to the section that plays or to the fill that played last.
+    mutating func setStage(_ stage: PracticeStage) -> PlaybackEffect {
+        guard stage != self.stage else {
+            return .nothing
+        }
+        switch stage {
+        case .bars:
+            return ownBars.map { bars in loopBars(bars) } ?? .nothing
+
+        case .fill:
+            return song.spots.isEmpty ? .nothing : selectSpot(at: spotIndex)
+
+        case .section:
+            return selectSection(sectionIndex)
+
+        case .song:
+            self.stage = .song
+            return changeLoop()
+        }
     }
 
-    /// Chooses a place and the section that it belongs to.
+    /// Goes to a place of the whole song.
+    mutating func goTo(_ position: Position) -> PlaybackEffect {
+        stage = .song
+        return start(at: position, countsIn: false)
+    }
+
+    /// Goes some fills, sections or marked stretches forward or back.
+    ///
+    /// After the last fill comes the first one.
+    mutating func skip(_ count: Int) -> PlaybackEffect {
+        switch stage {
+        case .bars:
+            return skipBars(count)
+
+        case .fill:
+            let fills: Int = song.spots.count
+            return selectSpot(at: ((spotIndex + count % fills) % fills + fills) % fills)
+
+        case .section:
+            return selectSection(section(after: sectionIndex, by: count))
+
+        case .song:
+            return skipSections(count)
+        }
+    }
+
+    /// Repeats as many bars as before that lie some lengths later or earlier, as far as the song goes.
+    private mutating func skipBars(_ count: Int) -> PlaybackEffect {
+        let bars: Range<Int> = loopBars
+        let songBars: Int = song.practiceBars.count
+        let steps: Int = count.clamped(to: -songBars...songBars)
+        let first: Int = (bars.lowerBound + steps * bars.count).clamped(to: 0...songBars - bars.count)
+        return loopBars(first..<first + bars.count)
+    }
+
+    /// Goes to the start of another section of the whole song.
+    ///
+    /// Beyond the first bar of a section, the first step back only goes to the start of this section.
+    private mutating func skipSections(_ count: Int) -> PlaybackEffect {
+        let current: Int = song.sectionIndex(at: position)
+        let isBehindFirstBar: Bool =
+            song.practiceBarIndex(at: position) > song.sections[current].bars.lowerBound
+        let next: Int = section(after: current, by: count < 0 && isBehindFirstBar ? count + 1 : count)
+        guard next != current || count < 0 else {
+            return .nothing
+        }
+        return goTo(song.sections[next].range.lowerBound)
+    }
+
+    /// Returns the index of the section that lies some steps after the given one, as far as the song goes.
+    private func section(after index: Int, by count: Int) -> Int {
+        let sections: Int = song.sections.count
+        return (index + count.clamped(to: -sections...sections)).clamped(to: 0...sections - 1)
+    }
+
+    /// Chooses a fill and the section that it belongs to.
     mutating func chooseSpot(_ index: Int) {
         spotIndex = index
-        sectionIndex = spot?.sectionIndex ?? sectionIndex
+        sectionIndex = song.spots[index].sectionIndex
     }
 
-    /// Chooses a section and its first place.
-    mutating func chooseSection(_ index: Int) {
-        sectionIndex = index
-        spotIndex = song.spots.firstIndex { spot in spot.sectionIndex == index } ?? spotIndex
-    }
-
-    /// In a section and in the whole song, chooses the place that plays, that played last or that comes next.
+    /// Chooses the fill that plays, that played last or that comes next, and the section that holds what repeats.
     ///
-    /// A place counts from one bar before its start. A section with places of its own offers only those.
+    /// A fill counts from one bar before its start. A section with fills of its own offers only those, and a fill that
+    /// repeats stays.
     mutating func followMusic() {
-        guard !stage.needsSpot else {
+        switch stage {
+        case .bars:
+            sectionIndex = song.sectionIndex(at: loop.lowerBound)
+
+        case .fill:
             return
-        }
-        let spots: [Spot] = song.spots
-        let own: [Int] = spots.indices.filter { index in
-            self.stage == .section && spots[index].sectionIndex == self.sectionIndex
-        }
-        let offered: [Int] = own.isEmpty ? Array(spots.indices) : own
-        let begun: Int? = offered.last { index in self.approach(to: spots[index]) <= self.position }
-        spotIndex = begun ?? offered.first ?? 0
-        if stage == .song {
+
+        case .section:
+            break
+
+        case .song:
             sectionIndex = song.sectionIndex(at: position)
         }
+        let own: [Int] = song.spots.indices.filter { index in
+            self.stage == .section && self.song.spots[index].sectionIndex == self.sectionIndex
+        }
+        let offered: [Int] = own.isEmpty ? .init(song.spots.indices) : own
+        let begun: Int? = offered.last { index in self.approach(to: self.song.spots[index]) <= self.position }
+        spotIndex = begun ?? offered.first ?? 0
     }
 
-    /// Returns the place that lies one bar before the given spot.
+    /// Returns the place that lies one bar before the given fill.
     private func approach(to spot: Spot) -> Position {
         spot.range.lowerBound.advanced(by: -song.practiceBars[spot.barIndex].range.length)
     }

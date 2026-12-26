@@ -1,7 +1,7 @@
 ---
 id: 70e72bbd-ba2a-4617-9540-1fbeb39590ed
 type: decision
-status: draft
+status: obsolete
 title: Jumps that need a count-in
 rationale: A drummer follows a small difference without help. Assumed.
 ---

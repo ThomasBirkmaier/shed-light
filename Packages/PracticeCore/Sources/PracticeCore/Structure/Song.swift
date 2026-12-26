@@ -29,7 +29,7 @@ public struct Song: Hashable, Sendable {
     /// The sections in the order of the song; there is at least one.
     public let sections: [Section]
 
-    /// The places worth practising in the order of the song.
+    /// The fills in the order of the song.
     public let spots: [Spot]
 
     /// The indices of the practice bars in each long stretch without a stroke.

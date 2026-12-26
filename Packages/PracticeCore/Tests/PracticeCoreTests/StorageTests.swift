@@ -22,7 +22,7 @@ struct StorageTests {
     private static func libraryText(songs: [LibrarySong], albums: [Album], gigs: [Gig]) throws -> String {
         let parts: [(String, any Encodable)] = [
             ("songs", songs), ("albums", albums), ("gigs", gigs), ("drumMap", DrumMap.generalMIDI),
-            ("version", 1)
+            ("version", Library.version)
         ]
         let members = try parts.map { name, value in
             let text = String(data: try JSONEncoder().encode(value), encoding: .utf8)
@@ -31,18 +31,15 @@ struct StorageTests {
         return "{" + members.joined(separator: ",") + "}"
     }
 
-    @Test("[SR-223073/AK-gqvz] reads back the changes and the progress of a song")
+    @Test("[SR-223073/AK-gqvz] reads back the changes and the tempo of a song")
     func record() throws {
         var session = PracticeSession.new(Self.song)
         session.perform(
-            .addLoop(.zero..<Position(ticks: 1)),
-            .setTempo(80),
-            .confirm,
+            .setTempo(beatsPerMinute: 90),
+            .toggleTempo,
             .addSectionStart(Self.song.practiceBars[4].range.lowerBound, name: "Quiet"),
             .removeSectionStart(3),
-            .removeSpot(Self.song.spots[0].id),
-            .setStage(.section),
-            .setStage(.song)
+            .removeSpot(Self.song.spots[0].id)
         )
         session.record.audioOffset = 0.112
         session.record.drumMap = DrumMap.generalMIDI.assigning(.china, toKey: 60)
@@ -50,6 +47,28 @@ struct StorageTests {
         #expect(try Self.reread(session.record) == session.record)
         #expect(session.record != .new)
         #expect(try Self.reread(SongRecord.new) == .new)
+        #expect(try Self.reread(session.after(.toggleTempo).record).tempoRatio == 0.75)
+    }
+
+    @Test("[SR-223073/AK-gn80] reads the record of a song that had loops and a tempo for each place")
+    func oldRecord() throws {
+        let removed = Self.song.spots[0].id
+        let stored = """
+            {
+                "version": 1, "audioOffset": 0.5,
+                "progress": [{"fill": {"spot": {"kind": "fill", "start": 7}}}, {"tempo": 80, "best": 75}],
+                "edits": {
+                    "loops": [[0, 61440]], "addedMarkers": [], "removedMarkers": [],
+                    "removedSpots": [{"kind": "fill", "start": \(removed.start.ticks)}]
+                }
+            }
+            """
+        let record = try Self.read(SongRecord.self, stored)
+        let session = PracticeSession(song: Self.song, record: record, settings: .standard)
+
+        #expect(record.audioOffset == 0.5)
+        #expect(record.tempoRatio == 1)
+        #expect(session.song.spots.map(\.id) == [Self.song.spots[1].id])
     }
 
     @Test("[SR-223073/AK-sjjx] reads back the settings")
@@ -57,11 +76,9 @@ struct StorageTests {
         let settings = PracticeSettings.changed { settings in
             settings.leadBars = 0
             settings.tailBars = 3
-            settings.countIn = .never
-            settings.automation = .next
-            settings.repeatsSong = true
+            settings.countInBars = 2
+            settings.repetition = .list
             settings.skipsRests = false
-            settings.drums = .alternating
             settings.notation = .structure
             settings.announcement = .lastBars(2)
         }
@@ -72,7 +89,7 @@ struct StorageTests {
     @Test("[SR-223073/AK-txr0] reads back the library")
     func library() throws {
         var library = Library.empty
-        let summary = SongSummary(of: Self.song, record: .new)
+        let summary = SongSummary(of: Self.song)
         let album = library.album(named: "First")
         let new = library.importSong(fileName: "Song", summary: summary, into: album)
         let gig = library.addGig(named: "Spring")
@@ -94,29 +111,30 @@ struct StorageTests {
         let stored = [try JSONEncoder().encode(SongRecord.new), try JSONEncoder().encode(Library.empty)]
             .compactMap { data in String(data: data, encoding: .utf8) }
 
-        #expect(stored.count { text in text.contains(#""version":1"#) } == 2)
-        #expect(throws: StoredDataError.newerVersion(2)) {
-            try Self.read(SongRecord.self, #"{"version": 2}"#)
+        #expect(stored.count { text in text.contains(#""version":2"#) } == 2)
+        #expect(throws: StoredDataError.newerVersion(3)) {
+            try Self.read(SongRecord.self, #"{"version": 3}"#)
         }
         #expect(throws: StoredDataError.newerVersion(9)) {
             try Self.read(Library.self, #"{"version": 9}"#)
         }
     }
 
-    @Test("[SR-34f17a/AK-t63z] refuses a tempo that the app cannot play", arguments: [0, 29, 121, -5])
-    func damagedTempo(tempo: Int) {
-        #expect(throws: DecodingError.self) {
-            try Self.read(TargetProgress.self, #"{"tempo": \#(tempo)}"#)
-        }
-        #expect(throws: DecodingError.self) {
-            try Self.read(TargetProgress.self, #"{"best": \#(tempo)}"#)
+    @Test("[SR-34f17a/AK-t63z] refuses a tempo that the app cannot play", arguments: [0, 0.29, 1.21, -1])
+    func damagedTempo(ratio: Double) throws {
+        let new = try #require(String(data: JSONEncoder().encode(SongRecord.new), encoding: .utf8))
+        for key in ["tempoRatio", "otherTempoRatio"] {
+            let damaged = new.replacing(#""tempoRatio":1"#, with: #""\#(key)":\#(ratio)"#)
+
+            #expect(damaged != new)
+            #expect(throws: DecodingError.self) { try Self.read(SongRecord.self, damaged) }
         }
     }
 
     @Test("[SR-34f17a/AK-f6zq] refuses a library that names a song it does not hold")
     func missingSong() throws {
         var library = Library.empty
-        let summary = SongSummary(of: Self.song, record: .new)
+        let summary = SongSummary(of: Self.song)
         _ = library.importSong(fileName: "Song", summary: summary, into: library.album(named: "First"))
         let stored = try #require(String(data: JSONEncoder().encode(library), encoding: .utf8))
         let id = try #require(library.songs.first?.id.uuidString)
@@ -128,7 +146,7 @@ struct StorageTests {
 
     @Test("[SR-34f17a/AK-tq3n] refuses a library with the same song or part twice")
     func doubles() throws {
-        let summary = SongSummary(of: Self.song, record: .new)
+        let summary = SongSummary(of: Self.song)
         let new = LibrarySong(id: UUID(), fileName: "Song", title: "Song", summary: summary)
         let album = Album(id: UUID(), name: "First", songs: [new.id])
         let other = Album(id: UUID(), name: "Second", songs: [new.id])

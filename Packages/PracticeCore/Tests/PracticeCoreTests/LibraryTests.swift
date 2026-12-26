@@ -5,7 +5,7 @@ import Testing
 /// Checks how songs, albums and performances belong together.
 @Suite
 struct LibraryTests {
-    private static let summary = SongSummary(of: Sketch.threeSections.song, record: .new)
+    private static let summary = SongSummary(of: Sketch.threeSections.song)
 
     /// A library with two songs in an album and a single.
     private static let filled: Library = {
@@ -82,7 +82,7 @@ struct LibraryTests {
     @Test("[SR-2b507a/AK-yyhb] keeps a song when files with the same name come into the same album")
     func sameFile() {
         var library = Self.filled
-        let newSummary = SongSummary(of: Sketch(bars: Sketch.phrase).song, record: .new)
+        let newSummary = SongSummary(of: Sketch(bars: Sketch.phrase).song)
         library.rename(song: Self.songs[0], to: "The One")
         let again = library.importSong(fileName: "One", summary: newSummary, into: Self.album)
         let single = library.importSong(fileName: "Three", summary: newSummary, into: nil)
@@ -115,7 +115,7 @@ struct LibraryTests {
         var library = Self.filled
         let single = library.importSong(fileName: "One", summary: Self.summary, into: nil)
         library.move(single, to: Self.album, at: 0)
-        let newSummary = SongSummary(of: Sketch(bars: Sketch.phrase).song, record: .new)
+        let newSummary = SongSummary(of: Sketch(bars: Sketch.phrase).song)
         let candidates = library.songs(fromFiles: "One", in: Self.album).map(\.id)
         let new = library.importSong(fileName: "One", summary: newSummary, into: Self.album)
 
@@ -160,27 +160,36 @@ struct LibraryTests {
         #expect(library.songs.map(\.id) == Self.songs)
     }
 
-    @Test("[SR-19d9ff/AK-d112] shows the average of the best tempos of all fills")
-    func progress() {
-        let song = Sketch.threeSections.song
-        var record = SongRecord.new
-        record.confirm(80, for: .fill(spot: song.spots[0].id))
-        let half = SongSummary(of: song, record: record)
-        record.confirm(120, for: .riff(spot: song.spots[0].id))
-        record.confirm(101, for: .fill(spot: song.spots[1].id))
-        let full = SongSummary(of: song, record: record)
+    @Test(
+        "[SR-95bed6/AK-bbfj] goes on with the next song of the list, the first one or the same one",
+        arguments: [
+            (.off, [1, 2, nil]), (.list, [1, 2, 0]), (.song, [0, 1, 2])
+        ] as [(Repetition, [Int?])]
+    )
+    func nextSong(repetition: Repetition, next: [Int?]) {
+        let following = Self.songs.map { song in repetition.song(after: song, in: Self.songs) }
 
-        #expect(half.progress == 40)
-        #expect(full.progress == 100)
-        #expect(half.fillCount == 2)
-        #expect(half.duration == 48)
+        #expect(following == next.map { index in index.map { index in Self.songs[index] } })
     }
 
-    @Test("[SR-19d9ff/AK-t3rv] shows no progress for a song without fills")
-    func songWithoutFills() {
-        let plain = SongSummary(of: Sketch(bars: Sketch.plainPhrase).song, record: .new)
+    @Test("[SR-95bed6/AK-mzfj] goes on after a song outside the list only with the same one")
+    func strangeSong() {
+        let list = [Self.songs[0], Self.songs[1]]
+        let following = [Repetition.off, .list, .song].map { repetition in
+            repetition.song(after: Self.songs[2], in: list)
+        }
 
-        #expect(plain.progress == 0)
-        #expect(plain.fillCount == 0)
+        #expect(following == [nil, nil, Self.songs[2]])
+    }
+
+    @Test("[SR-19d9ff/AK-d112] shows the length and the number of fills of a song")
+    func summary() {
+        #expect(Self.summary.duration == 48)
+        #expect(Self.summary.fillCount == 2)
+    }
+
+    @Test("[SR-19d9ff/AK-t3rv] shows no fills for a song without fills")
+    func noFills() {
+        #expect(SongSummary(of: Sketch(bars: Sketch.plainPhrase).song).fillCount == 0)
     }
 }
