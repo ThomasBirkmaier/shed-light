@@ -37,7 +37,8 @@ struct DrumMapFileTests {
     @Test(
         "[SR-ead2c3/AK-rcpc] finds no map in another file",
         arguments: [
-            "", "MThd", "MAP_KeyMap_036 = 0", "MAP_KeyMap_ = 1", "MAP_KeyMap_200 = 1", "MAP_KeyMap_036 = one"
+            "", "MThd", "MAP_KeyMap_036 = 0", "MAP_KeyMap_ = 1", "MAP_KeyMap_200 = 1", "MAP_KeyMap_036 = one",
+            "MAP_KeyMap_036 = 24", "MAP_KeyMap_036 = 500"
         ])
     func otherFile(text: String) {
         #expect(DrumMapFile.drumMap(from: Array(text.utf8)) == nil)
