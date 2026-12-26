@@ -12,23 +12,6 @@ extension PracticeSession {
         return .nothing
     }
 
-    /// Takes a fill out of the list.
-    mutating func removeSpot(_ id: SpotID) -> PlaybackEffect {
-        guard song.spotIndex(of: id) != nil else {
-            return .nothing
-        }
-        var edits: SongEdits = record.edits
-        edits.removedSpots.insert(id)
-        return change(edits, at: record.placement)
-    }
-
-    /// Brings back all removed fills.
-    mutating func restoreSpots() -> PlaybackEffect {
-        var edits: SongEdits = record.edits
-        edits.removedSpots = []
-        return change(edits, at: record.placement)
-    }
-
     /// Starts a section at the nearest bar line, or renames the one that starts there.
     mutating func addSectionStart(at position: Position, name: String) -> PlaybackEffect {
         let start: Position = song.nearestBarLine(to: position)

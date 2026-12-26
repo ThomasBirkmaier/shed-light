@@ -14,12 +14,12 @@ struct NewFileTests {
 
     private static let likely: AudioAlignment = .init(offset: 6, isFound: true, isReliable: false)
 
-    /// Returns the song without its first fill and with a section that starts four bars after the first marker.
+    /// Returns the song with another section four bars after the first marker and without its last one.
     private static func changed(_ song: Song) -> PracticeSession {
         let verse = song.score.markers[0].position
         return PracticeSession.placed(song).after(
             .addSectionStart(verse.advanced(by: sketch.start(ofBar: 4).ticks), name: "Quiet"),
-            .removeSpot(song.spots[0].id)
+            .removeSectionStart(song.sections.count)
         )
     }
 
@@ -30,11 +30,10 @@ struct NewFileTests {
         return PracticeSession(song: song, record: record, settings: .standard).song
     }
 
-    /// Returns the seconds of the recording at which the fills and the section of the drummer start.
-    private static func places(in song: Song) -> [Double] {
-        let sections = song.sections.filter { section in section.name == "Quiet" }
-        return (song.spots.map(\.range) + sections.map(\.range)).map { range in
-            song.tempoMap.seconds(at: range.lowerBound) + song.placement.audioOffset
+    /// Returns the seconds of the recording at which the sections with a name start.
+    private static func starts(in song: Song) -> [Double] {
+        song.sections.filter { section in section.name != nil }.map { section in
+            song.tempoMap.seconds(at: section.range.lowerBound) + song.placement.audioOffset
         }
     }
 
@@ -45,11 +44,10 @@ struct NewFileTests {
     func longerFile(oldStart: Double, newStart: Double) {
         let old = Self.changed(Self.sketch.song(startingAt: oldStart))
         let new = Self.replaced(old, with: Sketch.laterSections.song(startingAt: newStart))
-        let pairs = zip(Self.places(in: old.song), Self.places(in: new))
+        let pairs = zip(Self.starts(in: old.song), Self.starts(in: new))
 
-        #expect(old.song.spots.count == 1)
-        #expect(new.spots.count == 1)
-        #expect(new.sections.count { section in section.name == "Quiet" } == 1)
+        #expect(old.song.sections.compactMap(\.name) == ["Verse", "Quiet", "Chorus"])
+        #expect(new.sections.compactMap(\.name) == ["Verse", "Quiet", "Chorus"])
         #expect(pairs.allSatisfy { first, second in abs(first - second) < Self.audibleError })
     }
 
@@ -65,9 +63,8 @@ struct NewFileTests {
         let old = Self.changed(song)
         let new = Self.replaced(old, with: later)
 
-        #expect(new.spots.count == later.spots.count - 1)
-        #expect(new.sections.map(\.name).suffix(4) == ["Verse", "Quiet", "Chorus", "Verse"])
-        #expect(Self.places(in: new) == Self.places(in: old.song))
+        #expect(new.sections.map(\.name).suffix(3) == ["Verse", "Quiet", "Chorus"])
+        #expect(Self.starts(in: new) == Self.starts(in: old.song))
     }
 
     @Test(
@@ -76,7 +73,7 @@ struct NewFileTests {
         [3, 12]
     )
     func otherTempo(tempo: Int, emptyBars: Double) {
-        let old = Self.changed(Self.sketch.song(startingAt: emptyBars * 2)).after(.removeSectionStart(4))
+        let old = Self.changed(Self.sketch.song(startingAt: emptyBars * 2))
         var sketch = Self.sketch
         sketch.tempos = [0: tempo]
         let new = Self.replaced(old, with: sketch.song(startingAt: emptyBars * 240 / Double(tempo)))
@@ -93,12 +90,11 @@ struct NewFileTests {
         let placement = comparisons.reduce(SongPlacement.unmeasured) { last, found in
             SongPlacement(of: found, for: Self.sketch.song, after: last)
         }
-        let song = Self.sketch.song.with(edits: .unchanged, placement: placement)
-        let old = Self.changed(song)
+        let old = Self.changed(Self.sketch.song.with(edits: .unchanged, placement: placement))
         let new = Self.replaced(old, with: Sketch.laterSections.song(startingAt: 4))
 
-        #expect(new.spots.map(\.id) == old.song.spots.map(\.id))
-        #expect(new.sections.first { section in section.name == "Quiet" }?.bars.lowerBound == 7)
+        #expect(new.sections.map(\.name) == [nil, "Verse", "Quiet", "Chorus"])
+        #expect(new.sections.map(\.bars) == old.song.sections.map(\.bars))
     }
 
     @Test("[SR-258566/AK-nkkm] keeps the changes at their bars after the drummer moved the strokes")
@@ -107,7 +103,8 @@ struct NewFileTests {
         let old = Self.changed(moved)
         let new = Self.replaced(old, with: Sketch.laterSections.song(startingAt: 4))
 
-        #expect(new.spots.map(\.id) == old.song.spots.map(\.id))
+        #expect(new.sections.map(\.name) == [nil, "Verse", "Quiet", "Chorus"])
+        #expect(new.sections.map(\.bars) == old.song.sections.map(\.bars))
     }
 
     @Test(
@@ -119,9 +116,9 @@ struct NewFileTests {
         let old = Self.changed(Self.sketch.song.with(edits: .unchanged, placement: placement))
         let new = Self.replaced(old, with: Self.sketch.song(startingAt: 6))
 
-        #expect(old.song.spots.map(\.barIndex) == [15])
-        #expect(new.spots.map(\.barIndex) == [18])
-        #expect(new.sections.first { section in section.name == "Quiet" }?.bars.lowerBound == 7)
+        #expect(old.song.sections.map(\.bars) == [0..<4, 4..<8, 8..<24])
+        #expect(new.sections.map(\.name) == [nil, "Verse", "Quiet", "Chorus"])
+        #expect(new.sections.map(\.bars) == [0..<3, 3..<7, 7..<11, 11..<27])
     }
 
     @Test("[SR-258566/AK-pg02] forgets a section start that comes before the song")

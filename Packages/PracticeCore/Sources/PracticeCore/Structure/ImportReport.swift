@@ -54,7 +54,7 @@ public struct ImportReport: Hashable, Sendable {
     /// The number of sections.
     public let sectionCount: Int
 
-    /// The number of fills that the app found and the drummer kept.
+    /// The number of fills that the app found.
     public let fillCount: Int
 
     /// What a person should look at.
@@ -97,7 +97,7 @@ public struct ImportReport: Hashable, Sendable {
             cutBars.isEmpty ? nil : .cutBars(cutBars),
             ignored == 0 ? nil : .ignoredMarkers(ignored),
             song.score.markers.isEmpty ? .noMarkers : nil,
-            song.with(edits: .unchanged).spots.isEmpty ? .noFills : nil,
+            song.spots.isEmpty ? .noFills : nil,
             source.unknownKeys.isEmpty ? nil : .unknownKeys(source.unknownKeys)
         ]
         return possible.compactMap(\.self)

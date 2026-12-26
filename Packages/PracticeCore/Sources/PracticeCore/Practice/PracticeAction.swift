@@ -27,12 +27,6 @@ public enum PracticeAction: Hashable, Sendable {
     /// The drummer joins the section with this index to the one before.
     case removeSectionStart(Int)
 
-    /// The drummer takes a fill out of the list.
-    case removeSpot(SpotID)
-
-    /// The drummer brings back all removed fills.
-    case restoreSpots
-
     /// The drummer takes back every shift of the strokes.
     case restoreStrokes
 
