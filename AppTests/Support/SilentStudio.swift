@@ -1,0 +1,86 @@
+import AVFAudio
+import AudioEngine
+import Foundation
+import PracticeCore
+
+@testable import ShedLoop
+
+/// An engine whose sound nobody hears, with a clock that a test moves.
+final class SilentStudio {
+    /// The number of samples that the engine makes at once.
+    private static let blockLength: Int = 480
+
+    /// Makes the sound.
+    private let engine: Engine
+    /// How long the sound needs to the ear, in seconds.
+    private let delay: TimeInterval
+    /// The errors that the players reported.
+    private(set) var errors: [any Error] = []
+    /// The time on the clock of the display.
+    private(set) var time: TimeInterval = 100
+
+    /// Creates an engine without a song.
+    init(delay: TimeInterval) throws {
+        engine = try Engine(sampleRate: Recording.sampleRate)
+        self.delay = delay
+    }
+
+    /// Opens a song for practicing.
+    func open(_ song: PracticeCore.Song) throws -> PracticeModel {
+        let session: PracticeSession = .init(song: song, record: .new, settings: .standard)
+        let click: ClickGrid = song.clickGrid(announcing: session.settings.announcement)
+        try [Float]().withUnsafeBufferPointer { silence in
+            try unsafe engine.load(
+                EngineTranslation.song(song, click: click, offset: 0),
+                bandLeft: silence,
+                bandRight: silence
+            )
+        }
+        let player: EnginePlayer = .init(
+            engine: engine,
+            wakeOutput: {
+                // The test asks for the sound itself.
+            },
+            delay: { [delay] in delay },
+            report: { [weak self] error in self?.errors.append(error) }
+        )
+        return PracticeModel(title: "", session: session, player: player) { _ in
+            // The tests keep nothing.
+        }
+    }
+
+    /// Lets time pass while the screen follows the song.
+    ///
+    /// - Parameters:
+    ///   - duration: The time in seconds.
+    ///   - model: What the screens show.
+    func run(for duration: TimeInterval, following model: PracticeModel) {
+        let end: TimeInterval = time + duration
+        while time < end {
+            advance()
+            _ = model.follow(at: time)
+        }
+    }
+
+    /// Makes the next samples.
+    func advance() {
+        var left: [Float] = .init(repeating: 0, count: Self.blockLength)
+        var right: [Float] = left
+        left.withUnsafeMutableBufferPointer { left in
+            right.withUnsafeMutableBufferPointer { right in
+                guard let first: UnsafeMutablePointer<Float> = left.baseAddress,
+                    let second: UnsafeMutablePointer<Float> = right.baseAddress
+                else {
+                    return
+                }
+                unsafe engine.renderer.render(
+                    left: first,
+                    right: second,
+                    frameCount: UInt32(Self.blockLength),
+                    hostTime: AVAudioTime.hostTime(forSeconds: time)
+                )
+            }
+        }
+        time += Double(Self.blockLength) / Recording.sampleRate
+    }
+}

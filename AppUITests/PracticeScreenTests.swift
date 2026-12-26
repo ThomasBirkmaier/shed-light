@@ -1,0 +1,154 @@
+import XCTest
+
+/// Checks what a person sees and does on the practice screen.
+///
+/// The comment of each test names the acceptance criterion in `spec/` that it checks.
+final class PracticeScreenTests: CheckedTestCase {
+    /// The longest time in seconds that the app may take to show or turn its screen.
+    private let patience: TimeInterval = 30
+    /// The time in seconds after which a screen that should not turn would have turned.
+    private let moment: TimeInterval = 5
+
+    /// The line that names the installed build.
+    ///
+    /// The tests are built with the same version and number as the app.
+    private var expectedBuildLine: String {
+        get throws {
+            let bundle = Bundle(for: Self.self)
+            let version = try XCTUnwrap(
+                bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+            )
+            let number = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
+            return "ShedLoop, version \(version), build \(number)"
+        }
+    }
+
+    /// `[SR-344672/AK-fsr6]` The menu with more settings names the version and the build number.
+    @MainActor
+    func testNamesTheInstalledBuild() throws {
+        let app = openApp(turnedTo: .portrait)
+
+        app.buttons["More settings"].tap()
+
+        let buildLine = try app.buttons[expectedBuildLine]
+        check(buildLine.waitForExistence(timeout: patience), "The menu does not name the build.")
+        keepScreenshot(named: "More settings")
+    }
+
+    /// `[SR-3f77c2/AK-sb5c]` `[SR-f00c2c/AK-jwhw]` A new installation shows notes, and a tap on them starts the song.
+    @MainActor
+    func testPlaysAfterATap() {
+        let app = openApp(turnedTo: .portrait)
+
+        stage(of: app).tap()
+
+        check(waitForButton(of: app, named: "Stop"), "The song does not play after a tap.")
+        keepScreenshot(named: "Playing")
+        stage(of: app).tap()
+        check(waitForButton(of: app, named: "Play"), "The song does not stop after a tap.")
+    }
+
+    /// `[SR-7377d8/AK-w9zp]` The screen turns from landscape to portrait.
+    @MainActor
+    func testTurnsToPortrait() {
+        let app = openApp(turnedTo: .landscapeLeft)
+        check(waitForWindow(of: app, toBeWide: true), "The app did not open in landscape.")
+
+        XCUIDevice.shared.orientation = .portrait
+
+        check(waitForWindow(of: app, toBeWide: false), "The screen did not turn to portrait.")
+        check(stage(of: app).isHittable, "The notes are not visible in portrait.")
+    }
+
+    /// `[SR-7377d8/AK-yx9q]` The screen turns from portrait to landscape left.
+    @MainActor
+    func testTurnsToLandscapeLeft() {
+        checkTurn(to: .landscapeLeft, named: "Landscape left")
+    }
+
+    /// `[SR-7377d8/AK-dq2v]` The screen turns from portrait to landscape right.
+    @MainActor
+    func testTurnsToLandscapeRight() {
+        checkTurn(to: .landscapeRight, named: "Landscape right")
+    }
+
+    /// `[SR-7377d8/AK-qhbm]` The screen stays on its side if the drummer wants so.
+    @MainActor
+    func testStaysOnItsSide() {
+        let app = openApp(turnedTo: .landscapeLeft)
+        check(waitForWindow(of: app, toBeWide: true), "The app did not open in landscape.")
+        app.buttons["More settings"].tap()
+        let rotation = app.descendants(matching: .any)
+            .matching(identifier: "Rotation")
+            .containing(.button, identifier: "Landscape")
+            .firstMatch
+        check(rotation.waitForExistence(timeout: patience), "The menu has no setting for the rotation.")
+
+        rotation.buttons["Landscape"].tap()
+        XCUIDevice.shared.orientation = .portrait
+
+        check(
+            !app.windows.firstMatch.wait(for: \.isWide, toEqual: false, timeout: moment), "The screen turned."
+        )
+        keepScreenshot(named: "On its side")
+        rotation.buttons["Auto"].tap()
+        check(waitForWindow(of: app, toBeWide: false), "The screen does not turn again.")
+    }
+
+    /// The notes on the screen.
+    @MainActor
+    private func stage(of app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["stage"].firstMatch
+    }
+
+    /// Opens the app with the iPhone in a given position and waits for the notes.
+    @MainActor
+    private func openApp(turnedTo orientation: UIDeviceOrientation) -> XCUIApplication {
+        XCUIDevice.shared.orientation = orientation
+        let app = XCUIApplication()
+        app.launch()
+        check(stage(of: app).waitForExistence(timeout: patience), "The app shows no notes.")
+        return app
+    }
+
+    /// Turns the iPhone from portrait to a landscape position and checks that the screen follows.
+    @MainActor
+    private func checkTurn(to orientation: UIDeviceOrientation, named name: String) {
+        let app = openApp(turnedTo: .portrait)
+        check(waitForWindow(of: app, toBeWide: false), "The app did not open in portrait.")
+
+        XCUIDevice.shared.orientation = orientation
+
+        check(waitForWindow(of: app, toBeWide: true), "The screen did not turn: \(name).")
+        check(stage(of: app).isHittable, "The notes are not visible: \(name).")
+        keepScreenshot(named: name)
+    }
+
+    /// Waits until the button that starts and stops the song has a name.
+    @MainActor
+    private func waitForButton(of app: XCUIApplication, named name: String) -> Bool {
+        app.buttons["play"].wait(for: \.label, toEqual: name, timeout: patience)
+    }
+
+    /// Waits until the window is wider than high, or the other way round.
+    @MainActor
+    private func waitForWindow(of app: XCUIApplication, toBeWide isWide: Bool) -> Bool {
+        app.windows.firstMatch.wait(for: \.isWide, toEqual: isWide, timeout: patience)
+    }
+
+    /// Keeps a picture of the screen with the test result.
+    ///
+    /// The picture shows the whole screen, because one of the app alone is cut off in landscape.
+    @MainActor
+    private func keepScreenshot(named name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
+
+extension XCUIElement {
+    /// Whether the element is wider than high.
+    @MainActor var isWide: Bool { frame.width > frame.height }
+}

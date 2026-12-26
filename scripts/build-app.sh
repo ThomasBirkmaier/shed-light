@@ -1,7 +1,8 @@
 #!/bin/bash
-# Tests or archives the app, and fails on every warning of the build.
+# Tests, analyzes or archives the app, and fails on every warning of the build.
 #
 # scripts/build-app.sh test <folder>
+# scripts/build-app.sh analyze <folder>
 # scripts/build-app.sh archive <folder> <build number>
 #
 # The folder receives the log and the results. It must not hold those of an
@@ -13,6 +14,7 @@ cd "$(dirname "$0")/.."
 # Explains the call and ends the script.
 usage() {
     echo "Usage: scripts/build-app.sh test <folder>" >&2
+    echo "       scripts/build-app.sh analyze <folder>" >&2
     echo "       scripts/build-app.sh archive <folder> <build number>" >&2
     exit 2
 }
@@ -35,6 +37,34 @@ build() {
     fi
 }
 
+# Creates a simulator that lasts until the end of the script, and builds the app
+# with its tests for it.
+build_for_simulator() {
+    simulator="$(xcrun simctl create "ShedLoop tests" "iPhone 17" "${SIMULATED_SYSTEM}")"
+    trap 'xcrun simctl delete "${simulator}"' EXIT
+    build build-for-testing -destination "platform=iOS Simulator,id=${simulator}"
+}
+
+# Runs the rules of SwiftLint that need the types of the last build.
+#
+# SwiftLint repeats each call of the compiler inside its own process and crashes
+# there as soon as a macro of Xcode comes along. A server of its own for the
+# macros, which each call names first, keeps them out of that process.
+analyze() {
+    local calls="${folder}/calls.log" swiftc tools plugins flags=""
+    swiftc="$(xcrun --find swiftc)"
+    tools="${swiftc%/bin/swiftc}"
+    for plugins in "${tools}/lib/swift/host/plugins/testing" "${tools}/lib/swift/host/plugins"; do
+        flags+=" -external-plugin-path ${plugins}#${tools}/bin/swift-plugin-server"
+    done
+    sed -E "s@(/usr/bin/swiftc) @\\1${flags} @" "${folder}/build-for-testing.log" > "${calls}"
+    if ! grep --quiet --fixed-strings -- "${flags}" "${calls}"; then
+        echo "The log of the build names no call of the compiler." >&2
+        exit 1
+    fi
+    swiftlint analyze --strict --compiler-log-path "${calls}"
+}
+
 [[ $# -ge 2 ]] || usage
 folder="$2"
 mkdir -p "${folder}"
@@ -42,9 +72,7 @@ mkdir -p "${folder}"
 case "$1" in
     test)
         [[ $# -eq 2 ]] || usage
-        simulator="$(xcrun simctl create "ShedLoop tests" "iPhone 17" "${SIMULATED_SYSTEM}")"
-        trap 'xcrun simctl delete "${simulator}"' EXIT
-        build build-for-testing -destination "platform=iOS Simulator,id=${simulator}"
+        build_for_simulator
         # A new simulator needs minutes for its first start. A test that waits for
         # it runs out of time, and a build next to it takes much longer.
         echo "Starting a new simulator"
@@ -52,6 +80,11 @@ case "$1" in
         build test-without-building -destination "platform=iOS Simulator,id=${simulator}" \
             -resultBundlePath "${folder}/Tests.xcresult" \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 180
+        ;;
+    analyze)
+        [[ $# -eq 2 ]] || usage
+        build_for_simulator
+        analyze
         ;;
     archive)
         [[ $# -eq 3 ]] || usage

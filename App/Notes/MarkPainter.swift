@@ -1,0 +1,169 @@
+import CoreText
+import Notation
+import UIKit
+
+/// Draws the marks of a picture into an image.
+nonisolated enum MarkPainter {
+    /// The number of bits for each color of a pixel.
+    private static let bitsPerComponent: Int = 8
+
+    /// Draws marks into an image.
+    ///
+    /// - Parameters:
+    ///   - marks: The marks in the order in which they are drawn.
+    ///   - frame: The part of the picture that the image shows, in points.
+    ///   - scale: The number of pixels in a point.
+    /// - Returns: The image, or nothing if the frame is empty.
+    static func image(of marks: [Mark], in frame: CGRect, scale: CGFloat) -> CGImage? {
+        let width: Int = .init((frame.width * scale).rounded(.up))
+        let height: Int = .init((frame.height * scale).rounded(.up))
+        guard width > 0, height > 0, let space: CGColorSpace = .init(name: CGColorSpace.sRGB) else {
+            return nil
+        }
+        let layout: CGBitmapInfo = .init(
+            rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue
+                | CGImageByteOrderInfo.order32Little.rawValue
+        )
+        let context: CGContext? = unsafe .init(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: bitsPerComponent,
+            bytesPerRow: 0,
+            space: space,
+            bitmapInfo: layout
+        )
+        guard let context: CGContext else {
+            return nil
+        }
+        // The marks count from the top, a bitmap counts from the bottom.
+        context.translateBy(x: 0, y: CGFloat(height))
+        context.scaleBy(x: scale, y: -scale)
+        context.translateBy(x: -frame.minX, y: -frame.minY)
+        for mark: Mark in marks {
+            draw(mark, in: context)
+        }
+        return context.makeImage()
+    }
+
+    /// Returns the path along an outline.
+    static func path(of outline: Outline) -> CGPath {
+        switch outline {
+        case .box(let box, let left, let right):
+            roundedPath(box, left: left, right: right)
+
+        case .ellipse(let box, let tilt):
+            ellipsePath(CGRect(box), tilt: tilt)
+
+        case .line(let points, let isClosed):
+            linePath(points, isClosed: isClosed)
+
+        case .wave(let points):
+            wavePath(points)
+        }
+    }
+
+    /// Draws one mark.
+    private static func draw(_ mark: Mark, in context: CGContext) {
+        switch mark {
+        case .fill(let outline, let tint):
+            context.setFillColor(CGColor.tint(tint))
+            context.addPath(path(of: outline))
+            context.fillPath()
+
+        case .label(let label):
+            draw(label, in: context)
+
+        case .stroke(let outline, let tint, let width):
+            context.setStrokeColor(CGColor.tint(tint))
+            context.setLineWidth(width)
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+            context.addPath(path(of: outline))
+            context.strokePath()
+        }
+    }
+
+    /// Draws a text that starts at its origin.
+    private static func draw(_ label: Label, in context: CGContext) {
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: UIFont.compressed(size: label.size, weight: UIFont.Weight(label.weight)),
+            .foregroundColor: CGColor.tint(label.tint)
+        ]
+        let line: CTLine = CTLineCreateWithAttributedString(
+            NSAttributedString(string: label.text, attributes: attributes)
+        )
+        context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
+        context.textPosition = CGPoint(x: label.origin.x, y: label.origin.y)
+        CTLineDraw(line, context)
+    }
+
+    /// Returns the path along a box whose left and right corners are rounded in their own way.
+    private static func roundedPath(_ box: Box, left: Double, right: Double) -> CGPath {
+        let frame: CGRect = .init(box)
+        let path: CGMutablePath = .init()
+        path.move(to: CGPoint(x: frame.midX, y: frame.minY))
+        let topRight: CGPoint = .init(x: frame.maxX, y: frame.minY)
+        let bottomRight: CGPoint = .init(x: frame.maxX, y: frame.maxY)
+        let bottomLeft: CGPoint = .init(x: frame.minX, y: frame.maxY)
+        path.addArc(tangent1End: topRight, tangent2End: bottomRight, radius: right)
+        path.addArc(tangent1End: bottomRight, tangent2End: bottomLeft, radius: right)
+        path.addArc(tangent1End: bottomLeft, tangent2End: frame.origin, radius: left)
+        path.addArc(tangent1End: frame.origin, tangent2End: topRight, radius: left)
+        path.closeSubpath()
+        return path
+    }
+
+    /// Returns the path from point to point.
+    private static func linePath(_ points: [Point], isClosed: Bool) -> CGPath {
+        let path: CGMutablePath = .init()
+        path.addLines(between: points.map { point in CGPoint(x: point.x, y: point.y) })
+        if isClosed {
+            path.closeSubpath()
+        }
+        return path
+    }
+
+    /// Returns the path of an ellipse that is turned around its middle.
+    private static func ellipsePath(_ frame: CGRect, tilt: Double) -> CGPath {
+        let turn: CGAffineTransform = .init(translationX: frame.midX, y: frame.midY)
+            .rotated(by: tilt)
+            .translatedBy(x: -frame.midX, y: -frame.midY)
+        let path: CGMutablePath = .init()
+        path.addEllipse(in: frame, transform: turn)
+        return path
+    }
+
+    /// Returns the path of a soft line that runs level at each of its points.
+    private static func wavePath(_ points: [Point]) -> CGPath {
+        let path: CGMutablePath = .init()
+        guard let start: Point = points.first else {
+            return path
+        }
+        path.move(to: CGPoint(x: start.x, y: start.y))
+        for (point, next): (Point, Point) in zip(points, points.dropFirst()) {
+            let sum: CGFloat = point.x + next.x
+            let middle: CGFloat = sum.half
+            path.addCurve(
+                to: CGPoint(x: next.x, y: next.y),
+                control1: CGPoint(x: middle, y: point.y),
+                control2: CGPoint(x: middle, y: next.y)
+            )
+        }
+        return path
+    }
+}
+
+extension CGRect {
+    /// Translates a box of a picture.
+    nonisolated init(_ box: Box) {
+        self.init(x: box.x, y: box.y, width: box.width, height: box.height)
+    }
+}
+
+extension CGColor {
+    /// Translates the color of a mark.
+    nonisolated static func tint(_ tint: Tint) -> CGColor {
+        CGColor(srgbRed: tint.red, green: tint.green, blue: tint.blue, alpha: tint.opacity)
+    }
+}

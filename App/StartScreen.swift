@@ -15,7 +15,7 @@ struct StartScreen: View {
             Text("ShedLoop")
                 .font(.largeTitle.weight(.heavy))
                 .foregroundStyle(.ink)
-            Text("Version \(build.version ?? "unknown"), build \(build.number ?? "unknown")")
+            Text(build.words)
                 .font(.body.monospacedDigit())
                 .foregroundStyle(.mutedInk)
         }

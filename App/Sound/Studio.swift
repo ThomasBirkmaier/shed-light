@@ -1,0 +1,209 @@
+import AVFAudio
+import AudioEngine
+import Observation
+import PracticeCore
+
+/// Everything that makes sound: the engine, the way to the device, and the settings for both.
+@Observable
+final class Studio {
+    /// The connections that send their sound through the air.
+    private static let wirelessPorts: Set<AVAudioSession.Port> = [
+        .airPlay, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE
+    ]
+
+    /// The number of samples in which the engine takes a song, because it fades out the one before.
+    private static let songLength: Int = 1_024
+    /// The number of samples in which the engine takes a setting, too few to miss them at the start of a round.
+    private static let settingLength: Int = 64
+
+    /// The device that the system plays on.
+    static var currentDevice: OutputDevice? {
+        AVAudioSession.sharedInstance().currentRoute.outputs.first.map { port in
+            OutputDevice(
+                identifier: port.uid,
+                name: port.portName,
+                isWireless: wirelessPorts.contains(port.portType),
+                isSpeaker: port.portType == .builtInSpeaker
+            )
+        }
+    }
+
+    /// The device that the drummer listens with, or nothing if the system names none.
+    private(set) var device: OutputDevice?
+
+    /// Makes the sound and keeps the only clock.
+    @ObservationIgnored private let engine: Engine
+    /// Sends the sound to the device.
+    @ObservationIgnored private var output: SoundOutput
+    /// The attempt to start the device, or nothing before the first one.
+    @ObservationIgnored private var waking: Task<Void, Never>?
+    /// The player of the open song, or nothing if none is open.
+    @ObservationIgnored private var player: EnginePlayer?
+    /// How loud everything is and what the click sounds like.
+    @ObservationIgnored private var settings: SoundSettings
+    /// How much later than the system knows the sound arrives, in seconds.
+    @ObservationIgnored var extraDelay: TimeInterval = 0
+    /// Takes an error that happens while playing.
+    @ObservationIgnored var report: (any Error) -> Void = { _ in
+        // Set by the model of the app.
+    }
+
+    /// Hears that a song starts to play.
+    @ObservationIgnored var songStarts: () -> Void = {
+        // Set by the model of the app.
+    }
+
+    /// How long the sound needs to the ear of the drummer, in seconds.
+    var delay: TimeInterval { output.latency + extraDelay }
+
+    /// Connects an engine with the device.
+    init(engine: Engine, settings: SoundSettings) throws {
+        self.engine = engine
+        self.settings = settings
+        output = try SoundOutput(renderer: engine.renderer)
+        device = Self.currentDevice
+        apply(settings)
+    }
+
+    /// Creates an engine away from the main thread, because it first makes the sounds of the drum kit.
+    @concurrent
+    nonisolated static func makeEngine() async throws -> Engine {
+        try Engine(sampleRate: Recording.sampleRate)
+    }
+
+    /// Hands a song to the engine away from the main thread, because the engine copies the recording.
+    @concurrent
+    nonisolated private static func load(
+        _ song: AudioEngine.Song,
+        recording: Recording,
+        into engine: Engine
+    ) async throws {
+        try recording.left.withUnsafeBufferPointer { left in
+            try recording.right.withUnsafeBufferPointer { right in
+                try unsafe engine.load(song, bandLeft: left, bandRight: right)
+            }
+        }
+    }
+
+    /// Takes another song.
+    ///
+    /// - Parameters:
+    ///   - session: The state of practicing the song.
+    ///   - recording: The samples of the band.
+    /// - Returns: The player of the song.
+    /// - Throws: The error of an engine that cannot take the song.
+    func open(_ session: PracticeSession, recording: Recording) async throws -> EnginePlayer {
+        let click: ClickGrid = session.song.clickGrid(announcing: session.settings.announcement)
+        let song: AudioEngine.Song = EngineTranslation.song(
+            session.song,
+            click: click,
+            offset: session.record.audioOffset
+        )
+        try await Self.load(song, recording: recording, into: engine)
+        let next: EnginePlayer = .init(
+            engine: engine,
+            wakeOutput: { [weak self] in
+                self?.songStarts()
+                self?.wake()
+            },
+            delay: { [weak self] in self?.delay ?? 0 },
+            report: { [weak self] error in self?.report(error) }
+        )
+        next.setNotes(session.audibleNotes)
+        next.setClick(click)
+        next.setOffbeats(settings.between)
+        player = next
+        output.settle(length: Self.songLength)
+        return next
+    }
+
+    /// Changes how loud everything is and what the click sounds like.
+    func apply(_ settings: SoundSettings) {
+        self.settings = settings
+        player?.setOffbeats(settings.between)
+        do {
+            try engine.setLevels(settings.levels)
+            try engine.setClickSound(settings.firstBeat.sound, for: .first)
+            try engine.setClickSound(settings.otherBeats.sound, for: .other)
+        } catch {
+            report(error)
+        }
+        output.settle(length: Self.settingLength)
+    }
+
+    /// Lets the drummer hear a click once.
+    func tryClick(isFirstBeat: Bool) {
+        wake()
+        do {
+            try engine.tryClick(isFirstBeat ? .first : .other)
+        } catch {
+            report(error)
+        }
+    }
+
+    /// Returns a steady click that takes the place of an open song.
+    func makeMetronome(for song: PracticeCore.Song) -> EngineMetronome {
+        let beat: PracticeCore.Position = .init(ticks: PracticeCore.Position.ticksPerQuarter)
+        return EngineMetronome(
+            engine: engine,
+            ticksPerBeat: beat.ticks,
+            beatDuration: song.tempoMap.seconds(at: beat),
+            latency: { [weak self] in self?.output.latency ?? 0 },
+            prepare: { [weak self] isStarting in try self?.prepareMetronome(isStarting: isStarting) }
+        )
+    }
+
+    /// Makes room for the steady click, or brings back the sound of the song.
+    private func prepareMetronome(isStarting: Bool) throws {
+        guard isStarting else {
+            player?.restoreClick()
+            try engine.setLevels(settings.levels)
+            return
+        }
+        let common: TimeSignature = .standard
+        let quarters: Meter = .init(tick: 0, numerator: common.beats, denominator: common.noteValue)
+        wake()
+        try engine.setLevels(Levels(band: 0, drums: 0, click: settings.click))
+        try engine.setClickTrack(ClickTrack(meters: [quarters]))
+    }
+
+    /// Looks again which device the drummer listens with.
+    func updateDevice() {
+        device = Self.currentDevice
+    }
+
+    /// Makes sure that the device takes the sound, also after a change of devices has interrupted it.
+    ///
+    /// The engine waits for the device, so nothing that it should play gets lost.
+    func wake() {
+        guard !output.isRunning else {
+            return
+        }
+        let starting: SoundOutput = output
+        waking = Task { [weak self] in
+            do {
+                try await starting.start()
+            } catch is CancellationError {
+                // The app went to the background and needs no sound any more.
+            } catch {
+                self?.report(error)
+            }
+        }
+    }
+
+    /// Connects with the device again after the system lost all sound.
+    func reconnect() {
+        do {
+            output = try SoundOutput(renderer: engine.renderer)
+        } catch {
+            report(error)
+        }
+        updateDevice()
+    }
+
+    /// Lets other apps play while this one is silent.
+    func rest() {
+        waking?.cancel()
+        output.stop()
+    }
+}

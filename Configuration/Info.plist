@@ -3,6 +3,60 @@
 <!-- Only the keys that no build setting can express; Xcode generates the others. -->
 <plist version="1.0">
 <dict>
+	<!-- The files that other apps and AirDrop can hand over. -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Audio or MIDI file of a song</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.audio</string>
+				<string>public.midi-audio</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Drum map of Addictive Drums 2</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.thomasbirkmaier.shedloop.ad2map</string>
+			</array>
+		</dict>
+	</array>
+	<!-- The app gets a copy of each file, because it keeps the songs itself. -->
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
+	<!-- iOS does not know the drum maps of Addictive Drums 2, which are text files. -->
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.thomasbirkmaier.shedloop.ad2map</string>
+			<key>UTTypeDescription</key>
+			<string>Drum map of Addictive Drums 2</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>AD2Map</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<!-- The song keeps playing when the display goes dark or another app comes to the front. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<!-- Without this key, iPhones with a 120 Hz display draw the app's own animations at 60 Hz. -->
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>

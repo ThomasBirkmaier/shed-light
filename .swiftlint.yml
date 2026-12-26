@@ -4,6 +4,7 @@
 strict: true
 included:
   - App
+  - AppTests
   - AppUITests
   - Packages
 # The package manager generates these files.
@@ -34,6 +35,9 @@ disabled_rules:
   - raw_value_for_camel_cased_codable_enum
   # An empty deinit in every class would hide the one that releases something.
   - required_deinit
+  # Contradicts the rule OrderedImports of swift-format, which sorts capital letters
+  # before small ones.
+  - sorted_imports
 # The value next to a local constant shows its type; properties name theirs, unless
 # the value starts with the name of the type, which redundant_type_annotation
 # forbids to repeat.
@@ -58,4 +62,5 @@ custom_rules:
     message: Every test needs an expectation, or else it always passes
     regex: '@Test\b(?:(?!\n(?: {4})?\}|#expect\b|#require\b)[\s\S])*\n(?: {4})?\}'
     included:
+      - AppTests/.*\.swift
       - Packages/.*/Tests/.*\.swift

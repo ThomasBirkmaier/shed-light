@@ -6,7 +6,20 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		5ED100000000000000000072 /* AudioEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 5ED100000000000000000062 /* AudioEngine */; };
+		5ED100000000000000000070 /* Notation in Frameworks */ = {isa = PBXBuildFile; productRef = 5ED100000000000000000060 /* Notation */; };
+		5ED100000000000000000071 /* PracticeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5ED100000000000000000061 /* PracticeCore */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
+		5ED10000000000000000008A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5ED100000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5ED100000000000000000010;
+			remoteInfo = ShedLoop;
+		};
 		5ED10000000000000000002A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 5ED100000000000000000001 /* Project object */;
@@ -18,6 +31,8 @@
 
 /* Begin PBXFileReference section */
 		5ED100000000000000000011 /* ShedLoop.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ShedLoop.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5ED100000000000000000081 /* AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5ED100000000000000000046 /* AppTests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = AppTests.xcconfig; sourceTree = "<group>"; };
 		5ED100000000000000000021 /* AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5ED100000000000000000040 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 		5ED100000000000000000041 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
@@ -33,6 +48,11 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		5ED100000000000000000085 /* AppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AppTests;
+			sourceTree = "<group>";
+		};
 		5ED100000000000000000025 /* AppUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = AppUITests;
@@ -45,10 +65,20 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5ED100000000000000000072 /* AudioEngine in Frameworks */,
+				5ED100000000000000000070 /* Notation in Frameworks */,
+				5ED100000000000000000071 /* PracticeCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		5ED100000000000000000023 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5ED100000000000000000083 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -62,6 +92,7 @@
 			isa = PBXGroup;
 			children = (
 				5ED100000000000000000015 /* App */,
+				5ED100000000000000000085 /* AppTests */,
 				5ED100000000000000000025 /* AppUITests */,
 				5ED100000000000000000004 /* Configuration */,
 				5ED100000000000000000003 /* Products */,
@@ -72,6 +103,7 @@
 			isa = PBXGroup;
 			children = (
 				5ED100000000000000000011 /* ShedLoop.app */,
+				5ED100000000000000000081 /* AppTests.xctest */,
 				5ED100000000000000000021 /* AppUITests.xctest */,
 			);
 			name = Products;
@@ -84,6 +116,7 @@
 				5ED100000000000000000041 /* Debug.xcconfig */,
 				5ED100000000000000000042 /* Release.xcconfig */,
 				5ED100000000000000000043 /* App.xcconfig */,
+				5ED100000000000000000046 /* AppTests.xcconfig */,
 				5ED100000000000000000044 /* AppUITests.xcconfig */,
 				5ED100000000000000000045 /* Info.plist */,
 			);
@@ -109,6 +142,11 @@
 				5ED100000000000000000015 /* App */,
 			);
 			name = ShedLoop;
+			packageProductDependencies = (
+				5ED100000000000000000062 /* AudioEngine */,
+				5ED100000000000000000060 /* Notation */,
+				5ED100000000000000000061 /* PracticeCore */,
+			);
 			productName = ShedLoop;
 			productReference = 5ED100000000000000000011 /* ShedLoop.app */;
 			productType = "com.apple.product-type.application";
@@ -134,6 +172,27 @@
 			productReference = 5ED100000000000000000021 /* AppUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		5ED100000000000000000080 /* AppTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5ED100000000000000000086 /* Build configuration list for PBXNativeTarget "AppTests" */;
+			buildPhases = (
+				5ED100000000000000000082 /* Sources */,
+				5ED100000000000000000083 /* Frameworks */,
+				5ED100000000000000000084 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5ED100000000000000000089 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				5ED100000000000000000085 /* AppTests */,
+			);
+			name = AppTests;
+			productName = AppTests;
+			productReference = 5ED100000000000000000081 /* AppTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -151,6 +210,10 @@
 						CreatedOnToolsVersion = 27.2;
 						TestTargetID = 5ED100000000000000000010;
 					};
+					5ED100000000000000000080 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = 5ED100000000000000000010;
+					};
 				};
 			};
 			buildConfigurationList = 5ED100000000000000000030 /* Build configuration list for PBXProject "ShedLoop" */;
@@ -162,12 +225,18 @@
 			);
 			mainGroup = 5ED100000000000000000002;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				5ED100000000000000000052 /* XCLocalSwiftPackageReference "Packages/AudioEngine" */,
+				5ED100000000000000000050 /* XCLocalSwiftPackageReference "Packages/Notation" */,
+				5ED100000000000000000051 /* XCLocalSwiftPackageReference "Packages/PracticeCore" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5ED100000000000000000003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				5ED100000000000000000010 /* ShedLoop */,
+				5ED100000000000000000080 /* AppTests */,
 				5ED100000000000000000020 /* AppUITests */,
 			);
 		};
@@ -182,6 +251,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		5ED100000000000000000024 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5ED100000000000000000084 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -205,9 +281,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5ED100000000000000000082 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		5ED100000000000000000089 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5ED100000000000000000010 /* ShedLoop */;
+			targetProxy = 5ED10000000000000000008A /* PBXContainerItemProxy */;
+		};
 		5ED100000000000000000029 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 5ED100000000000000000010 /* ShedLoop */;
@@ -258,6 +346,20 @@
 			};
 			name = Release;
 		};
+		5ED100000000000000000087 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5ED100000000000000000046 /* AppTests.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		5ED100000000000000000088 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5ED100000000000000000046 /* AppTests.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -288,7 +390,49 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		5ED100000000000000000086 /* Build configuration list for PBXNativeTarget "AppTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5ED100000000000000000087 /* Debug */,
+				5ED100000000000000000088 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5ED100000000000000000052 /* XCLocalSwiftPackageReference "Packages/AudioEngine" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/AudioEngine;
+		};
+		5ED100000000000000000050 /* XCLocalSwiftPackageReference "Packages/Notation" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Notation;
+		};
+		5ED100000000000000000051 /* XCLocalSwiftPackageReference "Packages/PracticeCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/PracticeCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5ED100000000000000000062 /* AudioEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5ED100000000000000000052 /* XCLocalSwiftPackageReference "Packages/AudioEngine" */;
+			productName = AudioEngine;
+		};
+		5ED100000000000000000060 /* Notation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5ED100000000000000000050 /* XCLocalSwiftPackageReference "Packages/Notation" */;
+			productName = Notation;
+		};
+		5ED100000000000000000061 /* PracticeCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5ED100000000000000000051 /* XCLocalSwiftPackageReference "Packages/PracticeCore" */;
+			productName = PracticeCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 5ED100000000000000000001 /* Project object */;
 }

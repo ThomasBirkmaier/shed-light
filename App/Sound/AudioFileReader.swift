@@ -1,0 +1,75 @@
+import AVFAudio
+import AudioToolbox
+
+/// Reads an audio file piece by piece in the format that the app asks for.
+///
+/// Safe, because only the reader itself uses the pointer to the open file, and only as long as the file is open.
+@safe
+nonisolated final class AudioFileReader {
+    /// The number of frames that are read at once.
+    private static let pieceLength: AVAudioFrameCount = 65_536
+
+    /// The open file.
+    private let file: ExtAudioFileRef
+
+    /// Opens a file.
+    ///
+    /// - Parameters:
+    ///   - url: The place of the file.
+    ///   - format: The format that the pieces get, whatever the file has.
+    /// - Throws: The error of the system if it cannot read the file.
+    init(_ url: URL, format: AVAudioFormat) throws {
+        var opened: ExtAudioFileRef?
+        try unsafe Self.check(ExtAudioFileOpenURL(url as CFURL, &opened))
+        guard let source: ExtAudioFileRef = unsafe opened else {
+            throw SoundError.emptyRecording
+        }
+        unsafe file = source
+        let size: UInt32 = .init(MemoryLayout<AudioStreamBasicDescription>.size)
+        let property: ExtAudioFilePropertyID = kExtAudioFileProperty_ClientDataFormat
+        try unsafe Self.check(ExtAudioFileSetProperty(source, property, size, format.streamDescription))
+    }
+
+    /// Reads a file in any format that the iPhone can play, piece by piece at the sample rate of the engine.
+    ///
+    /// - Parameters:
+    ///   - file: The place of the file.
+    ///   - use: Takes the samples of a piece for the left and for the right ear.
+    /// - Throws: The error of the system if it cannot read the file.
+    static func readPieces(of file: URL, use: ([Float], [Float]) -> Void) throws {
+        guard
+            let format: AVAudioFormat = .stereo,
+            let piece: AVAudioPCMBuffer = .init(pcmFormat: format, frameCapacity: pieceLength)
+        else {
+            throw SoundError.noOutput
+        }
+        let reader: Self = try .init(file, format: format)
+        while try reader.read(into: piece), let sides = unsafe piece.floatChannelData {
+            let count: Int = .init(piece.frameLength)
+            use(
+                unsafe Array(UnsafeBufferPointer(start: sides[0], count: count)),
+                unsafe Array(UnsafeBufferPointer(start: sides[1], count: count))
+            )
+        }
+    }
+
+    /// Throws the error that a status of the system stands for.
+    private static func check(_ status: OSStatus) throws {
+        guard status == noErr else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+    }
+
+    /// Reads the next frames and tells whether there were any.
+    func read(into piece: AVAudioPCMBuffer) throws -> Bool {
+        var count: UInt32 = piece.frameCapacity
+        piece.frameLength = piece.frameCapacity
+        try unsafe Self.check(ExtAudioFileRead(file, &count, piece.mutableAudioBufferList))
+        piece.frameLength = count
+        return count > 0
+    }
+
+    deinit {
+        unsafe ExtAudioFileDispose(file)
+    }
+}

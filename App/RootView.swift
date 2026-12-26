@@ -1,0 +1,45 @@
+import SwiftUI
+
+/// The whole screen of the app: the song, or the name of the app until the song is ready.
+struct RootView: View {
+    /// Keeps the screen on its side, or lets it turn with the iPhone again.
+    let keepScreenOnItsSide: (Bool) -> Void
+
+    /// The state of the app.
+    @State private var app: AppModel = .init(store: FileStore(folder: .applicationSupportDirectory))
+    /// Tells whether the app is on the screen.
+    @Environment(\.scenePhase)
+    private var scenePhase: ScenePhase
+
+    var body: some View {
+        Group {
+            if let practice: PracticeModel = app.practice {
+                PracticeScreen(app: app, model: practice)
+                    // Another song gets a screen of its own, so that no view keeps anything of the song before.
+                    .id(ObjectIdentifier(practice))
+            } else {
+                StartScreen(build: InstalledBuild(bundle: .main))
+            }
+        }
+        .sheet(isPresented: $app.isLibraryOpen) {
+            LibraryScreen(app: app)
+        }
+        .onOpenURL { file in
+            Task { await app.receive([file]) }
+        }
+        .task { await app.start() }
+        .task { await app.watchOutput() }
+        .task { await app.watchChanges() }
+        .task { await app.watchInterruptions() }
+        .task { await app.watchLosses() }
+        .onChange(of: app.settings.staysOnItsSide) {
+            keepScreenOnItsSide(app.settings.staysOnItsSide)
+        }
+        .task(id: scenePhase) {
+            if scenePhase == .background {
+                await app.followUnseen()
+            }
+        }
+        .modifier(ProblemAlert(app: app, isCovered: app.isLibraryOpen))
+    }
+}

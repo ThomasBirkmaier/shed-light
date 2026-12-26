@@ -257,7 +257,7 @@ jobs:
           app=true
           if [[ "${GITHUB_EVENT_NAME}" == pull_request ]] &&
             git diff --quiet "${BASE}...${HEAD}" -- \
-              App AppUITests Configuration Packages ShedLoop.xcodeproj scripts \
+              App AppTests AppUITests Configuration Packages ShedLoop.xcodeproj scripts \
               .swift-format .swiftlint.yml .github/workflows/checks.yml; then
             app=false
           fi
@@ -330,9 +330,14 @@ jobs:
             '
 
   app:
-    name: App
+    name: App, ${{ matrix.run }}
     needs: scope
     if: needs.scope.outputs.app != 'false'
+    # Each part takes minutes and needs nothing from the others.
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [test, analyze, archive]
     # GitHub builds this image; it is not a machine of our own.
     runs-on: xcode-27
     timeout-minutes: 45
@@ -348,6 +353,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install SwiftLint
+        if: matrix.run != 'archive'
         run: |
           mkdir "${RUNNER_TEMP}/bin"
           cd "${RUNNER_TEMP}"
@@ -357,18 +363,17 @@ jobs:
           unzip -q swiftlint.zip swiftlint -d bin
           echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
       - name: Lint the Swift code
+        if: matrix.run == 'test'
         run: |
           swiftlint lint --strict
-          xcrun swift-format lint --strict --recursive App AppUITests Packages
+          xcrun swift-format lint --strict --recursive App AppTests AppUITests Packages
       - name: Test the scripts for signing and upload
+        if: matrix.run == 'test'
         run: scripts/test-signing.sh
       - name: Build the app and test it in the simulator
         id: test
+        if: matrix.run == 'test'
         run: scripts/build-app.sh test "${RUNNER_TEMP}/test"
-      - name: Lint the Swift code with the types of the build
-        run: |
-          swiftlint analyze --strict \
-            --compiler-log-path "${RUNNER_TEMP}/test/build-for-testing.log"
       - name: Export the screenshots
         if: always() && steps.test.outcome != 'skipped'
         run: |
@@ -381,7 +386,11 @@ jobs:
           name: screenshots
           path: ${{ runner.temp }}/screenshots
           retention-days: 7
+      - name: Lint the Swift code with the types of the build
+        if: matrix.run == 'analyze'
+        run: scripts/build-app.sh analyze "${RUNNER_TEMP}/analyze"
       - name: Archive the app for an iPhone
+        if: matrix.run == 'archive'
         run: scripts/build-app.sh archive "${RUNNER_TEMP}/archive" 1
 
   passed:

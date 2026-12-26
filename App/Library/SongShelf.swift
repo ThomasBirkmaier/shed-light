@@ -1,0 +1,162 @@
+import Foundation
+import Observation
+import PracticeCore
+
+/// The songs of the drummer with everything that the app keeps about them.
+@Observable
+final class SongShelf {
+    /// A song that is ready for practicing.
+    struct OpenedSong {
+        /// The song.
+        let song: Song
+        /// The changes and the progress of the drummer.
+        let record: SongRecord
+        /// The samples of the band.
+        let recording: Recording
+    }
+
+    /// The list of all songs, albums and performances.
+    private(set) var library: Library
+
+    /// Keeps the songs.
+    @ObservationIgnored private let store: any SongStore
+
+    /// Reads the list of the songs.
+    ///
+    /// - Parameter store: Keeps the songs.
+    /// - Throws: The error of a list that the app cannot read. The app must not replace such a list.
+    init(store: any SongStore) throws {
+        self.store = store
+        library = try store.library() ?? .empty
+    }
+
+    /// Takes a song out of a tray into the library.
+    ///
+    /// - Parameters:
+    ///   - draft: The song; its files move into the library.
+    ///   - drumMap: The drum of each key, which from now on holds for the whole library.
+    /// - Returns: The identity of the song, or nothing if the app could not read its files.
+    /// - Throws: The error of a store that is full.
+    func add(_ draft: ImportDraft, drumMap: DrumMap) throws -> LibrarySong.ID? {
+        guard let reading: SongReading = draft.reading else {
+            return nil
+        }
+        var changed: Library = library
+        changed.drumMap = drumMap
+        let earlier: LibrarySong.ID? = draft.replaced.flatMap { song in library.song(song.id) }?.id
+        // A new export of a song keeps the changes and the progress of the drummer.
+        var record: SongRecord = try earlier.flatMap(store.record) ?? .new
+        record.audioOffset = reading.alignment?.offset ?? 0
+        let summary: SongSummary = .init(of: reading.song.with(edits: record.edits), record: record)
+        let id: LibrarySong.ID = earlier ?? changed.addSong(draft.files, summary: summary)
+        changed.update(id, summary: summary)
+        let title: String = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !title.isEmpty, earlier != nil || title != draft.files.name {
+            changed.rename(song: id, to: title)
+        }
+        try store.take(draft.files, for: id)
+        try store.save(record, of: id)
+        try keep(changed)
+        return id
+    }
+
+    /// Finds the song that new files are a later version of, or returns nothing if they are a new song.
+    ///
+    /// Files that come without an album also find a song that the drummer has moved into an album.
+    func earlierVersion(of files: SongFiles) -> EarlierVersion? {
+        let songs: [LibrarySong] =
+            files.album.map(library.songs(inAlbumNamed:)) ?? library.singles + library.songs
+        return songs.first { song in song.fileName == files.name }.map { song in
+            EarlierVersion(id: song.id, title: song.title, audio: try? store.files(of: song.id).audio)
+        }
+    }
+
+    /// Reads a song and its recording.
+    ///
+    /// - Parameter id: The identity of the song.
+    /// - Returns: The song, ready for practicing.
+    /// - Throws: The reason why the app cannot read the files of the song.
+    func open(_ id: LibrarySong.ID) async throws -> OpenedSong {
+        let files: SongFiles = try store.files(of: id)
+        let record: SongRecord = try store.record(of: id) ?? .new
+        var recording: Recording = .silence
+        if let audio: URL = files.audio {
+            recording = try await Recording.read(audio)
+        }
+        let song: Song = try await SongReader.read(
+            files.midi,
+            duration: files.audio == nil ? nil : recording.duration,
+            drumMap: record.drumMap ?? library.drumMap,
+            edits: record.edits
+        )
+        return OpenedSong(song: song, record: record, recording: recording)
+    }
+
+    /// Keeps the changes and the progress in a song.
+    func save(_ session: PracticeSession, of id: LibrarySong.ID) throws {
+        try store.save(session.record, of: id)
+        let summary: SongSummary = .init(of: session.song, record: session.record)
+        guard library.song(id)?.summary != summary else {
+            return
+        }
+        var changed: Library = library
+        changed.update(id, summary: summary)
+        try keep(changed)
+    }
+
+    /// Reads the changes and the progress in a song.
+    func record(of id: LibrarySong.ID) throws -> SongRecord {
+        try store.record(of: id) ?? .new
+    }
+
+    /// Lets a song use a drum map of its own, or the one for all songs again.
+    func setDrumMap(_ map: DrumMap?, of id: LibrarySong.ID) throws {
+        var record: SongRecord = try record(of: id)
+        record.drumMap = map
+        try store.save(record, of: id)
+    }
+
+    /// Counts the strokes on each key in the MIDI file of a song.
+    func strokes(of id: LibrarySong.ID) async throws -> [UInt8: Int] {
+        let song: Song = try await SongReader.read(
+            try store.files(of: id).midi,
+            duration: nil,
+            drumMap: try record(of: id).drumMap ?? library.drumMap,
+            edits: .unchanged
+        )
+        return song.score.source.keys
+    }
+
+    /// Changes titles, albums and playlists.
+    func change(_ change: (inout Library) -> Void) throws {
+        var changed: Library = library
+        change(&changed)
+        if changed != library {
+            try keep(changed)
+        }
+    }
+
+    /// Gives an album another name.
+    ///
+    /// - Throws: `LibraryError.usedName` if another album has the name, because a folder finds its album by the name.
+    func rename(_ album: Album.ID, to name: String) throws {
+        guard !library.albums.contains(where: { other in other.id != album && other.name == name }) else {
+            throw LibraryError.usedName(name)
+        }
+        try change { library in library.rename(album: album, to: name) }
+    }
+
+    /// Deletes a song with its files.
+    func remove(_ id: LibrarySong.ID) throws {
+        var changed: Library = library
+        changed.remove(song: id)
+        try keep(changed)
+        try store.remove(id)
+    }
+
+    /// Keeps a changed list.
+    private func keep(_ changed: Library) throws {
+        try store.save(library: changed)
+        library = changed
+    }
+}

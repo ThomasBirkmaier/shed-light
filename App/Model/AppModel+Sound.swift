@@ -1,0 +1,127 @@
+import AVFAudio
+import Foundation
+import PracticeCore
+import QuartzCore
+
+/// What the app does when the sound goes another way.
+extension AppModel {
+    /// The time between two looks at a song that plays while the display is dark.
+    private static let unseenInterval: Duration = .milliseconds(100)
+
+    /// Follows changes of the sound output until the app ends.
+    func watchOutput() async {
+        let reasons = NotificationCenter.default
+            .notifications(named: AVAudioSession.routeChangeNotification)
+            .map(\.routeChangeReason)
+        for await reason: AVAudioSession.RouteChangeReason? in reasons {
+            routeChanged(for: reason)
+        }
+    }
+
+    /// Stops the song as often as something else takes the sound, such as a call.
+    func watchInterruptions() async {
+        let names = NotificationCenter.default
+            .notifications(named: AVAudioSession.interruptionNotification)
+            .map(\.name)
+        for await _: Notification.Name in names {
+            silence()
+        }
+    }
+
+    /// Connects with the device again as often as the system loses all sound.
+    func watchLosses() async {
+        let names = NotificationCenter.default
+            .notifications(named: AVAudioSession.mediaServicesWereResetNotification)
+            .map(\.name)
+        for await _: Notification.Name in names {
+            silence()
+            studio?.reconnect()
+        }
+    }
+
+    /// Lets the song play on as often as a change of devices has interrupted the sound.
+    func watchChanges() async {
+        let names = NotificationCenter.default
+            .notifications(named: .AVAudioEngineConfigurationChange)
+            .map(\.name)
+        for await _: Notification.Name in names {
+            soundInterrupted()
+        }
+    }
+
+    /// Changes how much later than the system knows the sound of the present device arrives.
+    func setExtraDelay(_ delay: TimeInterval) {
+        guard let device: OutputDevice = studio?.device else {
+            return
+        }
+        settings.delays[device.identifier] = delay
+        studio?.extraDelay = delay
+    }
+
+    /// Stops the song and prepares a measurement of how late the sound arrives.
+    func makeSync() -> SyncModel? {
+        guard let studio: Studio, let practice: PracticeModel else {
+            return nil
+        }
+        practice.stop()
+        let new: SyncModel = .init(
+            metronome: studio.makeMetronome(for: practice.session.song),
+            delay: studio.extraDelay,
+            prepare: { practice.stop() },
+            save: { [weak self] delay in self?.setExtraDelay(delay) }
+        )
+        sync = new
+        return new
+    }
+
+    /// Goes on with the rounds of a song that plays while no screen follows it, because the display is dark.
+    func followUnseen() async {
+        while !Task.isCancelled, let practice: PracticeModel, practice.session.isPlaying {
+            _ = practice.follow(at: CACurrentMediaTime())
+            try? await Task.sleep(for: Self.unseenInterval)
+        }
+        if !Task.isCancelled {
+            sync?.stop()
+            studio?.rest()
+        }
+    }
+
+    /// Stops everything that sounds.
+    private func silence() {
+        practice?.stop()
+        sync?.stop()
+    }
+
+    /// Reacts to another output: without headphones, the song must not sound from the speaker.
+    private func routeChanged(for reason: AVAudioSession.RouteChangeReason?) {
+        if reason == .oldDeviceUnavailable {
+            silence()
+        }
+        deviceChanged()
+    }
+
+    /// Lets a song play on with other headphones, but not from the speaker in place of headphones.
+    ///
+    /// The system tells in no fixed order that the sound broke off and that headphones went away.
+    private func soundInterrupted() {
+        if studio?.device?.isSpeaker == false, Studio.currentDevice?.isSpeaker != false {
+            silence()
+        }
+        deviceChanged()
+        sync?.restart()
+        if practice?.session.isPlaying == true {
+            studio?.wake()
+        }
+    }
+
+    /// Uses the delay of the device that the drummer listens with now.
+    func deviceChanged() {
+        let old: OutputDevice? = studio?.device
+        let delay: TimeInterval = Studio.currentDevice.map(settings.extraDelay(of:)) ?? 0
+        studio?.updateDevice()
+        studio?.extraDelay = delay
+        if studio?.device != old {
+            sync?.changeDevice(delay: delay)
+        }
+    }
+}
