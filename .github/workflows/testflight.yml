@@ -1,0 +1,95 @@
+---
+name: TestFlight
+
+# Only main reaches TestFlight, so every build has passed the checks of its pull
+# request. No pull request starts this workflow or lends it a cache.
+"on":
+  push:
+    branches: [main]
+    paths:
+      - App/**
+      - Configuration/**
+      - Packages/**
+      - ShedLoop.xcodeproj/**
+      - scripts/build-app.sh
+      - scripts/upload-to-testflight.sh
+      - .github/workflows/testflight.yml
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  # One upload at a time: TestFlight then receives the builds in their order.
+  group: testflight
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  archive:
+    name: Archive
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions:
+      contents: read  # Check out the repository.
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Archive the app without a signature
+        env:
+          # TestFlight refuses a number twice, so each attempt of a run has its own.
+          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+        run: |
+          scripts/build-app.sh archive "${RUNNER_TEMP}/archive" "${BUILD_NUMBER}"
+          # An artifact loses the rights of its files; an archive in a tar file keeps them.
+          tar --create --gzip --file "${RUNNER_TEMP}/ShedLoop.xcarchive.tar.gz" \
+            --directory "${RUNNER_TEMP}/archive" ShedLoop.xcarchive
+      - name: Hand the archive over
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: archive
+          path: ${{ runner.temp }}/ShedLoop.xcarchive.tar.gz
+          retention-days: 1
+
+  upload:
+    name: Upload
+    needs: archive
+    runs-on: xcode-27
+    timeout-minutes: 60
+    # The keys belong to this environment, which only main can use. No code of
+    # the app and none of its packages runs in this job.
+    environment: testflight
+    permissions:
+      contents: read  # Check out the repository.
+    steps:
+      - name: Check out the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Take over the archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: archive
+          path: ${{ runner.temp }}
+      - name: Unpack the archive
+        run: |
+          tar --extract --gzip --file "${RUNNER_TEMP}/ShedLoop.xcarchive.tar.gz" \
+            --directory "${RUNNER_TEMP}"
+      - name: Sign the app and upload it
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_CERTIFICATE: ${{ secrets.SIGNING_CERTIFICATE }}
+          PROVISIONING_PROFILE: ${{ secrets.PROVISIONING_PROFILE }}
+          UPLOAD_KEY: ${{ secrets.UPLOAD_KEY }}
+          UPLOAD_KEY_ID: ${{ secrets.UPLOAD_KEY_ID }}
+          UPLOAD_KEY_ISSUER: ${{ secrets.UPLOAD_KEY_ISSUER }}
+        run: scripts/upload-to-testflight.sh "${RUNNER_TEMP}/ShedLoop.xcarchive"

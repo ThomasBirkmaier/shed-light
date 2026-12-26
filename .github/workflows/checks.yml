@@ -294,6 +294,8 @@ jobs:
         run: |
           swiftlint lint --strict
           xcrun swift-format lint --strict --recursive App AppUITests
+      - name: Test the scripts for signing and upload
+        run: scripts/test-signing.sh
       - name: Build the app and test it in the simulator
         id: test
         run: scripts/build-app.sh test "${RUNNER_TEMP}/test"
