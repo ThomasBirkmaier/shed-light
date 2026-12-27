@@ -8,6 +8,11 @@ extension AppModel {
     /// The time between two looks at a song that plays while the display is dark.
     private static let unseenInterval: Duration = .milliseconds(100)
 
+    /// The wireless device that the drummer listens with, if the app does not know yet how late it plays.
+    var unmatchedDevice: OutputDevice? {
+        studio?.device.flatMap { device in settings.isUnmatched(device) ? device : nil }
+    }
+
     /// Follows changes of the sound output until the app ends.
     func watchOutput() async {
         let reasons = NotificationCenter.default
@@ -47,6 +52,20 @@ extension AppModel {
         for await _: Notification.Name in names {
             soundInterrupted()
         }
+    }
+
+    /// Creates what gets the sound of the open song ready.
+    func makeLoader(for studio: Studio) -> SoundLoader {
+        SoundLoader(
+            open: { session, recordings in try await studio.open(session, recordings: recordings) },
+            expect: { studio.expectSong() },
+            // The new song has silenced the click of a measurement.
+            ready: { [weak self] in self?.sync?.restart() },
+            report: { [weak self] error in
+                self?.stay()
+                self?.problem = Problem(title: "The sound of the song could not be loaded", error: error)
+            }
+        )
     }
 
     /// Changes how much later than the system knows the sound of the present device arrives.

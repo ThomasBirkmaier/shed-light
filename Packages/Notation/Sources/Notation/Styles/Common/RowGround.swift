@@ -48,10 +48,10 @@ struct RowGround {
     /// How the beats are divided.
     let division: Division
 
-    /// The names of the drums of the song, each beside its line.
+    /// The names of the drums, each beside its line.
     var names: [Mark] {
         var lowest = Double.infinity
-        return Lane.upwards.filter(geometry.lanes.contains).map { lane in
+        return Lane.upwards.filter(geometry.row.lanes.contains).map { lane in
             let wish = geometry.center(of: lane) + Metrics.textSize * Metrics.baselineShare
             let baseline = min(wish, lowest - Metrics.nameDistance)
             lowest = baseline

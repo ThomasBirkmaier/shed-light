@@ -25,7 +25,7 @@ struct ScorePicture: LanePicture {
 
     /// The thin lines that lead the eye along the snare and the hi-hat.
     private var staffLines: [Mark] {
-        [Lane.snare, .hiHat].filter(geometry.lanes.contains).map { lane in
+        [Lane.snare, .hiHat].map { lane in
             let start = geometry.x(of: geometry.row.range.lowerBound)
             let line = Box(
                 x: start,
@@ -55,9 +55,8 @@ struct ScorePicture: LanePicture {
 
     func soundingHits(at position: Double) -> [Mark] {
         let sounding = geometry.row.ownNotes.filter { note in note.sounds(for: 1, at: position) }
-        return sounding.flatMap { note in
-            heads.marks(of: note, growth: Metrics.ring, tint: Palette.stage)
-                + heads.marks(of: note, growth: Metrics.growth, tint: Palette.hit)
-        }
+        // Layer by layer, so that the ring of a head does not cover another one that sounds at the same time.
+        return sounding.flatMap { heads.marks(of: $0, growth: Metrics.ring, tint: Palette.stage) }
+            + sounding.flatMap { heads.marks(of: $0, growth: Metrics.growth, tint: Palette.hit) }
     }
 }

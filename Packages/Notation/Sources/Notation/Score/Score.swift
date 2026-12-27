@@ -15,9 +15,33 @@ public struct Score: Sendable {
     /// - Parameter strokes: The hits in any order.
     public init(strokes: [Stroke]) {
         let sorted = strokes.sorted { ($0.position, $0.drum.rawValue) < ($1.position, $1.drum.rawValue) }
-        let carpet = Self.carpetPositions(in: sorted)
-        notes = sorted.map { stroke in
-            Note(stroke: stroke, isCarpet: stroke.drum == .kick && carpet.contains(stroke.position))
+        let shown = Self.withoutCovered(sorted)
+        let carpet = Self.carpetPositions(in: shown)
+        notes = zip(shown, LineMoment.moments(of: shown)).map { stroke, moment in
+            Note(
+                stroke: stroke,
+                isCarpet: stroke.drum == .kick && carpet.contains(stroke.position),
+                moment: moment
+            )
+        }
+    }
+
+    /// Leaves out what another hit covers on a line that keeps time.
+    ///
+    /// Such a line belongs to one instrument, which a stick hits once at a time. What rings on is what one hears.
+    ///
+    /// - Parameter strokes: The hits in the order of their time and, at the same time, with what rings on at the end.
+    /// - Returns: The hits that a picture shows.
+    private static func withoutCovered(_ strokes: [Stroke]) -> [Stroke] {
+        var last: [Lane: Int] = [:]
+        return strokes.reduce(into: []) { shown, stroke in
+            let lane = Lane(stroke.drum)
+            if lane.isQuiet, let index = last[lane], shown[index].position.isTogether(with: stroke.position) {
+                shown[index] = stroke.drum.rawValue < shown[index].drum.rawValue ? shown[index] : stroke
+            } else {
+                last[lane] = shown.count
+                shown.append(stroke)
+            }
         }
     }
 

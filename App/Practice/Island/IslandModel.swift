@@ -22,6 +22,16 @@ final class IslandModel {
     /// Tells whether the shape moves instead of appearing at its place.
     @ObservationIgnored var hasMotion: Bool = true
 
+    /// Tells whether the finger beside the island does something else; then the shape goes back to where it was.
+    @ObservationIgnored var isLocked: Bool = false {
+        didSet {
+            if isLocked, finger != nil {
+                finger = nil
+                setOpen(isOpen)
+            }
+        }
+    }
+
     /// Moves the shape.
     @ObservationIgnored private var spring: IslandSpring = .init()
     /// The finger that moves the shape, or nothing if none does.
@@ -85,6 +95,9 @@ final class IslandModel {
     ///   - distance: The way of the finger away from the edge since it came down, in points.
     ///   - time: The time at which it is there.
     func pull(to distance: Double, at time: TimeInterval) {
+        guard !isLocked else {
+            return
+        }
         var pulling: IslandFinger = finger ?? IslandFinger(from: spring.place, isOpen: isOpen, time: time)
         pulling.move(to: distance, at: time)
         finger = pulling

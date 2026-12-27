@@ -39,10 +39,9 @@ struct HandPathPicture: LanePicture {
         let sounding = geometry.row.ownNotes.filter { note in
             note.sounds(for: min(1, marks.way(from: note)), at: position)
         }
-        return sounding.flatMap { note in
-            marks.mark(of: note, growth: Metrics.ring, tint: Palette.hit)
-                + marks.mark(of: note, growth: Metrics.gap, tint: Palette.stage)
-                + marks.mark(of: note)
-        }
+        // Layer by layer, so that the ring of a mark does not cover another one that sounds at the same time.
+        return sounding.flatMap { marks.mark(of: $0, growth: Metrics.ring, tint: Palette.hit) }
+            + sounding.flatMap { marks.mark(of: $0, growth: Metrics.gap, tint: Palette.stage) }
+            + sounding.flatMap(marks.mark)
     }
 }

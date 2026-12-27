@@ -46,6 +46,7 @@ struct FolderKeeperTests {
         try await cloud.sync()
         let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
         let opened: SongShelf.OpenedSong = try await cloud.shelf.open(song)
+        let recording: Recording = try await cloud.shelf.recordings(of: song).band
         var session: PracticeSession = .init(song: opened.song, record: opened.record, settings: .standard)
         _ = session.handle(.addSectionStart(opened.song.practiceBars[2].range.lowerBound, name: "Break"))
         try cloud.shelf.save(session, of: song)
@@ -55,7 +56,7 @@ struct FolderKeeperTests {
 
         let again: SongShelf.OpenedSong = try await cloud.shelf.open(song)
         #expect(again.song.practiceBars.count == Self.newBars)
-        #expect(again.recordings.band.left == opened.recordings.band.left)
+        #expect(try await cloud.shelf.recordings(of: song).band.left == recording.left)
         #expect(again.record.edits == session.record.edits)
         #expect(cloud.songs.map(\.id) == [song])
         #expect(cloud.stage.changes == [[song], [song]])

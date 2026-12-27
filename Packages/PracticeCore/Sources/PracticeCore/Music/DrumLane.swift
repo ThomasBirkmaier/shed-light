@@ -1,4 +1,6 @@
-/// A line of the drum notation, which shows one drum or cymbal.
+/// A drum or a cymbal with all of its sounds, as which the app counts them when it compares beats.
+///
+/// The picture of the notes has lines of its own.
 public enum DrumLane: String, CaseIterable, Codable, Sendable {
     case china
     case crashLeft

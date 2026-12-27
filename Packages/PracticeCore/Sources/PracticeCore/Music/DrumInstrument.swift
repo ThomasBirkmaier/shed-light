@@ -19,7 +19,7 @@ public enum DrumInstrument: String, CaseIterable, Codable, Sendable {
     case tom2
     case tom3
 
-    /// The line of the notation that shows the instrument.
+    /// The drum or the cymbal as which the app counts the instrument when it compares beats.
     public var lane: DrumLane {
         switch self {
         case .china:

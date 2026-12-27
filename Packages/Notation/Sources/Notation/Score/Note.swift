@@ -4,6 +4,8 @@ struct Note: Equatable {
     let stroke: Stroke
     /// Whether the hit is part of a long and even chain of kicks, which a drummer does not read hit by hit.
     let isCarpet: Bool
+    /// What is hit at the same moment on the same line, and how far away the line is hit before and after it.
+    let moment: LineMoment
 
     /// The time of the hit, in sixteenth notes from the start of the song.
     var position: Double { stroke.position }

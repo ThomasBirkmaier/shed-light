@@ -14,15 +14,15 @@ public struct Row: Sendable {
     let captionedMeasures: [Measure]
     /// The hits of the row and those shortly before and after it.
     let notes: [Note]
-    /// The drums and cymbals of the song, so that each of them keeps its height in every row.
-    let drums: Set<Drum>
+    /// The lines of the song, so that each of them keeps its height in every row.
+    let lanes: Set<Lane>
     /// The times of the fills that reach into the row.
     let fills: [Range<Double>]
     /// The width of one sixteenth note in points.
     public let scale: Double
     /// The height in points that a mark gets at most.
     let largestMark: Double
-    /// The height in points that the line of a drum gets at most.
+    /// The height in points of the line of a drum.
     let laneHeight: Double
 
     /// The hits of the row itself.

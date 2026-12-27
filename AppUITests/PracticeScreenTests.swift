@@ -13,6 +13,9 @@ final class PracticeScreenTests: CheckedTestCase {
     private let middle: CGFloat = 0.5
     /// A place beside the camera island and above it, as a part of the height of the strip that opens the controls.
     private let upperPart: CGFloat = 0.2
+    /// The distance of a finger from the left edge of the display in points, and how far it moves from there.
+    private let edgeDistance: CGFloat = 4
+    private let swipeWay: CGFloat = 260
     /// A place above the settings for the click, as a part of the height of an iPhone on its side.
     private let aboveSettings: CGFloat = 0.12
 
@@ -140,6 +143,44 @@ final class PracticeScreenTests: CheckedTestCase {
         check(settings.waitForExistence(timeout: patience), "The library did not open.")
     }
 
+    /// `[SR-0b4618/AK-wq7f]` A swipe from the left edge leads from the notes to the library, and none does elsewhere.
+    @MainActor
+    func testSwipesBackToTheLibrary() {
+        let app = openApp(turnedTo: .portrait)
+        let settings = app.buttons["Settings"].firstMatch
+
+        stage(of: app).swipeRight()
+        check(!settings.isHittable, "A swipe over the notes leads to the library.")
+        swipeRight(from: middle, of: app)
+
+        check(settings.wait(for: \.isHittable, toEqual: true, timeout: patience), "The library did not open.")
+        app.buttons["practice"].tap()
+        check(stage(of: app).wait(for: \.isHittable, toEqual: true, timeout: patience), "The notes are gone.")
+    }
+
+    /// `[SR-0b4618/AK-vq5z]` Beside the island, a swipe opens the controls, and above it the library.
+    @MainActor
+    func testSwipesBesideAndAboveIsland() {
+        let app = openApp(turnedTo: .landscapeLeft)
+        check(waitForWindow(of: app, toBeWide: true), "The app did not open in landscape.")
+        waitForClosedControls(of: app)
+        let controls = app.descendants(matching: .any)["island"].firstMatch
+        let settings = app.buttons["Settings"].firstMatch
+
+        swipeRight(from: middle, of: app)
+        check(controls.wait(for: \.isClosed, toEqual: false, timeout: patience), "The controls stay closed.")
+        check(!settings.isHittable, "A swipe beside the island leads to the library.")
+        // A tap on the camera island itself does not reach the app, so this one lies above it.
+        controls.coordinate(withNormalizedOffset: CGVector(dx: middle, dy: upperPart)).tap()
+        waitForClosedControls(of: app)
+        swipeRight(from: upperPart, of: app)
+
+        check(settings.wait(for: \.isHittable, toEqual: true, timeout: patience), "The library did not open.")
+        app.buttons["practice"].tap()
+        check(stage(of: app).wait(for: \.isHittable, toEqual: true, timeout: patience), "The notes are gone.")
+        check(controls.isClosed, "The swipe above the island opened the controls.")
+    }
+
     /// `[SR-902ca5/AK-rr7r]` `[SR-902ca5/AK-k2tw]` The click settings move nothing and close again.
     @MainActor
     func testKeepsNotesUnderClickSettings() {
@@ -172,6 +213,18 @@ final class PracticeScreenTests: CheckedTestCase {
     @MainActor
     private func stage(of app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)["stage"].firstMatch
+    }
+
+    /// Swipes from the left edge of the screen to the right.
+    ///
+    /// - Parameters:
+    ///   - height: The place of the finger as a part of the height of the screen.
+    ///   - app: The app.
+    @MainActor
+    private func swipeRight(from height: CGFloat, of app: XCUIApplication) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: height))
+            .withOffset(CGVector(dx: edgeDistance, dy: 0))
+        start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: swipeWay, dy: 0)))
     }
 
     /// Opens the app with the iPhone in a given position and waits for the notes.

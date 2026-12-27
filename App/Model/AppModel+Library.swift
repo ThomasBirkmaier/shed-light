@@ -14,6 +14,13 @@ extension AppModel {
         }
     }
 
+    /// Opens the song that comes with the app.
+    func openDemo() async {
+        if await loadDemo() {
+            closeLibrary()
+        }
+    }
+
     /// Puts a song of the library on the screen and tells whether that worked.
     @discardableResult
     func load(_ id: LibrarySong.ID) async -> Bool {

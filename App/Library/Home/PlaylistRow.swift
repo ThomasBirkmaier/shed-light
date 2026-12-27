@@ -24,7 +24,7 @@ struct PlaylistRow: View {
                 duration: library.duration(of: playlist.songs)
             ) {
                 CoverStack(
-                    arts: playlist.songs.map { song in app.covers.art(of: song, in: library) },
+                    arts: app.covers.arts(of: playlist.songs, in: library),
                     side: Theme.coverSide,
                     radius: Theme.coverRadius
                 )

@@ -22,6 +22,8 @@ final class FileStore: AppStore, FolderStore, SongStore {
         static let drums: String = "drums"
         /// The names that the files of a song have outside of the store.
         static let names: String = "names.json"
+        /// The folder that holds the pictures of the albums and songs.
+        static let pictures: String = "pictures"
     }
 
     /// The folder with the files.
@@ -149,6 +151,29 @@ final class FileStore: AppStore, FolderStore, SongStore {
         var names: [SongPart: String] = try names(in: place)
         names[.drums] = nil
         try write(names, to: place.appending(path: FileName.names))
+    }
+
+    func picture(_ id: UUID) throws -> Data { try Data(contentsOf: file(ofPicture: id)) }
+
+    func save(picture: Data, as id: UUID) throws {
+        let file: URL = file(ofPicture: id)
+        try FileManager.default.createDirectory(
+            at: file.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try picture.write(to: file, options: .atomic)
+    }
+
+    func removePicture(_ id: UUID) throws {
+        try FileManager.default.removeItem(at: file(ofPicture: id))
+    }
+
+    /// Returns the place of a picture.
+    private func file(ofPicture id: UUID) -> URL {
+        folder
+            .appending(path: FileName.pictures, directoryHint: .isDirectory)
+            .appending(path: id.uuidString)
+            .appendingPathExtension("jpg")
     }
 
     func remove(_ song: LibrarySong.ID) throws {

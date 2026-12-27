@@ -108,7 +108,7 @@ struct StylesTests {
         let hit = "X---------------"
         let picture = try Self.picture(of: .groove([.leftCrash: hit, .kick: hit]), in: .score)
         let stem = try #require(picture.hits().first { $0.tint.opacity < 1 }?.bounds)
-        let crash = try #require(picture.hitBoxes(on: .cymbals).first)
+        let crash = try #require(picture.hitBoxes(on: .crash).first)
         let kick = try #require(picture.hitBoxes(on: .kick).first)
 
         #expect(stem.y > crash.y)

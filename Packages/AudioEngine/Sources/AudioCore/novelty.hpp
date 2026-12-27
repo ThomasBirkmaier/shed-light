@@ -13,7 +13,7 @@ namespace shedloop {
 /// Widmer, "Maximum filter vibrato suppression for onset detection", 2013).
 class Novelty {
  public:
-  /// Measures the whole recording.
+  /// Measures the whole recording, on all processor cores at once.
   Novelty(std::span<const float> left, std::span<const float> right, double sample_rate);
 
   /// Whether new sound begins within 15 ms of a frame.
@@ -27,7 +27,7 @@ class Novelty {
 
   double sample_rate_;
   /// The frames from one step to the next.
-  std::size_t hop_{1};
+  std::size_t hop_;
   /// How much louder all pitches together get, for each step.
   std::vector<float> means_;
   /// How much louder the pitch gets that grows most, for each step.

@@ -1,15 +1,23 @@
 extension PracticeSession {
-    /// Changes the settings.
+    /// Takes the length of the recordings in seconds, which the app may learn only after it opened the song.
     ///
-    /// Without music, what waits at its start still does so if it starts at another bar now.
-    mutating func setSettings(_ settings: PracticeSettings) -> PlaybackEffect {
-        let old: [PositionRange] = loopRanges
-        let waitsAtStart: Bool = !isPlaying && position == loopStart
-        self.settings = settings
-        guard isPlaying, loopRanges == old else {
-            return waitsAtStart ? start(at: loopStart) : changeLoop()
+    /// The song ends with its recordings, so it can get other bars at its end. Nothing may sound yet. If the
+    /// drummer has started the song already, it still starts at the same place.
+    public mutating func setRecordingDuration(_ duration: Double?) {
+        guard duration != song.audioDuration else {
+            return
         }
-        return .nothing
+        let isStarted: Bool = isPlaying
+        self = Self(song: song.with(audioDuration: duration), record: record, settings: settings)
+        if isStarted {
+            _ = togglePlayback()
+        }
+    }
+
+    /// Changes the settings; the round that plays goes on as it is.
+    mutating func setSettings(_ settings: PracticeSettings) -> PlaybackEffect {
+        self.settings = settings
+        return isPlaying ? .nothing : resume()
     }
 
     /// Starts a section at the nearest bar line, or renames the one that starts there.
@@ -69,7 +77,7 @@ extension PracticeSession {
         guard !isPlaying || position < song.end else {
             return .nothing
         }
-        return isPlaying && loopRanges == old.loopRanges ? .nothing : changeLoop()
+        return isPlaying && loop == old.loop ? .nothing : changeLoop()
     }
 
     /// Returns where the music goes on after the strokes got another place in the song.

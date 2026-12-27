@@ -10,14 +10,14 @@ public struct Stage: Equatable, Sendable {
             narrowestStep: 10.5,
             widestStep: 17,
             largestMark: 19,
-            markGap: 7
+            largestLane: 26
         )
         /// The measures on an upright screen.
         static let upright: Self = .init(
             narrowestStep: 7,
             widestStep: 12,
             largestMark: 32,
-            markGap: 20
+            largestLane: .infinity
         )
 
         // swiftlint:enable no_magic_numbers
@@ -28,8 +28,11 @@ public struct Stage: Equatable, Sendable {
         let widestStep: Double
         /// The height that a mark gets at most.
         let largestMark: Double
-        /// The space between the marks of two lines.
-        let markGap: Double
+        /// The height that the line of a drum gets at most.
+        ///
+        /// On an upright screen the lines share the whole height, so that the notes always start and end at the same
+        /// places. On its side a screen shows more bars, and higher lines would only tear them apart.
+        let largestLane: Double
     }
 
     /// The width in points from which a stage lies on its side.
@@ -51,7 +54,7 @@ public struct Stage: Equatable, Sendable {
     /// The height in points that a mark gets at most.
     var largestMark: Double { metrics.largestMark }
     /// The height in points that the line of a drum gets at most.
-    var laneHeight: Double { metrics.largestMark + metrics.markGap }
+    var largestLaneHeight: Double { metrics.largestLane }
 
     /// Describes a stage whose width tells how the screen lies.
     ///

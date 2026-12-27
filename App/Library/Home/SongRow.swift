@@ -40,7 +40,9 @@ struct SongRow: View {
                     detail: detail,
                     isDetailUrgent: song.summary.needsCheck,
                     duration: song.summary.duration
-                ) { picture }
+                ) {
+                    LateProgress(isBusy: app.openingSong == song.id) { picture }
+                }
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(app.openSong == song.id ? .isSelected : [])
@@ -57,11 +59,9 @@ struct SongRow: View {
         }
     }
 
-    /// The cover or the number of the song, or the sign that the app is opening it.
+    /// The cover or the number of the song.
     @ViewBuilder private var picture: some View {
-        if app.openingSong == song.id {
-            ProgressView()
-        } else if let number: Int {
+        if let number: Int {
             Text(number, format: .number)
                 .font(.system(size: Theme.TextSize.body))
                 .monospacedDigit()

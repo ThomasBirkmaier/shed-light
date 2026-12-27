@@ -50,14 +50,14 @@ struct NewVersionTests {
 
     @Test("[SR-fec05e/AK-hr8f] replaces the MIDI file alone by one with another name")
     func replacesScore() async throws {
-        let recording: Recording = try await shelf.open(song).recordings.band
+        let recording: Recording = try await shelf.recordings(of: song).band
 
         let again: SongShelf.OpenedSong = try await replace(
             with: [try folder.write(MIDIFile.bytes(bars: 12, keys: []), to: "Drums final.mid")]
         )
 
         #expect(again.song.score.notes.count == 12 * 4)
-        #expect(again.recordings.band.left == recording.left)
+        #expect(try await shelf.recordings(of: song).band.left == recording.left)
         #expect(again.record.edits == record.edits)
         #expect(again.record.tempoRatio == record.tempoRatio)
     }
@@ -65,13 +65,14 @@ struct NewVersionTests {
     @Test("[SR-fec05e/AK-c054] replaces the audio file alone by another one and measures its start again")
     func replacesRecording() async throws {
         let before: SongShelf.OpenedSong = try await shelf.open(song)
+        let recording: Recording = try await shelf.recordings(of: song).band
         let delay: Double = 0.05
         let files: URL = try folder.writeSong("Band final", lateBy: delay)
 
         let again: SongShelf.OpenedSong = try await replace(with: [files.appendingPathExtension("wav")])
 
         #expect(again.song.score.notes == before.song.score.notes)
-        #expect(again.recordings.band.left != before.recordings.band.left)
+        #expect(try await shelf.recordings(of: song).band.left != recording.left)
         #expect(abs(again.record.placement.audioOffset - delay) < 0.005)
         #expect(again.record.edits == record.edits)
     }
@@ -229,18 +230,19 @@ struct NewVersionTests {
 
     @Test("[SR-e7dd97/AK-hzzh] [SR-e7dd97/AK-fqf6] takes the drums alone for a song and removes them again")
     func takesDrums() async throws {
-        let before: Recording = try await shelf.open(song).recordings.band
+        let before: Recording = try await shelf.recordings(of: song).band
         let drums: URL = try folder.writeSong("Song Drums", lateBy: 0.11).appendingPathExtension("wav")
 
         let again: SongShelf.OpenedSong = try await replace(with: [drums])
 
         #expect(shelf.hasDrumRecording(song))
-        #expect(again.recordings.band.left == before.left)
-        #expect(again.recordings.drums.left == before.left)
+        let recordings: SongRecordings = try await shelf.recordings(of: song)
+        #expect(recordings.band.left == before.left)
+        #expect(recordings.drums.left == before.left)
         #expect(again.record.edits == record.edits)
         try shelf.removeDrumRecording(of: song)
         #expect(!shelf.hasDrumRecording(song))
-        #expect(try await shelf.open(song).recordings.drums.left.isEmpty)
+        #expect(try await shelf.recordings(of: song).drums.left.isEmpty)
     }
 
     @Test("[SR-e7dd97/AK-qt61] takes the song without its drums and the drums that come without a MIDI file")

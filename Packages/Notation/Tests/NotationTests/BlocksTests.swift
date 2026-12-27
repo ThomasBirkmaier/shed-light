@@ -25,12 +25,14 @@ struct BlocksTests {
         let picture = try #require(
             Self.pictures(
                 .groove([
-                    .china: "------------X---",
-                    .splash: "-----------X----",
-                    .rightCrash: "----------X-----",
-                    .leftCrash: "---------X------",
-                    .other: "--------X-------",
-                    .ride: "-------X--------",
+                    .splash: "--------------X-",
+                    .rightCrash: "-------------X--",
+                    .leftCrash: "------------X---",
+                    .china: "-----------X----",
+                    .other: "----------X-----",
+                    .rideBell: "---------X------",
+                    .ride: "--------X-------",
+                    .openHiHat: "-------X--------",
                     .hiHat: "------X---------",
                     .highTom: "-----X----------",
                     .middleTom: "----X-----------",
@@ -42,12 +44,14 @@ struct BlocksTests {
             ).first
         )
         let middles = picture.hitBoxes.map { $0.y + $0.height.half }
-        let drums = middles.prefix(Drum.leftCrash.rawValue)
-        let cymbals = middles.dropFirst(Drum.leftCrash.rawValue)
+        let drums = Drum.allCases.sorted { $0.rawValue < $1.rawValue }
+        let steps = zip(zip(drums, drums.dropFirst()), zip(middles, middles.dropFirst()))
 
-        #expect(middles.count == Drum.allCases.count)
-        #expect(zip(drums, drums.dropFirst()).allSatisfy { $0 > $1 })
-        #expect(try #require(cymbals.max()) < #require(drums.last))
+        #expect(middles.count == drums.count)
+        for ((lower, upper), (start, end)) in steps {
+            // The signs of one line have different shapes, so that their middles lie a little apart.
+            #expect(Lane(lower) == Lane(upper) ? abs(start - end) < 4 : start - end > 8, "\(lower), \(upper)")
+        }
     }
 
     @Test("[SR-3e31e1/AK-fg65] keeps the snare at one height in all rows")

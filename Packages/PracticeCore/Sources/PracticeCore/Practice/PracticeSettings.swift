@@ -18,9 +18,6 @@ public struct PracticeSettings: Hashable, Codable, Sendable {
     /// What plays after the end of the whole song.
     public var repetition: Repetition = .off
 
-    /// Tells whether practising a section leaves out long rests.
-    public var skipsRests: Bool = true
-
     /// Tells whether the app plays all songs at the same loudness, unless the drummer chose a gain for one.
     public var matchesLoudness: Bool = true
 
@@ -44,7 +41,6 @@ public struct PracticeSettings: Hashable, Codable, Sendable {
         repetition = try old.decodeIfPresent(Bool.self, forKey: .repeatsSong) == true ? .song : .off
         try read(.countInBars, into: &countInBars)
         try read(.repetition, into: &repetition)
-        try read(.skipsRests, into: &skipsRests)
         try read(.matchesLoudness, into: &matchesLoudness)
         try read(.notation, into: &notation)
         try read(.announcement, into: &announcement)

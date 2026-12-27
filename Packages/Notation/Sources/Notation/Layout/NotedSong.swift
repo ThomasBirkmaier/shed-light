@@ -6,8 +6,8 @@ public struct NotedSong: Sendable {
     public let fills: [Range<Double>]
     /// The hits.
     public let score: Score
-    /// The drums and cymbals that the song uses.
-    let drums: Set<Drum>
+    /// The lines for the drums and cymbals of the song.
+    let lanes: Set<Lane>
     /// The usual length of a bar in sixteenth notes.
     let usualBar: Double
 
@@ -24,7 +24,7 @@ public struct NotedSong: Sendable {
         self.measures = measures
         self.fills = fills
         self.score = score
-        drums = Set(score.notes.map(\.drum))
+        lanes = Lane.lines(for: score.notes)
         let lengths = measures.map { $0.end - $0.start }.sorted()
         usualBar = lengths.isEmpty ? 1 : max(1, lengths[lengths.count.half])
     }

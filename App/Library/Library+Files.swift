@@ -58,7 +58,8 @@ extension Library {
 
     /// Puts a song into the album with a name, or makes it a single.
     ///
-    /// The album that it leaves goes away with its last song, because it stood for a folder that is gone.
+    /// The album that it leaves goes away with its last song, because it stood for a folder that is gone. The new
+    /// album then gets its picture if it has none, because it mostly is the same one with another name.
     ///
     /// - Parameters:
     ///   - song: The song.
@@ -68,8 +69,12 @@ extension Library {
         guard old?.name != name else {
             return
         }
-        move(song, to: name.map { name in album(named: name) }, at: .max)
+        let new: Album.ID? = name.map { name in album(named: name) }
+        move(song, to: new, at: .max)
         if let old: Album, songs(inAlbumNamed: old.name).isEmpty {
+            if let new: Album.ID, album(new)?.picture == nil {
+                setPicture(old.picture, ofAlbum: new)
+            }
             remove(album: old.id)
         }
     }

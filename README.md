@@ -19,9 +19,9 @@ itself, as soon as iCloud has brought the files to the iPhone. After a change,
 export it again under the same names: the app takes the new version and keeps
 your loops. Files with the same name belong together. If the names do not fit,
 the app listens in which recording the strokes of a MIDI file sound, and whether
-it holds the drums alone or the whole song. Title, artist, album and track come
-from the tags of the recording, and a folder that you make in there becomes an
-album. If you rename or move files, their song goes along. iOS gives a closed
+it holds the drums alone or the whole song. Title, artist, album, track and cover
+come from the tags of the recording, and a folder that you make in there becomes
+an album. If you rename or move files, their song goes along. iOS gives a closed
 app no certain moment for such work, so the app catches up when you open it. A
 song never goes away because its files do.
 
@@ -46,6 +46,10 @@ You can also add files by hand: tap the plus in the library, then Add songs, and
 choose the files together. The app listens to them and shows which one it takes
 for the song, for the drums and for the notes. Tap a line to choose another file.
 The names can be anything.
+
+An album or a song can also have a cover from your photos or files: tap Edit on
+its page. A new export never replaces it. A song without any picture gets a cover
+that the app draws from its notes.
 
 Markers in the MIDI file become the sections of the song. The app suggests the
 fills, and it reads drum maps of Addictive Drums 2.

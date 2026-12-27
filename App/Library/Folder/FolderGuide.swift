@@ -22,12 +22,12 @@ nonisolated enum FolderGuide {
         off before you export a recording, because ShedLoop makes the click itself. Export
         both recordings from the start to the end of the song, so that they fit together.
 
-        You need no folders: the artist and the album of a song are those that its recording
-        names in its tags. If you make a folder for an album, the name of the folder counts
-        instead.
+        You need no folders: the artist, the album and the cover of a song are those in the
+        tags of its recording. If you make a folder for an album, the name of the folder
+        counts instead.
 
         After a change, export the song again under the same names and replace the files.
-        ShedLoop then takes the new version and keeps your loops.
+        ShedLoop then takes the new version and keeps your loops and the covers you chose.
 
         A drum map of Addictive Drums 2 (.AD2Map) holds for all songs, or for the songs of
         its folder if you put it into one.

@@ -12,7 +12,7 @@ enum Scene: String, CaseIterable {
     /// The sizes of the stages in points and the times that the pictures show, in sixteenth notes.
     private enum Metrics {
         static let uprightWidth: Double = 420
-        static let uprightHeight: Double = 380
+        static let uprightHeight: Double = 496
         static let wideWidth: Double = 654
         static let wideHeight: Double = 246
         static let smallWidth: Double = 351

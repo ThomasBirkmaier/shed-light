@@ -1,12 +1,15 @@
 import Notation
 import PracticeCore
 
-extension DrumLane {
-    /// The drum that the pictures of the notes know for the lane.
+extension DrumInstrument {
+    /// The drum that the pictures of the notes know for the instrument.
     var drum: Drum {
         switch self {
         case .china:
             .china
+
+        case .clap, .sideStick, .snare:
+            .snare
 
         case .crashLeft:
             .leftCrash
@@ -17,8 +20,11 @@ extension DrumLane {
         case .floorTom:
             .floorTom
 
-        case .hiHat:
+        case .hiHatClosed, .hiHatPedal:
             .hiHat
+
+        case .hiHatOpen:
+            .openHiHat
 
         case .kick:
             .kick
@@ -29,8 +35,8 @@ extension DrumLane {
         case .ride:
             .ride
 
-        case .snare:
-            .snare
+        case .rideBell:
+            .rideBell
 
         case .splash:
             .splash

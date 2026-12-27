@@ -174,7 +174,7 @@ class RoundPlan {
 
 /// Copies a recording and finds its attacks, or returns nothing if it has no samples. Its
 /// sample `offset` sounds at position 0 of the song. `strokes` are the positions in the song
-/// at which attacks are likely. For a song of some minutes, this takes about a second.
+/// at which attacks are likely. For a song of some minutes, this takes some tenths of a second.
 [[nodiscard]] auto make_recording(const Sides& sides, std::int64_t offset, double sample_rate,
                                   std::span<const double> strokes) -> std::unique_ptr<Recording>;
 

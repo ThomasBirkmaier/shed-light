@@ -16,6 +16,9 @@ public struct LibrarySong: Hashable, Identifiable, Codable, Sendable {
     /// The artist of the song itself, or nothing if the song has the one of its album or none.
     public internal(set) var artist: String?
 
+    /// Names the picture that the drummer gave the song itself, or nothing.
+    public internal(set) var picture: UUID?
+
     /// What the list of songs shows about the song.
     public internal(set) var summary: SongSummary
 }

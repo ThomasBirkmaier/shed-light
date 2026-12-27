@@ -17,17 +17,16 @@ struct HandPathMarks {
         static let footShare: Double = 0.3
         /// The longest way in sixteenth notes between two kicks with a common bar.
         static let longestFoot: Double = 1.02
-        static let crossSizes: ClosedRange<Double> = 8...12
-        static let crossLine: Double = 2.4
-        /// How much of the growth of a mark goes to the width of its lines.
-        static let lineGrowth: Double = 1.6
-        static let cymbalSizes: ClosedRange<Double> = 13...20
         /// The time in sixteenth notes after which another hit no longer matters for the width of a mark.
         static let farthest: Double = 4
     }
 
     /// The places of the row.
     let geometry: RowGeometry
+    /// The signs of the accent cymbals.
+    private let signs: CymbalSigns
+    /// The signs on the lines that keep time.
+    private let quietSigns: QuietSigns
 
     /// The bars that join the kicks within a beat, so that a drummer reads them as one figure of the foot.
     var feet: [Mark] {
@@ -44,6 +43,13 @@ struct HandPathMarks {
             let bar = Box(x: start, y: ground - height, width: width, height: height)
             return .fill(.box(bar), Palette.carpet)
         }
+    }
+
+    /// Prepares the marks of a row.
+    init(geometry: RowGeometry) {
+        self.geometry = geometry
+        signs = CymbalSigns(geometry: geometry, anchor: .middle)
+        quietSigns = QuietSigns(geometry: geometry)
     }
 
     /// The mark of a hit in the color of its drum.
@@ -64,11 +70,11 @@ struct HandPathMarks {
         case .kick:
             return [kick(note, growth: growth, tint: tint)]
 
-        case .cymbals:
-            return [cymbal(note, growth: growth, tint: tint)]
+        case .china, .crash:
+            return [signs.sign(of: note).mark(tint: tint, growth: growth)]
 
         case .hiHat, .other, .ride:
-            return cross(note, on: lane, growth: growth, tint: tint)
+            return quietMark(note, growth: growth, tint: tint)
 
         case .floorTom, .highTom, .lowTom, .middleTom, .snare:
             return head(note, on: lane, growth: growth, tint: tint)
@@ -128,27 +134,12 @@ struct HandPathMarks {
         return .fill(.box(box, radius: min(Metrics.kickRadius, width.half)), tint)
     }
 
-    /// The cross of a hit on a line that keeps time.
-    private func cross(_ note: Note, on lane: Lane, growth: Double, tint: Tint) -> [Mark] {
+    /// The mark of a hit on a line that keeps time: a cross, or the sign of what rings on.
+    private func quietMark(_ note: Note, growth: Double, tint: Tint) -> [Mark] {
         let share = note.loudness == .soft ? Loudness.medium.heightShare : 1
-        let reach = geometry.markHeight(of: lane).clamped(to: Metrics.crossSizes).half * share
-        let x = geometry.x(of: note.position)
-        let y = geometry.center(of: lane)
-        let lines = [reach, -reach].map { rise in
-            [Point(x: x - reach, y: y - rise), Point(x: x + reach, y: y + rise)]
-        }
-        let width = Metrics.crossLine + growth * Metrics.lineGrowth
-        return lines.map { line in .stroke(.line(line, isClosed: false), tint, width: width) }
-    }
-
-    /// The sign of an accent cymbal; the middle of all cymbals that are hit together stands at the time of the hit.
-    private func cymbal(_ note: Note, growth: Double, tint: Tint) -> Mark {
-        let height = (geometry.markHeight(of: .cymbals) + 1).clamped(to: Metrics.cymbalSizes)
-        let center = geometry.center(of: .cymbals)
-        let sign = CymbalSign(note, among: geometry.row.ownNotes, height: height, center: center)
-        let left = geometry.x(of: note.position) - sign.groupWidth.half
-        // On the first beat, two cymbals would cover the name of their line.
-        return sign.moved(by: max(RowGeometry.nameWidth, left)).mark(tint: tint, growth: growth)
+        return note.drum.rings
+            ? quietSigns.sign(of: note, share: share, growth: growth, tint: tint)
+            : quietSigns.cross(of: note, share: share, growth: growth, tint: tint)
     }
 
     /// The number of the beat in which a time lies, counted from the start of the row.

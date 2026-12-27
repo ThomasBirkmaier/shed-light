@@ -39,19 +39,6 @@ public enum NotationStyle: String, CaseIterable, Sendable {
         }
     }
 
-    /// The height in points that a row can use.
-    ///
-    /// - Parameters:
-    ///   - drums: The drums and cymbals that the row has lines for.
-    ///   - stage: The place where the row stands.
-    /// - Returns: The height; more would only tear the lines apart.
-    func largestHeight(for drums: Set<Drum>, on stage: Stage) -> Double {
-        switch self {
-        case .blocks, .grid, .handPath, .score:
-            RowGeometry.largestHeight(for: drums, laneHeight: stage.laneHeight)
-        }
-    }
-
     /// Draws a row in this style.
     ///
     /// - Parameter row: The row to draw.

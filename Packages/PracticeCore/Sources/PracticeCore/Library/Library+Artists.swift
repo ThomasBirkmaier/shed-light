@@ -75,9 +75,4 @@ extension Library {
             }
         }
     }
-
-    /// Returns the album that holds a song, or nothing if the song is a single.
-    private func album(of song: LibrarySong.ID) -> Album? {
-        albums.first { album in album.songs.contains(song) }
-    }
 }

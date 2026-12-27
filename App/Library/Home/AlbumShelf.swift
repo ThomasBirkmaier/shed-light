@@ -43,7 +43,7 @@ struct AlbumShelf: View {
         let artist: String? = namesArtists ? library.knownArtist(library.artist(ofAlbum: album.id)) : nil
         return VStack(alignment: .leading, spacing: 0) {
             CoverView(
-                art: app.covers.art(of: album.songs, in: library),
+                art: app.covers.art(of: album, in: library),
                 side: Metrics.side,
                 radius: Metrics.radius
             )
