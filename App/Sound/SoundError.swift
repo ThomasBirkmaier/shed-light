@@ -5,4 +5,7 @@ enum SoundError: Error {
 
     /// The device offers no way to play sound.
     case noOutput
+
+    /// The system cannot read an audio file, for the reason with this number.
+    case unreadableRecording(Int32)
 }

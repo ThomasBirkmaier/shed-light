@@ -91,6 +91,9 @@ enum ErrorWords {
 
         case .noOutput:
             "The iPhone offers no way to play sound."
+
+        case .unreadableRecording(let status):
+            "The app cannot read this audio file. Please export it again as WAV, AIFF, MP3 or AAC. (Error \(status))"
         }
     }
 
