@@ -18,7 +18,7 @@ extension PracticeSession {
     mutating func startOver() -> PlaybackEffect {
         isPlaying = true
         isCountingIn = true
-        return start(at: loopStart)
+        return start(at: loop.lowerBound)
     }
 
     /// Follows the player to a place, unless it has stopped since.
@@ -52,15 +52,14 @@ extension PracticeSession {
     /// If it has the place that the drummer hears, the music goes on there, else it starts at once. A count-in that
     /// runs goes on or starts anew. Without music, the place stays if what repeats has it.
     mutating func changeLoop() -> PlaybackEffect {
-        let ranges: [PositionRange] = loopRanges
-        guard isPlaying, ranges.contains(where: { range in range.contains(self.position) }) else {
+        guard isPlaying, loop.contains(position) else {
             return resume()
         }
-        guard ranges != round.ranges else {
+        guard round.ranges != [loop] else {
             return .nothing
         }
         round = Round(
-            ranges: ranges,
+            ranges: [loop],
             start: position,
             tempoRatio: tempoRatio,
             countInBeats: isCountingIn ? round.countInBeats : 0
@@ -70,8 +69,7 @@ extension PracticeSession {
 
     /// Starts what repeats at the place of the session if it has this place, else at its start.
     mutating func resume() -> PlaybackEffect {
-        let isInside: Bool = loopRanges.contains { range in range.contains(self.position) }
-        return start(at: isInside || stage == .song ? position : loopStart)
+        start(at: loop.contains(position) || stage == .song ? position : loop.lowerBound)
     }
 
     /// Prepares the round that starts at the given place of what repeats, and plays it if the player plays.
@@ -89,9 +87,7 @@ extension PracticeSession {
     /// It starts at the given place, or at the first one if it does not have this place. After a count-in, it starts at
     /// a bar line.
     func makeRound(from place: Position, countsIn: Bool) -> Round {
-        let ranges: [PositionRange] = loopRanges
-        let isInside: Bool = ranges.contains { range in range.contains(place) }
-        let first: Position = isInside ? place : loopStart
+        let first: Position = loop.contains(place) ? place : loop.lowerBound
         let bar: PracticeBar = song.practiceBars[song.practiceBarIndex(at: first)]
         let written: Int = bar.timeSignature.beats
         let isUsual: Bool = Self.usualCountInBeats.contains(written)
@@ -101,7 +97,7 @@ extension PracticeSession {
         let bars: Int = settings.countInBars.clamped(to: PracticeSettings.supportedCountInBars)
         let countInBeats: Int = countsIn ? min(bars, mostBars) * beats : 0
         return Round(
-            ranges: ranges,
+            ranges: [loop],
             start: countInBeats > 0 ? bar.range.lowerBound : first,
             tempoRatio: tempoRatio,
             countInBeats: countInBeats

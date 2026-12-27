@@ -144,7 +144,6 @@ struct StorageTests {
         let settings = PracticeSettings.changed { settings in
             settings.countInBars = 2
             settings.repetition = .list
-            settings.skipsRests = false
             settings.notation = .structure
             settings.announcement = .lastBars(2)
         }

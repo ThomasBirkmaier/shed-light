@@ -8,18 +8,6 @@ struct LoopTests {
     /// Three sections of eight bars; a fill leads into the second and the third one.
     private static let sketch: Sketch = .threeSections
 
-    /// Returns the bars that a section plays with a rest of this length after its second bar.
-    private static func playedBars(rest: Int, skipsRests: Bool = true) -> [Range<Int>] {
-        let rests = [Sketch.Bar](repeating: Sketch.rest, count: rest)
-        let resting = Sketch(bars: [Sketch.groove, Sketch.groove] + rests + [Sketch.groove])
-        let settings = PracticeSettings.changed { settings in settings.skipsRests = skipsRests }
-        let session = PracticeSession.new(resting.song, settings: settings).after(.selectSection(0))
-        return session.round.ranges.map { range in
-            let lastBar = resting.song.practiceBarIndex(at: range.upperBound.advanced(by: -1))
-            return resting.song.practiceBarIndex(at: range.lowerBound)..<lastBar + 1
-        }
-    }
-
     @Test("[SR-e59ded/AK-n12p] repeats exactly the marked bars")
     func markedBars() {
         let session = PracticeSession.new(Self.sketch.song).after(.loopBars(2..<4))
@@ -88,55 +76,27 @@ struct LoopTests {
 
     // MARK: Rests
 
-    @Test("[SR-f351a9/AK-zf9b] keeps only the last bar of a long rest in a section")
-    func longRests() {
-        #expect(Self.playedBars(rest: 3) == [0..<6])
-        #expect(Self.playedBars(rest: 4) == [0..<2, 5..<7])
-        #expect(Self.playedBars(rest: 20) == [0..<2, 21..<23])
-    }
-
-    @Test("[SR-f351a9/AK-bkxb] keeps the rests if the drummer wants them")
-    func keptRests() {
-        #expect(Self.playedBars(rest: 20, skipsRests: false) == [0..<23])
-    }
-
-    @Test("[SR-f351a9/AK-qkb6] keeps a section without strokes whole")
-    func silentSection() {
-        let rests = [Sketch.Bar](repeating: Sketch.rest, count: 6)
-        let song = Sketch(bars: rests + Sketch.plainPhrase, markers: [0: "Intro", 6: "Verse"]).song
-        let session = PracticeSession.new(song).after(.selectSection(0))
-
-        #expect(session.round.ranges == [song.sections[0].range])
-    }
-
-    @Test("[SR-f351a9/AK-kzb7] keeps a section without strokes whole if the next one starts a little early")
-    func earlyStroke() {
+    @Test("[SR-b81db7/AK-knp1] plays a section from its first bar, also if no stroke is there")
+    func restAtStart() {
         let rests = [Sketch.Bar](repeating: Sketch.rest, count: 8)
-        let song = Sketch(
-            bars: rests + Sketch.plainPhrase,
-            markers: [0: "Intro", 8: "Verse"],
-            delays: [8: -100]
-        )
-        .song
+        let resting = Sketch(bars: rests + Sketch.phrase + Sketch.phrase, markers: [0: "Intro", 16: "Verse"])
+        let session = PracticeSession.new(resting.song).after(.selectSection(0), .startOver)
+        let playing = session.after(.reach(resting.start(ofBar: 12)))
+
+        #expect(session.position == .zero)
+        #expect(session.round.start == .zero)
+        #expect(session.round.ranges == [.zero..<resting.start(ofBar: 16)])
+        #expect(playing.after(.startOver).position == .zero)
+        #expect(playing.after(.finishRound).position == .zero)
+    }
+
+    @Test("[SR-b81db7/AK-zq64] plays the bars without strokes in a section", arguments: [3, 4, 20])
+    func restWithin(count: Int) {
+        let rests = [Sketch.Bar](repeating: Sketch.rest, count: count)
+        let song = Sketch(bars: [Sketch.groove, Sketch.groove] + rests + [Sketch.groove]).song
         let session = PracticeSession.new(song).after(.selectSection(0))
 
         #expect(session.round.ranges == [song.sections[0].range])
-    }
-
-    @Test("[SR-f351a9/AK-s2z7] repeats a section from the end of the rest at its start")
-    func repeatedRest() {
-        let resting = Sketch(bars: [Sketch.Bar](repeating: Sketch.rest, count: 6) + Sketch.phrase)
-        let session = PracticeSession.new(resting.song).after(.selectSection(0), .togglePlayback)
-
-        #expect(session.position == resting.start(ofBar: 5))
-        #expect(session.after(.reach(resting.start(ofBar: 9)), .finishRound).position == session.position)
-    }
-
-    @Test("[SR-f351a9/AK-c6xh] keeps the rests in the whole song")
-    func wholeSong() {
-        let rests = [Sketch.Bar](repeating: Sketch.rest, count: 6)
-        let song = Sketch(bars: Sketch.plainPhrase + rests + Sketch.plainPhrase).song
-
-        #expect(PracticeSession.new(song).round.ranges == [.zero..<song.end])
+        #expect(session.nextRound?.ranges == session.round.ranges)
     }
 }

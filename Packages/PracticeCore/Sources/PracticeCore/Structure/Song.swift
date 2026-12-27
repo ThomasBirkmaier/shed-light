@@ -2,9 +2,6 @@
 ///
 /// A song never changes. An edit of the drummer makes a new one.
 public struct Song: Hashable, Sendable {
-    /// The number of bars without a stroke that make a rest.
-    public static let minimumRestBars: Int = 4
-
     /// The length in seconds by which a recording can go beyond a bar without another bar for it.
     ///
     /// A MIDI file rounds its tempos, and an audio format adds a little silence, so a recording that ends with a bar
@@ -37,9 +34,6 @@ public struct Song: Hashable, Sendable {
 
     /// The fills in the order of the song.
     public let spots: [Spot]
-
-    /// The indices of the practice bars in each long stretch without a stroke.
-    public let rests: [Range<Int>]
 
     /// The end of the last bar.
     public var end: Position { practiceBars.last?.range.upperBound ?? .zero }
@@ -89,7 +83,6 @@ public struct Song: Hashable, Sendable {
         sections = Self.withGrooves(outline, bars: barGrid.practiceBars, notes: strokes, fills: fills)
         spots = SpotList(notes: placed.notes, bars: barGrid.practiceBars, sections: outline)
             .spots(fills: fills)
-        rests = Self.rests(in: strokes)
     }
 
     /// Returns the sections without their grooves.
@@ -149,18 +142,6 @@ public struct Song: Hashable, Sendable {
                 groove: finder.groove(of: plain)
             )
         }
-    }
-
-    /// Returns the long stretches of bars without a stroke.
-    private static func rests(in notes: [ArraySlice<DrumNote>]) -> [Range<Int>] {
-        var gaps: [Range<Int>] = []
-        var start: Int = 0
-        for (index, strokes): (Int, ArraySlice<DrumNote>) in notes.enumerated() where !strokes.isEmpty {
-            gaps.append(start..<index)
-            start = index + 1
-        }
-        gaps.append(start..<max(notes.count, start))
-        return gaps.filter { gap in gap.count >= Self.minimumRestBars }
     }
 
     /// Returns the same song with other changes of the drummer.

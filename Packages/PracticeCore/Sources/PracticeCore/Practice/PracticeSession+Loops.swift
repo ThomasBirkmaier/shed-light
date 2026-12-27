@@ -7,7 +7,7 @@ extension PracticeSession {
             return .nothing
         }
         record.loops.mark(range)
-        return isPlaying ? changeLoop() : start(at: loopStart)
+        return isPlaying ? changeLoop() : start(at: loop.lowerBound)
     }
 
     /// Moves the ends of the marking to these practice bars and repeats it.
@@ -17,9 +17,9 @@ extension PracticeSession {
         guard record.loops.marking != nil, let range: PositionRange = song.range(of: bars) else {
             return .nothing
         }
-        let waitsAtStart: Bool = !isPlaying && stage == .marking && position == loopStart
+        let waitsAtStart: Bool = !isPlaying && stage == .marking && position == loop.lowerBound
         record.loops.mark(range)
-        return waitsAtStart ? start(at: loopStart) : changeLoop()
+        return waitsAtStart ? start(at: loop.lowerBound) : changeLoop()
     }
 
     /// Repeats a section.
