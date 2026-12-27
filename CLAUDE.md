@@ -26,6 +26,12 @@ you to the rules for exactly that act.
   its user would take the end of the app for a crash.
 - No song, audio file or MIDI file of someone else enters the repository. It is
   public, and its history keeps every file.
+- Nothing private enters a commit, a pull request or the log of a check: no
+  personal address, no folder or team of a real account, and no title, note or
+  measured value of a song that is not public. Everyone can read all three at
+  once, and a later change does not take it back. So run
+  `scripts/check-private-data.sh history` before each push. It finds files and
+  addresses, but it cannot know a title.
 
 ## Practices written here
 
@@ -104,6 +110,8 @@ version and the hash of every tool. To run them before a commit:
   the same for `spec`
 - `gitleaks git .` and `gitleaks dir .`; the workflow scans more paths than the
   default configuration
+- `scripts/check-private-data.sh history`, and `scripts/test-private-data.sh` after
+  a change of it
 - `osv-scanner scan source --recursive .`
 
 These need a Mac with the Xcode version that the workflow names:
