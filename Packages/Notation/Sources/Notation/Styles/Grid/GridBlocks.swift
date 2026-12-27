@@ -54,7 +54,9 @@ struct GridBlocks {
         let isMetal = Self.isMetal(note.drum)
         let next = geometry.row.notes.map { other -> Double in
             let isLater = other.position > note.position && !other.position.isTogether(with: note.position)
-            return isLater && Self.isMetal(other.drum) == isMetal ? other.position : .infinity
+            // A second hit of the same moment would leave the first one no room.
+            let isNext = isLater && other.moment != note.moment
+            return isNext && Self.isMetal(other.drum) == isMetal ? other.position : .infinity
         }
         return min(next.min() ?? .infinity, beatEnd(after: note.position)) - note.position
     }

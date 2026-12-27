@@ -30,9 +30,23 @@ struct CymbalSigns {
     private static let fromLeftToRight: [Drum] = [.leftCrash, .splash, .rightCrash]
 
     /// The places of the row.
-    let geometry: RowGeometry
+    private let geometry: RowGeometry
     /// How a sign stands at the time of its hit.
-    let anchor: Anchor
+    private let anchor: Anchor
+    /// The accent cymbals that the row shows, by the start of their moment, and the time of the first of them; a hidden
+    /// bar can hold one of a pair.
+    private let shown: [Double: (start: Double, drums: Set<Drum>)]
+
+    /// Finds the accent cymbals of a row.
+    init(geometry: RowGeometry, anchor: Anchor) {
+        self.geometry = geometry
+        self.anchor = anchor
+        shown = geometry.row.notes.reduce(into: [:]) { shown, note in
+            if note.drum.isAccent {
+                shown[note.moment.start, default: (note.position, [])].drums.insert(note.drum)
+            }
+        }
+    }
 
     /// The height of the signs on a line.
     func height(on lane: Lane) -> Double {
@@ -43,7 +57,8 @@ struct CymbalSigns {
     /// The sign of a hit.
     func sign(of note: Note) -> CymbalSign {
         let lane = Lane(note.drum)
-        let group = Self.fromLeftToRight.filter(note.moment.drums.contains)
+        let partners = note.moment.drums.intersection(shown[note.moment.start]?.drums ?? [])
+        let group = Self.fromLeftToRight.filter(partners.contains)
         let height = height(on: lane)
         let room = room(at: note.moment)
         let usual = min(height * CymbalSign.widthShare, room)
@@ -75,12 +90,13 @@ struct CymbalSigns {
 
     /// The place at which the sign of a hit stands, which is the same for all cymbals that are hit together.
     func x(of note: Note) -> Double {
-        switch anchor {
+        let start = shown[note.moment.start]?.start ?? note.position
+        return switch anchor {
         case .edge:
-            geometry.markX(of: note.moment.start)
+            geometry.markX(of: start)
 
         case .middle:
-            geometry.x(of: note.moment.start)
+            geometry.x(of: start)
         }
     }
 

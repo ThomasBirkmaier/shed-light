@@ -66,8 +66,8 @@ struct CymbalTests {
         return width
     }
 
-    /// A loud hit on a crash.
-    private static func crash(_ drum: Drum, at position: Double) -> Stroke {
+    /// A loud hit.
+    private static func stroke(_ drum: Drum, at position: Double) -> Stroke {
         Stroke(position: position, drum: drum, velocity: 127)
     }
 
@@ -75,7 +75,9 @@ struct CymbalTests {
     private static func signs(of score: Score, style: NotationStyle) throws -> [Mark] {
         let song = NotedSong(measures: TabSong([.groove([:])]).measures, fills: [], score: score)
         let layout = StageLayout(song: song, visibility: .all, stage: stage, style: style, scale: 7)
-        return try #require(layout.rows.map(style.picture).first).hits().filter { $0.tint == Palette.cymbals }
+        return try #require(layout.rows.map(style.picture).first).hits().filter { mark in
+            mark.tint == Palette.cymbals || mark.tint == Palette.quiet
+        }
     }
 
     /// The small picture of the hits in a single bar.
@@ -166,11 +168,63 @@ struct CymbalTests {
     func `[SR-7e6722/AK-j61m] draws two crashes in full that are not exactly together`(
         style: NotationStyle
     ) throws {
-        let exact = Score(strokes: [Self.crash(.leftCrash, at: 4), Self.crash(.rightCrash, at: 4)])
-        let played = Score(strokes: [Self.crash(.leftCrash, at: 4), Self.crash(.rightCrash, at: 4.1)])
+        let exact = Score(strokes: [Self.stroke(.leftCrash, at: 4), Self.stroke(.rightCrash, at: 4)])
+        let played = Score(strokes: [Self.stroke(.leftCrash, at: 4), Self.stroke(.rightCrash, at: 4.1)])
 
         #expect(try Self.signs(of: exact, style: style) == Self.signs(of: played, style: style))
         #expect(Self.small(exact) == Self.small(played))
+    }
+
+    @Test
+    func `[SR-fee827/AK-dysr] keeps a crash in place if its partner is hidden`() throws {
+        let measures = TabSong([.groove([:]), .fill([:])]).measures
+        let pair = [Self.stroke(.leftCrash, at: 15.7), Self.stroke(.rightCrash, at: 16)]
+        let places = try [pair, pair.suffix(1)].map { strokes in
+            let song = NotedSong(measures: measures, fills: [16..<32], score: Score(strokes: strokes))
+            let layout = StageLayout(
+                song: song, visibility: .fills, stage: Self.stage, style: .blocks, scale: 7
+            )
+            let hits = layout.rows.flatMap { NotationStyle.blocks.picture(of: $0).hits() }
+            return try #require(hits.first { $0.tint == Palette.cymbals }?.bounds?.x)
+        }
+
+        #expect(places[0] == places[1])
+    }
+
+    @Test(arguments: NotationStyle.allCases)
+    func `[SR-767945/AK-v71g] draws a double hit in full`(style: NotationStyle) throws {
+        let single = Score(strokes: [Self.stroke(.hiHat, at: 4), Self.stroke(.hiHat, at: 8)])
+        let double = Score(strokes: [4, 4.16, 8].map { Self.stroke(.hiHat, at: $0) })
+        let widths = try [single, double].map { score in
+            try Self.signs(of: score, style: style).compactMap(\.bounds?.width).min() ?? 0
+        }
+
+        #expect(widths[0] > 0)
+        #expect(abs(widths[0] - widths[1]) < 1)
+    }
+
+    @Test(arguments: [NotationStyle.blocks, .handPath, .score])
+    func `[SR-767945/AK-by1p] keeps the hits of the fastest roll apart`(style: NotationStyle) throws {
+        let roll = Score(strokes: (0..<16).map { Self.stroke(.hiHat, at: 4 + Double($0) * 0.25) })
+        let boxes = try Self.signs(of: roll, style: style).compactMap(\.bounds)
+
+        #expect(boxes.count >= 16)
+        // Both lines of a cross have the same place.
+        #expect(zip(boxes, boxes.dropFirst()).allSatisfy { $0 == $1 || $0.x + $0.width < $1.x })
+    }
+
+    @Test
+    func `[SR-7e6722/AK-z9gp] keeps the louder one of two hits at the same time`() {
+        let hits = [
+            Stroke(position: 4, drum: .hiHat, velocity: 110),
+            Stroke(position: 4, drum: .hiHat, velocity: 40),
+            Stroke(position: 8, drum: .openHiHat, velocity: 40),
+            Stroke(position: 8, drum: .hiHat, velocity: 110)
+        ]
+        let notes = Score(strokes: hits).notes
+
+        #expect(notes.map(\.drum) == [.hiHat, .openHiHat])
+        #expect(notes.allSatisfy { $0.loudness == .loud })
     }
 
     @Test(arguments: NotationStyle.allCases)
@@ -211,6 +265,7 @@ struct CymbalTests {
 
     @Test
     func `[SR-767945/AK-jsjb] keeps the color of cymbals that stand close together`() throws {
+        // So small are the notes if 120 bars fill the display.
         let scale = 0.2
         let song = TabSong(Array(repeating: .groove([.rightCrash: "X---X---X---X---"]), count: 8))
         let picture = try #require(Self.pictures(of: song, scale: scale).first)
