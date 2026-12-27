@@ -79,13 +79,13 @@ extension AppModel {
 
     /// Stops the song and prepares a measurement of how late the sound arrives.
     func makeSync() -> SyncModel? {
-        guard let studio: Studio, let practice: PracticeModel else {
+        guard let studio: Studio else {
             return nil
         }
         stay()
-        practice.stop()
+        practice?.stop()
         let new: SyncModel = .init(
-            metronome: studio.makeMetronome(for: practice.session.song),
+            metronome: studio.makeMetronome(),
             delay: studio.extraDelay,
             prepare: { [weak self] in self?.practice?.stop() },
             save: { [weak self] delay in self?.setExtraDelay(delay) }

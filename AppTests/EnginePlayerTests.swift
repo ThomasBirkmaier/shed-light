@@ -70,6 +70,16 @@ struct EnginePlayerTests {
         #expect(studio.errors.isEmpty)
     }
 
+    @Test("[SR-00f6b0/AK-w34t] knows the song that the engine plays after its notes have moved")
+    func knowsReplacement() throws {
+        let model: PracticeModel = try studio.open(song)
+        #expect(studio.replacement == nil)
+
+        model.send(.moveStrokes(.bars(1)))
+        #expect(studio.replacement == model.session.song)
+        #expect(studio.replacement != song)
+    }
+
     @Test("[SR-4198c2/AK-hdy5] plays at a tempo that the drummer sets before the first sound")
     func takesEarlyTempo() throws {
         let model: PracticeModel = try studio.open(song)

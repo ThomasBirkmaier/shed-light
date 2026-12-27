@@ -40,6 +40,10 @@ struct MatchSection: View {
                 if let model: MatchModel {
                     MatchPicture(model: model, soundName: app.hasDrumRecording(song.id) ? "Drums" : "Song")
                         .frame(height: isWide ? Metrics.wideHeight : Self.height)
+                        .overlay(alignment: .topTrailing) {
+                            // The ground lies on the picture, which hears the fingers.
+                            NewsHint(model: practice).background(.stage).allowsHitTesting(false)
+                        }
                     steps(for: model)
                 }
             }

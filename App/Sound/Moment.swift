@@ -25,4 +25,14 @@ struct Moment: Equatable {
     let finishedRounds: Int
     /// The round that sounds, or nothing if none does.
     let round: Round?
+
+    /// Describes a song that is silent.
+    ///
+    /// - Parameters:
+    ///   - position: The place of the song at which it stands.
+    ///   - finishedRounds: The number of rounds that ended since the player started.
+    /// - Returns: The moment, in which no round sounds.
+    static func stopped(at position: Position, after finishedRounds: Int) -> Self {
+        Self(phase: .stopped, position: position, finishedRounds: finishedRounds, round: nil)
+    }
 }

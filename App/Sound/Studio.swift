@@ -34,6 +34,15 @@ final class Studio {
     /// Tells whether the drums of the open song have a recording of their own, so that they can have a loudness.
     var hasDrums: Bool = false
 
+    /// The song that the engine loaded last, which takes longer to change than the one on the screen.
+    ///
+    /// The first one is that of the app, because the click of a measurement needs a song before any other is ready.
+    @ObservationIgnored private var loadedSong: PracticeCore.Song = .init(
+        file: DemoSong.score,
+        placement: .unmeasured,
+        audioDuration: nil,
+        edits: .unchanged
+    )
     /// Makes the sound and keeps the only clock.
     @ObservationIgnored private let engine: Engine
     /// Sends the sound to the device.
@@ -61,12 +70,18 @@ final class Studio {
     /// How long the sound needs to the ear of the drummer, in seconds.
     var delay: TimeInterval { output.latency + extraDelay }
 
+    /// The song that the engine holds now.
+    private var heldSong: PracticeCore.Song { player?.replacement ?? loadedSong }
+
     /// Connects an engine with the device.
     init(engine: Engine, settings: SoundSettings) throws {
         self.engine = engine
         self.settings = settings
         output = try SoundOutput(renderer: engine.renderer)
         device = Self.currentDevice
+        let click: ClickGrid = loadedSong.clickGrid(announcing: PracticeSettings.standard.announcement)
+        try engine.load(EngineTranslation.song(loadedSong, click: click), recordings: .silence)
+        output.settle(length: Self.songLength)
         apply(settings)
     }
 
@@ -97,6 +112,7 @@ final class Studio {
         let click: ClickGrid = session.song.clickGrid(announcing: session.settings.announcement)
         let song: AudioEngine.Song = EngineTranslation.song(session.song, click: click)
         try await Self.load(song, recordings: recordings, into: engine)
+        loadedSong = session.song
         setGain(session.gainDecibels)
         let next: EnginePlayer = .init(
             engine: engine,
@@ -148,12 +164,12 @@ final class Studio {
     }
 
     /// Returns a steady click that takes the place of an open song.
-    func makeMetronome(for song: PracticeCore.Song) -> EngineMetronome {
+    func makeMetronome() -> EngineMetronome {
         let beat: PracticeCore.Position = .init(ticks: PracticeCore.Position.ticksPerQuarter)
         return EngineMetronome(
             engine: engine,
             ticksPerBeat: beat.ticks,
-            beatDuration: song.tempoMap.seconds(at: beat),
+            songBeatDuration: { [weak self] in self?.heldSong.tempoMap.seconds(at: beat) ?? 0 },
             latency: { [weak self] in self?.output.latency ?? 0 },
             prepare: { [weak self] isStarting in try self?.prepareMetronome(isStarting: isStarting) }
         )

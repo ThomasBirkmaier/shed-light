@@ -58,12 +58,12 @@ struct MiniPlayer: View {
         .modifier(LeastMargins(sides: Metrics.sides, bottom: Metrics.bottom))
     }
 
-    /// The title of the song, and what the drummer practices in it.
+    /// The title of the song, and what the drummer practices in it or should know until it plays.
     private var words: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(app.title)
                 .font(.system(size: Theme.TextSize.body, weight: .semibold))
-            Text(wording.summary)
+            Text(practice.news ?? wording.summary)
                 .font(.system(size: Theme.TextSize.detail))
                 .monospacedDigit()
                 .foregroundStyle(.mutedInk)

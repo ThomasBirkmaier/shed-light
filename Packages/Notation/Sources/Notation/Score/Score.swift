@@ -28,7 +28,8 @@ public struct Score: Sendable {
 
     /// Leaves out what another hit covers on a line that keeps time.
     ///
-    /// Such a line belongs to one instrument, which a stick hits once at a time. What rings on is what one hears.
+    /// Such a line belongs to one instrument, which a stick hits once at a time. What rings on is what one hears, as
+    /// loud as the louder one of both.
     ///
     /// - Parameter strokes: The hits in the order of their time and, at the same time, with what rings on at the end.
     /// - Returns: The hits that a picture shows.
@@ -37,7 +38,12 @@ public struct Score: Sendable {
         return strokes.reduce(into: []) { shown, stroke in
             let lane = Lane(stroke.drum)
             if lane.isQuiet, let index = last[lane], shown[index].position.isTogether(with: stroke.position) {
-                shown[index] = stroke.drum.rawValue < shown[index].drum.rawValue ? shown[index] : stroke
+                let covered = shown[index]
+                shown[index] = Stroke(
+                    position: covered.position,
+                    drum: stroke.drum.rawValue < covered.drum.rawValue ? covered.drum : stroke.drum,
+                    velocity: max(covered.velocity, stroke.velocity)
+                )
             } else {
                 last[lane] = shown.count
                 shown.append(stroke)
