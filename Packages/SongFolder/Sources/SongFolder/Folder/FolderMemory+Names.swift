@@ -5,7 +5,7 @@ extension FolderMemory {
     /// Returns the part of a song that the name of a file says, or nothing if it says none.
     ///
     /// If somebody chose a file with this name for a part, the name says this part from then on. In an export with one
-    /// name for everything, the name of the recording says nothing.
+    /// name for everything, the name of the recording says nothing, unless another recording holds the song.
     func namedPart(of file: FolderFile, in song: UUID) -> SongPart? {
         let namesakes: [Entry] = namesakes(of: file, in: song)
         let chosen: Entry? = namesakes.filter { entry in entry.choice != nil && entry.kind == file.kind }
@@ -13,8 +13,11 @@ extension FolderMemory {
         if let part: SongPart = chosen?.part {
             return part
         }
+        let hasOtherBand: Bool = files(of: song).contains { place, entry in
+            entry.part == .band && !entry.isReplaced && !place.isNamesake(of: file.place)
+        }
         let hasNameOfScore: Bool = namesakes.contains { entry in entry.part == .score }
-        return hasNameOfScore && file.kind == .audio ? nil : file.namedPart
+        return hasNameOfScore && !hasOtherBand && file.kind == .audio ? nil : file.namedPart
     }
 
     /// Returns when somebody chose the files that a song uses, for the parts for which that happened.

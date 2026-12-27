@@ -144,7 +144,11 @@ struct FolderSorter {
         songs: Set<UUID>,
         returning: Set<UUID>
     ) -> Owner {
-        if let entry: FolderMemory.Entry = memory.entries[file.place], let song: UUID = entry.song {
+        let entry: FolderMemory.Entry? = memory.entries[file.place]
+        let named: UUID? = song(named: file)
+        // The name of a file that its song no longer uses can belong to another song by now.
+        let isFree: Bool = entry?.isReplaced == true && named != nil && named != entry?.song
+        if !isFree, let entry: FolderMemory.Entry, let song: UUID = entry.song {
             if songs.contains(song), let part: SongPart = entry.part {
                 let isOpen: Bool = entry.isReplaced || entry.version != file.version
                 return isStray(file, among: music)
@@ -156,7 +160,7 @@ struct FolderSorter {
             }
         }
         let left: UUID? = isStray(file, among: music) ? nil : memory.song(thatLeft: file, among: songs)
-        return (song(named: file) ?? left)
+        return (named ?? left)
             .map { song in .song(song, memory.namedPart(of: file, in: song) ?? .band) } ?? .unknown
     }
 
@@ -197,7 +201,9 @@ struct FolderSorter {
         for song: SongFiles in songs {
             let urls: [SongPart: URL] = [.band: song.audio, .drums: song.drums, .score: song.midi]
                 .compactMapValues(\.self)
+            // Next to "Playback", a recording with only the name of the song can hold everything.
             let parts: [SongPart: FolderFile] = urls.compactMapValues { url in byURL[url] }
+                .filter { part, file in part != .drums || file.namedPart == .drums }
             used.formUnion(parts.values.map(\.place))
             changes.append(
                 SongChange(
