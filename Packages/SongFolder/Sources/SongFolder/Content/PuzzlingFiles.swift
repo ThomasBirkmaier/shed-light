@@ -10,24 +10,15 @@ public struct PuzzlingFiles: Hashable, Sendable {
 
     /// Finds the folders in which both kinds of files wait for a partner.
     ///
-    /// - Parameters:
-    ///   - waiting: The files that are not in the library.
-    ///   - files: All files in the folder of the app.
+    /// - Parameter unplaced: The files that belong to no song.
     /// - Returns: The files of each such folder, in the order of the paths.
-    static func all(in waiting: [WaitingFile], of files: [FolderFile]) -> [Self] {
-        let places: Set<FilePlace> = .init(
-            waiting.filter { file in file.reason == .noRecording || file.reason == .noScore }.map(\.place)
-        )
-        let alone: [FolderFile] = files.filter { file in places.contains(file.place) }
-        return Dictionary(grouping: alone, by: \.place.folder)
+    static func all(in unplaced: [FolderFile]) -> [Self] {
+        Dictionary(grouping: unplaced, by: \.place.folder)
             .sorted { first, second in first.key < second.key }
-            .map { _, unsorted in
-                let sorted: [FolderFile] = unsorted.sorted { first, second in
-                    FilePlace.areInOrder(first.place, second.place)
-                }
-                return Self(
-                    scores: sorted.filter { file in file.kind == .midi },
-                    recordings: sorted.filter { file in file.kind == .audio }
+            .map { _, files in
+                Self(
+                    scores: files.filter { file in file.kind == .midi },
+                    recordings: files.filter { file in file.kind == .audio }
                 )
             }
             .filter { puzzle in !puzzle.scores.isEmpty && !puzzle.recordings.isEmpty }
@@ -48,6 +39,10 @@ public struct PuzzlingFiles: Hashable, Sendable {
                 other == match || Set(match.files.values).isDisjoint(with: other.files.values)
             }
         }
+        .map { match in
+            // The app hears these versions, so everything that comes after the last one is newer than the choice.
+            match.chosen(at: match.files.values.map(\.version.second).max() ?? 0)
+        }
     }
 
     /// Finds the recordings of a MIDI file, or returns nothing if they are not clear.
@@ -67,9 +62,9 @@ public struct PuzzlingFiles: Hashable, Sendable {
         let silent: [FolderFile] = others.filter { file in facts[file]?.scores.isEmpty == true }
         let bands: [FolderFile] = silent.isEmpty ? others.filter(sounding.contains) : silent
         guard let band: FolderFile = bands.first else {
-            return SongChange(newSongOf: [.score: score, recording.namedPart ?? .band: recording])
+            return SongChange([.score: score, recording.namedPart ?? .band: recording], for: nil)
         }
         return bands.count == 1
-            ? SongChange(newSongOf: [.score: score, .band: band, .drums: recording]) : nil
+            ? SongChange([.score: score, .band: band, .drums: recording], for: nil) : nil
     }
 }

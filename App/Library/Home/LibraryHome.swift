@@ -37,14 +37,19 @@ struct LibraryHome: View {
             VStack(alignment: .leading, spacing: 0) {
                 head
                 if library.songs.isEmpty {
+                    unplacedFiles
                     LibraryIntroduction(app: app)
                     lists
                 } else if hasColumns {
                     HStack(alignment: .top, spacing: Metrics.columnSpace) {
-                        VStack(alignment: .leading, spacing: 0) { lists }
+                        VStack(alignment: .leading, spacing: 0) {
+                            unplacedFiles
+                            lists
+                        }
                         VStack(alignment: .leading, spacing: 0) { songs }
                     }
                 } else {
+                    unplacedFiles
                     lists
                     songs
                 }
@@ -78,6 +83,13 @@ struct LibraryHome: View {
         }
         .buttonStyle(IconButtonStyle(size: Theme.TextSize.title, color: .ink))
         .frame(height: Metrics.headHeight)
+    }
+
+    /// The files in iCloud Drive that wait for their song.
+    @ViewBuilder private var unplacedFiles: some View {
+        if let keeper: FolderKeeper = app.keeper, !keeper.unplaced.isEmpty {
+            UnplacedFiles(keeper: keeper, library: library, open: open)
+        }
     }
 
     /// The albums and the playlists.

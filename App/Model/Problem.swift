@@ -5,9 +5,14 @@ struct Problem: Equatable {
     /// Why, and what helps.
     let message: String
 
+    /// Describes something that went wrong for a known reason.
+    init(title: String, message: String) {
+        self.title = title
+        self.message = message
+    }
+
     /// Describes an error.
     init(title: String, error: any Error) {
-        self.title = title
-        message = ErrorWords.text(for: error)
+        self.init(title: title, message: ErrorWords.text(for: error))
     }
 }

@@ -21,7 +21,11 @@ public struct FolderMemory: Hashable, Sendable {
         var isReplaced: Bool = false
         /// When the version changed that the song took last, if the app cannot read this one.
         var readSecond: Int?
+        /// When somebody chose the file for this part, in seconds since 1970, or nothing if only its name says it.
+        var choice: Int?
 
+        /// The time that counts in a comparison with other files: that of the version that the song has.
+        var second: Int { max(lastReadSecond ?? .min, choice ?? .min) }
         /// When the version changed that the song took last, or nothing if the app could read none.
         var lastReadSecond: Int? { isRefused ? readSecond : version.second }
 
@@ -71,13 +75,30 @@ public struct FolderMemory: Hashable, Sendable {
         return Set(places.values.compactMap(\.song))
     }
 
-    /// Remembers that a song took files.
-    public mutating func remember(_ files: [SongPart: FolderFile], of song: UUID) {
-        for (place, entry): (FilePlace, Entry) in self.files(of: song) {
-            let successor: FolderFile? = entry.part.flatMap { part in files[part] }
+    /// Remembers that a song took the files of a change.
+    ///
+    /// The file that follows a chosen one counts as chosen, too, so that no file comes back that the song left before.
+    public mutating func remember(_ change: SongChange, of song: UUID) {
+        let earlier: [SongPart: Int] = choices(of: song)
+        for (place, entry): (FilePlace, Entry) in files(of: song) {
+            let successor: FolderFile? = entry.part.flatMap { part in change.files[part] }
             entries[place]?.isReplaced = entry.isReplaced || successor != nil
         }
-        for (part, file): (SongPart, FolderFile) in files {
+        for (part, file): (SongPart, FolderFile) in change.files {
+            entries[file.place] = Entry(
+                version: file.version,
+                part: part,
+                song: song,
+                choice: change.choices[part] ?? choice(of: file, for: part, in: song) ?? earlier[part]
+            )
+        }
+    }
+
+    /// Remembers which files of a change belonged to a song that the drummer has deleted in the meantime.
+    ///
+    /// What the drummer chose for this song can still become part of another one.
+    public mutating func skip(_ change: SongChange, of song: UUID) {
+        for (part, file): (SongPart, FolderFile) in change.files where change.choices[part] == nil {
             entries[file.place] = Entry(version: file.version, part: part, song: song)
         }
     }
@@ -96,7 +117,8 @@ public struct FolderMemory: Hashable, Sendable {
                         version: offer.file.version,
                         part: offer.part,
                         song: song,
-                        isReplaced: true
+                        isReplaced: true,
+                        choice: offer.choice
                     )
                 }
             }
@@ -124,7 +146,9 @@ public struct FolderMemory: Hashable, Sendable {
                 part: part,
                 song: change.song ?? UUID(),
                 isRefused: true,
-                readSecond: isUsed ? old?.lastReadSecond : nil
+                readSecond: isUsed ? old?.lastReadSecond : nil,
+                choice: change.choices[part]
+                    ?? change.song.flatMap { song in choice(of: file, for: part, in: song) }
             )
         }
     }
@@ -146,6 +170,31 @@ public struct FolderMemory: Hashable, Sendable {
         }
     }
 
+    /// Tells whether the library still has to do what the drummer decided about some files.
+    ///
+    /// - Parameters:
+    ///   - decision: The files with their parts and the song.
+    ///   - files: All files in the folder. One that is missing can come back.
+    ///   - songs: The songs of the library.
+    /// - Returns: False if a song uses one of the files now, the app cannot read one, or the song is gone.
+    func isOpen(_ decision: SongChange, in files: [FolderFile], for songs: Set<UUID>) -> Bool {
+        guard decision.song.map(songs.contains) ?? true else {
+            return false
+        }
+        let places: Set<FilePlace> = .init(decision.files.values.map(\.place))
+        return !files.contains { file in
+            places.contains(file.place) && (refuses(file) || isUsed(file.place, by: songs))
+        }
+    }
+
+    /// Tells whether one of some songs uses a version of a file.
+    private func isUsed(_ place: FilePlace, by songs: Set<UUID>) -> Bool {
+        guard let entry: Entry = entries[place], !entry.isReplaced, entry.lastReadSecond != nil else {
+            return false
+        }
+        return entry.song.map(songs.contains) ?? false
+    }
+
     /// Tells whether the app could not read this version of a file.
     func refuses(_ file: FolderFile) -> Bool {
         let entry: Entry? = entries[file.place]
@@ -161,6 +210,8 @@ public struct FolderMemory: Hashable, Sendable {
 
     /// Finds the files that the drummer has renamed or put into another folder.
     ///
+    /// Such a file can have got the name of one that its song no longer uses.
+    ///
     /// - Parameter files: All files in the folder.
     /// - Returns: The songs whose files now stand in the folder of another album.
     public mutating func follow(_ files: [FolderFile]) -> [SongMove] {
@@ -170,7 +221,9 @@ public struct FolderMemory: Hashable, Sendable {
         }
         let present: Set<FilePlace> = .init(files.map(\.place))
         let before: [UUID: Set<String?>] = albums(at: Set(entries.keys))
-        var unknown: [FolderFile] = files.filter { file in entries[file.place] == nil }
+        var unknown: [FolderFile] = files.filter { file in
+            entries[file.place].map { entry in entry.isReplaced && entry.version != file.version } ?? true
+        }
         var moved: Set<UUID> = []
         for old: FilePlace in entries.keys.sorted(by: FilePlace.areInOrder) where !present.contains(old) {
             guard let entry: Entry = entries[old],

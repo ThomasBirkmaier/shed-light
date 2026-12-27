@@ -37,7 +37,7 @@ struct SettingsScreen: View {
                 }
                 PanelHeading(title: "Songs")
                 RepeatControl(app: app, kind: "List")
-                link("Folder in iCloud Drive", detail: app.keeper?.summary, to: .folder)
+                link("Folder in iCloud Drive", detail: app.keeper?.summary, to: .folder(nil))
                 PanelHeading(title: "Sound")
                 if let practice: PracticeModel = app.practice {
                     loudness(of: practice)

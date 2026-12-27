@@ -19,6 +19,8 @@ struct FolderSorter {
     private(set) var waiting: [WaitingFile] = []
     /// The files that a song does not need because it uses a better one, by the song.
     private(set) var needless: [UUID: [FileOffer]] = [:]
+    /// What the drummer decided and the library does not have yet.
+    private(set) var decisions: [SongChange]
 
     /// What the library took.
     private let memory: FolderMemory
@@ -35,8 +37,15 @@ struct FolderSorter {
     ///   - files: All files in the folder.
     ///   - memory: What the library took.
     ///   - songs: The songs of the library.
-    ///   - matches: The songs that the app found by what their files hold.
-    init(_ files: [FolderFile], memory: FolderMemory, songs: Set<UUID>, matches: [SongChange]) {
+    ///   - decisions: What the drummer decided, whatever the names of the files say.
+    ///   - matches: What the app found by what the files hold.
+    init(
+        _ files: [FolderFile],
+        memory: FolderMemory,
+        songs: Set<UUID>,
+        decisions: [SongChange],
+        matches: [SongChange]
+    ) {
         self.memory = memory
         present = Set(files.map(\.place))
         var entries: [UUID: [FilePlace: FolderMemory.Entry]] = [:]
@@ -53,46 +62,37 @@ struct FolderSorter {
         }
         taken = entries
         songsWithName = names
+        self.decisions = decisions.filter { decision in memory.isOpen(decision, in: files, for: songs) }
         let music: [FolderFile] = files.filter { file in file.kind != .drumMap && !memory.refuses(file) }
         sort(music.sorted(by: FolderFile.isOlder), songs: songs, matches: matches)
-    }
-
-    /// Splits the files of a folder into those that belong together by their names.
-    ///
-    /// Files come one after the other. So a file that is alone with one of another name can just as well be the first
-    /// one of the next song. A name that says only the part, such as "Drums", fits any song, but only if there is no
-    /// other one to choose.
-    private static func groups(of files: [FolderFile]) -> [[FolderFile]] {
-        let named: [SongName: [FolderFile]] = .init(
-            grouping: files.filter { file in !file.place.namesOnlyPart }
-        ) { file in SongName(of: file.place) }
-        return named.count > 1 ? named.values + [files.filter(\.place.namesOnlyPart)] : [files]
     }
 
     /// Hands each file to its song and then takes the best one for each part.
     private mutating func sort(_ music: [FolderFile], songs: Set<UUID>, matches: [SongChange]) {
         var offers: [UUID: [FileOffer]] = [:]
+        let ready: [SongChange] = decisions.compactMap { decision in decision.updated(to: music) }
+        follow(ready, with: &offers)
+        let decided: Set<FilePlace> = .init(ready.flatMap(\.files.values).map(\.place))
         var others: [FolderFile] = []
         let returning: Set<UUID> = .init(
             music.filter { file in memory.entries[file.place]?.version != file.version }
                 .compactMap { file in memory.entries[file.place]?.song }
         )
-        for file: FolderFile in music {
+        for file: FolderFile in music where !decided.contains(file.place) {
             switch owner(of: file, among: music, songs: songs, returning: returning) {
             case .deleted:
                 waiting.append(WaitingFile(place: file.place, reason: .deleted))
 
             case .song(let song, let part):
-                offers[song, default: []].append(FileOffer(file: file, part: part))
+                offers[song, default: []].append(
+                    FileOffer(file: file, part: part, choice: memory.choice(of: file, for: part, in: song))
+                )
 
             case .unknown:
                 others.append(file)
             }
         }
-        for match: SongChange in matches where match.files.values.allSatisfy(others.contains) {
-            others.removeAll(where: match.files.values.contains)
-            changes.append(match)
-        }
+        follow(matches, among: &others)
         let folders: [String: [FolderFile]] = .init(grouping: others, by: \.place.folder)
         for folder: String in folders.keys.sorted() {
             for (owner, offer): (UUID, FileOffer) in pair(folders[folder] ?? []) {
@@ -100,9 +100,34 @@ struct FolderSorter {
             }
         }
         for (owner, rivals): (UUID, [FileOffer]) in offers {
-            choose(among: rivals, for: owner)
+            choose(among: rivals, for: owner, decided: decided)
         }
         changes.sort { first, second in first.firstPath < second.firstPath }
+    }
+
+    /// Hands the files to their songs that the drummer has decided about.
+    private mutating func follow(_ decisions: [SongChange], with offers: inout [UUID: [FileOffer]]) {
+        for decision: SongChange in decisions {
+            if let song: UUID = decision.song {
+                offers[song, default: []] += decision.files.map { part, file in
+                    FileOffer(file: file, part: part, choice: decision.choices[part])
+                }
+            } else {
+                changes.append(decision)
+            }
+        }
+    }
+
+    /// Makes the new songs that the app found by what the files hold.
+    private mutating func follow(_ matches: [SongChange], among others: inout [FolderFile]) {
+        for match: SongChange in matches {
+            // A file can have arrived on the iPhone since, but a new version can hold something else.
+            let now: SongChange? = match.updated(to: others)
+            if let now: SongChange, now.files.mapValues(\.version) == match.files.mapValues(\.version) {
+                others.removeAll(where: now.files.values.contains)
+                changes.append(now)
+            }
+        }
     }
 
     /// Finds out where a file belongs, first by what the library took and then by its name.
@@ -124,19 +149,19 @@ struct FolderSorter {
                 let isOpen: Bool = entry.isReplaced || entry.version != file.version
                 return isStray(file, among: music)
                     ? .unknown
-                    : .song(song, (isOpen ? namedPart(of: file, in: song) : nil) ?? part)
+                    : .song(song, (isOpen ? memory.namedPart(of: file, in: song) : nil) ?? part)
             }
             if !returning.contains(song) {
                 return .deleted
             }
         }
         return song(named: file)
-            .map { song in .song(song, namedPart(of: file, in: song) ?? .band) } ?? .unknown
+            .map { song in .song(song, memory.namedPart(of: file, in: song) ?? .band) } ?? .unknown
     }
 
-    /// Tells whether the song of a file does not use this version of it for a part.
-    private func isNew(_ offer: FileOffer) -> Bool {
-        let entry: FolderMemory.Entry? = memory.entries[offer.file.place]
+    /// Tells whether a song does not use this version of a file for a part.
+    private func isNew(_ offer: FileOffer, for song: UUID) -> Bool {
+        let entry: FolderMemory.Entry? = taken[song]?[offer.file.place]
         return entry?.version != offer.file.version || entry?.isReplaced == true || entry?.part != offer.part
     }
 
@@ -153,17 +178,6 @@ struct FolderSorter {
         }
     }
 
-    /// Returns the part of a song that the name of a file says, or nothing if it says none.
-    ///
-    /// In an export with one name for everything, the name of the recording says nothing.
-    private func namedPart(of file: FolderFile, in song: UUID) -> SongPart? {
-        let name: String = file.place.name.lowercased()
-        let hasNameOfScore: Bool = taken[song, default: [:]].contains { place, entry in
-            entry.part == .score && place.name.lowercased() == name
-        }
-        return hasNameOfScore && file.kind == .audio ? nil : file.namedPart
-    }
-
     /// Finds the song that uses files in the same folder with the same name, unless there are more such songs.
     private func song(named file: FolderFile) -> UUID? {
         let songs: Set<UUID> = songsWithName[SongName(of: file.place)] ?? []
@@ -175,7 +189,7 @@ struct FolderSorter {
     /// - Returns: The files that belong to a song of the library although their names say only the part.
     private mutating func pair(_ files: [FolderFile]) -> [(UUID, FileOffer)] {
         let byURL: [URL: FolderFile] = .init(uniqueKeysWithValues: files.map { file in (file.url, file) })
-        let songs: [SongFiles] = Self.groups(of: files)
+        let songs: [SongFiles] = FolderFile.groups(of: files)
             .flatMap { group in ImportPairing(group.map(\.importFile)).songs }
             .filter { song in song.audio != nil || song.drums != nil }
         var used: Set<FilePlace> = []
@@ -185,7 +199,13 @@ struct FolderSorter {
             let parts: [SongPart: FolderFile] = urls.compactMapValues { url in byURL[url] }
             used.formUnion(parts.values.map(\.place))
             changes.append(
-                SongChange(song: nil, name: song.name, album: files.first?.place.album, files: parts)
+                SongChange(
+                    song: nil,
+                    name: song.name,
+                    album: files.first?.place.album,
+                    files: parts,
+                    choices: [:]
+                )
             )
         }
         let usedNames: Set<SongName> = .init(used.map(SongName.init))
@@ -197,9 +217,7 @@ struct FolderSorter {
             } else if usedNames.contains(SongName(of: file.place)) {
                 waiting.append(WaitingFile(place: file.place, reason: .surplus))
             } else {
-                waiting.append(
-                    WaitingFile(place: file.place, reason: file.kind == .midi ? .noRecording : .noScore)
-                )
+                waiting.append(WaitingFile(place: file.place, reason: file.lack))
             }
         }
         return additions
@@ -218,7 +236,7 @@ struct FolderSorter {
         else {
             return nil
         }
-        return (song, FileOffer(file: file, part: part))
+        return (song, FileOffer(file: file, part: part, choice: nil))
     }
 
     /// Finds the files that a song took for a part and that are no choice now, except those that another one replaced.
@@ -235,32 +253,72 @@ struct FolderSorter {
         }
     }
 
+    /// Finds the best file for a part of a song, or nothing if the song took a better one that is no longer there.
+    ///
+    /// The names decide first. But if somebody chose a file whose name does not say the part, only newer ones count.
+    ///
+    /// - Parameters:
+    ///   - rivals: The files that can hold the part.
+    ///   - used: The files that the song took for the part and that are no choice now.
+    ///   - song: The song.
+    /// - Returns: The file that the song uses or has to take.
+    private func best(
+        of rivals: [FileOffer],
+        besides used: [FilePlace: FolderMemory.Entry],
+        for song: UUID
+    ) -> FileOffer? {
+        let last: Int = used.values.map(\.second).max() ?? .min
+        let choices: [FileOffer] = rivals.filter { offer in !isNew(offer, for: song) || offer.second > last }
+        let chosen: FileOffer? = choices.filter(\.isFreeChoice).max(by: FileOffer.isOlder)
+        let newer: [FileOffer] = choices.filter { offer in
+            chosen.map { other in FileOffer.isOlder(other, than: offer) } ?? true
+        }
+        return newer.max(by: FileOffer.isWeaker) ?? chosen
+    }
+
     /// Takes the best file for each part of a song, if the song does not have it yet.
-    private mutating func choose(among offers: [FileOffer], for song: UUID) {
-        var new: [SongPart: FolderFile] = [:]
+    ///
+    /// - Parameters:
+    ///   - offers: The files that can hold a part of the song.
+    ///   - song: The song.
+    ///   - decided: The files that the drummer chose just now, which count more than all others.
+    private mutating func choose(among offers: [FileOffer], for song: UUID, decided: Set<FilePlace>) {
+        var new: [SongPart: FileOffer] = [:]
         for (part, rivals): (SongPart, [FileOffer]) in Dictionary(grouping: offers, by: \.part) {
             let used: [FilePlace: FolderMemory.Entry] = usedFiles(
                 for: part,
                 of: song,
                 besides: Set(rivals.map(\.file.place))
             )
-            let last: Int = used.values.compactMap(\.lastReadSecond).max() ?? .min
-            let choices: [FileOffer] = rivals.filter { offer in
-                !isNew(offer) || offer.file.version.second > last
-            }
-            let best: FileOffer? = choices.max { first, second in FileOffer.isWeaker(first, than: second) }
+            let best: FileOffer? =
+                rivals.first { offer in decided.contains(offer.file.place) }
+                ?? best(
+                    of: rivals.filter { offer in !memory.isOutdone(offer.file, for: part, in: song) },
+                    besides: used,
+                    for: song
+                )
             let isUsedGone: Bool = best == nil && !used.keys.contains(where: present.contains)
-            for offer: FileOffer in rivals where offer.file != best?.file {
-                waiting.append(WaitingFile(place: offer.file.place, reason: isUsedGone ? .older : .surplus))
-                needless[song, default: []].append(offer)
+            let others: [FileOffer] = rivals.filter { offer in offer.file != best?.file }
+            waiting += others.map { offer in
+                WaitingFile(place: offer.file.place, reason: isUsedGone ? .older : .surplus)
             }
-            if let best: FileOffer, isNew(best) {
-                new[part] = best.file
+            if best?.file.isHere != false {
+                // As long as the best file is on its way, the song can still need another one.
+                needless[song, default: []] += others
+            }
+            if let best: FileOffer, isNew(best, for: song) {
+                new[part] = best
             }
         }
-        if let file: FolderFile = new.values.min(by: FolderFile.isOlder) {
+        if let file: FolderFile = new.values.map(\.file).min(by: FolderFile.isOlder) {
             changes.append(
-                SongChange(song: song, name: file.importFile.songTitle, album: file.place.album, files: new)
+                SongChange(
+                    song: song,
+                    name: file.importFile.songTitle,
+                    album: file.place.album,
+                    files: new.mapValues(\.file),
+                    choices: new.compactMapValues(\.choice)
+                )
             )
         }
     }

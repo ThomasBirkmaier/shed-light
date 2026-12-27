@@ -168,6 +168,14 @@ struct StorageTests {
         #expect(try Self.reread(library) == library)
     }
 
+    @Test("[SR-223073/AK-txr0] reads a library without the length of the recordings")
+    func oldSummary() throws {
+        let summary = try Self.read(SongSummary.self, #"{"duration": 8, "fillCount": 1}"#)
+
+        #expect(summary.duration == 8)
+        #expect(summary.recordingDuration == nil)
+    }
+
     @Test("[SR-223073/AK-r6nh] gives a setting that is not stored its standard value")
     func missingSetting() throws {
         let settings = try Self.read(PracticeSettings.self, #"{"leadBars": 3, "countInBars": 1}"#)

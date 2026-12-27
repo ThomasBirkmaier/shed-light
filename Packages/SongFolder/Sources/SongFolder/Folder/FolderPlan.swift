@@ -16,6 +16,12 @@ public struct FolderPlan: Sendable {
     public let waiting: [WaitingFile]
     /// The files on the iPhone that belong together in a way that their names do not say.
     public let puzzles: [PuzzlingFiles]
+    /// The files that belong to no song, in the order of their paths.
+    public let unplaced: [FolderFile]
+    /// The files that the drummer can give to a song: those without one, and those that their song does not use.
+    public let choosable: [FolderFile]
+    /// What the drummer decided and the library does not have yet.
+    public let decisions: [SongChange]
 
     /// The files that a song does not need because it uses a better one, by the song.
     let needless: [UUID: [FileOffer]]
@@ -26,23 +32,40 @@ public struct FolderPlan: Sendable {
     ///   - files: All files in the folder.
     ///   - memory: What the library took.
     ///   - songs: The songs of the library.
-    ///   - matches: The songs that the app found by what their files hold.
+    ///   - decisions: What the drummer decided, whatever the names of the files say.
+    ///   - matches: What the app found by what the files hold.
     public init(
         _ files: [FolderFile],
         memory: FolderMemory,
         songs: Set<UUID>,
+        decisions: [SongChange],
         matches: [SongChange]
     ) {
-        let sorter: FolderSorter = .init(files, memory: memory, songs: songs, matches: matches)
-        let open: [PuzzlingFiles] = PuzzlingFiles.all(in: sorter.waiting, of: files)
-        let puzzling: [FolderFile] = open.flatMap(\.files)
+        let sorter: FolderSorter = .init(
+            files,
+            memory: memory,
+            songs: songs,
+            decisions: decisions,
+            matches: matches
+        )
+        let reasons: [FilePlace: WaitingFile.Reason] = .init(
+            uniqueKeysWithValues: sorter.waiting.map { file in (file.place, file.reason) }
+        )
+        choosable = files.filter { file in reasons[file.place]?.isChoosable == true }
+            .sorted { first, second in FilePlace.areInOrder(first.place, second.place) }
+        unplaced = choosable.filter { file in reasons[file.place]?.isOpen == true }
+        // The song of an older file is known, so it makes no new one.
+        let open: [PuzzlingFiles] = PuzzlingFiles.all(
+            in: unplaced.filter { file in reasons[file.place] != .older }
+        )
         let new: [FolderFile] = Self.newDrumMaps(in: files, memory: memory)
         let late: [FolderFile] = sorter.changes.filter { change in !change.isHere }.flatMap(\.files.values)
         changes = sorter.changes.filter(\.isHere)
         needless = sorter.needless
+        self.decisions = sorter.decisions
         drumMaps = new.filter(\.isHere)
         puzzles = open.filter { puzzle in puzzle.files.allSatisfy(\.isHere) }
-        missing = (late + new + puzzling).filter { file in !file.isHere }
+        missing = (late + new + unplaced).filter { file in !file.isHere }
             .map(\.place)
             .sorted(by: FilePlace.areInOrder)
         waiting =

@@ -10,7 +10,9 @@ struct TestFolder {
     private(set) var library: [UUID: [SongPart: String]] = [:]
     /// What the library took.
     var memory: FolderMemory = .init()
-    /// The songs that the app found by what their files hold.
+    /// What the drummer decided.
+    var decisions: [SongChange] = []
+    /// What the app found by what the files hold.
     var matches: [SongChange] = []
 
     /// The files by their paths.
@@ -20,7 +22,13 @@ struct TestFolder {
 
     /// What the library should take now.
     var plan: FolderPlan {
-        FolderPlan(Array(files.values), memory: memory, songs: Set(library.keys), matches: matches)
+        FolderPlan(
+            Array(files.values),
+            memory: memory,
+            songs: Set(library.keys),
+            decisions: decisions,
+            matches: matches
+        )
     }
 
     /// The paths of the MIDI file, the band and the drums of each song, in the order of the MIDI files.
@@ -104,6 +112,12 @@ struct TestFolder {
         }
     }
 
+    /// Lets the drummer decide about some files.
+    mutating func decide(_ decision: SongChange) {
+        decisions.removeAll(where: decision.excludes)
+        decisions.append(decision.chosen(at: Date(timeIntervalSince1970: second)))
+    }
+
     /// Finds the files at new places, as the app does before each comparison.
     mutating func follow() -> [SongMove] { memory.follow(Array(files.values)) }
 
@@ -114,8 +128,9 @@ struct TestFolder {
         for change: SongChange in changes {
             let song: UUID = change.song ?? UUID()
             library[song, default: [:]].merge(change.files.mapValues(\.place.path)) { _, new in new }
-            memory.remember(change.files, of: song)
+            memory.remember(change, of: song)
         }
+        decisions = plan.decisions
         memory.remember(needlessFilesIn: plan)
         return changes.count
     }

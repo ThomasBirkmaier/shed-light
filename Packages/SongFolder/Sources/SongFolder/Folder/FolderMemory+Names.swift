@@ -1,0 +1,68 @@
+import struct Foundation.UUID
+
+/// Tells what the name of a file says after somebody has chosen files for a song.
+extension FolderMemory {
+    /// Returns the part of a song that the name of a file says, or nothing if it says none.
+    ///
+    /// If somebody chose a file with this name for a part, the name says this part from then on. In an export with one
+    /// name for everything, the name of the recording says nothing.
+    func namedPart(of file: FolderFile, in song: UUID) -> SongPart? {
+        let namesakes: [Entry] = namesakes(of: file, in: song)
+        let chosen: Entry? = namesakes.filter { entry in entry.choice != nil && entry.kind == file.kind }
+            .max { first, second in first.choice ?? .min < second.choice ?? .min }
+        if let part: SongPart = chosen?.part {
+            return part
+        }
+        let hasNameOfScore: Bool = namesakes.contains { entry in entry.part == .score }
+        return hasNameOfScore && file.kind == .audio ? nil : file.namedPart
+    }
+
+    /// Returns when somebody chose the files that a song uses, for the parts for which that happened.
+    func choices(of song: UUID) -> [SongPart: Int] {
+        files(of: song).values.filter { entry in !entry.isReplaced && entry.lastReadSecond != nil }
+            .reduce(into: [:]) { choices, entry in
+                if let part: SongPart = entry.part, let choice: Int = entry.choice {
+                    choices[part] = max(choice, choices[part] ?? .min)
+                }
+            }
+    }
+
+    /// Returns when somebody chose a file for a part of a song, or nothing if only its name says the part.
+    ///
+    /// A later export in another format goes on with the choice.
+    func choice(of file: FolderFile, for part: SongPart, in song: UUID) -> Int? {
+        let entry: Entry? = entries[file.place]
+        let own: Int? = entry?.part == part && entry?.song == song ? entry?.choice : nil
+        let inherited: Int? = namesakes(of: file, in: song)
+            .compactMap { entry in entry.part == part ? entry.choice : nil }
+            .filter { second in second < file.version.second }
+            .max()
+        return own ?? inherited
+    }
+
+    /// Tells whether a song left a file because somebody chose another one for its part.
+    ///
+    /// A music program exports all files of a song again, in any order. So a new version of such a file says nothing.
+    func isOutdone(_ file: FolderFile, for part: SongPart, in song: UUID) -> Bool {
+        let chosen: [FilePlace] = files(of: song)
+            .filter { _, entry in entry.part == part && entry.choice != nil && !entry.isReplaced }
+            .filter { _, entry in entry.lastReadSecond != nil }
+            .map(\.key)
+        return !chosen.isEmpty && !chosen.contains(where: file.place.isNamesake) && isLeft(file, in: song)
+    }
+
+    /// Tells whether a song left a file for another one, also if it now comes in another format.
+    private func isLeft(_ file: FolderFile, in song: UUID) -> Bool {
+        if let entry: Entry = entries[file.place], entry.song == song {
+            return entry.isReplaced
+        }
+        let earlier: [Entry] = namesakes(of: file, in: song).filter { entry in entry.kind == file.kind }
+        return !earlier.isEmpty && earlier.allSatisfy(\.isReplaced)
+    }
+
+    /// Finds what a song took from files in the same folder with exactly the same name.
+    private func namesakes(of file: FolderFile, in song: UUID) -> [Entry] {
+        entries.filter { place, entry in entry.song == song && place.isNamesake(of: file.place) }
+            .map(\.value)
+    }
+}

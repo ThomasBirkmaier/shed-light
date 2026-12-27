@@ -1,4 +1,5 @@
 import PracticeCore
+import SongFolder
 import SwiftUI
 
 /// The library with everything that it leads to.
@@ -62,8 +63,8 @@ struct LibraryScreen: View {
         case .drumMap(let id):
             DrumMapScreen(app: app, song: id.flatMap(library.song))
 
-        case .folder:
-            SongFolderScreen(app: app)
+        case .folder(let place):
+            folderPage(about: place)
 
         case .licenses:
             LicensesScreen()
@@ -102,6 +103,16 @@ struct LibraryScreen: View {
 
         default:
             EmptyView()
+        }
+    }
+
+    /// Creates the page about the folder in iCloud Drive, or about one of its files.
+    @ViewBuilder
+    private func folderPage(about place: FilePlace?) -> some View {
+        if let place: FilePlace {
+            UnplacedFileScreen(app: app, place: place)
+        } else {
+            SongFolderScreen(app: app)
         }
     }
 }

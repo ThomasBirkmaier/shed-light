@@ -19,6 +19,12 @@ final class FolderKeeper {
     private(set) var state: State = .unknown
     /// The files that are not in the library, with the reasons.
     private(set) var waiting: [WaitingFile] = []
+    /// The files that belong to no song for sure.
+    private(set) var unplaced: [FolderFile] = []
+    /// The files that the drummer can give to a song: those without one, and those that their song does not use.
+    private(set) var choosable: [FolderFile] = []
+    /// The most likely songs of these files.
+    private(set) var suggestions: [SongChange] = []
     /// Why the last look did not bring everything into the library, or nothing if it did.
     private(set) var problem: String?
 
@@ -42,6 +48,9 @@ final class FolderKeeper {
     func loseFolder() {
         state = .missing
         waiting = []
+        unplaced = []
+        choosable = []
+        suggestions = []
     }
 
     /// Takes everything into the library that is new in the folder, as soon as no song plays.
@@ -54,7 +63,7 @@ final class FolderKeeper {
         lastLook = look
         isLookNew = true
         let plan: FolderPlan = intake.plan(for: look)
-        waiting = plan.waiting
+        show(plan)
         if work == nil {
             work = Task { await workThroughLooks() }
         }
@@ -78,7 +87,17 @@ final class FolderKeeper {
     func leaveOut(_ song: LibrarySong.ID) async {
         if let lastLook: FolderLook {
             await attempt { try intake.leaveOut(song, in: lastLook) }
-            waiting = intake.plan(for: lastLook).waiting
+            show(intake.plan(for: lastLook))
+        }
+    }
+
+    /// Hands files to a song as the drummer decided, as soon as no song plays.
+    ///
+    /// - Parameter decision: The files with their parts and the song.
+    func take(_ decision: SongChange) async {
+        intake.decide(decision)
+        if let lastLook: FolderLook {
+            await take(lastLook)
         }
     }
 
@@ -110,15 +129,42 @@ final class FolderKeeper {
         var tried: Set<SongChange> = []
         while let change: SongChange = await nextChange(in: look, besides: tried) {
             tried.insert(change)
-            await attempt { try await intake.take(change, of: look) }
+            await attempt { try await take(change, of: look) }
+            // A decision that is done must not lead to a second song.
+            intake.leaveDoneDecisions(in: look)
         }
         guard !isLookNew else {
             // The newer look comes next, and its files already stand on the screen.
             return
         }
         let plan: FolderPlan = intake.plan(for: look)
-        waiting = plan.waiting
+        show(plan)
         await attempt { try intake.leaveNeedlessFiles(in: plan, of: look) }
+        await attempt { suggestions = try await intake.suggestions(for: look) { isLookNew } }
+        // Listening takes long, so the drummer can have answered in the meantime.
+        show(intake.plan(for: lastLook ?? look))
+    }
+
+    /// Takes a change, and gives up what the drummer decided about its files if it fails for good.
+    private func take(_ change: SongChange, of look: FolderLook) async throws {
+        do {
+            try await intake.take(change, of: look)
+        } catch let error where !(error is FolderError) {
+            intake.giveUp(change.files.values, because: ErrorWords.text(for: error))
+            throw error
+        }
+    }
+
+    /// Shows which files are not in the library, and forgets the decisions that need nothing more.
+    private func show(_ plan: FolderPlan) {
+        intake.decisions = plan.decisions
+        waiting = plan.waiting
+        unplaced = plan.unplaced
+        choosable = plan.choosable
+        // A file that has changed or found its song needs another suggestion or none.
+        suggestions.removeAll { suggestion in
+            !suggestion.files.values.allSatisfy(plan.unplaced.contains) || !intake.knowsSong(of: suggestion)
+        }
     }
 
     /// Waits until no song plays and finds the next change, or returns nothing if a newer look has to come first.
@@ -128,7 +174,7 @@ final class FolderKeeper {
     private func nextChange(in look: FolderLook, besides tried: Set<SongChange>) async -> SongChange? {
         for isListening: Bool in [false, true] {
             if isListening {
-                await attempt { try await intake.listen(to: look) }
+                await attempt { try await intake.listen(to: look) { isLookNew } }
             }
             await intake.waitForPause()
             if isLookNew {

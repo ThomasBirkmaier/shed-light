@@ -33,4 +33,9 @@ public struct FilePlace: Hashable, Sendable {
 
     /// Tells whether a place comes before another one in a list, so that every run has the same order.
     static func areInOrder(_ first: Self, _ second: Self) -> Bool { first.path < second.path }
+
+    /// Tells whether another file in the same folder has exactly the same name, whatever its extension says.
+    func isNamesake(of other: Self) -> Bool {
+        folder == other.folder && name.lowercased() == other.name.lowercased()
+    }
 }

@@ -25,7 +25,9 @@ public struct RecordingFacts: Hashable, Sendable {
     /// Tells whether two recordings can come from the same song: a music program gives all of them the same length and
     /// the same title.
     func isOfSameSong(as other: Self) -> Bool {
-        abs(duration - other.duration) <= Self.tolerance
-            && (title == nil || other.title == nil || title == other.title)
+        isAsLong(as: other.duration) && (title == nil || other.title == nil || title == other.title)
     }
+
+    /// Tells whether the recording can come from a song with a length in seconds.
+    func isAsLong(as other: Double) -> Bool { abs(duration - other) <= Self.tolerance }
 }
