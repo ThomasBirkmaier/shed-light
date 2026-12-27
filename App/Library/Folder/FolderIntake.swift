@@ -14,6 +14,8 @@ final class FolderIntake {
     private(set) var memory: FolderMemory
     /// What the app heard in the recordings whose names do not say which song they belong to.
     var heard: [Comparison: RecordingFacts] = [:]
+    /// What the recordings of a song have in common if their names do not say what each one holds.
+    var compared: [SongGroup: HeardRecordings] = [:]
     /// The songs that the app found by listening.
     var matches: [SongChange] = []
     /// What the drummer decided about files that the app cannot place for sure.

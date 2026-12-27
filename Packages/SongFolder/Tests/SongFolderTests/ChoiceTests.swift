@@ -32,17 +32,16 @@ struct ChoiceTests {
     @Test("[SR-9930eb/AK-cfnf] keeps the recording without drums, also beside one of everything")
     mutating func keepsBandWithoutDrums() throws {
         try folder.write("Inst.mid", "Moon Drums.mp3", "Moon wo Drums.mp3", "Moon.mp3")
-        let puzzle: PuzzlingFiles = try #require(folder.plan.puzzles.first)
-        var facts: [FolderFile: RecordingFacts] = [:]
-        for file: FolderFile in puzzle.recordings {
-            let scores: [FolderFile] = file.place.name == "Moon wo Drums" ? [] : puzzle.scores
-            facts[file] = RecordingFacts(duration: 200, title: nil, scores: Set(scores))
-        }
         let finder: SuggestionFinder = .init(songs: [], facts: [:])
         let suggestion: SongChange = try #require(finder.suggestions(for: folder.plan.unplaced).first)
 
         var listening: TestFolder = folder
-        listening.matches = puzzle.matches(by: facts)
+        try listening.listen(
+            to: [
+                "Moon.mp3": Sound(scores: ["Inst.mid"], parts: ["Moon Drums.mp3", "Moon wo Drums.mp3"]),
+                "Moon Drums.mp3": Sound(scores: ["Inst.mid"]), "Moon wo Drums.mp3": Sound()
+            ]
+        )
         folder.decide(suggestion)
 
         for var other: TestFolder in [folder, listening] {

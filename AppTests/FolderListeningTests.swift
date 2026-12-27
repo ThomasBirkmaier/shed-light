@@ -49,6 +49,41 @@ struct FolderListeningTests {
         #expect(cloud.keeper.waiting.isEmpty)
     }
 
+    @Test("[SR-93c4a4/AK-htkm] takes the drums and the song without them, and leaves the whole song aside")
+    func leavesMixAside() async throws {
+        let work: WorkFolder = try .init()
+        let parts: PartFiles = try work.writeParts()
+        try cloud.put(parts.score, as: "Notes.mid")
+        try cloud.put(parts.mix, as: "Take 1.wav")
+        try cloud.put(parts.drums, as: "Take 2.wav")
+        try cloud.put(parts.band, as: "Take 3.wav")
+
+        try await cloud.sync()
+
+        let song: LibrarySong = try #require(cloud.songs.first)
+        #expect(cloud.songs.map(\.title) == ["Take 3"])
+        #expect(cloud.shelf.hasDrumRecording(song.id))
+        #expect(cloud.keeper.waiting.map(\.place.path) == ["Take 1.wav"])
+        #expect(cloud.keeper.waiting.map(\.reason) == [.surplus])
+        #expect(cloud.keeper.unplaced.isEmpty)
+    }
+
+    @Test("[SR-93c4a4/AK-mx7d] takes no recording of everything for the drums, whatever its name says")
+    func takesNoMixForDrums() async throws {
+        let work: WorkFolder = try .init()
+        let parts: PartFiles = try work.writeParts()
+        try cloud.put(parts.score, as: "Notes.mid")
+        try cloud.put(parts.mix, as: "Song Drums.wav")
+        try cloud.put(parts.band, as: "Take 3.wav")
+
+        try await cloud.sync()
+
+        let song: LibrarySong = try #require(cloud.songs.first)
+        #expect(cloud.songs.count == 1)
+        #expect(!cloud.shelf.hasDrumRecording(song.id))
+        #expect(cloud.keeper.waiting.map(\.place.path) == ["Song Drums.wav"])
+    }
+
     @Test("[SR-93c4a4/AK-t8wt] listens to each recording once")
     func listensOnce() async throws {
         try cloud.writeStrokes(on: Self.day, to: "first.mid", "Day.wav", "Copy.wav")
@@ -58,8 +93,8 @@ struct FolderListeningTests {
         for _: Int in 0..<2 {
             await cloud.keeper.take(try await cloud.look { copies += 1 })
             await cloud.keeper.finish()
-            // The app copies both MIDI files with each recording.
-            #expect(copies == 2 + 2 + 2)
+            // The app copies both MIDI files with each recording, and then those of the first song together.
+            #expect(copies == 2 * (1 + 2) + 1 + 2)
         }
 
         #expect(cloud.songs.isEmpty)

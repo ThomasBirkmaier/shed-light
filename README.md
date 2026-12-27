@@ -18,10 +18,11 @@ of a song straight into it, and the song comes into the open app by itself, as
 soon as iCloud has brought the files to the iPhone. After a change, export it
 again under the same names: the app takes the new version and keeps your loops.
 Files with the same name belong together. If the names do not fit, the app
-listens in which recording the strokes of a MIDI file sound. Title, album and
-track come from the tags of the recording, and a folder that you make in there
-becomes an album. iOS gives a closed app no certain moment for such work, so the
-app catches up when you open it. A song never goes away because its files do.
+listens in which recording the strokes of a MIDI file sound, and whether it holds
+the drums alone or the whole song. Title, album and track come from the tags of
+the recording, and a folder that you make in there becomes an album. iOS gives a
+closed app no certain moment for such work, so the app catches up when you open
+it. A song never goes away because its files do.
 
 Export from Logic Pro like this:
 
