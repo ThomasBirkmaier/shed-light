@@ -1,0 +1,604 @@
+/* The look of the app: a quiet ground, true greys, and color only for the drums. */
+:root {
+  --ground: light-dark(#f8f8f8, #060606);
+  --ink: light-dark(#111111, #f3f3f3);
+  --muted: light-dark(#666666, #9a9a9a);
+  --hairline: light-dark(#dadada, #2c2c2c);
+  --rim: light-dark(#111111, #3d3d3f);
+  --edge: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --gap: clamp(92px, 11vw, 160px);
+
+  color-scheme: light dark;
+  scroll-behavior: smooth;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 17px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+  overflow-x: clip;
+  padding-bottom: env(safe-area-inset-bottom);
+  text-size-adjust: 100%;
+}
+
+img {
+  display: block;
+  height: auto;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--muted);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+a:hover {
+  text-decoration-color: currentcolor;
+}
+
+:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+h1,
+h2 {
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(38px, 5.2vw, 66px);
+}
+
+h2 {
+  font-size: clamp(29px, 3.3vw, 44px);
+}
+
+h1 span,
+h2 span {
+  display: block;
+}
+
+.title h1 {
+  white-space: nowrap;
+}
+
+p,
+dd,
+li {
+  text-wrap: pretty;
+}
+
+.page {
+  margin-inline: auto;
+  max-width: 1160px;
+  padding-inline: var(--edge);
+}
+
+/* The first screen */
+.top {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding-block: 18px;
+}
+
+.name {
+  align-items: center;
+  display: flex;
+  font-weight: 600;
+  gap: 10px;
+}
+
+.name img {
+  border-radius: 23%;
+}
+
+.top a {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.title {
+  align-items: end;
+  display: grid;
+  gap: 16px clamp(24px, 5vw, 80px);
+  grid-template-columns: auto minmax(200px, 400px);
+  justify-content: space-between;
+  margin-top: clamp(14px, 3vh, 40px);
+}
+
+.lead {
+  color: var(--muted);
+  padding-bottom: 0.5em;
+}
+
+.lead span {
+  color: var(--ink);
+}
+
+.phone {
+  --width: min(100vw - 2 * var(--edge), 1120px, max(620px, (100svh - 340px) * 2.17));
+
+  aspect-ratio: 956 / 440;
+  background: #000000;
+  border-radius: calc(var(--width) * 0.074);
+  box-shadow: 0 0 0 1.5px var(--rim);
+  margin: clamp(20px, 4vh, 44px) auto 0;
+  padding: calc(var(--width) * 0.0095);
+  position: relative;
+  width: var(--width);
+}
+
+.phone img,
+.phone canvas {
+  border-radius: calc(var(--width) * 0.065);
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.phone canvas {
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.phone [hidden] {
+  display: none;
+}
+
+/* The steps. The line of the loop lies over the one that runs. */
+.steps {
+  display: grid;
+  gap: 0 20px;
+  grid-template-columns: repeat(5, 1fr);
+  margin-top: clamp(18px, 3vh, 34px);
+}
+
+.steps label {
+  border-top: 1px solid var(--hairline);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1.42;
+  padding: 13px 0 8px;
+  position: relative;
+}
+
+.steps label::before {
+  background: var(--ink);
+  border-radius: 2px;
+  content: "";
+  height: 3px;
+  left: 0;
+  position: absolute;
+  top: -2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+  width: 100%;
+}
+
+.steps label:has(:checked)::before {
+  transform: none;
+}
+
+.steps b {
+  color: var(--ink);
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 2px;
+}
+
+.steps input {
+  appearance: none;
+  inset: 0;
+  opacity: 0;
+  position: absolute;
+}
+
+.steps label:has(:focus-visible) {
+  border-radius: 4px;
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 15px;
+  margin-top: 22px;
+}
+
+.hint button {
+  background: none;
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  padding: 10px 6px;
+  text-decoration: underline;
+  text-decoration-color: var(--muted);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* What follows */
+.hand,
+.songs {
+  align-items: center;
+  display: grid;
+  gap: 40px clamp(40px, 9vw, 130px);
+  margin-top: var(--gap);
+}
+
+.hand {
+  grid-template-columns: 1fr minmax(240px, 330px);
+}
+
+.songs {
+  grid-template-columns: minmax(240px, 330px) 1fr;
+}
+
+.upright img {
+  background: #000000;
+  border-radius: 13.6% / 6.9%;
+  box-shadow: 0 0 0 1.5px var(--rim);
+  padding: 2%;
+}
+
+.songs .upright img {
+  border-radius: 13.6% / 6.4%;
+}
+
+dl {
+  border-bottom: 1px solid var(--hairline);
+  margin-top: 34px;
+}
+
+dl div {
+  border-top: 1px solid var(--hairline);
+  display: grid;
+  gap: 2px 24px;
+  grid-template-columns: 11.5em 1fr;
+  padding-block: 15px;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd,
+.notes > p,
+.songs p,
+.songs li,
+.get p {
+  color: var(--muted);
+}
+
+.notes {
+  margin-top: var(--gap);
+}
+
+.notes > p {
+  margin-top: 12px;
+  max-width: 35em;
+}
+
+.notes ul {
+  display: grid;
+  gap: 36px clamp(18px, 2.6vw, 36px);
+  grid-template-columns: repeat(4, 1fr);
+  list-style: none;
+  margin-top: 40px;
+  padding: 0;
+}
+
+.notes img {
+  width: 100%;
+}
+
+.notes b {
+  display: block;
+  font-weight: 600;
+  margin-top: 12px;
+  padding-left: 16%;
+}
+
+.songs p {
+  margin-top: 14px;
+  max-width: 34em;
+}
+
+.songs ul {
+  border-bottom: 1px solid var(--hairline);
+  list-style: none;
+  margin-top: 30px;
+  padding: 0;
+}
+
+.songs li {
+  border-top: 1px solid var(--hairline);
+  padding-block: 14px;
+}
+
+.grade {
+  align-items: end;
+  display: grid;
+  gap: 20px clamp(40px, 9vw, 130px);
+  grid-template-columns: 1fr minmax(280px, 400px);
+  margin-top: var(--gap);
+}
+
+.grade h2 {
+  font-size: clamp(38px, 6.6vw, 88px);
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.grade p + p {
+  color: var(--muted);
+  margin-top: 10px;
+}
+
+/* The way to the App Store as the song below the notes: the stick stands where it is now. */
+.get {
+  align-items: start;
+  display: grid;
+  gap: 28px clamp(40px, 9vw, 130px);
+  grid-template-columns: 1fr minmax(0, 640px);
+  margin-top: var(--gap);
+}
+
+.get p {
+  margin-top: 8px;
+}
+
+.get ol {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: 5fr 3fr 4fr;
+  list-style: none;
+  padding: 0;
+}
+
+.get li {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.35;
+  position: relative;
+}
+
+.get li::before {
+  background: light-dark(#eeeeee, #141414);
+  content: "";
+  display: block;
+  height: 44px;
+  margin-bottom: 10px;
+}
+
+.get li:first-child::before {
+  background: light-dark(#dddddd, #2a2a2a);
+}
+
+.get li[aria-current]::before {
+  background: linear-gradient(90deg, light-dark(#dddddd, #2a2a2a) 38%, light-dark(#eeeeee, #141414) 38%);
+}
+
+.get li[aria-current]::after {
+  background: radial-gradient(ellipse 3.6px 5.6px at 50% 5.6px, var(--ink) 97%, transparent) , linear-gradient(var(--ink), var(--ink)) 50% 6px / 2px 100% no-repeat;
+  content: "";
+  height: 60px;
+  left: calc(38% - 4px);
+  position: absolute;
+  top: -12px;
+  width: 8px;
+}
+
+.get b {
+  color: var(--ink);
+  display: block;
+  font-weight: 600;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 15px;
+  gap: 4px 28px;
+  margin-top: var(--gap);
+  padding-block: 0 44px;
+}
+
+footer a {
+  color: var(--muted);
+  padding-block: 8px;
+}
+
+/* Text alone, such as the privacy policy */
+.text {
+  max-width: 720px;
+}
+
+.text h1 {
+  font-size: clamp(34px, 5vw, 52px);
+  margin-top: 40px;
+}
+
+.text h2 {
+  font-size: 21px;
+  letter-spacing: -0.015em;
+  margin-top: 36px;
+}
+
+.text p {
+  margin-top: 10px;
+}
+
+@media (max-width: 1000px) {
+  .notes ul {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 759px) {
+  .title,
+  .hand,
+  .songs,
+  .grade,
+  .get {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .top {
+    padding-block: 12px;
+  }
+
+  .title h1 {
+    font-size: clamp(27px, 8.9vw, 60px);
+  }
+
+  .title {
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .hero {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .phone {
+    --width: min(100vw - 2 * var(--edge), 420px);
+
+    aspect-ratio: 440 / 860;
+    border-radius: calc(var(--width) * 0.155);
+    margin-top: 12px;
+    order: 2;
+    padding: calc(var(--width) * 0.02);
+  }
+
+  .phone img,
+  .phone canvas {
+    border-radius: calc(var(--width) * 0.137);
+  }
+
+  /* One step at a time, above the phone, so that both are in sight. */
+  .steps {
+    gap: 0 6px;
+    margin-top: 18px;
+    min-height: 92px;
+    order: 1;
+    position: relative;
+    width: 100%;
+  }
+
+  .steps label {
+    padding: 0;
+    position: static;
+  }
+
+  .steps label::before {
+    height: 3px;
+    position: relative;
+    display: block;
+  }
+
+  .steps label > * {
+    left: var(--edge);
+    opacity: 0;
+    position: absolute;
+    right: var(--edge);
+    visibility: hidden;
+  }
+
+  .steps b {
+    top: 12px;
+  }
+
+  .steps span {
+    top: 37px;
+  }
+
+  .steps label:has(:checked) > * {
+    opacity: 1;
+    transition: opacity 0.3s;
+    visibility: visible;
+  }
+
+  .steps label > input {
+    height: 44px;
+    inset: auto;
+    opacity: 0;
+    visibility: visible;
+    width: calc((100% - 2 * var(--edge) - 24px) / 5);
+    margin-top: -20px;
+  }
+
+  .steps span {
+    text-wrap: balance;
+  }
+
+  .hint {
+    order: 3;
+    width: 100%;
+  }
+
+  .hand .upright {
+    width: 100%;
+  }
+
+  .hand .upright img {
+    border-radius: 7.4% / 15.6%;
+    padding: 1%;
+  }
+
+  .songs .upright {
+    justify-self: center;
+    width: min(300px, 82%);
+  }
+
+  .songs .upright {
+    order: 2;
+  }
+
+  dl div {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .notes ul {
+    gap: 30px 14px;
+  }
+
+  .notes b {
+    font-size: 15px;
+    margin-top: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+
+  .steps label::before,
+  .steps label > * {
+    transition: none;
+  }
+}
