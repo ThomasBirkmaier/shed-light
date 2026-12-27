@@ -24,6 +24,10 @@ acceptance-criteria:
     text: Given a song whose recording the drummer has renamed from "Song" to "Song Drums", when a new recording "Song" comes, then the song gets this one for the band and the renamed one for the drums.
   - key: m7n2
     text: Given a song that has its own MIDI file instead of the one it had before, when a recording with the name of the old MIDI file comes, then the library gets a second song with these two files.
+  - key: k9t9
+    text: Given a recording that a song has left for another one, when the drummer exports it anew and its name belongs to another song by now, then only this other song gets it.
+  - key: bszq
+    text: Given a MIDI file "Song Drums" and the recordings "Song" and "Song Drums", when they come in any order, then the last one becomes the drums of the song.
 verification-method: test
 derives-from:
   - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }

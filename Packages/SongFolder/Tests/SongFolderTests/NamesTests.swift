@@ -69,6 +69,48 @@ struct NamesTests {
         #expect(folder.waiting.isEmpty)
     }
 
+    @Test("[SR-fbbd81/AK-k9t9] gives a recording that a song has left to the song with its name")
+    func freesDrums() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Moon.mid", "Moon.mp3", "Song.mid", "Song.mp3", "Song Drums.mp3")
+        folder.sync()
+        try folder.move("Song Drums.mp3", to: "Moon Drums.mp3")
+        _ = folder.follow()
+        try folder.write("Song Drums.mp3")
+        folder.sync()
+
+        try folder.write("Moon.mid", "Moon.mp3", "Moon Drums.mp3")
+        folder.sync()
+
+        #expect(
+            folder.songs == [
+                ["Moon.mid", "Moon.mp3", "Moon Drums.mp3"], ["Song.mid", "Song.mp3", "Song Drums.mp3"]
+            ]
+        )
+    }
+
+    @Test(
+        "[SR-fbbd81/AK-bszq] finds the drums beside a MIDI file with their name in any order",
+        arguments: [
+            [["Song Drums.mid", "Song.mp3", "Song Drums.mp3"]],
+            [["Song Drums.mid", "Song.mp3"], ["Song Drums.mp3"]],
+            [["Song Drums.mid", "Song Drums.mp3"], ["Song.mp3"]]
+        ]
+    )
+    func findsDrumsBesideTheirScore(steps: [[String]]) throws {
+        var folder: TestFolder = .init()
+        for paths: [String] in steps {
+            for path: String in paths {
+                try folder.write(path)
+            }
+            folder.sync()
+        }
+        folder.sync()
+
+        #expect(folder.songs == [["Song Drums.mid", "Song.mp3", "Song Drums.mp3"]])
+        #expect(folder.waiting.isEmpty)
+    }
+
     @Test("[SR-05a410/AK-v9hz] leaves the files out that a deleted song did not use")
     func leavesNeedlessFiles() throws {
         var folder: TestFolder = .init()

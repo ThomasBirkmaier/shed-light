@@ -33,6 +33,17 @@ struct NewSongTests {
         #expect(folder.waiting == ["Song wo click.mp3": .surplus])
     }
 
+    @Test("[SR-0cb152/AK-hd97] takes no recording of everything for the drums beside a playback")
+    func leavesMixBesidePlayback() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Song/Song.mid", "Song/Song.mp3", "Song/Playback.mp3")
+        folder.sync()
+
+        #expect(folder.songs == [["Song/Song.mid", "Song/Playback.mp3", nil]])
+        #expect(folder.waiting == ["Song/Song.mp3": .surplus])
+        #expect(folder.sync() == 0)
+    }
+
     @Test("[SR-0cb152/AK-nwbr] makes a song of each folder in an album")
     func takesFolders() throws {
         var folder: TestFolder = .init()
