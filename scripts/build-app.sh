@@ -45,6 +45,13 @@ build_for_simulator() {
     build build-for-testing -destination "platform=iOS Simulator,id=${simulator}"
 }
 
+# Runs the tests of one target in the simulator and keeps their results.
+run_tests() {
+    build test-without-building -destination "platform=iOS Simulator,id=${simulator}" \
+        -only-testing:"$1" -resultBundlePath "${folder}/$1.xcresult" \
+        -test-timeouts-enabled YES -default-test-execution-time-allowance 180
+}
+
 # Runs the rules of SwiftLint that need the types of the last build.
 #
 # SwiftLint repeats each call of the compiler inside its own process and crashes
@@ -77,9 +84,11 @@ case "$1" in
         # it runs out of time, and a build next to it takes much longer.
         echo "Starting a new simulator"
         xcrun simctl bootstatus "${simulator}" -b > "${folder}/start.log"
-        build test-without-building -destination "platform=iOS Simulator,id=${simulator}" \
-            -resultBundlePath "${folder}/Tests.xcresult" \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 180
+        # The tests of the app run inside of it. When those of the interface follow in
+        # the same call, their first start of the app hangs now and then until it runs
+        # out of time, probably because Xcode still ends the app from before.
+        run_tests AppTests
+        run_tests AppUITests
         ;;
     analyze)
         [[ $# -eq 2 ]] || usage
