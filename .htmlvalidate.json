@@ -1,0 +1,17 @@
+{
+  "root": true,
+  "extends": [
+    "html-validate:standard",
+    "html-validate:recommended",
+    "html-validate:a11y",
+    "html-validate:document"
+  ],
+  "rules": {
+    "require-sri": [
+      "error",
+      {
+        "target": "crossorigin"
+      }
+    ]
+  }
+}

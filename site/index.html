@@ -40,7 +40,7 @@
 
   <!-- The app itself, as js/app.js draws it. Without a script, the picture stays. -->
   <div class="phone" id="phone">
-    <picture>
+    <picture id="picture">
       <source srcset="pictures/upright-dark.webp" media="(max-width: 759px) and (prefers-color-scheme: dark)" width="880" height="1720">
       <source srcset="pictures/upright-light.webp" media="(max-width: 759px)" width="880" height="1720">
       <source srcset="pictures/wide-dark.webp" media="(prefers-color-scheme: dark)" width="1912" height="880">
@@ -49,13 +49,14 @@
     <canvas id="screen" aria-hidden="true" hidden></canvas>
   </div>
 
-  <form class="page steps" aria-label="How to practice a fill">
-    <label><input type="radio" name="step" value="0" autocomplete="off" checked><b>Play the song</b> <span>The notes show what your headphones play, over Bluetooth too.</span></label>
-    <label><input type="radio" name="step" value="1" autocomplete="off"><b>Mark the fill</b> <span>Draw over its bars, with a run-up. They repeat without a gap.</span></label>
-    <label><input type="radio" name="step" value="2" autocomplete="off"><b>Slow it down</b> <span>Drag the tempo while it plays. The pitch stays.</span></label>
-    <label><input type="radio" name="step" value="3" autocomplete="off"><b>Mute the band</b> <span>Only the drums and the click are left.</span></label>
-    <label><input type="radio" name="step" value="4" autocomplete="off"><b>Back into the song</b> <span>Loop the whole verse. Then let it go on.</span></label>
-  </form>
+  <fieldset class="page steps">
+    <legend>How to practice a fill</legend>
+    <label><input type="radio" name="step" value="0" checked><b>Play the song</b> <span>The notes show what your headphones play, over Bluetooth too.</span></label>
+    <label><input type="radio" name="step" value="1"><b>Mark the fill</b> <span>Draw over its bars, with a run-up. They repeat without a gap.</span></label>
+    <label><input type="radio" name="step" value="2"><b>Slow it down</b> <span>Drag the tempo while it plays. The pitch stays.</span></label>
+    <label><input type="radio" name="step" value="3"><b>Mute the band</b> <span>Only the drums and the click are left.</span></label>
+    <label><input type="radio" name="step" value="4"><b>Back into the song</b> <span>Loop the whole verse. Then let it go on.</span></label>
+  </fieldset>
   <p class="page hint" id="hint" hidden>This iPhone works. Touch it. <button type="button" id="pause">Pause</button></p>
 </section>
 
@@ -111,7 +112,7 @@
   <h2 id="grade">It never grades you</h2>
   <div>
     <p>No score, no streak, no goal for today. You hear yourself when a fill sits.</p>
-    <p>No account, no ads, no tracking, no server. Your songs stay on your iPhone and in your own iCloud.</p>
+    <p class="more">No account, no ads, no tracking, no server. Your songs stay on your iPhone and in your own iCloud.</p>
   </div>
 </section>
 
@@ -128,7 +129,7 @@
 </section>
 </main>
 
-<footer class="page">
+<footer class="page foot">
   <a href="privacy.html">Privacy</a>
   <a href="https://github.com/ThomasBirkmaier/shed-loop">Source code</a>
   <a href="https://github.com/ThomasBirkmaier/shed-loop/issues">Support</a>
