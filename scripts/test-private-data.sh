@@ -73,6 +73,11 @@ nothing_private() {
     commit_file b.txt "/Users""/runner/work /Users""/Shared ~/Music uses: actions/checkout${AT}v7.0.1 a ${AT} b.test"
     commit_file c.xcconfig "${TEAM} ="
     commit_file Sources/MIDIFile.swift "let name = \"Song.mid\""
+    commit_file d.txt "support${AT}github.com git${AT}github.com:a/b.git icon${AT}2x.png"
+    commit_file Packages/A/third_party/b/b.h "Copyright ${ADDRESS}"
+    # This change stays on the computer.
+    printf '%s\n' "${ADDRESS}" > notes.txt
+    git stash --quiet
     expect "accepts a history without private data" 0 "" history
 }
 
@@ -118,6 +123,7 @@ other_branch() {
     commit_file a.txt "${HOME_FOLDER}/Music"
     git switch --quiet -
     expect_found "looks at every branch" "a.txt: the home folder of a Mac"
+    expect_found "says how to get out" "git branch --all --contains"
 }
 
 merge() {
@@ -141,6 +147,12 @@ lines_of_files() {
     start
     commit_file a.pbxproj "${TEAM} = ABCDE12345;"
     expect_found "refuses the team of an Apple account" "the team of an Apple account"
+    start
+    commit_file a.pbxproj "\"${TEAM}[sdk=iphoneos*]\" = ABCDE12345;"
+    expect_found "refuses the team for one kind of device" "the team of an Apple account"
+    start
+    commit_file Packages/A/third_party/b.h "${HOME_FOLDER}/b"
+    expect_found "looks at the files of a library" "b.h: the home folder of a Mac"
 }
 
 message_and_author() {
@@ -178,8 +190,8 @@ wrong_use() {
 }
 
 # Each case makes its own repository, so the order does not matter; a random one proves it.
-cases="$(shuf --echo files_of_songs lines_of_files merge message_and_author nothing_private \
-    other_branch plain_text removed_again renamed_file wrong_use)"
+cases="$(printf '%s\n' files_of_songs lines_of_files merge message_and_author \
+    nothing_private other_branch plain_text removed_again renamed_file wrong_use | sort -R)"
 for case in ${cases}; do
     "${case}"
 done

@@ -29,6 +29,18 @@ if [[ "${is_shallow}" != false ]]; then
     exit 2
 fi
 
-git -c core.quotePath=false log --all -m --format=fuller --raw --patch --unified=0 \
-    --no-color --no-ext-diff --no-textconv |
-    awk -f "${scripts}/private-data.awk"
+# A stash stays on this computer: a push never takes it along.
+status=0
+git -c core.quotePath=false log --exclude=refs/stash --all -m --format=fuller --raw \
+    --patch --unified=0 --no-color --no-ext-diff --no-textconv |
+    awk -f "${scripts}/private-data.awk" || status=$?
+if [[ "${status}" -eq 1 ]]; then
+    cat >&2 << 'HINT'
+
+The commit can belong to another branch: git branch --all --contains <commit>
+If it is private, rewrite or delete that branch. A further commit does not help.
+If it is harmless, add an exception with its reason to scripts/private-data.awk.
+If the branch is gone from GitHub, forget it here too: git fetch --prune
+HINT
+fi
+exit "${status}"

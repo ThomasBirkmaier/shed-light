@@ -21,11 +21,19 @@ function examine(place, text,    rest, found) {
     while (match(rest, /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z][A-Za-z]+/)) {
         found = tolower(substr(rest, RSTART, RLENGTH))
         rest = substr(rest, RSTART + RLENGTH)
-        # Nobody reads mail at these addresses: they stand in for the authors of commits
-        # and in examples.
-        if (found !~ /^noreply@(anthropic|github)\.com$/ &&
+        # These stand for no person:
+        # - the authors of commits, and GitHub, whose Dependabot signs with its address
+        # - examples
+        # - the user in the address of a repository, and the name of a picture for a finer
+        #   screen, which only look like an address
+        # - whatever a library names in its files: their copies stay unchanged, and the
+        #   library published it itself
+        if (found !~ /^(noreply@(anthropic|github)|support@github)\.com$/ &&
             found !~ /@users\.noreply\.github\.com$/ &&
-            found !~ /@example\.(com|net|org)$/) {
+            found !~ /@example\.(com|net|org)$/ &&
+            found !~ /^git@/ &&
+            found !~ /@[23]x\.(png|jpg|jpeg|pdf|heic|webp)$/ &&
+            place !~ /\/third_party\//) {
             report(place, "an e-mail address")
         }
     }
@@ -38,8 +46,9 @@ function examine(place, text,    rest, found) {
             report(place, "the home folder of a Mac")
         }
     }
-    # Xcode writes the team into the project as soon as somebody signs the app on a Mac.
-    if (text ~ /(DEVELOPMENT_TEAM[^=]*|DevelopmentTeam) *= *"?[A-Z0-9]/) {
+    # Xcode writes the team into the project as soon as somebody signs the app on a Mac. It
+    # can add in brackets for which device the team counts.
+    if (text ~ /(DEVELOPMENT_TEAM(\[[^]]*\])*"?|DevelopmentTeam) *= *"?[A-Z0-9]/) {
         report(place, "the team of an Apple account")
     }
 }

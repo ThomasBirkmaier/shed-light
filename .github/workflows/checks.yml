@@ -218,10 +218,11 @@ jobs:
         run: scripts/check-private-data.sh history
       - name: Refuse private data in the text of the pull request
         if: github.event_name == 'pull_request'
-        env:
-          TITLE: ${{ github.event.pull_request.title }}
-          TEXT: ${{ github.event.pull_request.body }}
-        run: printf '%s\n%s\n' "${TITLE}" "${TEXT}" | scripts/check-private-data.sh text
+        # The log shows every variable of a step, so the text comes from the file of the
+        # event.
+        run: >-
+          jq --raw-output '.pull_request | .title, .body // ""' "${GITHUB_EVENT_PATH}" |
+          scripts/check-private-data.sh text
 
   dependencies:
     name: Known vulnerabilities
