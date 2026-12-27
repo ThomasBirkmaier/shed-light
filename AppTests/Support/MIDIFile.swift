@@ -8,23 +8,30 @@ enum MIDIFile {
     private static let digits: Int = 2
     /// The number of digits of a number with four bytes.
     private static let longDigits: Int = 8
+    /// The number of digits of the length of a beat.
+    private static let tempoDigits: Int = 6
     /// The base of the digits.
     private static let base: Int = 16
+    /// The length of a beat in seconds at 120 beats per minute.
+    static let secondsPerBeat: Double = 0.5
+    private static let microsecondsPerSecond: Double = 1_000_000
 
     /// Returns the bytes of a file at 120 beats per minute in 4/4 with a stroke on each beat.
     static func bytes(bars: Int, keys: [UInt8]) -> [UInt8] {
-        bytes(bars: bars, keys: keys, rests: [])
+        bytes(bars: bars, keys: keys, rests: [], secondsPerBeat: secondsPerBeat)
     }
 
-    /// Returns the bytes of a file at 120 beats per minute in 4/4.
+    /// Returns the bytes of a file in 4/4.
     ///
     /// - Parameters:
     ///   - bars: The number of bars.
     ///   - keys: The keys of the first strokes; the kick takes all others.
     ///   - rests: The beats without a stroke, counted from 0.
+    ///   - secondsPerBeat: The length of a beat.
     /// - Returns: A file with one track and 96 ticks in a quarter note.
-    static func bytes(bars: Int, keys: [UInt8], rests: Set<Int>) -> [UInt8] {
-        let tempo: String = "00FF510307A120"
+    static func bytes(bars: Int, keys: [UInt8], rests: Set<Int>, secondsPerBeat: Double) -> [UInt8] {
+        let tempo: String =
+            "00FF5103" + text(Int(secondsPerBeat * microsecondsPerSecond), digits: tempoDigits)
         let meter: String = "00FF580404021808"
         let strokes: [String] = (0..<(bars * beats)).map { index in
             let key: String = text(Int(index < keys.count ? keys[index] : kick), digits: digits)

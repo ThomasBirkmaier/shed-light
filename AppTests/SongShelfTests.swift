@@ -119,7 +119,9 @@ struct SongShelfTests {
         let beats: Int = 4
         let rests: [Int] = Array(0..<beats) + WorkFolder.rests.map { beat in beat + beats }
         let midi: URL = try folder.write(
-            MIDIFile.bytes(bars: 9, keys: [], rests: Set(rests)),
+            MIDIFile.bytes(
+                bars: 9, keys: [], rests: Set(rests), secondsPerBeat: MIDIFile.secondsPerBeat
+            ),
             to: "Song.mid"
         )
         let (second, tray): (ImportDraft, ImportTray) = try await draft([midi], for: shelf)

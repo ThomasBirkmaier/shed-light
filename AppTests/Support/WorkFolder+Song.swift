@@ -26,7 +26,7 @@ extension WorkFolder {
     func writeParts() throws -> PartFiles {
         let bars: Int = 8
         let beatCount: Int = 32
-        let secondsPerBeat: Double = 0.5
+        let secondsPerBeat: Double = MIDIFile.secondsPerBeat
         let duration: Double = Double(beatCount) * secondsPerBeat
         let clicks: [Double] = (0..<beatCount)
             .filter { beat in !Self.rests.contains(beat) }
@@ -34,14 +34,17 @@ extension WorkFolder {
         let drums: [Int16] = WAVFile.samples(clicks: clicks, duration: duration)
         let band: [Int16] = WAVFile.samples(ofNoise: duration)
         return PartFiles(
-            score: try write(MIDIFile.bytes(bars: bars, keys: [], rests: Self.rests), to: "Parts/Score.mid"),
+            score: try write(
+                MIDIFile.bytes(bars: bars, keys: [], rests: Self.rests, secondsPerBeat: secondsPerBeat),
+                to: "Parts/Score.mid"
+            ),
             drums: try write(WAVFile.bytes(of: drums), to: "Parts/One.wav"),
             band: try write(WAVFile.bytes(of: band), to: "Parts/Two.wav"),
             mix: try write(WAVFile.bytes(of: zip(drums, band).map(+)), to: "Parts/Three.wav")
         )
     }
 
-    /// Writes a MIDI file and an audio file with a click for each stroke.
+    /// Writes a MIDI file at 120 beats per minute and an audio file with a click for each stroke.
     ///
     /// - Parameters:
     ///   - name: The name of both files.
@@ -49,14 +52,21 @@ extension WorkFolder {
     /// - Returns: The place of the files without their extensions.
     /// - Throws: An error that fails the test.
     func writeSong(_ name: String, lateBy delay: Double) throws -> URL {
+        try writeSong(name, lateBy: delay, secondsPerBeat: MIDIFile.secondsPerBeat)
+    }
+
+    /// Writes the same files in another tempo.
+    func writeSong(_ name: String, lateBy delay: Double, secondsPerBeat: Double) throws -> URL {
         let bars: Int = 8
         let beatCount: Int = 32
-        let secondsPerBeat: Double = 0.5
         let clicks: [Double] = (0..<beatCount)
             .filter { beat in !Self.rests.contains(beat) }
             .map { beat in Double(beat) * secondsPerBeat + delay }
         let duration: Double = .init(beatCount) * secondsPerBeat + delay
-        try write(MIDIFile.bytes(bars: bars, keys: [], rests: Self.rests), to: "\(name).mid")
+        try write(
+            MIDIFile.bytes(bars: bars, keys: [], rests: Self.rests, secondsPerBeat: secondsPerBeat),
+            to: "\(name).mid"
+        )
         try write(WAVFile.bytes(clicks: clicks, duration: duration), to: "\(name).wav")
         return url.appending(path: name)
     }

@@ -26,7 +26,7 @@ struct NewFileTests {
     /// Returns the song after a new MIDI file took the place of the old one.
     private static func replaced(_ session: PracticeSession, with song: Song) -> Song {
         var record = session.record
-        record.replaceFile(with: song)
+        record.follow(song, after: session.song)
         return PracticeSession(song: song, record: record, settings: .standard).song
     }
 
@@ -70,12 +70,16 @@ struct NewFileTests {
         #expect(Self.places(in: new) == Self.places(in: old.song))
     }
 
-    @Test("[SR-258566/AK-xbh8] keeps the sections when the song gets another tempo", arguments: [110, 130])
-    func otherTempo(tempo: Int) {
-        let old = Self.changed(Self.sketch.song(startingAt: 6)).after(.removeSectionStart(4))
+    @Test(
+        "[SR-258566/AK-xbh8] keeps the sections when the song gets another tempo",
+        arguments: [110, 130],
+        [3, 12]
+    )
+    func otherTempo(tempo: Int, emptyBars: Double) {
+        let old = Self.changed(Self.sketch.song(startingAt: emptyBars * 2)).after(.removeSectionStart(4))
         var sketch = Self.sketch
         sketch.tempos = [0: tempo]
-        let new = Self.replaced(old, with: sketch.song(startingAt: 720 / Double(tempo)))
+        let new = Self.replaced(old, with: sketch.song(startingAt: emptyBars * 240 / Double(tempo)))
 
         #expect(new.sections.map(\.name) == [nil, "Verse", "Quiet", "Chorus"])
         #expect(new.sections.map(\.bars) == old.song.sections.map(\.bars))
