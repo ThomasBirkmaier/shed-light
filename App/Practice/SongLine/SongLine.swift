@@ -11,6 +11,7 @@ struct SongLine: UIViewRepresentable {
         let view: SongLineView = .init(foot: foot)
         view.follow = { [model] in model.lineScene }
         view.handle = { [model] gesture in model.handle(gesture) }
+        view.touched = { [model] isTouched in model.setTouched(.songLine, isTouched) }
         view.released = { [model] in model.island.setOpen(false) }
         view.isAccessibilityElement = true
         view.accessibilityIdentifier = "songLine"

@@ -198,6 +198,29 @@ struct SoundLoaderTests {
         #expect(model.session.loopBars == (end == .cancel ? 0..<10 : 2..<4))
     }
 
+    @Test("[SR-6f5b71/AK-d0z1] leaves the notes to a finger that only rests or wants to tap")
+    func waitsForRestingFinger() async throws {
+        let model: PracticeModel = try await song.open()
+        let picture: UUID = model.pictureVersion
+        model.setTouched(.notes, true)
+        model.setTouched(.songLine, true)
+        try song.writeRecording(WAVFile.bytes(clicks: [1], duration: 20))
+        try song.load(for: model)
+
+        try await song.studio.finish()
+        #expect(model.session.song.practiceBars.count == 10)
+        #expect(model.pictureVersion == picture)
+
+        // A second finger, a pedal or the other hand must not take the notes away from the finger.
+        model.handle(.cancel)
+        model.send(.setTempo(beatsPerMinute: 90))
+        model.setTouched(.songLine, false)
+        #expect(model.pictureVersion == picture)
+
+        model.setTouched(.notes, false)
+        #expect(model.pictureVersion != picture)
+    }
+
     @Test("[SR-76200e/AK-s2mk] measures how loud a song is each time it opens")
     func measuresLoudness() async throws {
         // The gain belongs to recordings that the song no longer has.

@@ -50,6 +50,16 @@ final class PracticeModel {
     @ObservationIgnored private(set) var frames: FrameMeter = .init()
     /// The song as the picture shows it.
     @ObservationIgnored private var drawnSong: Song
+    /// The pictures of the song on which a finger lies.
+    ///
+    /// A new picture would lose the finger, so it waits.
+    @ObservationIgnored var touchedPictures: Set<TouchedPicture> = [] {
+        didSet {
+            if preview == nil {
+                showSong()
+            }
+        }
+    }
     /// Asks for the sound, because the drummer has started the song before a player was ready.
     @ObservationIgnored var soundMissing: () -> Void = {
         // Set by what gets the sound ready.
@@ -144,7 +154,6 @@ final class PracticeModel {
     func learn(_ change: (inout PracticeSession) -> Void) {
         let old: PracticeSession = session
         change(&session)
-        // A new picture would take the song from the finger. The next one comes when the finger leaves.
         if preview == nil {
             showSong()
         }
@@ -160,9 +169,9 @@ final class PracticeModel {
         }
     }
 
-    /// Draws the song anew if it no longer looks as in the picture.
+    /// Draws the song anew if it no longer looks as in the picture and no finger lies on it.
     private func showSong() {
-        if !session.song.looksLike(drawnSong) {
+        if touchedPictures.isEmpty, !session.song.looksLike(drawnSong) {
             drawnSong = session.song
             picture = SongPicture(session.song)
             pictureVersion = UUID()
@@ -227,13 +236,6 @@ final class PracticeModel {
         } else {
             togglePlayback()
         }
-    }
-
-    /// Starts the song where it stopped, or stops it; where nothing is left to play, it starts from the beginning.
-    func togglePlayback() {
-        endScrub()
-        let isAtEnd: Bool = !session.isPlaying && session.song.isOver(at: session.position)
-        send(isAtEnd ? .startOver : .togglePlayback)
     }
 
     /// Follows the player and returns what the notes show at a time on the clock of the display.

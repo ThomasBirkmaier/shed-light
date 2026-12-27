@@ -13,6 +13,7 @@ struct NotesStage: UIViewRepresentable {
             model.showed(frame)
         }
         view.handle = { [model] gesture in model.handle(gesture) }
+        view.touched = { [model] isTouched in model.setTouched(.notes, isTouched) }
         view.released = { [model] in model.island.setOpen(false) }
         view.isAccessibilityElement = true
         view.accessibilityIdentifier = "stage"
