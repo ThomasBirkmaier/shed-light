@@ -9,7 +9,8 @@ struct SongFolderHint: View {
     private var words: String {
         app.keeper?.state == .missing
             ? "With iCloud Drive turned on, ShedLoop takes songs from a folder of its own and keeps them up to date."
-            : "Put both into the folder ShedLoop in iCloud Drive. The song comes in by itself and stays up to date."
+            : "Put both into the folder \(CloudFolder.name) in iCloud Drive. The song comes in by itself and stays up "
+                + "to date."
     }
 
     var body: some View {

@@ -10,6 +10,9 @@ nonisolated struct CloudFolder: Sendable {
     /// The name of the container at Apple, which the property list and the entitlements of the app repeat.
     static let container: String = "iCloud.com.thomasbirkmaier.shedloop"
 
+    /// The name under which iCloud Drive shows the folder, which the property list of the app repeats.
+    static let name: String = "ShedLoop"
+
     /// The seconds between two searches, so that a phone without iCloud Drive has next to nothing to do.
     private static let searchPause: Int = 5
 
