@@ -45,6 +45,20 @@ final class PracticeScreenTests: CheckedTestCase {
         keepScreenshot(named: "Settings")
     }
 
+    /// `[SR-7cadcf/AK-vfxx]` `[SR-c5442e/AK-y6mt]` The settings offer the pages for support and for privacy.
+    @MainActor
+    func testOffersTheWebPages() {
+        let app = openApp(turnedTo: .portrait)
+
+        openSettings(of: app)
+
+        for title in ["Support", "Privacy policy"] {
+            // Nobody taps the rows here, because each of them leaves the app.
+            let row = app.descendants(matching: .any)[title].firstMatch
+            check(row.waitForExistence(timeout: patience), "The settings do not offer the page “\(title)”.")
+        }
+    }
+
     /// `[SR-3f77c2/AK-sb5c]` `[SR-f00c2c/AK-jwhw]` A new installation shows notes, and a tap on them starts the song.
     @MainActor
     func testPlaysAfterATap() {
