@@ -160,7 +160,7 @@ jobs:
           ' "${RUNNER_TEMP}/metamodel.json"
 
   secrets:
-    name: Secrets
+    name: Secrets and private data
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -212,6 +212,17 @@ jobs:
             > "${RUNNER_TEMP}/key-files.txt"
           cat "${RUNNER_TEMP}/key-files.txt"
           test ! -s "${RUNNER_TEMP}/key-files.txt"
+      - name: Test the check for private data
+        run: scripts/test-private-data.sh
+      - name: Refuse private data in any commit
+        run: scripts/check-private-data.sh history
+      - name: Refuse private data in the text of the pull request
+        if: github.event_name == 'pull_request'
+        # The log shows every variable of a step, so the text comes from the file of the
+        # event.
+        run: >-
+          jq --raw-output '.pull_request | .title, .body // ""' "${GITHUB_EVENT_PATH}" |
+          scripts/check-private-data.sh text
 
   dependencies:
     name: Known vulnerabilities
