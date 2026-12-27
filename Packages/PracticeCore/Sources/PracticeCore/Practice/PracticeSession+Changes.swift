@@ -14,6 +14,16 @@ extension PracticeSession {
         }
     }
 
+    /// Prepares a started round anew that waited for its sound, so that it has the count-in that the drummer wants now.
+    ///
+    /// Nothing may sound yet.
+    public mutating func renewStart() {
+        if isPlaying {
+            isCountingIn = true
+            _ = start(at: position)
+        }
+    }
+
     /// Changes the settings; the round that plays goes on as it is.
     mutating func setSettings(_ settings: PracticeSettings) -> PlaybackEffect {
         self.settings = settings

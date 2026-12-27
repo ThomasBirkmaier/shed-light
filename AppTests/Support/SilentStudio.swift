@@ -26,6 +26,9 @@ final class SilentStudio {
     /// The largest sample so far.
     private(set) var peak: Float = 0
 
+    /// The song that the player gave the engine in the place of the open one, or nothing if it did not.
+    var replacement: PracticeCore.Song? { player?.replacement }
+
     /// Creates an engine without a song.
     init(delay: TimeInterval) throws {
         engine = try Engine(sampleRate: Recording.sampleRate)
@@ -53,6 +56,22 @@ final class SilentStudio {
         return PracticeModel(title: "", session: session, player: next) { _ in
             // The tests keep nothing.
         }
+    }
+
+    /// Creates a steady click in place of the open song.
+    ///
+    /// - Parameter songBeatDuration: Tells how long the first beat of the open song lasts, in seconds.
+    /// - Returns: The click.
+    func makeMetronome(songBeatDuration: @escaping () -> TimeInterval) -> EngineMetronome {
+        EngineMetronome(
+            engine: engine,
+            ticksPerBeat: PracticeCore.Position.ticksPerQuarter,
+            songBeatDuration: songBeatDuration,
+            latency: { [delay] in delay },
+            prepare: { _ in
+                // The click may sound like that of the song.
+            }
+        )
     }
 
     /// Changes how loud everything is.

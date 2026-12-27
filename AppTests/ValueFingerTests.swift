@@ -82,11 +82,13 @@ struct ValueFingerTests {
         #expect(finger(at: [(8, 0), (28, 0.05), (29, 0.2), (27.5, 0.3), (28.5, 0.4)]).way == 20)
     }
 
-    @Test("[SR-efe3d4/AK-mym0] shows the loudness from the first touch until the finger leaves")
+    @Test("[SR-efe3d4/AK-mym0] shows the loudness until the finger leaves")
     func holdsValue() {
         let held: HeldValueModel = .init()
         #expect(held.part == nil)
 
+        held.touch(.level(.drums))
+        held.touch(.tempo)
         held.hold(.level(.drums))
         held.hold(.tempo)
         #expect(held.part == .drums)
@@ -97,5 +99,41 @@ struct ValueFingerTests {
         held.release(.level(.drums))
         #expect(held.value == nil)
         #expect(!held.isAnother(.song))
+    }
+
+    @Test("[SR-efe3d4/AK-mym0] shows the loudness of a second finger after the first one has left")
+    func followsSecondFinger() {
+        let held: HeldValueModel = .init()
+        held.touch(.level(.song))
+        held.hold(.level(.song))
+        held.touch(.level(.drums))
+        held.release(.level(.song))
+
+        held.touch(.level(.drums))
+        held.hold(.level(.drums))
+
+        #expect(held.isTouched)
+        #expect(held.value == .level(.drums))
+    }
+
+    @Test("[SR-efe3d4/AK-dtwr] keeps the large number as it is while a finger only taps")
+    func ignoresTap() {
+        let held: HeldValueModel = .init()
+
+        held.touch(.level(.song))
+        #expect(held.isTouched)
+        #expect(held.value == nil && !held.isAnother(.drums))
+
+        held.release(.level(.song))
+        #expect(!held.isTouched)
+        held.hold(.level(.song))
+        #expect(held.value == nil)
+    }
+
+    @Test("[SR-efe3d4/AK-mym0] tells a finger that rests from one that moves")
+    func knowsRest() {
+        #expect(finger(at: [(0, 0), (2, 0.05)]).isResting)
+        #expect(!finger(at: [(0, 0), (8, 0.05)]).isResting)
+        #expect(!finger(isUpright: true, along: [CGSize(width: 9, height: 4)]).isResting)
     }
 }

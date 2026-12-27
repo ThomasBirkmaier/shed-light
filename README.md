@@ -54,6 +54,12 @@ that the app draws from its notes.
 Markers in the MIDI file become the sections of the song. The app suggests the
 fills, and it reads drum maps of Addictive Drums 2.
 
+## Report a problem
+
+If something does not work, open an
+[issue](https://github.com/ThomasBirkmaier/shed-loop/issues/new/choose).
+[CONTRIBUTING.md](CONTRIBUTING.md) says what to do if you want to change the app.
+
 ## Build
 
 The app needs iOS 26 and is built with Xcode 27.2:
@@ -63,3 +69,12 @@ The app needs iOS 26 and is built with Xcode 27.2:
 
 `scripts/build-app.sh test build` builds and tests the app in the simulator, as
 the checks do. `CLAUDE.md` lists every other check.
+
+## License
+
+ShedLoop is licensed under the [Apache License 2.0](LICENSE). The libraries in it
+keep their own licenses, which [THIRD-PARTY.md](THIRD-PARTY.md) lists. The name
+ShedLoop and the icon of the app are not part of the license: an app made from
+this code needs its own.
+
+Copyright (c) 2026 Thomas Birkmaier. See [NOTICE](NOTICE).

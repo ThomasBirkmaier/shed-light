@@ -9,6 +9,9 @@ final class EnginePlayer: Player {
     /// The engine remembers its last round also after it took another song, so no number may come twice.
     private static var lastNumber: UInt64 = 0
 
+    /// The song that the engine got in the place of the one that it had loaded, for example because its notes moved.
+    private(set) var replacement: PracticeCore.Song?
+
     /// Makes the sound and keeps the only clock.
     private let engine: Engine
     /// Makes sure that the device takes the sound.
@@ -127,7 +130,10 @@ final class EnginePlayer: Player {
     func replaceSong(with song: PracticeCore.Song, click: ClickGrid) {
         stop()
         lastPosition = .zero
-        attempt { try engine.replaceSong(EngineTranslation.song(song, click: click)) }
+        attempt {
+            try engine.replaceSong(EngineTranslation.song(song, click: click))
+            replacement = song
+        }
         setClick(click)
     }
 

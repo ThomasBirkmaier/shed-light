@@ -40,7 +40,12 @@ struct BlocksFigure {
     ///   - measures: The bars; no figure crosses the start of one.
     /// - Returns: The figures in the order of their time.
     static func figures(on lane: Lane, notes: [Note], measures: [Measure]) -> [Self] {
-        let gaps = zip(notes, notes.dropFirst()).map { $1.position - $0.position } + [.infinity]
+        // Hits of one moment share the way to the next one, or they would leave each other no room.
+        let gaps = notes.indices.map { index in
+            let start = notes[index].moment.start
+            let next = notes[index...].first { $0.moment.start > start }
+            return (next?.moment.start ?? .infinity) - start
+        }
         var figures: [Self] = []
         var rest = zip(notes, gaps).map(SpacedNote.init)[...]
         while let first = rest.first {

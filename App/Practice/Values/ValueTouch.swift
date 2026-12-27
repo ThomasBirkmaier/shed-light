@@ -29,6 +29,7 @@ struct ValueTouch: ViewModifier {
                     .onChanged(follow)
                     .onEnded(finish)
             )
+            .task(id: isDown) { await look() }
             .onChange(of: isDown) {
                 if !isDown {
                     // The system can take a finger away, for example for a call. That is neither a tap nor a change.
@@ -47,15 +48,28 @@ struct ValueTouch: ViewModifier {
             return
         }
         let time: TimeInterval = drag.time.timeIntervalSinceReferenceDate
+        // A second finger waits until the first one has left its control.
+        held.touch(value)
         if finger == nil {
-            held.hold(value)
             begin()
         }
         var current: ValueFinger = finger ?? ValueFinger(at: time, isUpright: isUpright)
         current.move(by: drag.translation, at: time)
         finger = current
         if let way: Double = current.way {
+            held.hold(value)
             change(way)
+        }
+    }
+
+    /// Shows the value under a finger that rests for longer than a tap.
+    private func look() async {
+        guard isDown else {
+            return
+        }
+        try? await Task.sleep(for: .seconds(ValueFinger.tapTime))
+        if !Task.isCancelled, finger?.isResting == true {
+            held.hold(value)
         }
     }
 

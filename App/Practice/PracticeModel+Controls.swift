@@ -4,6 +4,11 @@ import PracticeCore
 extension PracticeModel {
     /// Stops the song if it plays.
     func stop() {
+        guard session.isPlaying else {
+            return
+        }
+        // A finger that has moved the song to its end stops it, and another toggle would start it again.
+        handle(.endScrub)
         if session.isPlaying {
             send(.togglePlayback)
         }

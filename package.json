@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Checks for the texts and commits of the ShedLoop repository; nothing here is part of the app.",
+  "license": "Apache-2.0",
   "engines": {
     "node": ">=22.12.0"
   },

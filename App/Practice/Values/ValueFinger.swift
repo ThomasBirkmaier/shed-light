@@ -23,7 +23,7 @@ struct ValueFinger {
     /// How far a finger moves before its direction counts, in points.
     private static let directionReach: Double = 6
     /// The longest time of a tap in seconds; a finger that stays longer only looks.
-    private static let tapTime: TimeInterval = 0.35
+    static let tapTime: TimeInterval = 0.35
     /// How far a finger that rests trembles, in points, and how long it stays at least, in seconds.
     private static let restReach: Double = 1.5
     private static let restTime: TimeInterval = 0.12
@@ -48,6 +48,9 @@ struct ValueFinger {
     ///
     /// To the right or up is more.
     var way: Double? { intent == .change ? stop.place - startPlace : nil }
+
+    /// Tells whether the finger still lies where it came down.
+    var isResting: Bool { intent == .look }
 
     /// Starts to follow a finger.
     ///

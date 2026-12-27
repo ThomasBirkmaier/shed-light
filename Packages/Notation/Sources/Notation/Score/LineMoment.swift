@@ -4,6 +4,10 @@ struct LineMoment: Equatable {
     ///
     /// Nobody hits two of them at exactly the same time, and nobody plays accents one after the other that fast.
     private static let accentReach: Double = 0.4
+    /// The same for a line that keeps time, where a drummer can play a roll in sixty-fourth notes.
+    ///
+    /// A foot that closes the hi-hat just after the stick hit it plays no second hit of the groove.
+    private static let quietReach: Double = 0.24
 
     /// The time of the first hit, in sixteenth notes from the start of the song.
     let start: Double
@@ -25,14 +29,14 @@ struct LineMoment: Equatable {
         var groups: [Lane: [(start: Double, drums: Set<Drum>)]] = [:]
         let places = strokes.map { stroke in
             let lane = Lane(stroke.drum)
-            var line = groups[lane] ?? []
-            if let last = line.last, isTogether(last.start, stroke.position, on: lane) {
-                line[line.count - 1].drums.insert(stroke.drum)
-            } else {
-                line.append((stroke.position, [stroke.drum]))
+            let count = groups[lane]?.count ?? 0
+            // A copy of the line for each hit would take seconds in a long song.
+            if let last = groups[lane]?.last, isTogether(last.start, stroke.position, on: lane) {
+                groups[lane]?[count - 1].drums.insert(stroke.drum)
+                return (lane: lane, index: count - 1)
             }
-            groups[lane] = line
-            return (lane: lane, index: line.count - 1)
+            groups[lane, default: []].append((stroke.position, [stroke.drum]))
+            return (lane: lane, index: count)
         }
         return places.map { place in
             let line = groups[place.lane] ?? []
@@ -50,6 +54,9 @@ struct LineMoment: Equatable {
 
     /// Whether two times are one moment on a line.
     private static func isTogether(_ first: Double, _ second: Double, on lane: Lane) -> Bool {
-        lane.isAccent ? second - first < accentReach : second.isTogether(with: first)
+        if lane.isAccent {
+            return second - first < accentReach
+        }
+        return lane.isQuiet ? second - first < quietReach : second.isTogether(with: first)
     }
 }
