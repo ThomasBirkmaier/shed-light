@@ -6,6 +6,8 @@ globs:
   - "**/*.md"
 ignores:
   - "node_modules/**"
+  # What a script writes; the repository does not hold it.
+  - "build/**"
   # Fetched practices; ReqSeq checks them.
   - "reqseq-practices/**"
   # Elements that ReqSeq writes and checks.
