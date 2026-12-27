@@ -150,7 +150,7 @@ struct SoundLoaderTests {
         try song.load(for: old)
         old.send(.togglePlayback)
         try await song.studio.waitForRecordings()
-        song.studio.loader.load(nil, for: new)
+        song.studio.loader.load(.init(band: nil, drums: nil), for: new)
 
         try await song.studio.finish()
 

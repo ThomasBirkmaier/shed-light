@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 import PracticeCore
-import SongFolder
 
 /// The state of the whole app: its settings, its sound and the song on the screen.
 @Observable
@@ -150,7 +149,7 @@ final class AppModel {
             try show(
                 PracticeSession(song: song, record: record, settings: settings.practice),
                 title: DemoSong.title,
-                files: nil
+                files: DemoSong.recordings
             ) { [store] session in
                 try store.save(demoRecord: session.record)
             }
@@ -190,7 +189,7 @@ final class AppModel {
             try show(
                 PracticeSession(song: opened.song, record: opened.record, settings: settings.practice),
                 title: entry.title,
-                files: opened.files
+                files: opened.files.recordingFiles
             ) { [shelf] session in
                 try shelf.save(session, of: id)
             }
@@ -260,13 +259,13 @@ final class AppModel {
     /// - Parameters:
     ///   - session: The state of practicing the song.
     ///   - title: The title of the song.
-    ///   - files: The files of the song, or nothing for a song without a recording.
+    ///   - files: The recordings of the song.
     ///   - save: Keeps the changes of the drummer.
     /// - Throws: `SoundError.noOutput` if the app cannot play any sound.
     private func show(
         _ session: PracticeSession,
         title: String,
-        files: SongFiles?,
+        files: RecordingFiles,
         save: @escaping (PracticeSession) throws -> Void
     ) throws {
         guard let studio: Studio, let loader: SoundLoader else {
@@ -288,7 +287,7 @@ final class AppModel {
         new.zoomChanged = { [weak self] zoom in self?.settings.zoom = zoom }
         new.songEnded = { [weak self] in self?.goOn() }
         practice = new
-        studio.hasDrums = files?.drums != nil
+        studio.hasDrums = files.drums != nil
         loader.load(files, for: new)
     }
 

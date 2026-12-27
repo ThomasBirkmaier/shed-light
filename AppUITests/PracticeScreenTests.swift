@@ -83,8 +83,10 @@ final class PracticeScreenTests: CheckedTestCase {
         app.buttons["library"].tap()
         let song = app.buttons["practice"]
         check(song.waitForExistence(timeout: patience), "The library does not show the open song.")
+        // While the band still loads, the player says so instead.
+        let tellsLoop = song.wait(for: \.isInLoop, toEqual: true, timeout: patience)
+        check(tellsLoop, "The library does not tell what repeats.")
         let loop = song.label
-        check(loop.contains("in the loop"), "The library does not tell what repeats.")
         check(app.buttons["Pause"].exists, "The library does not offer to stop the song.")
         keepScreenshot(named: "Library")
         song.tap()
@@ -334,6 +336,8 @@ extension XCUIElement {
     @MainActor var isWide: Bool { frame.width > frame.height }
     /// Whether the element says that it is closed.
     @MainActor var isClosed: Bool { value as? String == "closed" }
+    /// Whether the element names what repeats.
+    @MainActor var isInLoop: Bool { label.contains("in the loop") }
     /// Whether the element says that the song plays.
     @MainActor var isPlaying: Bool { (value as? String)?.hasPrefix("Playing") == true }
 }

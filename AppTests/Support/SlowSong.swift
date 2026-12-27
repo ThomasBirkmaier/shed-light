@@ -46,7 +46,9 @@ struct SlowSong {
     }
 
     /// Starts to get the sound of the opened song ready.
-    func load(for model: PracticeModel) throws { studio.loader.load(try shelf.files(of: id), for: model) }
+    func load(for model: PracticeModel) throws {
+        studio.loader.load(try shelf.files(of: id).recordingFiles, for: model)
+    }
 
     /// Changes the recording of the song behind the back of the app.
     func writeRecording(_ bytes: [UInt8]) throws {

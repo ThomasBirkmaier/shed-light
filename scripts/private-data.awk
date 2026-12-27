@@ -57,6 +57,11 @@ function examine(place, text,    rest, found) {
 # a folder.
 function examine_name(place, name) {
     name = tolower(name)
+    # A program computed this recording from the notes of the demo song, so it is no
+    # recording of somebody and nobody else has rights in it.
+    if (name == "app/demo/shed warm-up.m4a") {
+        return
+    }
     if (name ~ /\.(aac|aif|aifc|aiff|caf|flac|m4a|mp3|ogg|opus|wav|wma)"?$/) {
         report(place, "an audio file")
     } else if (name ~ /\.(mid|midi)"?$/) {
