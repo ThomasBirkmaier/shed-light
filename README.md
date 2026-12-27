@@ -42,7 +42,7 @@ Replace. Keep the Logic project itself in another place.
 You can also add files by hand: tap the plus in the library, then Add songs, and
 choose the files together. The app listens to them and shows which one it takes
 for the song, for the drums and for the notes. Tap a line to choose another file.
-The names can be anything. AirDrop works as well.
+The names can be anything.
 
 Markers in the MIDI file become the sections of the song. The app suggests the
 fills, and it reads drum maps of Addictive Drums 2.
