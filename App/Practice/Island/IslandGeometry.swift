@@ -29,6 +29,8 @@ nonisolated struct IslandGeometry: Equatable {
         static let margin: CGFloat = 62
         /// The width in which a finger opens the shape.
         static let reach: CGFloat = 66
+        /// How far above and below the island a finger still counts as beside it.
+        static let space: CGFloat = 14
     }
 
     /// The measures of the open shape.
@@ -139,6 +141,16 @@ nonisolated struct IslandGeometry: Equatable {
 
     /// The distance of the middle of the island from the left edge of the display.
     private var islandMiddle: CGFloat { isLeft ? Rest.middle : size.width - Rest.middle }
+
+    /// Tells whether a place lies beside the island, and not above or below it.
+    ///
+    /// - Parameters:
+    ///   - place: The distance of the place from the upper edge of the display.
+    ///   - height: The height of the display.
+    /// - Returns: Whether it lies there.
+    static func isBesideIsland(_ place: CGFloat, height: CGFloat) -> Bool {
+        abs(place - height.half) <= Rest.height.half + Rest.space
+    }
 
     /// Returns the part of the display in which a finger opens or closes the shape.
     ///

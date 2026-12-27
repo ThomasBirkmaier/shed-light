@@ -38,8 +38,14 @@ struct ValueTouch: ViewModifier {
             .onDisappear(perform: release)
     }
 
+    /// Tells whether the finger came down where it pulls the notes aside and does not change a value.
+    private func isAtEdge(_ drag: DragGesture.Value) -> Bool { drag.startLocation.x <= NotesSlide.reach }
+
     /// Follows the finger.
     private func follow(_ drag: DragGesture.Value) {
+        guard !isAtEdge(drag) else {
+            return
+        }
         let time: TimeInterval = drag.time.timeIntervalSinceReferenceDate
         if finger == nil {
             held.hold(value)
@@ -55,6 +61,9 @@ struct ValueTouch: ViewModifier {
 
     /// Does what the finger wanted at its end.
     private func finish(_ drag: DragGesture.Value) {
+        guard !isAtEdge(drag) else {
+            return
+        }
         let time: TimeInterval = drag.time.timeIntervalSinceReferenceDate
         if let way: Double = finger?.lastWay(at: time) {
             change(way)

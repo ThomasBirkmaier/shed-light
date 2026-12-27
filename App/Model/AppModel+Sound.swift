@@ -8,6 +8,11 @@ extension AppModel {
     /// The time between two looks at a song that plays while the display is dark.
     private static let unseenInterval: Duration = .milliseconds(100)
 
+    /// The wireless device that the drummer listens with, if the app does not know yet how late it plays.
+    var unmatchedDevice: OutputDevice? {
+        studio?.device.flatMap { device in settings.isUnmatched(device) ? device : nil }
+    }
+
     /// Follows changes of the sound output until the app ends.
     func watchOutput() async {
         let reasons = NotificationCenter.default

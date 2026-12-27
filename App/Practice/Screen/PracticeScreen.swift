@@ -73,6 +73,12 @@ struct PracticeScreen: View {
             }
             .tint(.ink)
         }
+        .accessibilityAction(.escape) { app.isLibraryOpen = true }
+        .onChange(of: app.isLibraryOpen) {
+            if app.isLibraryOpen {
+                isClickOpen = false
+            }
+        }
         .onChange(of: isClickOpen) {
             // The panel stands beside the controls to which it belongs.
             model.island.isNeeded = isClickOpen

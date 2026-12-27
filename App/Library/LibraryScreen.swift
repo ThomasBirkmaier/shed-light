@@ -24,7 +24,7 @@ struct LibraryScreen: View {
 
     /// The open song, if the page leaves room for it.
     private var player: PracticeModel? {
-        app.isLibraryOpen && app.libraryPages.last?.isList ?? true ? app.practice : nil
+        app.isLibraryVisible && app.libraryPages.last?.isList ?? true ? app.practice : nil
     }
 
     var body: some View {

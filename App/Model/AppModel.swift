@@ -17,8 +17,13 @@ final class AppModel {
     var tray: ImportTray?
     /// Tells whether the library is on the screen, and not the notes.
     var isLibraryOpen: Bool = false {
-        didSet { studio?.apply(heardSound) }
+        didSet {
+            slide.follow(library: isLibraryOpen, isAhead: comesFromNotes)
+            studio?.apply(heardSound)
+        }
     }
+    /// Moves the notes aside, so that the library comes out below them.
+    let slide: NotesSlide = .init()
     /// The pages that lie over the first one of the library.
     var libraryPages: [LibraryPage] = [] {
         didSet {
@@ -68,11 +73,6 @@ final class AppModel {
 
     /// Everything that makes sound, or nothing until it is ready.
     private(set) var studio: Studio?
-
-    /// The wireless device that the drummer listens with, if the app does not know yet how late it plays.
-    var unmatchedDevice: OutputDevice? {
-        studio?.device.flatMap { device in settings.isUnmatched(device) ? device : nil }
-    }
 
     /// The folder for the copies of files on their way into the library.
     @ObservationIgnored private let importFolder: URL = .temporaryDirectory.appending(

@@ -35,6 +35,25 @@ struct IslandTests {
         IslandGeometry(size: Self.display, isLeft: isLeft, hasIsland: true, progress: progress)
     }
 
+    @Test("[SR-0b4618/AK-cqpx] stays as it was if the finger pulls the notes aside", arguments: [false, true])
+    func sparesNotes(isOpen: Bool) {
+        island.setOpen(isOpen)
+        run(for: 1, isPlaying: false, isTouched: false)
+        island.pull(to: 0, at: 0)
+        island.pull(to: isOpen ? -9 : 9, at: 0.01)
+
+        island.isLocked = true
+        island.pull(to: 300, at: 0.2)
+        island.release(at: 0.2)
+        run(for: 1, isPlaying: false, isTouched: false)
+        #expect(island.isOpen == isOpen)
+        #expect(island.progress == (isOpen ? 1 : 0))
+
+        island.isLocked = false
+        pull(by: 0, for: 0.05)
+        #expect(island.isOpen != isOpen)
+    }
+
     @Test("[SR-35d4e7/AK-t3jx] opens and closes with a tap")
     func taps() {
         pull(by: 0, for: 0.05)

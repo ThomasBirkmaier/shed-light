@@ -1,8 +1,10 @@
 import SwiftUI
 
 /// The whole screen of the app: the library, and over it the song or, until the song is ready, the name of the app.
+///
+/// The notes are like the last page of the library: they come from the right and go back there.
 struct RootView: View {
-    /// How long the notes need to come up over the library and to go down again, in seconds.
+    /// How long the notes need to come over the library and to go away again, in seconds.
     private static let slideTime: TimeInterval = 0.35
 
     /// Keeps the screen on its side, or lets it turn with the iPhone again.
@@ -31,10 +33,17 @@ struct RootView: View {
         }
     }
 
+    /// How the notes move, or nothing if the drummer wants less motion; they go on as fast as a finger moved them.
+    private var slide: Animation? {
+        hasLessMotion
+            ? nil
+            : .interpolatingSpring(duration: Self.slideTime, bounce: 0, initialVelocity: app.slide.speed)
+    }
+
     var body: some View {
         GeometryReader { screen in
-            let height: CGFloat =
-                screen.size.height + screen.safeAreaInsets.top + screen.safeAreaInsets.bottom
+            let width: CGFloat =
+                screen.size.width + screen.safeAreaInsets.leading + screen.safeAreaInsets.trailing
             LibraryScreen(app: app)
                 .accessibilityHidden(!app.isLibraryOpen)
             ZStack {
@@ -43,10 +52,11 @@ struct RootView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // The keyboard of the library must not press the notes together, which are out of view then.
             .ignoresSafeArea(.keyboard)
-            .offset(y: app.isLibraryOpen ? height : 0)
+            .modifier(SlidingNotes(app: app, width: width))
             .accessibilityHidden(app.isLibraryOpen)
         }
-        .animation(hasLessMotion ? nil : .snappy(duration: Self.slideTime), value: app.isLibraryOpen)
+        .animation(slide, value: app.isLibraryOpen)
+        .background { EdgeFinger(app: app) { slide } }
         .persistentSystemOverlays(app.isLibraryOpen ? .automatic : .hidden)
         .onOpenURL { file in
             Task { await app.receive([file]) }
