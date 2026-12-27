@@ -122,6 +122,7 @@ final class FolderKeeper {
         // What the app found in an older look does not know the files that have come since.
         intake.matches = []
         await attempt { try await intake.follow(look) }
+        await attempt { try await intake.followNames(in: look) }
         for map: FolderFile in intake.plan(for: look).drumMaps {
             await intake.waitForPause()
             await attempt { try await intake.take(drumMap: map, of: look) }

@@ -20,6 +20,8 @@ final class FolderIntake {
     var matches: [SongChange] = []
     /// What the drummer decided about files that the app cannot place for sure.
     var decisions: [SongChange] = []
+    /// Tells whether the library knows the names that the files in the folder have now.
+    var hasNames: Bool = false
 
     /// Gets ready for a folder.
     ///
@@ -103,8 +105,9 @@ final class FolderIntake {
                 return
             }
             let spot: Spot? = await spot(for: draft, after: change)
+            let title: String? = await recordedTitle(of: draft.replaced)
             await waitForPause()
-            guard let song: LibrarySong.ID = try add(draft, for: change, at: spot) else {
+            guard let song: LibrarySong.ID = try add(draft, for: change, at: spot, after: title) else {
                 try skip(change)
                 return
             }
@@ -218,9 +221,16 @@ final class FolderIntake {
     ///   - draft: What the app has read.
     ///   - change: The files.
     ///   - spot: Where the song belongs now, or nothing if it stays where it is.
+    ///   - recordedTitle: The title that the recording of the song named until now, or nothing.
     /// - Returns: The song, or nothing if the drummer has deleted it in the meantime.
     /// - Throws: The error of a store that is full.
-    private func add(_ draft: ImportDraft, for change: SongChange, at spot: Spot?) throws -> LibrarySong.ID? {
+    private func add(
+        _ draft: ImportDraft,
+        for change: SongChange,
+        at spot: Spot?,
+        after recordedTitle: String?
+    ) throws -> LibrarySong.ID? {
+        let earlier: SongFiles? = draft.replaced.flatMap { song in try? shelf.files(of: song.id) }
         guard change.song.map({ song in shelf.library.song(song) != nil }) ?? true,
             let song: LibrarySong.ID = try shelf.add(draft, drumMap: shelf.library.drumMap)
         else {
@@ -228,6 +238,9 @@ final class FolderIntake {
         }
         if let spot: Spot {
             try move(song, to: spot, isNew: change.song == nil)
+        }
+        if let earlier: SongFiles {
+            try followNames(of: song, after: FileNames(earlier.originalNames), recordedTitle: recordedTitle)
         }
         var changed: FolderMemory = memory
         changed.remember(change, of: song)

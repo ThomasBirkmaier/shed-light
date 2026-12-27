@@ -1,7 +1,34 @@
-import struct Foundation.UUID
+public import struct Foundation.UUID
 
 /// Tells what the name of a file says after somebody has chosen files for a song.
 extension FolderMemory {
+    /// Finds the files of a song that have another name now than the library knows.
+    ///
+    /// The drummer can have renamed such a file, or replaced it in the library by one from elsewhere. Only the content
+    /// of the files tells which of the two it was.
+    ///
+    /// - Parameters:
+    ///   - song: The song.
+    ///   - names: The names that the library knows.
+    ///   - files: All files in the folder.
+    /// - Returns: The files in the version that the song took, by what they are for the song.
+    public func filesWithOtherNames(
+        of song: UUID,
+        than names: FileNames,
+        in files: [FolderFile]
+    ) -> [SongPart: FolderFile] {
+        files.reduce(into: [:]) { others, file in
+            guard let entry: Entry = entries[file.place], let part: SongPart = entry.part, entry.song == song,
+                !entry.isReplaced, !entry.isRefused, entry.version == file.version
+            else {
+                return
+            }
+            if names.byPart[part] != file.place.fileName {
+                others[part] = file
+            }
+        }
+    }
+
     /// Returns the part of a song that the name of a file says, or nothing if it says none.
     ///
     /// If somebody chose a file with this name for a part, the name says this part from then on. In an export with one

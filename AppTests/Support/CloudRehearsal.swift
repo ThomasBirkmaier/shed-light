@@ -1,5 +1,6 @@
 import Foundation
 import PracticeCore
+import SongFolder
 
 @testable import ShedLoop
 
@@ -83,6 +84,18 @@ struct CloudRehearsal {
         try files.write(bytes, to: "\(Self.folder)/\(path)")
     }
 
+    /// Writes a file into the folder with a time that is later than that of all files from before.
+    ///
+    /// The app counts whole seconds, and a test writes several files in one.
+    func export(_ bytes: [UInt8], to path: String) throws {
+        let aMinute: Double = 60
+        try write(bytes, to: path)
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date.now.addingTimeInterval(aMinute)],
+            ofItemAtPath: reader.root.appending(path: path).path(percentEncoded: false)
+        )
+    }
+
     /// Puts a file from outside into the folder.
     func put(_ file: URL, as path: String) throws {
         try write([UInt8](Data(contentsOf: file)), to: path)
@@ -96,12 +109,25 @@ struct CloudRehearsal {
         )
     }
 
+    /// Takes a file out of the folder.
+    func remove(_ path: String) throws {
+        try FileManager.default.removeItem(at: reader.root.appending(path: path))
+    }
+
     /// Looks into the folder.
     func look() async throws -> FolderLook { try await reader.look() }
 
     /// Looks into the folder and learns of each file that the library copies afterwards.
     func look(_ copied: @escaping @MainActor () -> Void) async throws -> FolderLook {
         FolderLook(files: try await look().files, source: WatchedSource(source: reader, copied: copied))
+    }
+
+    /// Looks into the folder after iCloud has taken all files off the iPhone, and learns which ones the library wants.
+    func lookWithoutFiles(_ fetched: @escaping @MainActor ([FilePlace]) -> Void) async throws -> FolderLook {
+        let away: [FolderFile] = try await look().files.map { file in
+            FolderFile(place: file.place, kind: file.kind, version: file.version, isHere: false)
+        }
+        return FolderLook(files: away, source: AwaySource(fetched: fetched))
     }
 
     /// Lets the library follow the folder.
@@ -160,6 +186,18 @@ struct CloudRehearsal {
         } else {
             await tray.add([url])
         }
+        for draft: ImportDraft in tray.ready {
+            _ = try shelf.add(draft, drumMap: tray.drumMap)
+        }
+    }
+
+    /// Replaces the recording of a song by hand with one that has the same length and another sound.
+    func replaceRecording(of song: LibrarySong.ID, withFileNamed name: String) async throws {
+        let beatCount: Int = 32
+        let sound: [Int16] = WAVFile.samples(ofNoise: Double(beatCount) * MIDIFile.secondsPerBeat)
+        let file: URL = try files.write(WAVFile.bytes(of: sound), to: "Hand/\(name).wav")
+        let tray: ImportTray = files.tray(for: shelf, replacing: song)
+        await tray.add(file, as: .band, for: nil)
         for draft: ImportDraft in tray.ready {
             _ = try shelf.add(draft, drumMap: tray.drumMap)
         }
