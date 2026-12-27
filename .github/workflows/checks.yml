@@ -277,6 +277,14 @@ jobs:
           echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
       - name: Audit the locked versions
         run: osv-scanner scan source --recursive .
+      - name: Review the dependencies that the pull request adds
+        # The action compares two commits, which only a pull request has.
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec  # v5.0.1
+        with:
+          fail-on-severity: low
+          # By default, the action ignores the tools of the checks.
+          fail-on-scopes: runtime, development, unknown
 
   scope:
     name: Scope
