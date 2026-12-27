@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ShedLoop: a practice app for drummers</title>
+<title>ShedLight: a practice app for drummers</title>
 <meta name="description" content="An iPhone app for drummers. It shows the drum part of your song as it plays, repeats the bars you mark without a gap, and slows them down. Free.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F8F8F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#060606" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
-<meta property="og:title" content="ShedLoop">
+<meta property="og:title" content="ShedLight">
 <meta property="og:description" content="Loop the fill. Then play the song. A practice app for drummers, for iPhone.">
 <!-- Many services take only a full address here. -->
-<meta property="og:url" content="https://thomasbirkmaier.github.io/shed-loop/">
-<meta property="og:image" content="https://thomasbirkmaier.github.io/shed-loop/pictures/share.png">
+<meta property="og:url" content="https://thomasbirkmaier.github.io/shed-light/">
+<meta property="og:image" content="https://thomasbirkmaier.github.io/shed-light/pictures/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="An iPhone on its side with the notes of a drum part. Two bars with a fill repeat.">
@@ -27,7 +27,7 @@
 </head>
 <body>
 <header class="page top">
-  <p class="name"><img src="icons/icon.svg" alt="" width="32" height="32">ShedLoop</p>
+  <p class="name"><img src="icons/icon.svg" alt="" width="32" height="32">ShedLight</p>
   <a href="#get">Not out yet</a>
 </header>
 
@@ -46,16 +46,16 @@
       <source srcset="pictures/wide-dark.webp" media="(prefers-color-scheme: dark)" width="1912" height="880">
       <img src="pictures/wide-light.webp" width="1912" height="880" fetchpriority="high" alt="The app plays a song. Each drum has a row, from the kick at the bottom to the crash at the top, and a stick runs over the notes. Two bars with a fill repeat. Below lies the whole song with its sections: Intro, Verse, Chorus, Break, Storm, Chorus and Outro. The tempo is 112 BPM.">
     </picture>
-    <canvas id="screen" aria-hidden="true" hidden></canvas>
+    <canvas id="screen" role="img" aria-label="The app plays a song. Each drum has a row, and a stick runs over the notes. Below lies the whole song with its sections." hidden></canvas>
   </div>
 
   <fieldset class="page steps">
     <legend>How to practice a fill</legend>
     <label><input type="radio" name="step" value="0" checked><b>Play the song</b> <span>The notes show what your headphones play, over Bluetooth too.</span></label>
-    <label><input type="radio" name="step" value="1"><b>Mark the fill</b> <span>Draw over its bars, with a run-up. They repeat without a gap.</span></label>
+    <label><input type="radio" name="step" value="1"><b>Mark the fill</b> <span>Draw over its bars and the bar before. They repeat without a gap.</span></label>
     <label><input type="radio" name="step" value="2"><b>Slow it down</b> <span>Drag the tempo while it plays. The pitch stays.</span></label>
-    <label><input type="radio" name="step" value="3"><b>Mute the band</b> <span>Only the drums and the click are left.</span></label>
-    <label><input type="radio" name="step" value="4"><b>Back into the song</b> <span>Loop the whole verse. Then let it go on.</span></label>
+    <label><input type="radio" name="step" value="3"><b>Mute the band</b> <span>The click stays, and the drums if they have a recording of their own.</span></label>
+    <label><input type="radio" name="step" value="4"><b>Back into the song</b> <span>Turn off the fill and loop the whole verse. Then let the song go on.</span></label>
   </fieldset>
   <p class="page hint" id="hint" hidden>This iPhone works. Touch it. <button type="button" id="pause">Pause</button></p>
 </section>
@@ -65,7 +65,7 @@
     <h2 id="hand">One hand is enough. <span>The other holds the sticks.</span></h2>
     <dl>
       <div><dt>Tap the notes</dt><dd>They play, and once more they stop. Two taps play from the start.</dd></div>
-      <div><dt>Drag the notes</dt><dd>To the side moves the place. Up and down is the zoom.</dd></div>
+      <div><dt>Drag the notes</dt><dd>Sideways moves through the song. Up and down zooms.</dd></div>
       <div><dt>Drag above the notes</dt><dd>Marks the bars that repeat. A tap turns them off and on.</dd></div>
       <div><dt>Tap a section</dt><dd>The whole verse repeats. Another tap lets it go.</dd></div>
       <div><dt>Pull at the camera</dt><dd>The tempo and the levels come out. Upright, they are always there.</dd></div>
@@ -84,7 +84,7 @@
   <h2 id="notes">You see at once what to play</h2>
   <p>Every drum has its own row, the same one in every song, and only the drums have a color. You choose how they are written.</p>
   <ul>
-    <li><img src="pictures/notes-blocks.svg" width="324" height="227" loading="lazy" alt="Two bars as blocks: each stroke is as long as the space to the next one."><b>Blocks</b></li>
+    <li><img src="pictures/notes-blocks.svg" width="324" height="227" loading="lazy" alt="Two bars as blocks: fast, even strokes on one drum join into a block that is divided at every beat."><b>Blocks</b></li>
     <li><img src="pictures/notes-hand-path.svg" width="324" height="227" loading="lazy" alt="The same bars with a line that follows the hands from drum to drum."><b>Hand path</b></li>
     <li><img src="pictures/notes-score.svg" width="324" height="227" loading="lazy" alt="The same bars with note heads, stems and beams."><b>Score</b></li>
     <li><img src="pictures/notes-grid.svg" width="324" height="227" loading="lazy" alt="The same bars as a grid with a field for each beat."><b>Grid</b></li>
@@ -98,7 +98,7 @@
   </picture>
   <div>
     <h2 id="songs">Your own songs</h2>
-    <p>A song is its recording and a MIDI file with the drums, as a program such as Logic Pro writes them. Put both into the folder ShedLoop in iCloud Drive, and the song is in the app. Export it again, and the app takes the new version.</p>
+    <p>A song is its recording and a MIDI file with the drums, as a program such as Logic Pro writes them. Put both into the folder of the app in iCloud Drive, and the song is in the app. Export it again, and the app takes the new version.</p>
     <ul>
       <li>The click comes from the notes and follows every change of tempo and time.</li>
       <li>Markers become sections, and the app points out the fills.</li>
@@ -111,7 +111,7 @@
 <section class="page grade" aria-labelledby="grade">
   <h2 id="grade">It never grades you</h2>
   <div>
-    <p>No score, no streak, no goal for today. You hear yourself when a fill sits.</p>
+    <p>No score, no streak, no goal for today. You can hear for yourself when a fill sits.</p>
     <p class="more">No account, no ads, no tracking, no server. Your songs stay on your iPhone and in your own iCloud.</p>
   </div>
 </section>
@@ -131,7 +131,7 @@
 
 <footer class="page foot">
   <a href="privacy.html">Privacy</a>
-  <a href="https://github.com/ThomasBirkmaier/shed-loop">Source code</a>
+  <a href="https://github.com/ThomasBirkmaier/shed-light">Source code</a>
   <a href="support.html">Support</a>
   <a href="https://thomasbirkmaier.github.io/legal.html#impressum">Legal notice</a>
 </footer>

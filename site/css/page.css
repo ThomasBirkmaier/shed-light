@@ -5,6 +5,8 @@
   --muted: light-dark(#666, #9a9a9a);
   --hairline: light-dark(#dadada, #2c2c2c);
   --rim: light-dark(#111, #3d3d3f);
+  --bar: light-dark(#eee, #141414);
+  --bar-now: light-dark(#ddd, #2a2a2a);
   --edge: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
   --gap: clamp(92px, 11vw, 160px);
 
@@ -142,7 +144,6 @@ li {
 .phone {
   --width: min(100vw - 2 * var(--edge), 1120px, max(620px, (100svh - 340px) * 2.17));
 
-  aspect-ratio: 956 / 440;
   background: #000;
   border-radius: calc(var(--width) * 0.074);
   box-shadow: 0 0 0 1.5px var(--rim);
@@ -154,9 +155,10 @@ li {
 
 .phone img,
 .phone canvas {
+  aspect-ratio: 956 / 440;
   border-radius: calc(var(--width) * 0.065);
   display: block;
-  height: 100%;
+  height: auto;
   width: 100%;
 }
 
@@ -231,6 +233,11 @@ li {
   inset: 0;
   opacity: 0;
   position: absolute;
+}
+
+/* The step around it shows the focus. */
+.steps input:focus-visible {
+  outline: none;
 }
 
 .steps label:has(:focus-visible) {
@@ -382,7 +389,7 @@ dd,
   align-items: start;
   display: grid;
   gap: 28px clamp(40px, 9vw, 130px);
-  grid-template-columns: 1fr minmax(0, 640px);
+  grid-template-columns: minmax(230px, 1fr) minmax(0, 640px);
   margin-top: var(--gap);
 }
 
@@ -406,7 +413,7 @@ dd,
 }
 
 .get li::before {
-  background: light-dark(#eee, #141414);
+  background: var(--bar);
   content: '';
   display: block;
   height: 44px;
@@ -414,11 +421,11 @@ dd,
 }
 
 .get li:first-child::before {
-  background: light-dark(#ddd, #2a2a2a);
+  background: var(--bar-now);
 }
 
 .get li[aria-current]::before {
-  background: linear-gradient(90deg, light-dark(#ddd, #2a2a2a) 38%, light-dark(#eee, #141414) 38%);
+  background: linear-gradient(90deg, var(--bar-now) 38%, var(--bar) 38%);
 }
 
 .get li[aria-current]::after {
@@ -498,6 +505,7 @@ dd,
 
   .title h1 {
     font-size: clamp(27px, 8.9vw, 60px);
+    white-space: normal;
   }
 
   .title {
@@ -513,7 +521,6 @@ dd,
   .phone {
     --width: min(100vw - 2 * var(--edge), 420px);
 
-    aspect-ratio: 440 / 860;
     border-radius: calc(var(--width) * 0.155);
     margin-top: 12px;
     order: 2;
@@ -522,6 +529,7 @@ dd,
 
   .phone img,
   .phone canvas {
+    aspect-ratio: 440 / 860;
     border-radius: calc(var(--width) * 0.137);
   }
 
@@ -536,6 +544,7 @@ dd,
   }
 
   .steps label {
+    border-top-color: var(--muted);
     padding: 0;
     position: static;
   }
@@ -546,12 +555,13 @@ dd,
     display: block;
   }
 
+  /* Hidden by opacity alone, because the words are also the names of the steps. */
   .steps label > * {
     left: var(--edge);
     opacity: 0;
+    pointer-events: none;
     position: absolute;
     right: var(--edge);
-    visibility: hidden;
   }
 
   .steps b {
@@ -566,14 +576,13 @@ dd,
   .steps label:has(:checked) > * {
     opacity: 1;
     transition: opacity 0.3s;
-    visibility: visible;
   }
 
   .steps label > input {
     height: 44px;
     inset: auto;
     opacity: 0;
-    visibility: visible;
+    pointer-events: auto;
     width: calc((100% - 2 * var(--edge) - 24px) / 5);
     margin-top: -20px;
   }
@@ -611,6 +620,29 @@ dd,
   .notes b {
     font-size: 15px;
     margin-top: 8px;
+  }
+}
+
+/* A narrow window that is enlarged a lot. */
+@media (width <= 300px) {
+  .top {
+    flex-wrap: wrap;
+  }
+
+  .steps {
+    min-height: 130px;
+  }
+}
+
+/* Where the visitor chooses all colors, grounds vanish. */
+@media (forced-colors: active) {
+  .steps label::before,
+  .get li[aria-current]::before {
+    background: highlight;
+  }
+
+  .get li::before {
+    border: 1px solid;
   }
 }
 

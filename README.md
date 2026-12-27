@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD013 MD033 -- Only HTML gives a picture for light, dark, a narrow window and still. -->
 <h1>
   <img src="site/icons/icon.svg" width="34" height="34" alt="" align="top">
-  ShedLoop
+  ShedLight
 </h1>
 
 <p>
@@ -21,8 +21,8 @@
 A practice app for drummers. It shows the drum part of your song as it plays,
 repeats the bars you mark and slows them down. Free, for iPhone.
 
-**[Homepage](https://thomasbirkmaier.github.io/shed-loop/)** &nbsp;·&nbsp;
-[Privacy](https://thomasbirkmaier.github.io/shed-loop/privacy.html)
+**[Homepage](https://thomasbirkmaier.github.io/shed-light/)** &nbsp;·&nbsp;
+[Privacy](https://thomasbirkmaier.github.io/shed-light/privacy.html)
 &nbsp;·&nbsp; [Add a song](docs/add-a-song.md) &nbsp;·&nbsp; [Help](#help)
 &nbsp;·&nbsp; [Build it](#build-it) &nbsp;·&nbsp; [Look inside](#look-inside)
 &nbsp;·&nbsp; [License](#license)
@@ -34,13 +34,15 @@ later.
 
 - **Play the song.** The notes show what your headphones play, over Bluetooth
   too.
-- **Mark the fill.** Draw over its bars, with a run-up. They repeat without a
-  gap.
+- **Mark the fill.** Draw over its bars and the bar before. They repeat without
+  a gap.
 - **Slow it down.** Drag the tempo while it plays. The pitch stays.
-- **Mute the band.** Only the drums and the click are left.
-- **Back into the song.** Loop the whole verse. Then let it go on.
+- **Mute the band.** The click stays, and the drums if they have a recording of
+  their own.
+- **Back into the song.** Turn off the fill and loop the whole verse. Then let
+  the song go on.
 
-Each of these is one touch, because the other hand holds the sticks.
+One hand is enough for all of this. The other holds the sticks.
 
 ## You see at once what to play
 
@@ -50,7 +52,7 @@ Each of these is one touch, because the other hand holds the sticks.
     <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/styles-narrow-dark.webp">
     <source media="(max-width: 600px)" srcset="docs/readme/styles-narrow-light.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/styles-wide-dark.webp">
-    <img src="docs/readme/styles-wide-light.webp" width="100%" alt="The same two bars in four styles. Blocks: each stroke is as long as the space to the next one. Hand path: a line follows the hands from drum to drum. Score: note heads, stems and beams. Grid: a field for each beat.">
+    <img src="docs/readme/styles-wide-light.webp" width="100%" alt="The same two bars in four styles. Blocks: fast, even strokes on one drum join into a block that is divided at every beat. Hand path: a line follows the hands from drum to drum. Score: note heads, stems and beams. Grid: a field for each beat.">
   </picture>
 </p>
 <!-- markdownlint-enable MD013 MD033 -->
@@ -61,7 +63,7 @@ a color.
 ## Your own songs
 
 - **A song** is its recording and a MIDI file with the drums, as a program such
-  as Logic Pro writes them. Put both into the folder ShedLoop in iCloud Drive,
+  as Logic Pro writes them. Put both into the folder of the app in iCloud Drive,
   and [the song is in the app](docs/add-a-song.md).
 - **The click** comes from the notes and follows every change of tempo and time.
 - **Sections** come from the markers of the MIDI file, and the app points out
@@ -70,14 +72,15 @@ a color.
 
 ## It never grades you
 
-No score, no streak: you hear yourself when a fill sits. No account, no ads, no
-tracking, no server. Your songs stay on your iPhone and in your own iCloud.
+No score, no streak: you can hear for yourself when a fill sits. No account, no
+ads, no tracking, no server. Your songs stay on your iPhone and in your own
+iCloud.
 
 ## Help
 
-The [support page](https://thomasbirkmaier.github.io/shed-loop/support.html)
+The [support page](https://thomasbirkmaier.github.io/shed-light/support.html)
 answers the usual questions. Report a problem as an
-[issue](https://github.com/ThomasBirkmaier/shed-loop/issues/new/choose), but a
+[issue](https://github.com/ThomasBirkmaier/shed-light/issues/new/choose), but a
 security problem [in private](SECURITY.md).
 
 ## Build it
@@ -85,8 +88,8 @@ security problem [in private](SECURITY.md).
 On a Mac with Xcode 27.2:
 
 ```sh
-git clone https://github.com/ThomasBirkmaier/shed-loop.git
-cd shed-loop
+git clone https://github.com/ThomasBirkmaier/shed-light.git
+cd shed-light
 open ShedLoop.xcodeproj
 ```
 
