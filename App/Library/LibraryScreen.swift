@@ -54,8 +54,8 @@ struct LibraryScreen: View {
     @ViewBuilder
     private func page(_ page: LibraryPage) -> some View {
         switch page {
-        case .album(let id):
-            library.album(id).map { album in SongListScreen(app: app, list: SongList(album), open: open) }
+        case .album, .artist, .playlist:
+            songs(on: page)
 
         case .albumEditor, .playlistEditor, .songEditor:
             editor(on: page)
@@ -71,11 +71,6 @@ struct LibraryScreen: View {
 
         case .newFiles:
             NewFilesPage(app: app)
-
-        case .playlist(let id):
-            library.playlist(id).map { playlist in
-                SongListScreen(app: app, list: SongList(playlist), open: open)
-            }
 
         case .settings:
             SettingsScreen(app: app)
@@ -113,6 +108,28 @@ struct LibraryScreen: View {
             UnplacedFileScreen(app: app, place: place)
         } else {
             SongFolderScreen(app: app)
+        }
+    }
+
+    /// Creates a page that lists songs.
+    @ViewBuilder
+    private func songs(on page: LibraryPage) -> some View {
+        switch page {
+        case .album(let id):
+            library.album(id).map { album in
+                SongListScreen(app: app, list: SongList(album, in: library), open: open)
+            }
+
+        case .artist(let name):
+            ArtistScreen(app: app, artist: library.knownArtist(name) ?? name, open: open)
+
+        case .playlist(let id):
+            library.playlist(id).map { playlist in
+                SongListScreen(app: app, list: SongList(playlist), open: open)
+            }
+
+        default:
+            EmptyView()
         }
     }
 }

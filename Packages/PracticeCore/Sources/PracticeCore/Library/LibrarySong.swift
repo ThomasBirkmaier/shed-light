@@ -13,6 +13,9 @@ public struct LibrarySong: Hashable, Identifiable, Codable, Sendable {
     /// The title that the app shows.
     public internal(set) var title: String
 
+    /// The artist of the song itself, or nothing if the song has the one of its album or none.
+    public internal(set) var artist: String?
+
     /// What the list of songs shows about the song.
     public internal(set) var summary: SongSummary
 }

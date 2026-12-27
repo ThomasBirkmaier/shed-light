@@ -10,6 +10,9 @@ public struct Album: Hashable, Identifiable, Codable, Sendable {
     /// The name of the album.
     public internal(set) var name: String
 
+    /// The artist of the album itself, or nothing if it has the one of its songs or none.
+    public internal(set) var artist: String?
+
     /// The songs of the album in their order.
     public internal(set) var songs: [LibrarySong.ID]
 }

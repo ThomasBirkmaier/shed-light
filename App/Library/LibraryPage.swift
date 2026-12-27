@@ -9,6 +9,9 @@ enum LibraryPage: Hashable {
     /// The name and the order of an album.
     case albumEditor(Album.ID)
 
+    /// The albums and the other songs of an artist.
+    case artist(String)
+
     /// The drum map of a song, or the one for all songs.
     case drumMap(LibrarySong.ID?)
 
@@ -42,7 +45,7 @@ enum LibraryPage: Hashable {
     /// Tells whether the page lists songs, and does not change anything.
     var isList: Bool {
         switch self {
-        case .album, .playlist:
+        case .album, .artist, .playlist:
             true
 
         case .albumEditor, .drumMap, .folder, .licenses, .newFiles, .playlistEditor, .settings, .song,
@@ -64,6 +67,9 @@ enum LibraryPage: Hashable {
         switch self {
         case .album(let id), .albumEditor(let id):
             library.album(id) != nil
+
+        case .artist(let name):
+            library.knownArtist(name) != nil
 
         case .drumMap(let id):
             id.map { id in library.song(id) != nil } ?? true
