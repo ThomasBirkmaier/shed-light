@@ -131,6 +131,25 @@ struct SongShelfTests {
         #expect(try await sectionBar(in: id, of: shelf) == 5)
     }
 
+    @Test("[SR-76200e/AK-s2mk] measures how loud a song is each time it opens")
+    func measuresLoudness() async throws {
+        let shelf: SongShelf = try .init(store: store)
+        let id: LibrarySong.ID = try await addSong(try folder.writeSong("Song", lateBy: 0), to: shelf)
+
+        // The gain belongs to recordings that the song no longer has.
+        var record: SongRecord = try shelf.record(of: id)
+        record.suggestGain(9)
+        try store.save(record, of: id)
+
+        let opened: SongShelf.OpenedSong = try await shelf.open(id)
+
+        let gain: Double = try await opened.recordings.suggestedGain()
+        #expect(gain != 0)
+        #expect(gain != 9)
+        #expect(opened.record.suggestedGain == gain)
+        #expect(try shelf.record(of: id).suggestedGain == gain)
+    }
+
     @Test("[SR-7c8327/AK-d7n4] gives a song of an older version of the app its empty bars")
     func placesOldSong() async throws {
         let shelf: SongShelf = try .init(store: store)

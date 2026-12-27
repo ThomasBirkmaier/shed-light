@@ -32,7 +32,11 @@ struct MatchSection: View {
         VStack(alignment: .leading, spacing: 0) {
             if let words: PlacementWords = model?.words ?? .init(practice.session.song.placement) {
                 LibraryHeading(title: "Notes and recording")
-                PlacementLine(words: words) { offer in model?.accept(offer) }
+                OfferLine(warning: words.warning, text: words.text, offer: words.offer?.rawValue) {
+                    if let offer: PlacementWords.Offer = words.offer {
+                        model?.accept(offer)
+                    }
+                }
                 if let model: MatchModel {
                     MatchPicture(model: model, soundName: app.hasDrumRecording(song.id) ? "Drums" : "Song")
                         .frame(height: isWide ? Metrics.wideHeight : Self.height)

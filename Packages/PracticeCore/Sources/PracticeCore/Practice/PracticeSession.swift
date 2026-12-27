@@ -93,6 +93,9 @@ public struct PracticeSession: Hashable, Sendable {
         case .selectSection(let index):
             selectSection(index)
 
+        case .setGain(let decibels):
+            setGain(decibels)
+
         case .setSettings(let settings):
             setSettings(settings)
 

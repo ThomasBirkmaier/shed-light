@@ -64,6 +64,11 @@ struct SongPage: View {
             .padding(.horizontal, Theme.screenMargin)
         }
         .modifier(LibraryPageLook())
+        .overlay {
+            if let practice: PracticeModel {
+                ValueBubble(model: practice.bubble, isWide: verticalSizeClass == .compact)
+            }
+        }
         .navigationTitle(song.title)
         .navigationBarTitleDisplayMode(.inline)
         // The title stands large on the page already.
@@ -106,6 +111,9 @@ struct SongPage: View {
             }
             LibraryHeading(title: "Files")
             SongFileList(app: app, song: song)
+            if let practice: PracticeModel, practice.session.song.placement.source != .unmeasured {
+                GainSection(practice: practice)
+            }
         }
     }
 

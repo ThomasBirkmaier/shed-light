@@ -39,6 +39,9 @@ public enum PracticeAction: Hashable, Sendable {
     /// The drummer wants to repeat the section with this index.
     case selectSection(Int)
 
+    /// The drummer chooses a gain for the recordings of the song, or none to leave it to the app.
+    case setGain(decibels: Double?)
+
     /// The drummer changes the settings.
     case setSettings(PracticeSettings)
 

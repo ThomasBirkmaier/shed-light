@@ -1,24 +1,28 @@
 import SwiftUI
 
-/// The sentence that tells how sure the place of the notes is, with at most one button.
-struct PlacementLine: View {
+/// A sentence that tells what the app knows about the song, with at most one button.
+struct OfferLine: View {
     /// The measures in points.
     private enum Metrics {
         static let spacing: CGFloat = 14
         static let below: CGFloat = 8
     }
 
-    /// The words.
-    let words: PlacementWords
+    /// The state in one or two words, which stand out, or nothing if all is well.
+    let warning: String?
+    /// The sentence behind them.
+    let text: String
+    /// The words on the button, or nothing if there is nothing to do.
+    let offer: String?
     /// Does what the button says.
-    let accept: (PlacementWords.Offer) -> Void
+    let accept: () -> Void
 
     /// The sentence, whose warning stands out.
     private var sentence: Text {
-        let text: Text = .init(words.text)
-        return words.warning.map { warning in
-            Text("\(Text(warning).fontWeight(.semibold).foregroundStyle(.ink)) \(text)")
-        } ?? text
+        let plain: Text = .init(text)
+        return warning.map { warning in
+            Text("\(Text(warning).fontWeight(.semibold).foregroundStyle(.ink)) \(plain)")
+        } ?? plain
     }
 
     var body: some View {
@@ -28,8 +32,8 @@ struct PlacementLine: View {
                 .monospacedDigit()
                 .foregroundStyle(.mutedInk)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if let offer: PlacementWords.Offer = words.offer {
-                Button(offer == .confirm ? "Looks right" : "Undo") { accept(offer) }
+            if let offer: String {
+                Button(offer, action: accept)
                     .buttonStyle(PillButtonStyle(isFilled: true))
             }
         }

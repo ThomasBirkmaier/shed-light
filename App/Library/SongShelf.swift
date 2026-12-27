@@ -154,6 +154,8 @@ final class SongShelf {
         }
         let record: SongRecord = try record(of: id)
         let recordings: SongRecordings = try await .read(from: files)
+        // Both take their time, and the recordings can be other ones than last time.
+        async let gain: Double = recordings.suggestedGain()
         let song: Song = try await SongReader.read(
             files.midi,
             duration: recordings.duration,
@@ -161,7 +163,15 @@ final class SongShelf {
             record: record
         )
         try keepSummary(of: song, for: id)
-        return OpenedSong(song: song, record: record, recordings: recordings)
+        let suggestedGain: Double = try await gain
+        // The drummer can have changed the song in the meantime.
+        var latest: SongRecord = try self.record(of: id)
+        if latest.suggestedGain != suggestedGain {
+            latest.suggestGain(suggestedGain)
+            // The app listens to the recordings each time, so a full iPhone must not keep the song closed.
+            try? store.save(latest, of: id)
+        }
+        return OpenedSong(song: song, record: latest, recordings: recordings)
     }
 
     /// Keeps the changes and the progress in a song.

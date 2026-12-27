@@ -69,6 +69,23 @@ struct StorageTests {
         #expect(opened.song == session.song)
     }
 
+    @Test("[SR-7c8cb8/AK-qbt5] reads back the gains of a song")
+    func gains() throws {
+        var record = PracticeSession.new(Self.song).after(.setGain(decibels: 2.5)).record
+        record.suggestGain(-6)
+        let unmatched = PracticeSettings.changed { settings in settings.matchesLoudness = false }
+        let edits = #""edits": {"addedMarkers": [], "removedMarkers": [], "removedSpots": []}"#
+        let old = try Self.read(SongRecord.self, #"{"version": 2, "audioOffset": 0, \#(edits)}"#)
+
+        #expect(try Self.reread(record) == record)
+        #expect(record.suggestedGain == -6)
+        #expect(record.chosenGain == 2.5)
+        #expect(try Self.reread(unmatched) == unmatched)
+        #expect(try Self.read(PracticeSettings.self, #"{"leadBars": 1}"#).matchesLoudness)
+        #expect(old.suggestedGain == nil)
+        #expect(old.chosenGain == nil)
+    }
+
     @Test("[SR-223073/AK-gn80] reads the record of a song that had loops and a tempo for each place")
     func oldRecord() throws {
         let removed = Self.song.spots[0].id

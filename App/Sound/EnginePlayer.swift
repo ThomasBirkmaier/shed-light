@@ -15,6 +15,8 @@ final class EnginePlayer: Player {
     private let wakeOutput: () -> Void
     /// Tells how long the sound needs to the ear of the drummer, in seconds.
     private let delay: () -> TimeInterval
+    /// Changes how much louder the recordings play, in decibels.
+    private let changeGain: (Double) -> Void
     /// Takes an error that happens while playing.
     private let report: (any Error) -> Void
     /// The rounds that the engine may still play, by the numbers that it knows them by.
@@ -36,16 +38,19 @@ final class EnginePlayer: Player {
     ///   - engine: An engine that has loaded the song of the rounds.
     ///   - wakeOutput: Makes sure that the device takes the sound.
     ///   - delay: Tells how long the sound needs to the ear of the drummer, in seconds.
+    ///   - changeGain: Changes how much louder the recordings play, in decibels.
     ///   - report: Takes an error that happens while playing.
     init(
         engine: Engine,
         wakeOutput: @escaping () -> Void,
         delay: @escaping () -> TimeInterval,
+        changeGain: @escaping (Double) -> Void,
         report: @escaping (any Error) -> Void
     ) {
         self.engine = engine
         self.wakeOutput = wakeOutput
         self.delay = delay
+        self.changeGain = changeGain
         self.report = report
     }
 
@@ -113,6 +118,10 @@ final class EnginePlayer: Player {
 
     func setOffset(_ offset: Double) {
         attempt { try engine.setBandOffset(seconds: offset) }
+    }
+
+    func setGain(_ gain: Double) {
+        changeGain(gain)
     }
 
     func replaceSong(with song: PracticeCore.Song, click: ClickGrid) {
