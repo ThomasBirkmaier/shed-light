@@ -62,4 +62,27 @@ struct LateRecordingTests {
 
         #expect(session.round.countInBeats == 4)
     }
+
+    @Test("[SR-4c4e64/AK-dskk] counts a waiting song in as the drummer wants it before the first sound")
+    func renewsStart() {
+        var session = PracticeSession.new(Self.sketch.song).after(.goTo(Self.place), .togglePlayback)
+        let settings = PracticeSettings.changed { settings in settings.countInBars = 1 }
+        _ = session.handle(.setSettings(settings))
+        #expect(session.round.countInBeats == 0)
+
+        session.renewStart()
+        #expect(session.round.countInBeats == 4)
+        #expect(session.round.start == Self.place)
+        #expect(session.position == Self.place)
+        #expect(session.isPlaying)
+    }
+
+    @Test("[SR-4c4e64/AK-n7xq] prepares no start for a song that stands still")
+    func keepsStandingSong() {
+        let start = PracticeSession.new(Self.sketch.song).after(.goTo(Self.place))
+        var session = start
+        session.renewStart()
+
+        #expect(session == start)
+    }
 }

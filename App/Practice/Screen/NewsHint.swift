@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A few words about new files of the song, which go away when the song plays.
+/// A few words that the drummer should know until the song plays, such as that its sound is still loading.
 struct NewsHint: View {
     /// What the drummer practices.
     let model: PracticeModel

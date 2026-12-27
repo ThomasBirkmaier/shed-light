@@ -18,6 +18,8 @@ acceptance-criteria:
     text: Given a measurement with three taps, when the sound breaks off and five more taps follow, then only these five count.
   - key: xcc5
     text: Given a measurement that runs, when another device with a delay of 40 milliseconds takes the sound, then the delay is 40 milliseconds until the drummer has tapped again.
+  - key: w34t
+    text: Given a song whose sound is not ready or whose notes the drummer has moved, when the drummer starts the measurement, then the click sounds, and the delay is right even if the click has the tempo of another song.
 verification-method: test
 derives-from:
   - { id: 465ff21b-18dd-4203-96b0-7f269d4065c5, version: n2:2013631c139a6fba, title: See what sounds }

@@ -67,15 +67,20 @@ final class SoundLoader {
             // The recordings of two songs would take too much memory.
             await last?.value
             do {
+                try Task.checkCancellation()
                 try await give(files, to: practice)
                 isLoading = false
                 ready()
-            } catch is CancellationError {
-                // Another song is open by now.
+            } catch _ where Task.isCancelled {
+                // Another song is open by now, and nobody misses the sound of this one.
             } catch {
-                isLoading = false
+                // The song stands still first, because a started one would ask for its sound again.
                 practice.stop()
+                isLoading = false
                 report(error)
+            }
+            if practice.news == Self.hint {
+                practice.news = nil
             }
         }
     }
@@ -106,7 +111,7 @@ final class SoundLoader {
     private func explain(to practice: PracticeModel) {
         Task { [weak practice] in
             try? await Task.sleep(for: .seconds(Self.patience))
-            if let practice: PracticeModel, isLoading, practice.session.isPlaying {
+            if let practice: PracticeModel, !practice.hasSound, practice.session.isPlaying {
                 practice.news = Self.hint
             }
         }
