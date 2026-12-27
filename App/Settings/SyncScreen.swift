@@ -30,16 +30,16 @@ struct SyncScreen: View {
                 if let sync: SyncModel {
                     Text(
                         """
-                        Tap eight times, each time you hear a click. After that, the blocks light up exactly \
-                        when the click reaches you.
+                        Tap along with the click eight times. After that, the blocks light up exactly \
+                        when you hear the click.
                         """
                     )
                     area(for: sync)
                     correction(of: sync)
                     Text(
                         """
-                        If a block lights up too early, press plus; if it is late, press minus. \
-                        The app remembers the value for each device.
+                        If a block lights up too early, tap plus. If it is too late, tap minus. \
+                        The app remembers the setting for each audio device.
                         """
                     )
                     .font(.system(size: Theme.TextSize.choice))
@@ -65,7 +65,7 @@ struct SyncScreen: View {
             return "Tap to start"
         }
         let missing: Int = SyncModel.neededTaps - sync.tapCount
-        return missing > 0 ? "\(missing) more" : "Done. Look whether it fits."
+        return missing > 0 ? "\(missing) more" : "Done. Do the blocks match the click?"
     }
 
     /// The area for the taps with the four blocks.

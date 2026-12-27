@@ -79,10 +79,10 @@ struct WordingTests {
     )
     func summarizes() {
         rehearsal.model.send(.loopBars(2..<4))
-        #expect(words.summary == "Bars 3–4 in the loop, 112 BPM")
+        #expect(words.summary == "Loop: Bars 3–4, 112 BPM")
 
         rehearsal.model.send(.selectSection(1))
-        #expect(words.summary == "\(words.sectionName) in the loop, 112 BPM")
+        #expect(words.summary == "Loop: \(words.sectionName), 112 BPM")
 
         rehearsal.model.send(.releaseLoop)
         #expect(words.summary == "\(words.sectionName), 112 BPM")

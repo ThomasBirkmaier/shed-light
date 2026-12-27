@@ -5,10 +5,10 @@ extension SongPart {
     var words: String {
         switch self {
         case .band:
-            "Recording"
+            "recording"
 
         case .drums:
-            "Drum recording"
+            "drum recording"
 
         case .score:
             "MIDI file"

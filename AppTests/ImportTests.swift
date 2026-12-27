@@ -77,7 +77,7 @@ struct ImportTests {
 
         let words: [String] = ImportFindings(try #require(tray.drafts.first?.reading)).list.map(\.text)
         #expect(words.contains("24 bars in 4/4"))
-        #expect(words.contains("120 BPM all the way"))
+        #expect(words.contains("120 BPM throughout"))
     }
 
     @Test("[SR-6c4176/AK-j3jc] names where the MIDI file starts in the audio")

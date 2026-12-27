@@ -31,7 +31,7 @@ struct DraftSection: View {
                 DraftFileRow(tray: tray, draft: draft, part: part)
             }
             if draft.hasDrumsTwice {
-                remark("The song has the drums in it, too, so you hear them twice.", isFine: false)
+                remark("The song already has the drums in it, so you will hear them twice.", isFine: false)
             }
             replacement
             state
@@ -49,12 +49,12 @@ struct DraftSection: View {
             // The title of the screen names the song already.
         } else if let earlier: EarlierVersion = draft.earlier, draft.keepsScore {
             Text("New recording for “\(earlier.title)”")
-            Text("It takes the place of the one in the library. For another song, add its MIDI file.")
+            Text("It replaces the one in the library. If this is a different song, add its MIDI file.")
                 .foregroundStyle(.mutedInk)
         } else if let earlier: EarlierVersion = draft.earlier {
             Toggle(isOn: replacesEarlier) {
                 Text("New version of “\(earlier.title)”")
-                Text("Your loops and your settings stay.")
+                Text("Keeps your loops and settings.")
             }
             .tint(.mutedInk)
         }

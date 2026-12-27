@@ -4,34 +4,34 @@ struct GestureHint: Identifiable {
     static let all: [Self] = [
         Self(
             title: "Tap the notes",
-            text: "Starts at the stick, and once more stops. Twice at once plays from the beginning.",
+            text: "Starts or stops the song. Double-tap to start from the beginning.",
             motif: .tapNotes
         ),
         Self(
             title: "Drag the notes",
-            text: "To the side moves the place. Up brings the notes closer, down shows more of the song.",
+            text: "Left or right moves through the song. Up zooms in, down zooms out.",
             motif: .dragNotes
         ),
         Self(
             title: "Drag above the notes",
-            text: "Marks the bars that repeat. A tap turns them off and on. Drag an end to change them.",
+            text: "Loops the bars you mark. Tap there to turn the loop off or on. Drag an end to change it.",
             motif: .markBars
         ),
         Self(
-            title: "Tap a section of the small song",
-            text: "It repeats from its start to its end. Tap it again to let go.",
+            title: "Tap a section below the notes",
+            text: "Loops that section. Tap it again to turn the loop off.",
             motif: .tapSection
         ),
         Self(
-            title: "Drag the small song",
-            text: "Moves the place. While bars repeat, it only shows what lies around them.",
+            title: "Drag below the notes",
+            text: "Moves through the song. If a loop is on, it stays on while you look around.",
             motif: .dragSong
         ),
         Self(
             title: "Drag the tempo",
             text: """
-                Stops at every 5 BPM. A tap switches to the original tempo and back. On its side, the iPhone keeps \
-                the controls at its camera: tap beside it or pull them out.
+                Moves in steps of 5 BPM. Tap to switch to the original tempo and back. In landscape, the controls are \
+                next to the camera: tap there or pull them out.
                 """,
             motif: .dragTempo
         )

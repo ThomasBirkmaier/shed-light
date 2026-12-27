@@ -30,7 +30,7 @@ struct GainTests {
         settings.matchesLoudness = false
         _ = session.handle(.setSettings(settings))
         #expect(GainWords(session).value == "0 dB")
-        #expect(GainWords(session).text == "As loud as the recording.")
+        #expect(GainWords(session).text == "As recorded.")
         #expect(!GainWords(session).isChosen)
     }
 

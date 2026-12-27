@@ -11,13 +11,13 @@ extension WaitingFile {
             "On its way to this iPhone"
 
         case .noRecording:
-            "No recording fits it"
+            "No matching recording"
 
         case .noScore:
-            "No MIDI file fits it"
+            "No matching MIDI file"
 
         case .older:
-            "The song had a newer file for this part"
+            "The song has a newer file for this part"
 
         case .refused:
             "The app cannot read this file"

@@ -18,7 +18,7 @@ struct ClickPanel: View {
 
     /// What the panel offers before the first beat.
     private static let countIns: [Choice<Int>] = [
-        Choice(title: "Never", value: 0),
+        Choice(title: "Off", value: 0),
         Choice(title: "1 bar", value: 1),
         // swiftlint:disable:next no_magic_numbers - The number is the choice itself.
         Choice(title: "2 bars", value: 2)
@@ -29,13 +29,13 @@ struct ClickPanel: View {
         Choice(title: rule.rawValue, value: rule)
     }
 
-    /// What the panel offers for the click before a new part.
+    /// What the panel offers for the click before a new section.
     private static let announcements: [Choice<SectionAnnouncement>] = [
-        Choice(title: "As in the MIDI", value: .asWritten),
+        Choice(title: "From MIDI file", value: .asWritten),
         Choice(title: "1 bar", value: .lastBars(1)),
         // swiftlint:disable:next no_magic_numbers - The number is the choice itself.
         Choice(title: "2 bars", value: .lastBars(2)),
-        Choice(title: "None", value: .silent)
+        Choice(title: "Off", value: .silent)
     ]
 
     /// The state of the app.
@@ -124,13 +124,13 @@ struct ClickPanel: View {
                     chosen: model.session.settings.countInBars
                 ) { bars in model.set(\.countInBars, to: bars) }
             }
-            SettingRow(name: "Between") {
+            SettingRow(name: "Offbeats") {
                 ChoiceControl(
                     choices: Self.offbeats,
                     chosen: app.settings.sound.offbeats
                 ) { rule in app.settings.sound.offbeats = rule }
             }
-            SettingRow(name: "New part") {
+            SettingRow(name: "New section") {
                 ChoiceControl(
                     choices: Self.announcements,
                     chosen: model.session.settings.announcement

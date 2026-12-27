@@ -38,7 +38,7 @@ struct TempoTouch: ViewModifier {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Tempo")
             .accessibilityValue("\(wording.tempo), \(wording.originalTempo)")
-            .accessibilityHint("Switches between the original and the last slow tempo")
+            .accessibilityHint("Switches between the original tempo and your last tempo")
             .accessibilityIdentifier("tempo")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { model.send(.toggleTempo) }

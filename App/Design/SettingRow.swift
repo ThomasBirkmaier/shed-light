@@ -16,7 +16,7 @@ struct SettingRow<Control: View>: View {
                     control
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    title
+                    title.padding(.top, Theme.spacing)
                     control
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

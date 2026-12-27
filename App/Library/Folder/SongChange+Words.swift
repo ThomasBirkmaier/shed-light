@@ -18,6 +18,6 @@ extension SongChange {
         let parts: [String] = [SongPart.score, .band, .drums]
             .filter { part in files[part] != nil }
             .map(\.words)
-        return "\(parts.formatted(.list(type: .and))) of “\(song.title)”?"
+        return "Use as the \(parts.formatted(.list(type: .and))) for “\(song.title)”?"
     }
 }

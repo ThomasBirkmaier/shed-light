@@ -148,7 +148,7 @@ extension AppModel {
         do {
             try shelf?.rename(album, to: name)
         } catch {
-            problem = Problem(title: "The album keeps its name", error: error)
+            problem = Problem(title: "The album could not be renamed", error: error)
         }
     }
 

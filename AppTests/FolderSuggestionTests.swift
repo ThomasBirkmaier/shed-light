@@ -33,7 +33,7 @@ struct FolderSuggestionTests {
         #expect(cloud.keeper.suggestions.map(\.song) == [song])
         let suggestion: SongChange = try #require(cloud.keeper.suggestions.first)
         #expect(suggestion.fileNames == "Bounce.wav")
-        #expect(suggestion.question(in: cloud.shelf.library) == "Recording of “Song”?")
+        #expect(suggestion.question(in: cloud.shelf.library) == "Use as the recording for “Song”?")
         #expect(suggestion.files.keys.map(\.self) == [.band])
         #expect(cloud.songs.count == 1)
     }
@@ -48,7 +48,7 @@ struct FolderSuggestionTests {
         try await cloud.sync()
 
         let suggestion: SongChange = try #require(cloud.keeper.suggestions.first)
-        #expect(suggestion.question(in: cloud.shelf.library) == "Recording of “Long”?")
+        #expect(suggestion.question(in: cloud.shelf.library) == "Use as the recording for “Long”?")
     }
 
     @Test("[SR-9930eb/AK-cfnf] makes one song of a suggestion and leaves the other recording")
@@ -181,7 +181,7 @@ struct FolderSuggestionTests {
         await cloud.keeper.take(SongChange([.score: try #require(cloud.keeper.unplaced.first)], for: song))
         await cloud.keeper.finish()
 
-        #expect(cloud.stage.problems.map(\.title) == ["ShedLight could not take “Idea.mid”"])
+        #expect(cloud.stage.problems.map(\.title) == ["ShedLight could not add “Idea.mid”"])
         #expect(cloud.stage.problems.map(\.message) == ["The file is not a MIDI file."])
         #expect(cloud.keeper.waiting.map(\.reason) == [.refused])
         #expect(try await cloud.barCount() == Self.bars)
@@ -222,7 +222,7 @@ struct FolderSuggestionTests {
         #expect(cloud.keeper.unplaced.map(\.place.path) == ["Album/Song.mid"])
         #expect(try await cloud.barCount() == Self.newBars)
         let suggestion: SongChange = try #require(cloud.keeper.suggestions.first)
-        #expect(suggestion.question(in: cloud.shelf.library) == "MIDI file of “Song”?")
+        #expect(suggestion.question(in: cloud.shelf.library) == "Use as the MIDI file for “Song”?")
         await cloud.keeper.take(suggestion)
         await cloud.keeper.finish()
         #expect(try await cloud.barCount() == Self.bars)

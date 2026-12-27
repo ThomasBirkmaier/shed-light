@@ -37,16 +37,16 @@ struct DrumMapScreen: View {
         List {
             Section {
                 if song != nil {
-                    Toggle("Own drum map for this song", isOn: hasOwnMap)
+                    Toggle("Give this song its own drum map", isOn: hasOwnMap)
                         .tint(.mutedInk)
                 }
-                Button("Read a drum map of Addictive Drums 2", systemImage: "folder") { isChoosing = true }
+                Button("Import an Addictive Drums 2 map", systemImage: "folder") { isChoosing = true }
                     .frame(minHeight: Theme.touchSize)
             } footer: {
-                Text(ownMap == nil ? "A change holds for all songs." : "A change holds for this song only.")
+                Text(ownMap == nil ? "Changes apply to all songs." : "Changes apply only to this song.")
             }
             .listRowBackground(Color.panel)
-            Section("Keys") {
+            Section("MIDI notes") {
                 ForEach(keys, id: \.self) { key in
                     KeyRow(key: key, strokeCount: strokes[key], instrument: map.instruments[key]) { drum in
                         change(to: map.assigning(drum, toKey: key))

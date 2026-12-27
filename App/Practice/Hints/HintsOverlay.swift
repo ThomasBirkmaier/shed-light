@@ -13,7 +13,7 @@ struct HintsOverlay: View {
             ScrollView {
                 Button(action: close) {
                     VStack(alignment: .leading, spacing: Theme.margin) {
-                        Text("With one hand")
+                        Text("One hand is enough")
                             .font(.system(size: Theme.TextSize.page, weight: .semibold))
                         GestureHints()
                         HairlineView()

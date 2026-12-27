@@ -36,7 +36,7 @@ struct SongEditor: View {
                 NavigationLink("Drum map", value: LibraryPage.drumMap(song.id))
                     .frame(minHeight: Theme.touchSize)
                 if app.hasDrumRecording(song.id) {
-                    Button("Remove the drum recording", systemImage: "minus.circle") {
+                    Button("Remove drum recording", systemImage: "minus.circle") {
                         Task { await app.removeDrumRecording(of: song.id) }
                     }
                     .frame(minHeight: Theme.touchSize)

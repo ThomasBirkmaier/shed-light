@@ -107,7 +107,7 @@ final class PracticeModel {
     /// Does something that the drummer wants.
     func send(_ action: PracticeAction) {
         guard !isClosing else {
-            news = "Getting new files"
+            news = "Updating the song"
             return
         }
         endScrub()

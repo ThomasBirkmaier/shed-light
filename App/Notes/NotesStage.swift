@@ -29,7 +29,7 @@ struct NotesStage: UIViewRepresentable {
         view.content = model.notes
         view.accessibilityHint =
             model.session.isPlaying
-            ? "Stops the song" : "Starts the song; tap twice at once to start from the beginning"
+            ? "Stops the song" : "Starts the song. Do it twice quickly to start from the beginning."
         view.accessibilityValue = PracticeWording(session: model.session).playback
     }
 }
