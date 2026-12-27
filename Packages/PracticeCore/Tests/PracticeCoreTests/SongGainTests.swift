@@ -33,7 +33,7 @@ struct SongGainTests {
     @Test("[SR-7c8cb8/AK-nfqh] keeps the gain of the drummer when new recordings come")
     func newRecordings() {
         var session = Self.start.after(.setGain(decibels: 2.5))
-        session.record.suggestGain(3)
+        session.suggestGain(3)
 
         #expect(session.gainDecibels == 2.5)
         #expect(session.after(.setGain(decibels: nil)).gainDecibels == 3)

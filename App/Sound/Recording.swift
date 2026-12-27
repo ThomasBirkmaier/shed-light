@@ -22,10 +22,13 @@ nonisolated struct Recording: Sendable {
     }
 
     /// Reads a file in any format that the iPhone can play and converts it to the sample rate of the engine.
+    ///
+    /// The reading ends early if its task is cancelled.
     @concurrent
     static func read(_ file: URL) async throws -> Self {
         var recording: Self = .init()
         try AudioFileReader.readPieces(of: file) { left, right in
+            try Task.checkCancellation()
             recording.left += left
             recording.right += right
         }

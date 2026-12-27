@@ -32,7 +32,7 @@ final class Studio {
     private(set) var device: OutputDevice?
 
     /// Tells whether the drums of the open song have a recording of their own, so that they can have a loudness.
-    private(set) var hasDrums: Bool = false
+    var hasDrums: Bool = false
 
     /// Makes the sound and keeps the only clock.
     @ObservationIgnored private let engine: Engine
@@ -97,14 +97,10 @@ final class Studio {
         let click: ClickGrid = session.song.clickGrid(announcing: session.settings.announcement)
         let song: AudioEngine.Song = EngineTranslation.song(session.song, click: click)
         try await Self.load(song, recordings: recordings, into: engine)
-        hasDrums = !recordings.drums.left.isEmpty
         setGain(session.gainDecibels)
         let next: EnginePlayer = .init(
             engine: engine,
-            wakeOutput: { [weak self] in
-                self?.songStarts()
-                self?.wake()
-            },
+            wakeOutput: { [weak self] in self?.expectSong() },
             delay: { [weak self] in self?.delay ?? 0 },
             changeGain: { [weak self] gain in self?.setGain(gain) },
             report: { [weak self] error in self?.report(error) }
@@ -199,6 +195,12 @@ final class Studio {
                 self?.report(error)
             }
         }
+    }
+
+    /// Makes room for a song that starts now or as soon as its sound is ready.
+    func expectSong() {
+        songStarts()
+        wake()
     }
 
     /// Connects with the device again after the system lost all sound.

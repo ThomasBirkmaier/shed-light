@@ -1,0 +1,10 @@
+import PracticeCore
+
+@testable import ShedLoop
+
+extension SongShelf {
+    /// Reads the recordings that a song has now.
+    func recordings(of song: LibrarySong.ID) async throws -> SongRecordings {
+        try await .read(from: files(of: song))
+    }
+}

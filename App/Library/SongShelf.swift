@@ -6,14 +6,14 @@ import SongFolder
 /// The songs of the drummer with everything that the app keeps about them.
 @Observable
 final class SongShelf {
-    /// A song that is ready for practicing.
+    /// A song whose notes are ready for practicing.
     struct OpenedSong {
         /// The song.
         let song: Song
         /// The changes and the progress of the drummer.
         let record: SongRecord
-        /// The samples of the band and of the drums.
-        let recordings: SongRecordings
+        /// The files of the song, with the recordings that the app still has to read.
+        let files: SongFiles
     }
 
     /// The list of all songs, albums and performances.
@@ -135,7 +135,9 @@ final class SongShelf {
         }
     }
 
-    /// Reads a song and its recording.
+    /// Reads the notes of a song.
+    ///
+    /// The recordings take much longer. So only their length counts here, as the app remembers it.
     ///
     /// - Parameter id: The identity of the song.
     /// - Returns: The song, ready for practicing.
@@ -148,25 +150,15 @@ final class SongShelf {
             try await place(id, in: recording)
         }
         let record: SongRecord = try record(of: id)
-        let recordings: SongRecordings = try await .read(from: files)
-        // Both take their time, and the recordings can be other ones than last time.
-        async let gain: Double = recordings.suggestedGain()
         let song: Song = try await SongReader.read(
             files.midi,
-            duration: recordings.duration,
+            duration: library.song(id)?.summary.recordingDuration,
             drumMap: record.drumMap ?? library.drumMap,
             record: record
         )
         try keepSummary(of: song, for: id)
-        let suggestedGain: Double = try await gain
         // The drummer can have changed the song in the meantime.
-        var latest: SongRecord = try self.record(of: id)
-        if latest.suggestedGain != suggestedGain {
-            latest.suggestGain(suggestedGain)
-            // The app listens to the recordings each time, so a full iPhone must not keep the song closed.
-            try? store.save(latest, of: id)
-        }
-        return OpenedSong(song: song, record: latest, recordings: recordings)
+        return OpenedSong(song: song, record: try self.record(of: id), files: files)
     }
 
     /// Keeps the changes and the progress in a song.

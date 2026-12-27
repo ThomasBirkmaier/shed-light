@@ -39,9 +39,10 @@ public final class Engine: @unchecked Sendable {
     /// sample that is no number or lies beyond 16 times full scale comes from a damaged file and is
     /// silent.
     ///
-    /// The engine copies the samples and searches them for strokes, which takes about a second for
-    /// a song of some minutes, so call it away from the main thread. Until then, the old song plays
-    /// on. If calls overlap, the song of the call that began last stays.
+    /// The engine copies the samples and searches them for strokes. This uses all processor cores and
+    /// still takes some tenths of a second for a song of some minutes, so call it away from the main
+    /// thread. Until then, the old song plays on. If calls overlap, the song of the call that began
+    /// last stays.
     public func load(
         _ song: Song,
         bandLeft: UnsafeBufferPointer<Float>,

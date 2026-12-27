@@ -70,7 +70,7 @@ struct SongFileTests {
 
     @Test("[SR-fec05e/AK-mvqr] takes a file as the part that the drummer chose, whatever its name says")
     func takesChosenPart() async throws {
-        let recording: Recording = try await shelf.open(song).recordings.band
+        let recording: Recording = try await shelf.recordings(of: song).band
 
         try await replace(
             .drums,
@@ -81,7 +81,7 @@ struct SongFileTests {
             with: folder.writeSong("New Drums", lateBy: 0.23).appendingPathExtension("wav")
         )
 
-        let again: SongRecordings = try await shelf.open(song).recordings
+        let again: SongRecordings = try await shelf.recordings(of: song)
         #expect(again.band.left != recording.left)
         #expect(!again.drums.left.isEmpty)
         #expect(try files.originalNames[.drums] == "Final wo Drums.wav")

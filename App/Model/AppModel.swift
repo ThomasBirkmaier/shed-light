@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import PracticeCore
+import SongFolder
 
 /// The state of the whole app: its settings, its sound and the song on the screen.
 @Observable
@@ -73,6 +74,8 @@ final class AppModel {
 
     /// Everything that makes sound, or nothing until it is ready.
     private(set) var studio: Studio?
+    /// Gets the sound of the open song ready, or nothing until the app can make any.
+    @ObservationIgnored private var loader: SoundLoader?
 
     /// The folder for the copies of files on their way into the library.
     @ObservationIgnored private let importFolder: URL = .temporaryDirectory.appending(
@@ -81,7 +84,7 @@ final class AppModel {
     )
     /// Opens and starts the next song of a list, or nothing if none is about to start.
     private var goingOn: Task<Void, Never>?
-    /// Opens one song after the other, because the sound has room for one song.
+    /// Opens one song after the other, because the screen has room for one song.
     @ObservationIgnored private let openings: JobQueue = .init()
     /// The number of songs that the drummer asked for so far; only the newest one counts.
     @ObservationIgnored private var requestCount: Int = 0
@@ -119,6 +122,7 @@ final class AppModel {
             }
             new.songStarts = { [weak self] in self?.sync?.stop() }
             studio = new
+            loader = makeLoader(for: new)
             deviceChanged()
         } catch {
             problem = Problem(title: "The app cannot play sound", error: error)
@@ -140,13 +144,6 @@ final class AppModel {
         }
     }
 
-    /// Opens the song that comes with the app.
-    func openDemo() async {
-        if await loadDemo() {
-            closeLibrary()
-        }
-    }
-
     /// Puts the song that comes with the app on the screen and tells whether that worked.
     @discardableResult
     func loadDemo() async -> Bool {
@@ -155,10 +152,10 @@ final class AppModel {
             let song: PracticeCore.Song = .init(
                 file: DemoSong.score, placement: record.placement, audioDuration: nil, edits: record.edits
             )
-            try await show(
+            try show(
                 PracticeSession(song: song, record: record, settings: settings.practice),
                 title: DemoSong.title,
-                recordings: .silence
+                files: nil
             ) { [store] session in
                 try store.save(demoRecord: session.record)
             }
@@ -188,16 +185,17 @@ final class AppModel {
             if id == settings.openSong, let practice: PracticeModel {
                 // The song goes on from here, so the shelf must know the place before it reads the song again.
                 practice.stop()
+                loader?.cancel()
                 try shelf.carryOver(practice.session, of: id)
             }
             let opened: SongShelf.OpenedSong = try await shelf.open(id)
             guard isNewest(), isWanted() else {
                 return false
             }
-            try await show(
+            try show(
                 PracticeSession(song: opened.song, record: opened.record, settings: settings.practice),
                 title: entry.title,
-                recordings: opened.recordings
+                files: opened.files
             ) { [shelf] session in
                 try shelf.save(session, of: id)
             }
@@ -262,22 +260,26 @@ final class AppModel {
         return isOpen
     }
 
-    /// Puts a song on the screen.
+    /// Puts a song on the screen at once and gets its sound ready afterwards.
+    ///
+    /// - Parameters:
+    ///   - session: The state of practicing the song.
+    ///   - title: The title of the song.
+    ///   - files: The files of the song, or nothing for a song without a recording.
+    ///   - save: Keeps the changes of the drummer.
+    /// - Throws: `SoundError.noOutput` if the app cannot play any sound.
     private func show(
         _ session: PracticeSession,
         title: String,
-        recordings: SongRecordings,
+        files: SongFiles?,
         save: @escaping (PracticeSession) throws -> Void
-    ) async throws {
-        guard let studio: Studio else {
+    ) throws {
+        guard let studio: Studio, let loader: SoundLoader else {
             throw SoundError.noOutput
         }
         practice?.stop()
-        let player: EnginePlayer = try await studio.open(session, recordings: recordings)
-        // The song before can have started again while the new one got ready.
-        practice?.stop()
         let isIslandLeft: Bool = practice?.island.isLeft ?? false
-        practice = PracticeModel(title: title, session: session, player: player) { [weak self] session in
+        let new: PracticeModel = .init(title: title, session: session, player: nil) { [weak self] session in
             self?.settings.practice = session.settings
             do {
                 try save(session)
@@ -285,15 +287,14 @@ final class AppModel {
                 self?.problem = Problem(title: "Your changes could not be saved", error: error)
             }
         }
-        // The drummer can have changed a setting while the song got ready.
-        practice?.send(.setSettings(settings.practice))
-        practice?.island.isLeft = isIslandLeft
-        practice?.style = settings.style
-        practice?.zoom = settings.openingZoom
-        practice?.zoomChanged = { [weak self] zoom in self?.settings.zoom = zoom }
-        practice?.songEnded = { [weak self] in self?.goOn() }
-        // A new song silences the click of a measurement.
-        sync?.restart()
+        new.island.isLeft = isIslandLeft
+        new.style = settings.style
+        new.zoom = settings.openingZoom
+        new.zoomChanged = { [weak self] zoom in self?.settings.zoom = zoom }
+        new.songEnded = { [weak self] in self?.goOn() }
+        practice = new
+        studio.hasDrums = files?.drums != nil
+        loader.load(files, for: new)
     }
 
     /// Lets the next song of a list follow the one that is over, unless the drummer has chosen another one already or

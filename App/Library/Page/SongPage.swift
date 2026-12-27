@@ -125,7 +125,7 @@ struct SongPage: View {
                     // Another version of the song gets a picture of its own.
                     .id(ObjectIdentifier(comparable))
             } else if practice == nil, app.openingSong != nil {
-                ProgressView()
+                LateProgress(isBusy: true) { Color.clear }
                     .frame(maxWidth: .infinity, minHeight: MatchSection.height)
             }
         }

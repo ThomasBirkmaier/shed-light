@@ -48,8 +48,12 @@ final class PracticeModel {
     @ObservationIgnored private(set) var stage: StageReport?
     /// Counts how smoothly the notes ran since the song was opened.
     @ObservationIgnored private(set) var frames: FrameMeter = .init()
-    /// Plays what the session asks for.
-    @ObservationIgnored private let player: any Player
+    /// Asks for the sound, because the drummer has started the song before a player was ready.
+    @ObservationIgnored var soundMissing: () -> Void = {
+        // Set by what gets the sound ready.
+    }
+    /// Plays what the session asks for, or nothing until the sound of the song is ready.
+    @ObservationIgnored private var player: (any Player)?
     /// Keeps the changes of the drummer.
     @ObservationIgnored private var save: (PracticeSession) -> Void
     /// The place that the drummer heard last while the song played.
@@ -69,12 +73,12 @@ final class PracticeModel {
     /// - Parameters:
     ///   - title: The title of the song.
     ///   - session: The state of practicing.
-    ///   - player: Plays what the session asks for.
+    ///   - player: Plays what the session asks for, or nothing if the sound of the song is not ready yet.
     ///   - save: Keeps the changes of the drummer.
     init(
         title: String,
         session: PracticeSession,
-        player: any Player,
+        player: (any Player)?,
         save: @escaping (PracticeSession) -> Void
     ) {
         self.title = title
@@ -98,20 +102,43 @@ final class PracticeModel {
         heardPosition = nil
         let old: PracticeSession = session
         let effect: PlaybackEffect = session.handle(action)
-        player.follow(session, after: old)
+        player?.follow(session, after: old)
         play(effect)
         if session.isPlaying, !old.isPlaying || action == .startOver {
             startCount += 1
             news = nil
         }
-        if !session.song.looksLike(old.song) {
-            picture = SongPicture(session.song)
-            pictureVersion = UUID()
-        }
-        if session.settings.announcement != old.settings.announcement {
-            player.setClick(session.song.clickGrid(announcing: session.settings.announcement))
-        }
+        showSong(after: old)
         if session.record != old.record || session.settings != old.settings {
+            save(session)
+        }
+    }
+
+    /// Lets a player make the sound, which is ready only after the notes of the song.
+    ///
+    /// Everything that the drummer did in the meantime holds. So if they have started the song, it plays now.
+    ///
+    /// - Parameters:
+    ///   - player: The player.
+    ///   - old: The state of practicing for which the player got ready.
+    func take(_ player: any Player, readyFor old: PracticeSession) {
+        self.player = player
+        player.follow(session, after: old)
+        // While a finger moves the song, it is silent.
+        if session.isPlaying, preview?.kind != .scrub {
+            news = nil
+            play(.restart)
+        }
+    }
+
+    /// Takes what the app has learned about the recordings since the notes are on the screen, and keeps it.
+    ///
+    /// A song that is about to open again keeps nothing, because its files can be other ones by now.
+    func learn(_ change: (inout PracticeSession) -> Void) {
+        let old: PracticeSession = session
+        change(&session)
+        showSong(after: old)
+        if session != old, !isClosing {
             save(session)
         }
     }
@@ -123,28 +150,27 @@ final class PracticeModel {
         }
     }
 
-    /// Lets the player do what a change of the session asks for.
-    private func play(_ effect: PlaybackEffect) {
-        switch effect {
-        case .move:
-            player.move(to: session.round, next: session.nextRound)
-            knownRounds = 0
-
-        case .nothing:
-            break
-
-        case .restart:
-            player.play(session.round)
-            knownRounds = 0
-
-        case .stop:
-            player.stop()
-
-        case .update:
-            player.update(session.round)
+    /// Draws the song anew if it no longer looks as before.
+    private func showSong(after old: PracticeSession) {
+        if !session.song.looksLike(old.song) {
+            picture = SongPicture(session.song)
+            pictureVersion = UUID()
         }
-        if session.isPlaying {
-            player.setNextRound(session.nextRound)
+    }
+
+    /// Lets the player do what a change of the session asks for.
+    ///
+    /// Without a player, the session remembers it until the sound is ready.
+    private func play(_ effect: PlaybackEffect) {
+        guard let player: any Player else {
+            if session.isPlaying {
+                soundMissing()
+            }
+            return
+        }
+        player.perform(effect, of: session)
+        if effect == .move || effect == .restart {
+            knownRounds = 0
         }
     }
 
@@ -164,7 +190,7 @@ final class PracticeModel {
 
         case .preview(let action, let point):
             show(action, as: .mark)
-            showBarCount(at: point)
+            bubble.show(Bubble(barCount: shown.loopBars.count, point: point))
 
         case .scrub(let place):
             scrub(to: place)
@@ -214,19 +240,8 @@ final class PracticeModel {
                 isScrubbed: preview?.kind == .scrub
             ),
             isSounding: moment.phase == .playing,
-            sign: sign(during: moment.phase)
+            sign: session.isPlaying ? StageSign(during: moment.phase) : .start
         )
-    }
-
-    /// The sign behind the notes: how to start the song, or the beat that the count-in has reached.
-    private func sign(during phase: Moment.Phase) -> StageSign {
-        guard session.isPlaying else {
-            return .start
-        }
-        guard case .countIn(let countIn) = phase else {
-            return .nothing
-        }
-        return .count(countIn.beat)
     }
 
     /// Follows the player and returns what the drummer hears at a time on the clock of the display.
@@ -239,7 +254,9 @@ final class PracticeModel {
                 round: nil
             )
         }
-        let moment: Moment = player.moment(at: time)
+        let moment: Moment =
+            player?.moment(at: time)
+            ?? Moment(phase: .starting, position: session.round.start, finishedRounds: 0, round: nil)
         guard session.isPlaying else {
             return Moment(
                 phase: .stopped,
@@ -289,15 +306,10 @@ final class PracticeModel {
         preview = Preview(session: next, kind: kind)
     }
 
-    /// Shows beside a finger how many bars it makes repeat.
-    private func showBarCount(at point: CGPoint) {
-        bubble.show(Bubble(barCount: shown.loopBars.count, point: point))
-    }
-
     /// Moves through the song with a finger; the song is silent meanwhile.
     private func scrub(to place: PracticeCore.Position) {
         if session.isPlaying, preview?.kind != .scrub {
-            player.stop()
+            player?.stop()
         }
         show(.goTo(place), as: .scrub)
     }
@@ -329,7 +341,7 @@ final class PracticeModel {
         knownRounds = moment.finishedRounds
         heardPosition = nil
         guard session.handle(.finishRound) != .stop else {
-            player.stop()
+            player?.stop()
             // The song starts anew when the drummer comes back to it.
             save(session)
             songEnded()
@@ -337,13 +349,13 @@ final class PracticeModel {
         }
         if let round: Round = moment.round, round != session.round {
             if round.ranges == session.round.ranges {
-                player.update(session.round)
+                player?.update(session.round)
             } else {
-                player.play(session.round)
+                player?.play(session.round)
                 knownRounds = 0
             }
         }
-        player.setNextRound(session.nextRound)
+        player?.setNextRound(session.nextRound)
         return knownRounds == 0
     }
 }

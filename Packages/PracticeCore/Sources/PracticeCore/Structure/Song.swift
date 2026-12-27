@@ -152,6 +152,11 @@ public struct Song: Hashable, Sendable {
         Self(file: file, placement: placement, audioDuration: audioDuration, edits: edits)
     }
 
+    /// Returns the same song with another length of its audio in seconds, or with an unknown one.
+    func with(audioDuration: Double?) -> Self {
+        Self(file: file, placement: placement, audioDuration: audioDuration, edits: edits)
+    }
+
     /// Returns the strokes in the given stretch.
     public func notes(in range: PositionRange) -> ArraySlice<DrumNote> { notes.inside(range) }
 

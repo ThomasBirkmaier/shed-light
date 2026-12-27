@@ -34,14 +34,14 @@ nonisolated final class AudioFileReader {
     ///
     /// - Parameters:
     ///   - file: The place of the file.
-    ///   - use: Takes the samples of a piece for the left and for the right ear.
+    ///   - use: Takes the samples of a piece for the left and for the right ear; its error ends the reading.
     /// - Throws: The error of the system if it cannot read the file.
-    static func readPieces(of file: URL, use: ([Float], [Float]) -> Void) throws {
+    static func readPieces(of file: URL, use: ([Float], [Float]) throws -> Void) throws {
         let piece: AVAudioPCMBuffer = try makePiece()
         let reader: Self = try .init(file, format: piece.format)
         while try reader.read(into: piece), let sides = unsafe piece.floatChannelData {
             let count: Int = .init(piece.frameLength)
-            use(
+            try use(
                 unsafe Array(UnsafeBufferPointer(start: sides[0], count: count)),
                 unsafe Array(UnsafeBufferPointer(start: sides[1], count: count))
             )

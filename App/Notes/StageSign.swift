@@ -6,4 +6,13 @@ enum StageSign: Equatable {
     case nothing
     /// The sign that a tap starts the song.
     case start
+
+    /// The sign behind the notes of a song that the drummer has started: the beat that the count-in has reached.
+    init(during phase: Moment.Phase) {
+        guard case .countIn(let countIn) = phase else {
+            self = .nothing
+            return
+        }
+        self = .count(countIn.beat)
+    }
 }

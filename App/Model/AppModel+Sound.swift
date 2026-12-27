@@ -54,6 +54,20 @@ extension AppModel {
         }
     }
 
+    /// Creates what gets the sound of the open song ready.
+    func makeLoader(for studio: Studio) -> SoundLoader {
+        SoundLoader(
+            open: { session, recordings in try await studio.open(session, recordings: recordings) },
+            expect: { studio.expectSong() },
+            // The new song has silenced the click of a measurement.
+            ready: { [weak self] in self?.sync?.restart() },
+            report: { [weak self] error in
+                self?.stay()
+                self?.problem = Problem(title: "The sound of the song could not be loaded", error: error)
+            }
+        )
+    }
+
     /// Changes how much later than the system knows the sound of the present device arrives.
     func setExtraDelay(_ delay: TimeInterval) {
         guard let device: OutputDevice = studio?.device else {

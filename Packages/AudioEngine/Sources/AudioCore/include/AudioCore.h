@@ -265,9 +265,9 @@ void sl_engine_destroy(sl_engine* engine) SL_NOEXCEPT;
 sl_status sl_suggest_song_gain(const sl_recording* band, const sl_recording* drums,
                                double sample_rate, double* decibels) SL_NOEXCEPT;
 
-/// Stops and takes another song. The search for the strokes in the recordings takes about a
-/// second for a song of some minutes; until it ends, the old song plays on. If calls overlap,
-/// the song of the call that began last stays.
+/// Stops and takes another song. The search for the strokes in the recordings uses all processor
+/// cores and still takes some tenths of a second for a song of some minutes; until it ends, the
+/// old song plays on. If calls overlap, the song of the call that began last stays.
 sl_status sl_engine_load_song(sl_engine* engine, const sl_song* song) SL_NOEXCEPT;
 
 /// Stops and takes other notes for the recordings of the loaded song, without a new search for

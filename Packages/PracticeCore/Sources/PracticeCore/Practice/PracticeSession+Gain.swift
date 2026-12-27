@@ -9,4 +9,9 @@ extension PracticeSession {
         record.chosenGain = SongGain.supported(decibels)
         return .nothing
     }
+
+    /// Takes the gain in decibels that the recordings call for, or that it is not known.
+    ///
+    /// The app may measure it only after it opened the song. A gain that the drummer chose still holds.
+    public mutating func suggestGain(_ decibels: Double?) { record.suggestGain(decibels) }
 }
