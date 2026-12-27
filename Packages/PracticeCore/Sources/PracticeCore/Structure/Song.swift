@@ -88,7 +88,7 @@ public struct Song: Hashable, Sendable {
         practiceBars = barGrid.practiceBars
         sections = Self.withGrooves(outline, bars: barGrid.practiceBars, notes: strokes, fills: fills)
         spots = SpotList(notes: placed.notes, bars: barGrid.practiceBars, sections: outline)
-            .spots(fills: fills, edits: edits)
+            .spots(fills: fills)
         rests = Self.rests(in: strokes)
     }
 
@@ -188,7 +188,4 @@ public struct Song: Hashable, Sendable {
     public func nearestBarLine(to position: Position) -> Position {
         BarGrid.nearestBarLine(to: position, in: bars)
     }
-
-    /// Returns the index of the given spot, or nothing if the song does not have it.
-    public func spotIndex(of id: SpotID) -> Int? { spots.firstIndex { spot in spot.id == id } }
 }

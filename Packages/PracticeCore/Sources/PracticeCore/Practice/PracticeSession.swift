@@ -81,12 +81,6 @@ public struct PracticeSession: Hashable, Sendable {
         case .removeSectionStart(let index):
             removeSectionStart(at: index)
 
-        case .removeSpot(let spot):
-            removeSpot(spot)
-
-        case .restoreSpots:
-            restoreSpots()
-
         case .restoreStrokes:
             restoreStrokes()
 

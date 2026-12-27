@@ -39,8 +39,7 @@ struct StorageTests {
             .setTempo(beatsPerMinute: 90),
             .toggleTempo,
             .addSectionStart(Self.song.practiceBars[4].range.lowerBound, name: "Quiet"),
-            .removeSectionStart(3),
-            .removeSpot(Self.song.spots[0].id)
+            .removeSectionStart(3)
         )
         session.record.placement = SongPlacement(
             leadIn: 61_440,
@@ -88,17 +87,15 @@ struct StorageTests {
 
     @Test("[SR-223073/AK-gn80] reads the record of a song that had loops and a tempo for each place")
     func oldRecord() throws {
-        let removed = Self.song.spots[0].id
+        let start = Self.song.practiceBars[4].range.lowerBound
         let stored = """
             {
                 "version": 1, "audioOffset": 0.5,
                 "progress": [{"fill": {"spot": {"kind": "fill", "start": 7}}}, {"tempo": 80, "best": 75}],
                 "edits": {
-                    "loops": [[0, 61440]], "addedMarkers": [], "removedMarkers": [],
-                    "removedSpots": [
-                        {"kind": "fill", "start": \(removed.start.ticks)},
-                        {"kind": "transition", "start": \(Self.song.spots[1].id.start.ticks)}
-                    ]
+                    "loops": [[0, 61440]], "removedMarkers": [],
+                    "addedMarkers": [{"position": \(start.ticks), "name": "Quiet"}],
+                    "removedSpots": [{"kind": "fill", "start": \(Self.song.spots[0].range.lowerBound.ticks)}]
                 }
             }
             """
@@ -106,13 +103,13 @@ struct StorageTests {
         let session = PracticeSession(song: Self.song, record: record, settings: .standard)
 
         #expect(record.tempoRatio == 1)
-        #expect(record.edits.removedSpots == [removed])
-        #expect(session.song.spots.map(\.id) == [Self.song.spots[1].id])
+        #expect(session.song.sections.map(\.name) == ["Verse", "Quiet", "Chorus", "Verse"])
+        #expect(session.song.spots.map(\.id) == Self.song.spots.map(\.id))
     }
 
     @Test("[SR-223073/AK-cq40] reads the shift that an older version stored", arguments: [1, 2])
     func oldPlace(version: Int) throws {
-        let edits = #""edits": {"addedMarkers": [], "removedMarkers": [], "removedSpots": []}"#
+        let edits = #""edits": {"addedMarkers": [], "removedMarkers": []}"#
         let record = try Self.read(
             SongRecord.self,
             #"{"version": \#(version), "audioOffset": 0.5, "tempoRatio": 1, \#(edits)}"#
@@ -237,7 +234,7 @@ struct StorageTests {
 
     @Test("[SR-34f17a/AK-xfpj] refuses an old shift that no recording can have")
     func damagedShift() {
-        let edits = #""edits": {"addedMarkers": [], "removedMarkers": [], "removedSpots": []}"#
+        let edits = #""edits": {"addedMarkers": [], "removedMarkers": []}"#
 
         #expect(throws: DecodingError.self) {
             try Self.read(SongRecord.self, #"{"version": 2, "audioOffset": 90000, \#(edits)}"#)

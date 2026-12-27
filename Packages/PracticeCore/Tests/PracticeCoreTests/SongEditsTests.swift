@@ -7,23 +7,6 @@ import Testing
 struct SongEditsTests {
     private static let sketch: Sketch = .threeSections
 
-    /// Returns the song after a change.
-    private static func song(changing change: (inout SongEdits) -> Void) -> Song {
-        var edits = SongEdits.unchanged
-        change(&edits)
-        return sketch.song.with(edits: edits)
-    }
-
-    @Test("[SR-6e1a25/AK-w33n] leaves out a fill that the drummer removed")
-    func removedFill() {
-        let spots = Self.sketch.song.spots
-        let session = PracticeSession.new(Self.sketch.song).after(.removeSpot(spots[0].id))
-
-        #expect(session.song.spots.map(\.id) == [spots[1].id])
-        #expect(session.song.spots.first?.number == 1)
-        #expect(session.after(.restoreSpots).song.spots == spots)
-    }
-
     @Test("[SR-6e1a25/AK-k38g] adds, renames and removes the start of a section")
     func markers() {
         let song = PracticeSession.new(Self.sketch.song)
@@ -40,23 +23,17 @@ struct SongEditsTests {
 
     @Test("[SR-6e1a25/AK-t984] goes on with a loop that a change of the song leaves as it is")
     func changedElsewhere() {
-        let spots = Self.sketch.song.spots
         let playing = PracticeSession.new(Self.sketch.song)
             .after(.loopBars(14..<17), .togglePlayback, .reach(Self.sketch.start(ofBar: 15)))
-        let changes: [PracticeAction] = [
-            .removeSpot(spots[0].id), .addSectionStart(Self.sketch.start(ofBar: 4), name: "Quiet")
-        ]
-        for change in changes {
-            var session = playing
-            let effect = session.handle(change)
+        var session = playing
+        let effect = session.handle(.addSectionStart(Self.sketch.start(ofBar: 4), name: "Quiet"))
 
-            #expect(effect == .nothing)
-            #expect(session.song != playing.song)
-            #expect(session.loop == playing.loop)
-            #expect(session.section.name == "Chorus")
-            #expect(session.round == playing.round)
-            #expect(session.position == playing.position)
-        }
+        #expect(effect == .nothing)
+        #expect(session.song != playing.song)
+        #expect(session.loop == playing.loop)
+        #expect(session.section.name == "Chorus")
+        #expect(session.round == playing.round)
+        #expect(session.position == playing.position)
     }
 
     @Test("[SR-6e1a25/AK-jjtg] brings back a joined section as a whole")
@@ -89,15 +66,14 @@ struct SongEditsTests {
 
     @Test("[SR-258566/AK-kky4] keeps the changes when the song is exported again")
     func newExport() {
-        let old = Self.song { edits in
-            edits.removedSpots = [Self.sketch.song.spots[0].id]
-        }
+        let old = PracticeSession.new(Self.sketch.song)
+            .after(.addSectionStart(Self.sketch.start(ofBar: 4), name: "Quiet"), .removeSectionStart(3))
         var sketch = Self.sketch
         sketch.tempos = [0: 90]
         sketch.bars[5] = Sketch.otherGroove
-        let new = Song(score: sketch.score, audioDuration: nil, edits: old.edits)
+        let new = Song(score: sketch.score, audioDuration: nil, edits: old.record.edits)
 
-        #expect(new.spots.map(\.id) == [Self.sketch.song.spots[1].id])
-        #expect(new.spots.map(\.id) == old.spots.map(\.id))
+        #expect(new.sections.map(\.name) == ["Verse", "Quiet", "Chorus"])
+        #expect(new.sections.map(\.bars) == old.song.sections.map(\.bars))
     }
 }

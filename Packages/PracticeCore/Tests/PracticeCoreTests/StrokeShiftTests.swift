@@ -52,15 +52,12 @@ struct StrokeShiftTests {
     @Test("[SR-ce4c4b/AK-m6v9] moves what the drummer changed with the strokes")
     func editsMove() {
         let changed = Self.start.after(
-            .removeSpot(Self.sketch.song.spots[0].id),
             .addSectionStart(Self.sketch.start(ofBar: 4), name: "Quiet"),
             .removeSectionStart(3),
             .loopBars(5..<7)
         )
         let moved = changed.after(.moveStrokes(.bars(2)))
-        let distance = 2 * TimeSignature.standard.ticksPerBar
 
-        #expect(moved.song.spots.map(\.id.start) == [changed.song.spots[0].id.start.advanced(by: distance)])
         #expect(moved.song.sections.map(\.name) == [nil, "Verse", "Quiet", "Chorus"])
         #expect(moved.song.sections.map(\.bars) == [0..<2, 2..<6, 6..<10, 10..<26])
         #expect(moved.marking?.bars == 7..<9)

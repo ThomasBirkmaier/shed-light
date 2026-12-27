@@ -55,7 +55,7 @@ struct FileChange {
     }
 
     /// Returns the changes of the drummer in the song of the new file; those before the song are gone.
-    func kept(_ edits: SongEdits) -> SongEdits { edits.moved(spotsTo: kept, markersTo: keptBarLine) }
+    func kept(_ edits: SongEdits) -> SongEdits { edits.moved(to: keptBarLine) }
 
     /// Returns what repeats in the song of the new file, as far as the song does not start after it.
     func kept(_ loops: Loops) -> Loops {

@@ -12,13 +12,10 @@ struct SpotList {
     /// The sections of the song.
     let sections: [Section]
 
-    /// Returns the fills in the order of the song, without those that the drummer removed.
-    func spots(fills: [PositionRange], edits: SongEdits) -> [Spot] {
-        let kept: [PositionRange] =
-            fills
-            .filter { fill in !edits.removedSpots.contains(SpotID(start: fill.lowerBound)) }
-            .stablySorted(by: \.lowerBound)
-        return zip(kept.indices, zip(kept, twins(of: kept)))
+    /// Returns the fills in the order of the song.
+    func spots(fills: [PositionRange]) -> [Spot] {
+        let sorted: [PositionRange] = fills.stablySorted(by: \.lowerBound)
+        return zip(sorted.indices, zip(sorted, twins(of: sorted)))
             .map { index, fill in spot(fill.0, number: index + 1, twin: fill.1) }
     }
 

@@ -102,13 +102,16 @@ struct ImportReportTests {
         #expect(hints(quarters: 3).isEmpty)
     }
 
-    @Test("[SR-8493a4/AK-tb64] does not miss a fill that the drummer removed")
-    func removedFill() {
-        let song = Sketch(bars: Sketch.phrase, markers: [0: "Verse"]).song
-        let edited = PracticeSession.new(song).after(.removeSpot(song.spots[0].id)).song
+    @Test("[SR-8493a4/AK-kyzw] does not miss a fill that only a section of the drummer shows")
+    func fillOfAddedSection() {
+        let busy = (0..<5).flatMap { _ in [Sketch.groove, Sketch.fill] }
+        let sketch = Sketch(bars: busy + Sketch.phrase.suffix(6), markers: [0: "Verse"])
+        let edited = PracticeSession.new(sketch.song)
+            .after(.addSectionStart(sketch.start(ofBar: 10), name: "Solo"))
 
-        #expect(edited.spots.isEmpty)
-        #expect(ImportReport(of: edited).hints.isEmpty)
+        #expect(ImportReport(of: sketch.song).hints == [.noFills])
+        #expect(ImportReport(of: edited.song).fillCount == 1)
+        #expect(ImportReport(of: edited.song).hints.isEmpty)
     }
 
     @Test("[SR-8493a4/AK-mm46] tells when the song has no markers and no fills")
