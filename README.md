@@ -1,80 +1,117 @@
-# ShedLoop
+<!-- markdownlint-disable MD013 MD033 -- Only HTML gives a picture for light, dark, a narrow window and still. -->
+<h1>
+  <img src="site/icons/icon.svg" width="34" height="34" alt="" align="top">
+  ShedLight
+</h1>
 
-ShedLoop is an iPhone practice app for drummers. It plays a song with a click,
-shows its MIDI drum part, loops fills and sections on the bar grid with a run-up,
-and slows the song down. The notes always show what the headphones play, also
-over Bluetooth. The drums sound only where the drummer or the recording plays
-them.
+<p>
+  <picture>
+    <source media="(max-width: 600px) and (prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/practice-narrow-dark-still.webp">
+    <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/readme/practice-narrow-light-still.webp">
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/practice-narrow-dark.webp">
+    <source media="(max-width: 600px)" srcset="docs/readme/practice-narrow-light.webp">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/practice-wide-dark-still.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/practice-wide-light-still.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/practice-wide-dark.webp">
+    <img src="docs/readme/practice-wide-light.webp" width="100%" alt="The app plays a song. Each drum has a row, and a stick runs over the notes. A finger marks two bars with a fill, and they repeat. Then it drags the tempo from 112 to 80 BPM.">
+  </picture>
+</p>
+<!-- markdownlint-enable MD013 MD033 -->
 
-## Add a song
+A practice app for drummers. It shows the drum part of your song as it plays,
+repeats the bars you mark and slows them down. Free, for iPhone.
 
-A song needs its audio file and the MIDI file with its drums. The drums can also
-have an audio file of their own, and then a loudness of their own. Both audio
-files start at the same moment. The MIDI file can start later: the app finds its
-place and puts empty bars before it.
+**[Homepage](https://thomasbirkmaier.github.io/shed-light/)** &nbsp;·&nbsp;
+[Privacy](https://thomasbirkmaier.github.io/shed-light/privacy.html)
+&nbsp;·&nbsp; [Add a song](docs/add-a-song.md) &nbsp;·&nbsp; [Help](#help)
+&nbsp;·&nbsp; [Build it](#build-it) &nbsp;·&nbsp; [Look inside](#look-inside)
+&nbsp;·&nbsp; [License](#license)
 
-The app has a folder of its own in iCloud Drive, called ShedLoop. Export the
-files of a song straight into it, and the song comes into the open app by
-itself, as soon as iCloud has brought the files to the iPhone. After a change,
-export it again under the same names: the app takes the new version and keeps
-your loops. Files with the same name belong together. If the names do not fit,
-the app listens in which recording the strokes of a MIDI file sound, and whether
-it holds the drums alone or the whole song. Title, artist, album, track and cover
-come from the tags of the recording, and a folder that you make in there becomes
-an album. If you rename or move files, their song goes along. iOS gives a closed
-app no certain moment for such work, so the app catches up when you open it. A
-song never goes away because its files do.
+Not out yet: a closed test is running, the App Store comes next. For iOS 26 or
+later.
 
-Export from Logic Pro like this:
+## Loop the fill, then play the song
 
-1. Turn the metronome off, because ShedLoop makes the click itself. Turn Cycle mode
-   off and select nothing, so that every bounce covers the whole song.
-2. Mute the drums and choose File > Bounce. Turn "Add to Project" off, because
-   Logic otherwise refuses to replace the file later. Save it as `My Song` in the
-   folder ShedLoop. For an MP3 file, "ID3 Settings" in the same window takes the
-   title, the artist, the album and the track.
-3. If you want the drums as well, bounce them alone as `My Song Drums`.
-4. Drag the left edge of the MIDI region of the drums to the start of the
-   project, 1 1 1 1. Logic otherwise puts all markers, tempos and time signatures
-   from before the region on its first beat. Then select the region and choose
-   File > Export > Selection as MIDI File. Save it as `My Song` in the same folder.
+- **Play the song.** The notes show what your headphones play, over Bluetooth
+  too.
+- **Mark the fill.** Draw over its bars and the bar before. They repeat without
+  a gap.
+- **Slow it down.** Drag the tempo while it plays. The pitch stays.
+- **Mute the band.** The click stays, and the drums if they have a recording of
+  their own.
+- **Back into the song.** Turn off the fill and loop the whole verse. Then let
+  the song go on.
 
-Logic offers the last folder again for the next bounce. When it asks, click
-Replace. Keep the Logic project itself in another place.
+One hand is enough for all of this. The other holds the sticks.
 
-You can also add files by hand: tap the plus in the library, then Add songs, and
-choose the files together. The app listens to them and shows which one it takes
-for the song, for the drums and for the notes. Tap a line to choose another file.
-The names can be anything.
+## You see at once what to play
 
-An album or a song can also have a cover from your photos or files: tap Edit on
-its page. A new export never replaces it. A song without any picture gets a cover
-that the app draws from its notes.
+<!-- markdownlint-disable MD013 MD033 -- As above, a picture for light, dark and a narrow window. -->
+<p>
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/styles-narrow-dark.webp">
+    <source media="(max-width: 600px)" srcset="docs/readme/styles-narrow-light.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/styles-wide-dark.webp">
+    <img src="docs/readme/styles-wide-light.webp" width="100%" alt="The same two bars in four styles. Blocks: fast, even strokes on one drum join into a block that is divided at every beat. Hand path: a line follows the hands from drum to drum. Score: note heads, stems and beams. Grid: a field for each beat.">
+  </picture>
+</p>
+<!-- markdownlint-enable MD013 MD033 -->
 
-Markers in the MIDI file become the sections of the song. The app suggests the
-fills, and it reads drum maps of Addictive Drums 2.
+Every drum has its own row, the same one in every song, and only the drums have
+a color.
 
-## Report a problem
+## Your own songs
 
-If something does not work, open an
-[issue](https://github.com/ThomasBirkmaier/shed-loop/issues/new/choose).
-[CONTRIBUTING.md](CONTRIBUTING.md) says what to do if you want to change the app.
+- **A song** is its recording and a MIDI file with the drums, as a program such
+  as Logic Pro writes them. Put both into the folder of the app in iCloud Drive,
+  and [the song is in the app](docs/add-a-song.md).
+- **The click** comes from the notes and follows every change of tempo and time.
+- **Sections** come from the markers of the MIDI file, and the app points out
+  the fills.
+- **The drums** can have a recording of their own. Then you set their level too.
 
-## Build
+## It never grades you
 
-The app needs iOS 26 and is built with Xcode 27.2:
+No score, no streak: you can hear for yourself when a fill sits. No account, no
+ads, no tracking, no server. Your songs stay on your iPhone and in your own
+iCloud.
 
-1. Open `ShedLoop.xcodeproj`.
-2. Choose the scheme ShedLoop and a simulator, then run it.
+## Help
 
-`scripts/build-app.sh test build` builds and tests the app in the simulator, as
-the checks do. `CLAUDE.md` lists every other check.
+The [support page](https://thomasbirkmaier.github.io/shed-light/support.html)
+answers the usual questions. Report a problem as an
+[issue](https://github.com/ThomasBirkmaier/shed-light/issues/new/choose), but a
+security problem [in private](SECURITY.md).
+
+## Build it
+
+On a Mac with Xcode 27.2:
+
+```sh
+git clone https://github.com/ThomasBirkmaier/shed-light.git
+cd shed-light
+open ShedLoop.xcodeproj
+```
+
+Run the scheme `ShedLoop` in a simulator. `scripts/build-app.sh test build`
+builds and tests the app as the checks do, and [CLAUDE.md](CLAUDE.md) lists
+every other check. To change the app, [make your own version](CONTRIBUTING.md).
+
+## Look inside
+
+- **[Audio core](Packages/AudioEngine)**: C++ that plays the song, the drums and
+  the click in time and stretches them. The compiler refuses every call in it
+  that could make the sound wait.
+- **[Practicing](Packages/PracticeCore)**: reads MIDI files and drum maps,
+  divides songs and leads through practice.
+- **[Notes](Packages/Notation)**: turns the drum part into pictures. Each style
+  is held to approved ones.
+- **[Requirements](spec)**: every rule from the need to its test, kept with
+  [ReqSeq](https://github.com/ThomasBirkmaier/ReqSeq).
+- **[Way to TestFlight](docs/testflight.md)**: how a change becomes a build.
 
 ## License
 
-ShedLoop is licensed under the [Apache License 2.0](LICENSE). The libraries in it
-keep their own licenses, which [THIRD-PARTY.md](THIRD-PARTY.md) lists. The name
-ShedLoop and the icon of the app are not part of the license: an app made from
-this code needs its own.
-
-Copyright (c) 2026 Thomas Birkmaier. See [NOTICE](NOTICE).
+[Apache License 2.0](LICENSE): use it, change it, build on it. Only the name and
+the icon are [not included](NOTICE), so an app made from this code needs its own.
+The libraries in it keep [their own licenses](THIRD-PARTY.md).

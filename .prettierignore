@@ -1,0 +1,16 @@
+# Only the page and its tests are formatted here. The other checks of the repository
+# look after every other file.
+/*
+!/site
+!/site-tests
+!/eslint.config.js
+!/stylelint.config.js
+!/.htmlvalidate.mjs
+!/tsconfig.json
+!/tsconfig.site.json
+# Written by a program, in one line.
+/site/data
+/site/pictures
+/site/icons
+# It would break sentences wherever a line is full. html-validate checks these files.
+/site/*.html

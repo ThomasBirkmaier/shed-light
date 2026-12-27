@@ -2,7 +2,7 @@
 
 ## Report a problem
 
-Open an [issue](https://github.com/ThomasBirkmaier/shed-loop/issues/new/choose).
+Open an [issue](https://github.com/ThomasBirkmaier/shed-light/issues/new/choose).
 The form asks for what is needed to find the cause. For a security problem, read
 the [security policy](SECURITY.md) first.
 

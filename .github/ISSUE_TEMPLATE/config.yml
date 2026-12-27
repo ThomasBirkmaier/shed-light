@@ -4,5 +4,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security problem
-    url: https://github.com/ThomasBirkmaier/shed-loop/security/advisories/new
+    url: https://github.com/ThomasBirkmaier/shed-light/security/advisories/new
     about: Report it in private, so that nobody can use it before the fix is out.
