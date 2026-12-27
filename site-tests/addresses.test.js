@@ -52,4 +52,7 @@ suite({
   'the page about privacy names only what is there'() {
     checkAddresses('privacy.html');
   },
+  'the page for support names only what is there'() {
+    checkAddresses('support.html');
+  },
 });

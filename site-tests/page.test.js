@@ -134,7 +134,7 @@ suite({
   'No page is wider than its window': async () => {
     await Promise.all(
       [MAC, { width: 834, height: 1112 }, ...PHONES].flatMap((viewport) =>
-        ['', 'privacy.html'].map(async (path) =>
+        ['', 'privacy.html', 'support.html'].map(async (path) =>
           visit({ viewport }, path, async (page) => {
             const width = await page.evaluate(() => document.documentElement.scrollWidth);
             assert.equal(width, viewport.width);
