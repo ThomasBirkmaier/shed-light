@@ -25,6 +25,8 @@ struct ValueBar: View {
     let isMuted: Bool
     /// Tells whether a finger changes the value.
     let isDragged: Bool
+    /// The value from 0 to 1 from which the thick part grows, to both sides if it lies between the ends.
+    var origin: Double = 0
 
     var body: some View {
         GeometryReader { geometry in
@@ -33,17 +35,15 @@ struct ValueBar: View {
             ZStack(alignment: axis == .horizontal ? .leading : .bottom) {
                 part(length: length, thickness: Metrics.lineWidth)
                     .foregroundStyle(.faintInk)
-                part(length: max(thickness, length * share), thickness: thickness)
+                part(length: max(thickness, length * abs(share - origin)), thickness: thickness)
+                    .offset(shift(of: min(share, origin), along: length))
                     .foregroundStyle(isMuted ? .mutedRed : .ink)
                     .opacity(isMuted ? Metrics.mutedOpacity : 1)
                     .animation(.easeOut(duration: Metrics.growthTime), value: isDragged)
                 if let notch: Double {
                     part(length: Metrics.lineWidth, thickness: Metrics.notchLength)
                         .foregroundStyle(.mutedInk)
-                        .offset(
-                            x: axis == .horizontal ? length * notch : 0,
-                            y: axis == .vertical ? -length * notch : 0
-                        )
+                        .offset(shift(of: notch, along: length))
                 }
             }
             .frame(
@@ -51,6 +51,12 @@ struct ValueBar: View {
             )
         }
         .accessibilityHidden(true)
+    }
+
+    /// Returns how far a value lies from the start of a bar with a length.
+    private func shift(of value: Double, along length: CGFloat) -> CGSize {
+        axis == .horizontal
+            ? CGSize(width: length * value, height: 0) : CGSize(width: 0, height: -length * value)
     }
 
     /// A round piece of the bar.

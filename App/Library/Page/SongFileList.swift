@@ -14,7 +14,12 @@ struct SongFileList: View {
             if let present: SongFiles = try? app.shelf?.files(of: song.id) {
                 ForEach(SongPart.inOrder, id: \.self) { part in
                     SongPartRow(app: app, song: song.id, part: part, files: present)
-                        .overlay(alignment: .bottom) { HairlineView() }
+                        .overlay(alignment: .bottom) {
+                            // The next heading brings a line of its own.
+                            if part != SongPart.inOrder.last {
+                                HairlineView()
+                            }
+                        }
                         .contextMenu {
                             if part == .drums, present.drums != nil {
                                 Button("Remove drum recording", systemImage: "minus.circle") {

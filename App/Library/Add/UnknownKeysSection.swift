@@ -6,7 +6,8 @@ struct UnknownKeysSection: View {
     let tray: ImportTray
 
     var body: some View {
-        Section("Which drums are these?") {
+        VStack(spacing: 0) {
+            GroupHeading(title: "Which drums are these MIDI notes?")
             ForEach(tray.unknownKeys.keys.sorted(), id: \.self) { key in
                 KeyRow(
                     key: key,
@@ -17,6 +18,5 @@ struct UnknownKeysSection: View {
                 }
             }
         }
-        .listRowBackground(Color.panel)
     }
 }

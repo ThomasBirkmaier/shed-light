@@ -16,28 +16,31 @@ struct PlaylistScreen: View {
 
     var body: some View {
         List {
-            Section {
+            Group {
                 NameField(prompt: "Name", name: playlist.name) { name in
                     app.changeLibrary { library in library.rename(gig: playlist.id, to: name) }
                 }
+                HStack(alignment: .firstTextBaseline) {
+                    GroupHeading(title: "Songs")
+                    Button("Add") { isChoosing = true }
+                        .buttonStyle(PillButtonStyle(isFilled: false))
+                }
             }
-            .listRowBackground(Color.panel)
+            .plainRow()
             songs
-            Section {
-                Button("Delete playlist", systemImage: "trash", role: .destructive) {
+            Group {
+                GroupLine()
+                RemoveRow(title: "Delete playlist", consequence: "The songs stay in the library.") {
                     app.changeLibrary { library in library.remove(gig: playlist.id) }
                 }
-                .frame(minHeight: Theme.touchSize)
-            } footer: {
-                Text("The songs stay in the library.")
             }
-            .listRowBackground(Color.panel)
+            .plainRow()
         }
-        .scrollContentBackground(.hidden)
-        .background(.stage)
-        .navigationTitle(playlist.name)
+        .plainList()
+        .navigationTitle("Edit playlist")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { EditButton() }
+        // Everybody comes here to change something, so the songs can move at once.
+        .environment(\.editMode, .constant(.active))
         .sheet(isPresented: $isChoosing) {
             SongChooser(library: library, chosen: playlist.songs, choose: setSongs)
         }
@@ -45,26 +48,24 @@ struct PlaylistScreen: View {
 
     /// The songs, which the drummer can move and take out.
     private var songs: some View {
-        Section("Songs") {
-            ForEach(library.songs(playlist.songs)) { song in
+        ForEach(library.songs(playlist.songs)) { song in
+            HStack(spacing: 0) {
                 Text(song.title)
-                    .frame(minHeight: Theme.touchSize)
+                    .textSize(Theme.TextSize.body)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button("Take out \(song.title)", systemImage: "xmark") {
+                    setSongs(playlist.songs.filter { other in other != song.id })
+                }
+                .buttonStyle(IconButtonStyle(size: Theme.TextSize.choice, color: .mutedInk))
             }
-            .onMove { places, target in
-                var changed: [LibrarySong.ID] = playlist.songs
-                changed.move(fromOffsets: places, toOffset: target)
-                setSongs(changed)
-            }
-            .onDelete { places in
-                var changed: [LibrarySong.ID] = playlist.songs
-                changed.remove(atOffsets: places)
-                setSongs(changed)
-            }
-            .listRowBackground(Color.panel)
-            Button("Choose songs", systemImage: "plus") { isChoosing = true }
-                .frame(minHeight: Theme.touchSize)
-                .listRowBackground(Color.panel)
         }
+        .onMove { places, target in
+            var changed: [LibrarySong.ID] = playlist.songs
+            changed.move(fromOffsets: places, toOffset: target)
+            setSongs(changed)
+        }
+        .plainRow()
     }
 
     /// Gives the playlist its songs.

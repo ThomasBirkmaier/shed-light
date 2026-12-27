@@ -22,15 +22,11 @@ struct UnplacedFileScreen: View {
     private var file: FolderFile? { app.keeper?.choosable.first { file in file.place == place } }
 
     var body: some View {
-        List {
+        PlainPage(title: place.fileName) {
             if let file: FolderFile {
                 choices(for: file, as: chosenPart ?? file.likelyPart)
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(.stage)
-        .navigationTitle(place.fileName)
-        .navigationBarTitleDisplayMode(.inline)
         .onChange(of: file == nil, initial: true) { _, isGone in
             if isGone {
                 dismiss()
@@ -45,26 +41,34 @@ struct UnplacedFileScreen: View {
             parts(chosen: part)
         }
         let partners: [FolderFile] = app.keeper?.partners(of: file) ?? []
+        if !partners.isEmpty || !library.songs.isEmpty {
+            Text("Which song does this file belong to?")
+                .textSize(Theme.TextSize.body)
+                .foregroundStyle(.mutedInk)
+                .padding(.top, Theme.margin)
+        }
         if !partners.isEmpty {
-            Section("New song with") {
-                ForEach(partners, id: \.place) { partner in
-                    row(
-                        partner.place.path,
-                        for: SongChange([part: file, partner.likelyPart: partner], for: nil)
-                    )
-                }
+            GroupHeading(title: "A new song with")
+            ForEach(partners, id: \.place) { partner in
+                row(
+                    partner.place.path,
+                    for: SongChange([part: file, partner.likelyPart: partner], for: nil)
+                )
             }
-            .listRowBackground(Color.panel)
         }
         if partners.isEmpty, library.songs.isEmpty {
-            Section { Text(missingPartner(of: file)) }
-                .listRowBackground(Color.panel)
+            Text(missingPartner(of: file))
+                .textSize(Theme.TextSize.body)
+                .foregroundStyle(.mutedInk)
+                .padding(.vertical, Theme.margin)
         }
         ForEach(library.albums) { album in
-            Section(album.name) { rows(library.songs(album.songs), files: [part: file]) }
+            GroupHeading(title: album.name)
+            rows(library.songs(album.songs), files: [part: file])
         }
         if !library.singles.isEmpty {
-            Section("Songs") { rows(library.singles, files: [part: file]) }
+            GroupHeading(title: library.albums.isEmpty ? "Songs" : "Songs without an album")
+            rows(library.singles, files: [part: file])
         }
     }
 
@@ -77,25 +81,22 @@ struct UnplacedFileScreen: View {
 
     /// The choice between the parts that a recording can hold.
     private func parts(chosen: SongPart) -> some View {
-        let choice: Binding<SongPart> = Binding {
-            chosen
-        } set: { part in
-            chosenPart = part
+        SettingRow(name: "Contains", info: nil) {
+            ChoiceControl(
+                choices: [
+                    Choice(title: "The song", value: SongPart.band),
+                    Choice(title: "Only the drums", value: .drums)
+                ],
+                chosen: chosen
+            ) { part in chosenPart = part }
         }
-        return Section("This file contains") {
-            Picker("This file contains", selection: choice) {
-                Text("The song").tag(SongPart.band)
-                Text("Only the drums").tag(SongPart.drums)
-            }
-            .pickerStyle(.segmented)
-        }
-        .listRowBackground(Color.clear)
     }
 
     /// The rows for some songs.
     private func rows(_ songs: [LibrarySong], files: [SongPart: FolderFile]) -> some View {
-        ForEach(songs) { song in row(song.title, for: SongChange(files, for: song.id)) }
-            .listRowBackground(Color.panel)
+        LazyVStack(spacing: 0) {
+            ForEach(songs) { song in row(song.title, for: SongChange(files, for: song.id)) }
+        }
     }
 
     /// A row that hands the file to a song, which also closes the screen.
@@ -103,9 +104,19 @@ struct UnplacedFileScreen: View {
         Button {
             Task { await app.keeper?.take(decision) }
         } label: {
-            Text(title)
-                .frame(maxWidth: .infinity, minHeight: Theme.touchSize, alignment: .leading)
-                .contentShape(.rect)
+            HStack(spacing: Theme.spacing) {
+                Text(title)
+                    .lineLimit(1)
+                    // The end of a name often tells the exports of a song apart.
+                    .truncationMode(.middle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "plus")
+                    .foregroundStyle(.faintInk)
+                    .accessibilityHidden(true)
+            }
+            .textSize(Theme.TextSize.body)
+            .frame(minHeight: Theme.touchSize)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
     }

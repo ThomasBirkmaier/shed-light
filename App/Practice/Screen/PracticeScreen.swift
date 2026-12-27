@@ -9,7 +9,7 @@ struct PracticeScreen: View {
         static let panelSpace: CGFloat = 10
         static let widePanelSpace: CGFloat = 14
         /// The space beside the panel for the controls at the camera island.
-        static let islandSpace: CGFloat = 244
+        static let islandSpace: CGFloat = 240
         /// The space below the panel on an upright iPhone, which leaves the levels free.
         static let panelBottom: CGFloat = 76
         /// How long the panel needs to appear, in seconds.
@@ -33,6 +33,12 @@ struct PracticeScreen: View {
 
     /// Tells whether the iPhone lies on its side.
     private var isWide: Bool { verticalSizeClass == .compact }
+
+    /// Tells whether the display must stay on: a drummer does not touch the iPhone while playing, and with both sticks
+    /// in the hands maybe not in a pause either.
+    private var staysAwake: Bool {
+        model.session.isPlaying || (app.settings.keepsScreenOn && !app.isLibraryOpen)
+    }
 
     var body: some View {
         ZStack {
@@ -91,9 +97,10 @@ struct PracticeScreen: View {
             // The panel stands beside the controls to which it belongs.
             model.island.isNeeded = isClickOpen
         }
+        .onChange(of: staysAwake, initial: true) {
+            UIApplication.shared.isIdleTimerDisabled = staysAwake
+        }
         .onChange(of: model.session.isPlaying, initial: true) {
-            // A drummer does not touch the iPhone while playing, so the display must stay on.
-            UIApplication.shared.isIdleTimerDisabled = model.session.isPlaying
             if model.session.isPlaying, app.showsHints {
                 // A pedal can start the song under the gestures.
                 app.closeHints()

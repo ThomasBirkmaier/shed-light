@@ -8,63 +8,63 @@ struct SongEditor: View {
     /// The song.
     let song: LibrarySong
 
+    /// Tells whether the app asks for the name of a new album.
+    @State private var isNamingAlbum: Bool = false
+    /// Tells whether the app asks for the name of a new playlist.
+    @State private var isNamingPlaylist: Bool = false
+    /// Tells whether the song has a drum map of its own, which can change on the page of the map.
+    @State private var hasOwnMap: Bool = false
+
     /// The songs, albums and playlists.
     private var library: Library { app.shelf?.library ?? .empty }
 
     /// The album of the song, or nothing for a single.
     private var album: Binding<Album.ID?> {
         Binding {
-            library.albums.first { album in album.songs.contains(song.id) }?.id
+            library.album(of: song.id)?.id
         } set: { album in
             app.changeLibrary { library in library.move(song.id, to: album, at: .max) }
         }
     }
 
+    /// The names of the playlists that hold the song.
+    private var playlistNames: String {
+        let names: [String] = library.gigs.filter { playlist in playlist.songs.contains(song.id) }.map(\.name)
+        return names.isEmpty ? "None" : names.joined(separator: ", ")
+    }
+
     var body: some View {
-        List {
-            Section("Title") {
-                NameField(prompt: "Title", name: song.title) { title in
-                    app.changeLibrary { library in library.rename(song: song.id, to: title) }
-                }
-            }
-            .listRowBackground(Color.panel)
-            cover
+        PlainPage(title: "Edit song") {
+            head
             artist
             albums
             playlists
-            Section("Drums") {
-                NavigationLink("Drum map", value: LibraryPage.drumMap(song.id))
-                    .frame(minHeight: Theme.touchSize)
-                if app.hasDrumRecording(song.id) {
-                    Button("Remove drum recording", systemImage: "minus.circle") {
-                        Task { await app.removeDrumRecording(of: song.id) }
-                    }
-                    .frame(minHeight: Theme.touchSize)
-                }
+            GroupLine()
+            drums
+            GroupLine()
+            RemoveRow(title: "Delete song", consequence: "This also deletes its loops and settings.") {
+                Task { await app.remove(song.id) }
             }
-            .listRowBackground(Color.panel)
-            Section {
-                Button("Delete song", systemImage: "trash", role: .destructive) {
-                    Task { await app.remove(song.id) }
-                }
-                .frame(minHeight: Theme.touchSize)
-            }
-            .listRowBackground(Color.panel)
         }
-        .scrollContentBackground(.hidden)
-        .background(.stage)
-        .navigationTitle(song.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { hasOwnMap = app.drumMap(of: song.id) != nil }
     }
 
-    /// The picture of the song.
-    private var cover: some View {
-        CoverSection(app: app, owner: .song(song.id), art: app.covers.art(of: song.id, in: library))
+    /// The cover and the title of the song.
+    private var head: some View {
+        EditorHead(
+            app: app,
+            owner: .song(song.id),
+            art: app.covers.art(of: song.id, in: library),
+            prompt: "Title",
+            name: song.title
+        ) { title in
+            app.changeLibrary { library in library.rename(song: song.id, to: title) }
+        }
     }
 
     /// The artist of the song.
     private var artist: some View {
-        ArtistSection(
+        ArtistRow(
             library: library,
             artist: library.artist(ofSong: song.id),
             allowsNone: library.album(of: song.id)?.artist == nil
@@ -80,34 +80,58 @@ struct SongEditor: View {
 
     /// The album of the song.
     private var albums: some View {
-        Section("Album") {
+        MenuRow(name: "Album", value: library.album(of: song.id)?.name ?? "None") {
             Picker("Album", selection: album) {
                 Text("None").tag(Album.ID?.none)
                 ForEach(library.albums) { album in
                     Text(album.name).tag(Album.ID?.some(album.id))
                 }
             }
-            NewNameRow(title: "New album") { name in
+            Button("New album", systemImage: "plus") { isNamingAlbum = true }
+        }
+        .modifier(
+            NameQuestion(title: "New album", isAsking: $isNamingAlbum) { name in
                 app.changeLibrary { library in
                     library.move(song.id, to: library.album(named: name), at: .max)
                 }
             }
-        }
-        .listRowBackground(Color.panel)
+        )
     }
 
     /// The playlists that hold the song.
     private var playlists: some View {
-        Section("Playlists") {
+        MenuRow(name: "Playlists", value: playlistNames) {
             ForEach(library.gigs) { playlist in
                 Toggle(playlist.name, isOn: membership(in: playlist))
             }
-            NewNameRow(title: "New playlist") { name in
+            // A song often goes into more than one playlist.
+            .menuActionDismissBehavior(.disabled)
+            Button("New playlist", systemImage: "plus") { isNamingPlaylist = true }
+        }
+        .modifier(
+            NameQuestion(title: "New playlist", isAsking: $isNamingPlaylist) { name in
                 app.changeLibrary { library in library.setSongs([song.id], of: library.addGig(named: name)) }
             }
+        )
+    }
+
+    /// The drum map of the song and the recording of its drums.
+    @ViewBuilder private var drums: some View {
+        NavigationLink(value: LibraryPage.drumMap(song.id)) {
+            WayRow(
+                title: "Drum map",
+                detail: hasOwnMap ? "Own" : "Shared"
+            )
         }
-        .tint(.mutedInk)
-        .listRowBackground(Color.panel)
+        .buttonStyle(.plain)
+        if app.hasDrumRecording(song.id) {
+            SettingRow(name: "Drum recording", info: nil) {
+                Button("Remove") {
+                    Task { await app.removeDrumRecording(of: song.id) }
+                }
+                .buttonStyle(PillButtonStyle(isFilled: false))
+            }
+        }
     }
 
     /// Tells whether a playlist holds the song, and puts it in or takes it out.

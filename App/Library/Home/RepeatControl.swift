@@ -7,9 +7,11 @@ struct RepeatControl: View {
     let app: AppModel
     /// What kind of list the songs belong to, such as `Playlist`.
     let kind: String
+    /// What a drummer can read about it on request, or nothing if the page explains it.
+    let info: String?
 
     var body: some View {
-        SettingRow(name: "Repeat") {
+        SettingRow(name: "Repeat", info: info) {
             ChoiceControl(
                 choices: [
                     Choice(title: "Off", value: Repetition.off),

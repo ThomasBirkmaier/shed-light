@@ -16,8 +16,10 @@ struct NameField: View {
 
     var body: some View {
         TextField(prompt, text: $text)
-            .font(.system(size: Theme.TextSize.title, weight: .semibold))
+            .textSize(Theme.TextSize.title, weight: .semibold)
+            .frame(minHeight: Theme.touchSize)
             .focused($isFocused)
+            .modifier(EditLine(isActive: isFocused))
             .submitLabel(.done)
             .onChange(of: name, initial: true) { old, _ in
                 // The files of a song can get another name while the drummer types one.

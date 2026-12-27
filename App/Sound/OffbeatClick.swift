@@ -1,5 +1,5 @@
 /// When the click also counts between the beats.
-enum OffbeatClick: String, CaseIterable, Codable {
+enum OffbeatClick: String, Codable {
     /// Always.
     case always = "Always"
 

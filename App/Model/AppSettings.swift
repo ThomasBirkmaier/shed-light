@@ -19,6 +19,8 @@ struct AppSettings: Equatable {
     var brightness: Brightness = .automatic
     /// Tells whether the screen stays on its side, however the iPhone is held.
     var staysOnItsSide: Bool = false
+    /// Tells whether the screen also stays on while no song plays, as long as the notes are open.
+    var keepsScreenOn: Bool = false
     /// Tells whether the drummer has seen the gestures of the practice screen.
     var knowsGestures: Bool = false
     /// Tells whether the drummer has seen where the tempo and the levels live while the iPhone lies on its side.

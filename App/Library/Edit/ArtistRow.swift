@@ -2,7 +2,7 @@ import PracticeCore
 import SwiftUI
 
 /// Changes the artist of a song or an album.
-struct ArtistSection: View {
+struct ArtistRow: View {
     /// The songs, albums and playlists.
     let library: Library
     /// The present artist, or nothing.
@@ -11,6 +11,9 @@ struct ArtistSection: View {
     let allowsNone: Bool
     /// Takes the new artist, or nothing for none.
     let choose: (String?) -> Void
+
+    /// Tells whether the app asks for the name of a new artist.
+    @State private var isNaming: Bool = false
 
     /// The artist in the list of all.
     private var chosen: Binding<String?> {
@@ -22,7 +25,7 @@ struct ArtistSection: View {
     }
 
     var body: some View {
-        Section("Artist") {
+        MenuRow(name: "Artist", value: library.knownArtist(artist) ?? "None") {
             Picker("Artist", selection: chosen) {
                 if allowsNone {
                     Text("None").tag(String?.none)
@@ -31,8 +34,8 @@ struct ArtistSection: View {
                     Text(name).tag(String?.some(name))
                 }
             }
-            NewNameRow(title: "New artist") { name in choose(name) }
+            Button("New artist", systemImage: "plus") { isNaming = true }
         }
-        .listRowBackground(Color.panel)
+        .modifier(NameQuestion(title: "New artist", isAsking: $isNaming, add: choose))
     }
 }

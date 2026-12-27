@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 struct AddSongsScreen: View {
     /// What the screen says before the first file of a new song.
     private static let newSongs: (title: String, text: String) = (
-        "Choose the audio files and the MIDI file of a song together.",
+        "Choose audio and MIDI files together.",
         """
         The drums can have their own audio file. The app shows what it uses each file for, and you can \
         change that. You can choose several songs at once: files with the same name belong together. \
@@ -67,7 +67,7 @@ struct AddSongsScreen: View {
     }
 
     var body: some View {
-        List {
+        PlainPage(title: title) {
             // A file that the drummer has chosen already needs no explanation.
             if tray.drafts.isEmpty, !tray.isBusy {
                 introduction
@@ -91,10 +91,6 @@ struct AddSongsScreen: View {
             }
             chooseButton
         }
-        .scrollContentBackground(.hidden)
-        .background(.stage)
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .bottom) {
             if !tray.drafts.isEmpty {
                 MainButton(title: addTitle) {
@@ -118,39 +114,31 @@ struct AddSongsScreen: View {
 
     /// The explanation for the first song.
     private var introduction: some View {
-        Section {
-            VStack(alignment: .leading, spacing: Theme.margin) {
-                Text(tray.replacedSong == nil ? Self.newSongs.title : Self.newVersion.title)
-                    .font(.system(size: Theme.TextSize.title, weight: .semibold))
-                Text(tray.replacedSong == nil ? Self.newSongs.text : Self.newVersion.text)
-                    .foregroundStyle(.mutedInk)
-            }
-            .padding(.vertical, Theme.spacing)
+        let words: (title: String, text: String) = tray.replacedSong == nil ? Self.newSongs : Self.newVersion
+        return HStack(spacing: 0) {
+            Text(words.title)
+                .textSize(Theme.TextSize.body)
+            InfoButton(name: "Files", text: words.text)
         }
-        .listRowBackground(Color.panel)
     }
 
     /// The button that opens the files of the iPhone.
     private var chooseButton: some View {
-        Button {
-            isChoosing = true
-        } label: {
-            HStack {
-                Label(chooseTitle, systemImage: "folder")
-                Spacer()
-                if tray.isBusy {
-                    ProgressView()
-                }
+        HStack(spacing: Theme.margin) {
+            Button(chooseTitle) { isChoosing = true }
+                .buttonStyle(PillButtonStyle(isFilled: tray.drafts.isEmpty))
+            if tray.isBusy {
+                ProgressView()
             }
-            .frame(minHeight: Theme.touchSize)
         }
-        .listRowBackground(Color.panel)
+        .padding(.vertical, Theme.spacing)
     }
 
     /// A remark about the files.
     private func note(_ text: String) -> some View {
         Text(text)
+            .textSize(Theme.TextSize.detail)
             .foregroundStyle(.mutedInk)
-            .listRowBackground(Color.panel)
+            .padding(.vertical, Theme.spacing)
     }
 }

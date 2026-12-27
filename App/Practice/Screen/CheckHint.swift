@@ -12,6 +12,8 @@ struct CheckHint: View {
         if model.session.song.placement.needsCheck {
             Button("Check notes", action: app.checkNotes)
                 .buttonStyle(PillButtonStyle(isFilled: false))
+                // The notes need the room, so the button keeps its size.
+                .dynamicTypeSize(.large)
                 .accessibilityHint("Shows how the notes line up with the recording")
         }
     }

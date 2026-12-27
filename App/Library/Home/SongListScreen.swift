@@ -40,7 +40,7 @@ struct SongListScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 head
                     .padding(.bottom, Metrics.headSpace)
-                RepeatControl(app: app, kind: list.kind)
+                RepeatControl(app: app, kind: list.kind, info: nil)
                 LazyVStack(spacing: 0) {
                     ForEach(Array(library.songs(list.songs).enumerated()), id: \.element.id) { place, song in
                         SongRow(

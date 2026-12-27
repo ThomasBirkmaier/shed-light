@@ -11,6 +11,8 @@ struct LibraryPageLook: ViewModifier {
             .scrollIndicators(.hidden)
             .background(.stage)
             .foregroundStyle(.ink)
+            // Covers and rows have fixed sizes here, and the text fits them.
+            .dynamicTypeSize(.large)
             .overlay(alignment: .top) {
                 // The clock stays readable while songs move below it.
                 Color.stage

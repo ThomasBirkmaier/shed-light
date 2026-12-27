@@ -9,7 +9,7 @@ acceptance-criteria:
   - key: gkpc
     text: Given a song that plays, when nobody touches the iPhone for the time after which it locks itself, then the screen stays on.
   - key: hy7r
-    text: Given a song that stands still, when nobody touches the iPhone for the time after which it locks itself, then the screen turns off.
+    text: Given a song that stands still and a drummer who has chosen nothing else, when nobody touches the iPhone for the time after which it locks itself, then the screen turns off.
 verification-method: demonstration
 derives-from:
   - { id: 459713a8-ceee-463c-b242-bebab7caa96a, version: n2:a56a38a26f9dd31b, title: Operate the app between two rounds }
