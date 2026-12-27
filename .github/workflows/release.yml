@@ -1,0 +1,105 @@
+---
+name: Release
+
+# Puts a version on GitHub, with its short text and all of its changes. A tag and
+# its release stay forever, so this starts by hand, and a run publishes only if it
+# is told to. Without that it shows the text. docs/release.md has the steps.
+"on":
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit that the released app was built from
+        type: string
+        required: true
+      publish:
+        description: Publish the release instead of only showing its text
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  text:
+    name: Text
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read  # Check out the repository.
+    steps:
+      - name: Check out the full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Write the text
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          release="${RUNNER_TEMP}/release"
+          scripts/write-release-text.sh "${COMMIT}" "${release}"
+          title="$(< "${release}/title")"
+          printf '# %s\n\n' "${title}" | cat - "${release}/text.md" >> "${GITHUB_STEP_SUMMARY}"
+      - name: Check that the commit can be released
+        env:
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          commit="$(< "${RUNNER_TEMP}/release/commit")"
+          tag="$(< "${RUNNER_TEMP}/release/tag")"
+          if ! git merge-base --is-ancestor "${commit}" origin/main; then
+            echo "::error::The commit ${commit} is not on main."
+            exit 1
+          fi
+          # GitHub lets no run put a tag on a commit whose workflows differ from
+          # those on main, but it takes a tag that is there already.
+          if ! git rev-parse --verify --quiet "refs/tags/${tag}" > /dev/null &&
+            ! git diff --quiet "${commit}" origin/main -- .github/workflows; then
+            advice="The workflows have changed since this commit. If the text is right, set the tag"
+            advice+=" by hand before you publish: git push origin ${commit}:refs/tags/${tag}"
+            if [[ "${PUBLISH}" == true ]]; then
+              echo "::error::${advice}"
+              exit 1
+            fi
+            echo "::warning::${advice}"
+          fi
+      - name: Hand the text over
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish
+    needs: text
+    if: inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # No code of the repository runs in this job.
+    permissions:
+      contents: write  # Create the tag and the release.
+    steps:
+      - name: Take over the text
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd "${RUNNER_TEMP}/release"
+          commit="$(< commit)"
+          tag="$(< tag)"
+          title="$(< title)"
+          gh release create "${tag}" --target "${commit}" --title "${title}" --notes-file text.md

@@ -11,9 +11,9 @@ the workflow run, such as `12.1` for the first attempt of run 12. TestFlight
 refuses a number twice. After a failed upload, choose "Re-run all jobs": only
 that builds an archive with a new number.
 
-Apple takes no more builds of a version that it has approved for the App Store.
-After that, the next change of the app has to raise `MARKETING_VERSION` in that
-file, such as to `1.0.1`. A new attempt does not help.
+Apple takes no more builds of a version that it has approved for the App Store,
+and a new attempt does not help.
+[Publish a version](release.md#publish-a-version) says when to raise it.
 
 ## Keys
 

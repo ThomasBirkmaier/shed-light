@@ -106,6 +106,10 @@ title becomes the first line on `main`, its commit messages become the text
 below. So the reason for a new dependency belongs in the commit message, not
 only in the description of the pull request.
 
+The first lines on `main` are also the list of changes in each release, below a
+short text in plain words. `docs/release.md` says how to write that text and how
+to publish a version. Never set a tag to try something: tags stay forever.
+
 ## Checks
 
 The workflow `.github/workflows/checks.yml` runs all checks and names the
@@ -121,6 +125,7 @@ version and the hash of every tool. To run them before a commit:
 - `scripts/test-package.sh <package>`, in the image of the job "Package" and with
   its SwiftLint
 - `shellcheck --enable=all --severity=style scripts/*.sh`
+- `scripts/test-release-text.sh`
 - `scripts/test-audio-core.sh` with each of `lint`, `gcc`, `address`, `thread`,
   `realtime` and `memory`, in the image that the workflow names, after
   `scripts/install-cpp-tools.sh`

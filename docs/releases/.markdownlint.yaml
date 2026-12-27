@@ -1,0 +1,6 @@
+---
+# These files become the text of a release on GitHub, below a title of its own.
+# GitHub shows each line break there, so a point stays on one line.
+line-length: false
+# The title of the release already is the heading.
+first-line-heading: false

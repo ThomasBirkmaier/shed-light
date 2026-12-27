@@ -113,6 +113,8 @@ jobs:
         run: actionlint
       - name: Lint the scripts
         run: git ls-files -z '*.sh' | xargs -0 shellcheck --enable=all --severity=style
+      - name: Test the script for the release texts
+        run: scripts/test-release-text.sh
       - name: Audit the workflows for security problems
         run: zizmor --offline --persona=auditor .
 
