@@ -52,11 +52,20 @@ enum WAVFile {
     }
 
     /// Returns the bytes of a file with one channel.
-    static func bytes(of samples: [Int16]) -> [UInt8] {
+    static func bytes(of samples: [Int16]) -> [UInt8] { bytes(of: samples, channelCount: 1) }
+
+    /// Returns the bytes of a file.
+    ///
+    /// - Parameters:
+    ///   - samples: The samples; with several channels, those of the same moment follow each other.
+    ///   - channelCount: The number of channels.
+    /// - Returns: A file with samples of 16 bits.
+    static func bytes(of samples: [Int16], channelCount: Int) -> [UInt8] {
         let size: Int = samples.count * sampleSize
+        let frameSize: Int = channelCount * sampleSize
         return Array("RIFF".utf8) + word(headSize + size) + Array("WAVEfmt ".utf8) + word(formatSize)
-            + half(1) + half(1) + word(sampleRate) + word(sampleRate * sampleSize)
-            + half(sampleSize) + half(sampleBits) + Array("data".utf8) + word(size)
+            + half(1) + half(channelCount) + word(sampleRate) + word(sampleRate * frameSize)
+            + half(frameSize) + half(sampleBits) + Array("data".utf8) + word(size)
             + samples.flatMap { sample in half(Int(UInt16(bitPattern: sample))) }
     }
 
