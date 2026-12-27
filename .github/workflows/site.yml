@@ -1,0 +1,48 @@
+---
+# Puts the product page online: the folder site/ as it is on main, without a build.
+# Somebody starts it, no merge does: the page tells of the app that people can get, and
+# main is ahead of it.
+name: Site
+
+"on":
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: site
+  # A delivery that has begun comes to its end.
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deliver:
+    name: Product page to GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read  # Check out the repository.
+      id-token: write  # Prove to Pages where the files come from.
+      pages: write  # Deliver them.
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Check out the page
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: site
+      - name: Pack the folder
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
+        with:
+          path: site
+          # It is needed only until it is delivered.
+          retention-days: 1
+      - name: Deliver it
+        id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

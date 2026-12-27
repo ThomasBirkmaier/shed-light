@@ -5,8 +5,11 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname } from 'node:path';
 
+/** Where the site is online. */
+export const HOME = 'https://thomasbirkmaier.github.io/shed-loop/';
+
 /** The folder below the address. */
-const FOLDER = '/shed-loop/';
+const FOLDER = new URL(HOME).pathname;
 
 /**
  * The kinds of files on the page.

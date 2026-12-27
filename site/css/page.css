@@ -488,6 +488,10 @@ dd,
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .get ol {
+    grid-template-columns: 8fr 7fr 6fr;
+  }
+
   .top {
     padding-block: 12px;
   }
