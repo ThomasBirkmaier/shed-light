@@ -1,0 +1,8 @@
+---
+# People report problems with the form only, so each report brings what is needed
+# to find the cause.
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/ThomasBirkmaier/shed-loop/security/advisories/new
+    about: Report it in private, so that nobody can use it before the fix is out.

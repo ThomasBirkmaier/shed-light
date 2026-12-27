@@ -54,6 +54,12 @@ that the app draws from its notes.
 Markers in the MIDI file become the sections of the song. The app suggests the
 fills, and it reads drum maps of Addictive Drums 2.
 
+## Report a problem
+
+If something does not work, open an
+[issue](https://github.com/ThomasBirkmaier/shed-loop/issues/new/choose).
+[CONTRIBUTING.md](CONTRIBUTING.md) says what to do if you want to change the app.
+
 ## Build
 
 The app needs iOS 26 and is built with Xcode 27.2:
