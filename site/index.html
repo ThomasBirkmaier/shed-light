@@ -44,9 +44,9 @@
       <source srcset="pictures/upright-dark.webp" media="(max-width: 759px) and (prefers-color-scheme: dark)" width="880" height="1720">
       <source srcset="pictures/upright-light.webp" media="(max-width: 759px)" width="880" height="1720">
       <source srcset="pictures/wide-dark.webp" media="(prefers-color-scheme: dark)" width="1912" height="880">
-      <img src="pictures/wide-light.webp" width="1912" height="880" fetchpriority="high" alt="The app plays a song. Each drum has a row, from the kick at the bottom to the crash at the top, and a stick runs over the notes. Two bars with a fill repeat. Below lies the whole song with its sections: Intro, Verse, Chorus, Break, Storm, Chorus and Outro. The tempo is 112 BPM.">
+      <img src="pictures/wide-light.webp" width="1912" height="880" fetchpriority="high" alt="The app plays a song. Each drum has a row, from the kick at the bottom to the crash at the top, and a line moves across the notes. Two bars with a fill repeat. Below is the whole song with its sections: Intro, Verse, Chorus, Break, Storm, Chorus and Outro. The tempo is 112 BPM.">
     </picture>
-    <canvas id="screen" role="img" aria-label="The app plays a song. Each drum has a row, and a stick runs over the notes. Below lies the whole song with its sections." hidden></canvas>
+    <canvas id="screen" role="img" aria-label="The app plays a song. Each drum has a row, and a line moves across the notes. Below is the whole song with its sections." hidden></canvas>
   </div>
 
   <fieldset class="page steps">
@@ -64,11 +64,11 @@
   <div>
     <h2 id="hand">One hand is enough. <span>The other holds the sticks.</span></h2>
     <dl>
-      <div><dt>Tap the notes</dt><dd>They play, and once more they stop. Two taps play from the start.</dd></div>
-      <div><dt>Drag the notes</dt><dd>Sideways moves through the song. Up and down zooms.</dd></div>
-      <div><dt>Drag above the notes</dt><dd>Marks the bars that repeat. A tap turns them off and on.</dd></div>
-      <div><dt>Tap a section</dt><dd>The whole verse repeats. Another tap lets it go.</dd></div>
-      <div><dt>Pull at the camera</dt><dd>The tempo and the levels come out. Upright, they are always there.</dd></div>
+      <div><dt>Tap the notes</dt><dd>Starts or stops the song. Double-tap to start from the beginning.</dd></div>
+      <div><dt>Drag the notes</dt><dd>Left or right moves through the song. Up zooms in, down zooms out.</dd></div>
+      <div><dt>Drag above the notes</dt><dd>Loops the bars you mark. Tap there to turn the loop off or on.</dd></div>
+      <div><dt>Tap a section</dt><dd>Loops that section. Tap it again to turn the loop off.</dd></div>
+      <div><dt>Pull at the camera</dt><dd>Brings out the tempo and the levels. In portrait, they are always there.</dd></div>
     </dl>
   </div>
   <!-- The way that the phone above does not show: upright beside a wide page, on its side below a narrow one. -->
@@ -98,11 +98,11 @@
   </picture>
   <div>
     <h2 id="songs">Your own songs</h2>
-    <p>A song is its recording and a MIDI file with the drums, as a program such as Logic Pro writes them. Put both into the folder of the app in iCloud Drive, and the song is in the app. Export it again, and the app takes the new version.</p>
+    <p>A song is its recording and a MIDI file with the drums, exported from music software such as Logic Pro. Put both in the folder of the app in iCloud Drive, and the app adds the song. Export it again, and the app updates it.</p>
     <ul>
       <li>The click comes from the notes and follows every change of tempo and time.</li>
       <li>Markers become sections, and the app points out the fills.</li>
-      <li>With the drums as a recording of their own, you set their level too.</li>
+      <li>If the drums have their own recording, you can set their level too.</li>
       <li>Artists, albums and playlists, and each song as loud as the next.</li>
     </ul>
   </div>
