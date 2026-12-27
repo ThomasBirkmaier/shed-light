@@ -83,11 +83,36 @@
 <section class="page notes" aria-labelledby="notes">
   <h2 id="notes">You see at once what to play</h2>
   <p>Every drum has its own row, the same one in every song, and only the drums have a color. You choose how they are written.</p>
+  <!-- One file for each color scheme: in Safari, an SVG file that chooses between them itself can come in the wrong one. -->
   <ul>
-    <li><img src="pictures/notes-blocks.svg" width="324" height="227" loading="lazy" alt="Two bars as blocks: fast, even strokes on one drum join into a block that is divided at every beat."><b>Blocks</b></li>
-    <li><img src="pictures/notes-hand-path.svg" width="324" height="227" loading="lazy" alt="The same bars with a line that follows the hands from drum to drum."><b>Hand path</b></li>
-    <li><img src="pictures/notes-score.svg" width="324" height="227" loading="lazy" alt="The same bars with note heads, stems and beams."><b>Score</b></li>
-    <li><img src="pictures/notes-grid.svg" width="324" height="227" loading="lazy" alt="The same bars as a grid with a field for each beat."><b>Grid</b></li>
+    <li>
+      <picture>
+        <source srcset="pictures/notes-blocks-dark.svg" media="(prefers-color-scheme: dark)">
+        <img src="pictures/notes-blocks-light.svg" width="324" height="227" loading="lazy" alt="Two bars as blocks: fast, even strokes on one drum join into a block that is divided at every beat.">
+      </picture>
+      <b>Blocks</b>
+    </li>
+    <li>
+      <picture>
+        <source srcset="pictures/notes-hand-path-dark.svg" media="(prefers-color-scheme: dark)">
+        <img src="pictures/notes-hand-path-light.svg" width="324" height="227" loading="lazy" alt="The same bars with a line that follows the hands from drum to drum.">
+      </picture>
+      <b>Hand path</b>
+    </li>
+    <li>
+      <picture>
+        <source srcset="pictures/notes-score-dark.svg" media="(prefers-color-scheme: dark)">
+        <img src="pictures/notes-score-light.svg" width="324" height="227" loading="lazy" alt="The same bars with note heads, stems and beams.">
+      </picture>
+      <b>Score</b>
+    </li>
+    <li>
+      <picture>
+        <source srcset="pictures/notes-grid-dark.svg" media="(prefers-color-scheme: dark)">
+        <img src="pictures/notes-grid-light.svg" width="324" height="227" loading="lazy" alt="The same bars as a grid with a field for each beat.">
+      </picture>
+      <b>Grid</b>
+    </li>
   </ul>
 </section>
 
@@ -111,7 +136,7 @@
 <section class="page grade" aria-labelledby="grade">
   <h2 id="grade">It never grades you</h2>
   <div>
-    <p>No score, no streak, no goal for today. You can hear for yourself when a fill sits.</p>
+    <p>No points, no streak, no goal for today. You can hear for yourself when a fill sits.</p>
     <p class="more">No account, no ads, no tracking, no server. Your songs stay on your iPhone and in your own iCloud.</p>
   </div>
 </section>

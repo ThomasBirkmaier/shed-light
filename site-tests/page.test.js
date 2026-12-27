@@ -69,6 +69,26 @@ async function takePicture(page) {
 }
 
 /**
+ * Loads every picture of the page. Each of them waits until somebody scrolls there.
+ *
+ * @param {Page} page what the visitor sees
+ * @returns {Promise<{ address: string, text: string }[]>} the files that the browser chose
+ */
+async function loadPictures(page) {
+  return page.evaluate(async () =>
+    Promise.all(
+      [...document.images].map(async (picture) => {
+        picture.loading = 'eager';
+        // This fails without a picture.
+        await picture.decode();
+        const address = picture.currentSrc;
+        return { address, text: await (await fetch(address)).text() };
+      }),
+    ),
+  );
+}
+
+/**
  * Whether the phone moves. What still fades from the touch before may go on for a moment.
  *
  * @param {Page} page what the visitor sees
@@ -224,23 +244,19 @@ suite({
     );
   },
 
-  'Every picture loads, light and dark': async () => {
+  'Every picture loads, in a file for light or for dark': async () => {
     await Promise.all(
       /** @type {const} */ (['light', 'dark']).flatMap((colorScheme) =>
         [MAC, ...PHONES].map(async (viewport) =>
           visit({ viewport, colorScheme }, '', async (page) => {
-            // Each of them waits until somebody scrolls there; `decode` fails without a picture.
-            const count = await page.evaluate(async () => {
-              const pictures = [...document.images];
-              await Promise.all(
-                pictures.map(async (picture) => {
-                  picture.loading = 'eager';
-                  await picture.decode();
-                }),
-              );
-              return pictures.length;
-            });
-            assert.equal(count, 8);
+            const pictures = await loadPictures(page);
+            const files = pictures.filter(({ address }) => !address.endsWith('/icon.svg'));
+            assert.deepEqual([pictures.length, files.length], [8, 7]);
+            for (const { address, text } of files) {
+              assert.ok(address.includes(`-${colorScheme}.`), `${address} is not ${colorScheme}`);
+              // Safari can draw such a file in the wrong scheme and leaves it like that.
+              assert.ok(!text.includes('prefers-color-scheme'), `${address} chooses by itself`);
+            }
           }),
         ),
       ),

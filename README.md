@@ -72,7 +72,7 @@ a color.
 
 ## It never grades you
 
-No score, no streak: you can hear for yourself when a fill sits. No account, no
+No points, no streak: you can hear for yourself when a fill sits. No account, no
 ads, no tracking, no server. Your songs stay on your iPhone and in your own
 iCloud.
 
