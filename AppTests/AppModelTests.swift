@@ -40,6 +40,29 @@ struct AppModelTests {
         #expect(second.practice?.title == "Song")
     }
 
+    @Test("[SR-3f77c2/AK-gr5c] shows the library if no song can be open")
+    func showsLibraryWithoutSong() async {
+        // Without its sound, the app can open no song.
+        let app: AppModel = .init(store: store)
+
+        await app.openDemo()
+
+        #expect(app.practice == nil)
+        #expect(app.problem != nil)
+        #expect(app.isLibraryOpen)
+    }
+
+    @Test("[SR-3f77c2/AK-gr5c] keeps the reason for its silence when it shows the library")
+    func keepsReasonWithoutSound() async {
+        let app: AppModel = .init(store: store)
+        app.problem = Problem(title: "The app cannot play sound", message: "Too little memory")
+
+        await app.openFirstSong()
+
+        #expect(app.problem?.title == "The app cannot play sound")
+        #expect(app.isLibraryOpen)
+    }
+
     @Test("[SR-2f549c/AK-d8mv] shows the gestures over the first song until the drummer has seen them")
     func showsHintsOnce() async {
         let first: AppModel = .init(store: store)

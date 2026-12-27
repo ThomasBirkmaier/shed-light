@@ -133,12 +133,7 @@ final class AppModel {
             problem = Problem(title: "The library could not be read", error: error)
         }
         keeper = makeKeeper(store: store)
-        if let song: LibrarySong.ID = settings.openSong {
-            await open(song)
-        }
-        if practice == nil {
-            await openDemo()
-        }
+        await openFirstSong()
         if !waitingFiles.isEmpty {
             await receive(waitingFiles)
         }
