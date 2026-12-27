@@ -13,7 +13,8 @@ struct AddSongsScreen: View {
         change that. You can choose several songs at once: files with the same name belong together. \
         A folder becomes an album. A drum map of Addictive Drums 2 works, too.
 
-        AirDrop also works: send the files to this iPhone and open them with ShedLoop.
+        The folder ShedLoop in iCloud Drive saves you this step: a song that you put there comes in by itself \
+        and stays up to date.
         """
     )
     /// What the screen says before the first file of a new version.
@@ -23,7 +24,8 @@ struct AddSongsScreen: View {
         The files can have any name. What you do not replace stays, and so do your loops, your sections and \
         your settings.
 
-        AirDrop also works: send the files to this iPhone while this screen is open.
+        A song from the folder ShedLoop in iCloud Drive takes a new version by itself when you export its files \
+        there again.
         """
     )
 
