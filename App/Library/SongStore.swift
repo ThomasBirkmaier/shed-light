@@ -1,3 +1,4 @@
+import Foundation
 import PracticeCore
 import SongFolder
 
@@ -29,6 +30,15 @@ protocol SongStore: AnyObject {
 
     /// Deletes the recording of the drums, if the song has one of its own.
     func removeDrums(of song: LibrarySong.ID) throws
+
+    /// Reads the file of a picture that the drummer gave to an album or a song.
+    func picture(_ id: UUID) throws -> Data
+
+    /// Saves the file of a picture.
+    func save(picture: Data, as id: UUID) throws
+
+    /// Deletes a picture.
+    func removePicture(_ id: UUID) throws
 
     /// Deletes everything that belongs to a song.
     func remove(_ song: LibrarySong.ID) throws

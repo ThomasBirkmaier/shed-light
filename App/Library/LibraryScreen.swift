@@ -7,6 +7,7 @@ struct LibraryScreen: View {
     /// What the covers depend on; the app also looks for changed files whenever the library opens.
     private struct CoverRequest: Hashable {
         let library: Library
+        let fileChanges: [LibrarySong.ID: Int]
         let isOpen: Bool
     }
 
@@ -15,6 +16,11 @@ struct LibraryScreen: View {
 
     /// The songs, albums and playlists.
     private var library: Library { app.shelf?.library ?? .empty }
+
+    /// The present state of what the covers depend on.
+    private var coverRequest: CoverRequest {
+        CoverRequest(library: library, fileChanges: app.shelf?.fileChanges ?? [:], isOpen: app.isLibraryOpen)
+    }
 
     /// The open song, if the page leaves room for it.
     private var player: PracticeModel? {
@@ -38,7 +44,7 @@ struct LibraryScreen: View {
         .onChange(of: library) {
             app.libraryPages.removeAll { page in !page.exists(in: library) }
         }
-        .task(id: CoverRequest(library: library, isOpen: app.isLibraryOpen), priority: .utility) {
+        .task(id: coverRequest, priority: .utility) {
             if let shelf: SongShelf = app.shelf, app.isLibraryOpen || !app.covers.isComplete(for: library) {
                 await app.covers.update(from: shelf)
             }

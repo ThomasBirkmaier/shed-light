@@ -1,7 +1,7 @@
 import PracticeCore
 import SwiftUI
 
-/// Changes the title, the artist, the album, the playlists and the drum map of a song, or deletes it.
+/// Changes the title, the picture, the artist, the album, the playlists and the drum map of a song, or deletes it.
 struct SongEditor: View {
     /// The state of the app.
     let app: AppModel
@@ -28,6 +28,7 @@ struct SongEditor: View {
                 }
             }
             .listRowBackground(Color.panel)
+            cover
             artist
             albums
             playlists
@@ -54,6 +55,11 @@ struct SongEditor: View {
         .background(.stage)
         .navigationTitle(song.title)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// The picture of the song.
+    private var cover: some View {
+        CoverSection(app: app, owner: .song(song.id), art: app.covers.art(of: song.id, in: library))
     }
 
     /// The artist of the song.

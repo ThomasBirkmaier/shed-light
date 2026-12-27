@@ -74,7 +74,7 @@ struct CoverTests {
         }
         let rack: CoverRack = .init()
 
-        let looks: [CoverLook] = library.albums.map { album in rack.art(of: album.songs, in: library).look }
+        let looks: [CoverLook] = library.albums.map { album in rack.art(of: album, in: library).look }
 
         #expect(Set(looks).count == names.count)
         #expect(library.songs.map { song in rack.art(of: song.id, in: library).look } == looks)

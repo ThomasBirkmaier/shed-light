@@ -26,6 +26,15 @@ struct SongListScreen: View {
     /// The songs, albums and playlists.
     private var library: Library { app.shelf?.library ?? .empty }
 
+    /// What the cover of the album shows, or that of a playlist without pictures: all songs, one after the other.
+    private var art: CoverArt {
+        if case .album(let id) = list.list, let album: Album = library.album(id) {
+            app.covers.art(of: album, in: library)
+        } else {
+            app.covers.art(of: list.songs, in: library)
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -106,12 +115,14 @@ struct SongListScreen: View {
         }
     }
 
-    /// The cover: all songs, one after the other.
+    /// The cover: the one of the album, or the pictures of the songs in a playlist if there are any.
+    @ViewBuilder
     private func cover(side: CGFloat) -> some View {
-        CoverView(
-            art: app.covers.art(of: list.songs, in: library),
-            side: side,
-            radius: Metrics.coverRadius
-        )
+        let arts: [CoverArt] = app.covers.arts(of: list.songs, in: library)
+        if case .playlist = list.list, arts.contains(where: { art in art.picture != nil }) {
+            CoverStack(arts: arts, side: side, radius: Metrics.coverRadius)
+        } else {
+            CoverView(art: art, side: side, radius: Metrics.coverRadius)
+        }
     }
 }

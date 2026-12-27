@@ -36,6 +36,8 @@ final class AppModel {
     private(set) var openingSong: LibrarySong.ID?
     /// The open song, for views that must not follow each change of the other settings.
     private(set) var openSong: LibrarySong.ID?
+    /// The newest choice of a picture for each album and song, as long as the app reads the picture.
+    var pictureChoices: [CoverOwner: UUID] = [:]
     /// What went wrong and still has to be shown.
     var problem: Problem?
     /// The settings that hold for the whole app.

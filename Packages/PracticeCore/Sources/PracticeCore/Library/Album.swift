@@ -13,6 +13,9 @@ public struct Album: Hashable, Identifiable, Codable, Sendable {
     /// The artist of the album itself, or nothing if it has the one of its songs or none.
     public internal(set) var artist: String?
 
+    /// Names the picture that the drummer gave the album, or nothing.
+    public internal(set) var picture: UUID?
+
     /// The songs of the album in their order.
     public internal(set) var songs: [LibrarySong.ID]
 }

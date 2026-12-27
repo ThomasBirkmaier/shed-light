@@ -17,6 +17,9 @@ enum ErrorWords {
         case DrumMapError.unreadable(let name):
             "“\(name)” holds no drum map that the app can read."
 
+        case LibraryError.unreadablePicture:
+            "The app cannot read this picture. Please choose a JPEG, PNG or HEIC file."
+
         case LibraryError.usedName(let name):
             "Another album has the name “\(name)” already."
 

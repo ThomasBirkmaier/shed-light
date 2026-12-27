@@ -18,10 +18,10 @@ final class SongShelf {
 
     /// The list of all songs, albums and performances.
     private(set) var library: Library
-    /// Counts the changes of the files.
+    /// Counts the changes of the files of each song since the app started.
     ///
-    /// A page that shows the files reads it, because nothing tells the page about a change in the store.
-    private var fileChanges: Int = 0
+    /// Whoever shows something from the files reads it, because the store does not tell about its changes.
+    private(set) var fileChanges: [LibrarySong.ID: Int] = [:]
 
     /// Keeps the songs.
     @ObservationIgnored private let store: any SongStore
@@ -88,7 +88,7 @@ final class SongShelf {
         }
         do {
             try store.take(draft.files, for: id)
-            fileChanges += 1
+            fileChanges[id, default: 0] += 1
             try store.save(record, of: id)
             try keep(changed)
         } catch {
@@ -193,36 +193,9 @@ final class SongShelf {
         }
     }
 
-    /// Finds the place in an album that the number of a track gives to a new song.
-    ///
-    /// - Parameters:
-    ///   - track: The number, or nothing if the recording does not name it.
-    ///   - album: The name of the album, or nothing for a single song.
-    /// - Returns: The place before the first song with a higher number, or nothing for the end of the album.
-    func place(ofTrack track: Int?, inAlbumNamed album: String?) async -> Int? {
-        guard let track: Int, let album: String else {
-            return nil
-        }
-        for (place, song): (Int, LibrarySong) in library.songs(inAlbumNamed: album).enumerated() {
-            if let other: Int = await tags(of: song.id).track, other > track {
-                return place
-            }
-        }
-        return nil
-    }
-
-    /// Reads what the recording of a song says about itself.
-    func tags(of id: LibrarySong.ID) async -> SongTags {
-        let files: SongFiles? = try? store.files(of: id)
-        guard let file: URL = files?.audio ?? files?.drums else {
-            return SongTags()
-        }
-        return await .read(from: file)
-    }
-
     /// Finds the files of a song.
     func files(of id: LibrarySong.ID) throws -> SongFiles {
-        _ = fileChanges
+        _ = fileChanges[id]
         return try store.files(of: id)
     }
 
@@ -245,7 +218,7 @@ final class SongShelf {
         // The song comes first, because the next look finds the new name only next to the old one.
         try follow(new, after: old, for: id, recordedTitle: recordedTitle)
         try store.save(new, of: id)
-        fileChanges += 1
+        fileChanges[id, default: 0] += 1
     }
 
     /// Gives a song the new name of its files once none of them has the old one.
@@ -304,6 +277,39 @@ final class SongShelf {
         )
     }
 
+    /// Reads a picture that the drummer gave to an album or a song.
+    func picture(_ id: UUID) throws -> Data { try store.picture(id) }
+
+    /// Gives an album or a song a picture, or takes the present one away.
+    ///
+    /// - Parameters:
+    ///   - file: The file of the picture, or nothing for none.
+    ///   - owner: The album or the song.
+    /// - Returns: The name of the picture in the library, or nothing if there is none now.
+    /// - Throws: The error of a store that is full.
+    @discardableResult
+    func setPicture(_ file: Data?, of owner: CoverOwner) throws -> UUID? {
+        let picture: UUID? = file.map { _ in UUID() }
+        var changed: Library = library
+        changed.setPicture(picture, of: owner)
+        // The drummer can have deleted the album or the song while the app read the picture.
+        guard changed != library else {
+            return nil
+        }
+        if let file: Data, let picture: UUID {
+            try store.save(picture: file, as: picture)
+        }
+        do {
+            try keep(changed)
+        } catch {
+            if let picture: UUID {
+                try? store.removePicture(picture)
+            }
+            throw error
+        }
+        return picture
+    }
+
     /// Changes titles, albums and playlists.
     func change(_ change: (inout Library) -> Void) throws {
         var changed: Library = library
@@ -329,7 +335,7 @@ final class SongShelf {
     /// Deletes the recording of the drums, for a song whose other recording has them in it.
     func removeDrumRecording(of id: LibrarySong.ID) throws {
         try store.removeDrums(of: id)
-        fileChanges += 1
+        fileChanges[id, default: 0] += 1
     }
 
     /// Deletes a song with its files.
@@ -371,9 +377,14 @@ final class SongShelf {
         try keep(changed)
     }
 
-    /// Keeps a changed list.
+    /// Keeps a changed list and deletes the pictures that nothing in it uses any more.
     private func keep(_ changed: Library) throws {
+        let unused: Set<UUID> = library.pictures.subtracting(changed.pictures)
         try store.save(library: changed)
         library = changed
+        for picture: UUID in unused {
+            // A picture that stays behind takes some room, but nobody sees it.
+            try? store.removePicture(picture)
+        }
     }
 }

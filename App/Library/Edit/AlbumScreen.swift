@@ -1,7 +1,7 @@
 import PracticeCore
 import SwiftUI
 
-/// Changes the name and the artist of an album and the order of its songs.
+/// Changes the name, the picture and the artist of an album and the order of its songs.
 struct AlbumScreen: View {
     /// The state of the app.
     let app: AppModel
@@ -22,6 +22,7 @@ struct AlbumScreen: View {
                 }
             }
             .listRowBackground(Color.panel)
+            cover
             artist
             Section("Songs") {
                 ForEach(songs) { song in
@@ -46,6 +47,11 @@ struct AlbumScreen: View {
         .navigationTitle(album.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { EditButton() }
+    }
+
+    /// The picture of the album.
+    private var cover: some View {
+        CoverSection(app: app, owner: .album(album.id), art: app.covers.art(of: album, in: library))
     }
 
     /// The artist of the album.
