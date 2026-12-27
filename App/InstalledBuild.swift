@@ -2,7 +2,7 @@ import Foundation
 
 /// The version and the build number of an installed app.
 struct InstalledBuild {
-    /// The version that people see, such as `0.1.0`, or nothing if the bundle names none.
+    /// The version that people see, such as `1.0.0`, or nothing if the bundle names none.
     let version: String?
     /// The number that tells two builds of one version apart, or nothing if the bundle names none.
     let number: String?

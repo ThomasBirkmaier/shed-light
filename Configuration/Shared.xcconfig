@@ -4,7 +4,7 @@
 APP_BUNDLE_IDENTIFIER = com.thomasbirkmaier.shedlight
 
 // The version that people see. The TestFlight workflow sets the build number.
-MARKETING_VERSION = 0.1.0
+MARKETING_VERSION = 1.0.0
 CURRENT_PROJECT_VERSION = 1
 
 SDKROOT = iphoneos
