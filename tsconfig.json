@@ -23,5 +23,11 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["site/js", "site-tests", "eslint.config.js", "stylelint.config.js"]
+  "include": [
+    "site/js",
+    "site-tests",
+    "eslint.config.js",
+    "stylelint.config.js",
+    ".htmlvalidate.mjs"
+  ]
 }

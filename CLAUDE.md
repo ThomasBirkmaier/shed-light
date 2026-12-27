@@ -1,6 +1,6 @@
 # Working in this repository
 
-ShedLoop is an iPhone practice app for drummers. The rules below are the
+ShedLight is an iPhone practice app for drummers. The rules below are the
 project's own and come first; the practices in `reqseq-practices/` add to them.
 
 ## Before you act
@@ -85,6 +85,7 @@ assumed.
 - The phone on the page is a drawing on a canvas, with the places and sizes of
   `App/`. Its notes in `site/data/song.json` are the marks that `Packages/Notation`
   draws of the demo song. After a visible change of the app, bring both up to date.
+  The program that writes the file is not in this repository.
 - The types of the code stand in its comments. `site-tests/` checks what the page
   does, most of it without a browser.
 - The page, the README and their pictures show only the demo song and made-up
@@ -104,8 +105,9 @@ The workflow `.github/workflows/checks.yml` runs all checks and names the
 version and the hash of every tool. To run them before a commit:
 
 - `npm ci`, then `npm run lint:commits` and `npm run lint:markdown`
-- `npm run lint:site` and `npm run test:site`; the tests open the page in Google
-  Chrome or in the browser that `CHROME` names
+- `npm run lint:site` and `npm run test:site`; the tests open the page in the
+  Chromium that `npx playwright-core install --only-shell chromium` brings, or in
+  the browser that `CHROME` names
 - `yamllint --strict .` and `zizmor --persona=auditor .`, installed from
   `tools/requirements.txt`
 - `actionlint` with `SHELLCHECK_OPTS="--enable=all --severity=style"`

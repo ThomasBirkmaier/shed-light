@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { extname } from 'node:path';
 
 /** Where the site is online. */
-export const HOME = 'https://thomasbirkmaier.github.io/shed-loop/';
+export const HOME = 'https://thomasbirkmaier.github.io/shed-light/';
 
 /** The folder below the address. */
 const FOLDER = new URL(HOME).pathname;
@@ -50,6 +50,7 @@ async function answer(path) {
  * Starts the server.
  *
  * @returns {Promise<{ address: string, close: () => void }>} where the page is, and what ends the server
+ * @rejects {TypeError} if the system gives the server no port
  */
 export async function serve() {
   const server = createServer((request, response) => {

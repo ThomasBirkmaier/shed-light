@@ -1,17 +1,17 @@
 {
-  "name": "shed-loop-tools",
+  "name": "shed-light-tools",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Checks for the texts, the commits and the product page of the ShedLoop repository; nothing here is part of the app.",
+  "description": "Checks for the texts, the commits and the product page of the ShedLight repository; nothing here is part of the app.",
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "lint:commits": "commitlint --from origin/main --to HEAD --strict --verbose",
     "lint:markdown": "markdownlint-cli2",
-    "lint:site": "tsc && eslint --max-warnings 0 . && stylelint --max-warnings 0 'site/**/*.css' && html-validate --max-warnings 0 'site/**/*.html' && prettier --check .",
+    "lint:site": "tsc && tsc --project tsconfig.site.json && eslint --max-warnings 0 . && stylelint --max-warnings 0 'site/**/*.css' && html-validate --max-warnings 0 'site/**/*.html' && prettier --check .",
     "test:site": "node site-tests/run.js"
   },
   "devDependencies": {

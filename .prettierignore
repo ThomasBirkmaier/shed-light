@@ -5,6 +5,9 @@
 !/site-tests
 !/eslint.config.js
 !/stylelint.config.js
+!/.htmlvalidate.mjs
+!/tsconfig.json
+!/tsconfig.site.json
 # Written by a program, in one line.
 /site/data
 /site/pictures

@@ -1,9 +1,8 @@
 /** The addresses in the pages of the site, also those that only other sites follow. */
 
-import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { HOME } from './server.js';
-import { suite } from './suite.js';
+import { assert, suite } from './suite.js';
 
 /** The folder that visitors get. */
 const SITE = new URL('../site/', import.meta.url);

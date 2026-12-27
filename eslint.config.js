@@ -12,7 +12,7 @@ import tseslint from 'typescript-eslint';
 export default defineConfig(
   js.configs.all,
   tseslint.configs.all,
-  jsdoc.configs['flat/recommended-typescript-flavor-error'],
+  jsdoc.configs['flat/all-typescript-flavor-error'],
   {
     linterOptions: { reportUnusedDisableDirectives: 'error', reportUnusedInlineConfigs: 'error' },
     languageOptions: {
@@ -26,7 +26,8 @@ export default defineConfig(
       '@typescript-eslint/prefer-readonly': 'off',
       // The types of the browser, such as a canvas, are not read-only.
       '@typescript-eslint/prefer-readonly-parameter-types': 'off',
-      // TypeScript finds every unknown name itself, and it knows those of the browser.
+      // TypeScript finds every unknown name itself. To the page, only a browser is known:
+      // `tsconfig.site.json` checks it again without the types of Node.
       'no-undef': 'off',
       // The numbers of a drawing are places and sizes; the name next to them says of what.
       '@typescript-eslint/no-magic-numbers': 'off',
@@ -41,16 +42,14 @@ export default defineConfig(
       // A drawing is a list of strokes; the number of lines limits it.
       'max-statements': 'off',
       // Coordinates have no better names.
-      'id-length': ['error', { exceptions: ['x', 'y', 'T'] }],
+      'id-length': ['error', { exceptions: ['x', 'y'] }],
       // One declaration for each name, so that each can have its comment.
       'one-var': ['error', 'never'],
       // A name can be used above its function: the public part of a file comes last.
       'func-style': ['error', 'declaration'],
       '@typescript-eslint/no-use-before-define': ['error', { functions: false }],
       // Lines of comments are welcome.
-      'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
-      'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
-      '@typescript-eslint/max-params': ['error', { max: 4 }],
+      'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
       // Imports are sorted by their file, which the names in the braces do not show.
       'sort-imports': ['error', { ignoreDeclarationSort: true }],
       // The test runner waits for its tests itself.
@@ -72,7 +71,22 @@ export default defineConfig(
       ],
       // An empty line sets the text apart from the tags.
       'jsdoc/tag-lines': ['error', 'never', { startLines: 1 }],
-      'jsdoc/require-description': 'error',
+      // The words behind a tag go on after its name, without a hyphen.
+      'jsdoc/require-description-complete-sentence': 'off',
+      'jsdoc/require-hyphen-before-param-description': ['error', 'never'],
+      // What a promise can fail with is worth a tag, too.
+      'jsdoc/check-tag-names': ['error', { definedTags: ['rejects'] }],
+      // The tests show how each function is used.
+      'jsdoc/require-example': 'off',
+      // The first comment of a file says what it holds, without a tag.
+      'jsdoc/require-file-overview': 'off',
+      // A comment inside of a function explains a line and not the name behind it.
+      'jsdoc/convert-to-jsdoc-comments': 'off',
+      // Types look like the code around them.
+      'jsdoc/type-formatting': [
+        'error',
+        { objectFieldSeparator: 'comma', objectTypeBracketSpacing: ' ', stringQuotes: 'single' },
+      ],
       'jsdoc/require-jsdoc': [
         'error',
         {

@@ -136,7 +136,9 @@ jobs:
         run: npm ci
       - name: Lint the page and its tests
         run: npm run lint:site
-      - name: Test the page in the Chrome of the image
+      - name: Install the browser that belongs to the locked Playwright
+        run: npx --no-install playwright-core install --only-shell chromium
+      - name: Test the page
         run: npm run test:site
 
   practices:
