@@ -13,7 +13,7 @@
     <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/readme/practice-wide-dark-still.webp">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/practice-wide-light-still.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/practice-wide-dark.webp">
-    <img src="docs/readme/practice-wide-light.webp" width="100%" alt="The app plays a song. Each drum has a row, and a stick runs over the notes. A finger marks two bars with a fill, and they repeat. Then it drags the tempo from 112 to 80 BPM.">
+    <img src="docs/readme/practice-wide-light.webp" width="100%" alt="The app plays a song. Each drum has a row, and a line moves across the notes. A finger marks two bars with a fill, and they repeat. Then it drags the tempo from 112 to 80 BPM.">
   </picture>
 </p>
 <!-- markdownlint-enable MD013 MD033 -->
@@ -62,13 +62,13 @@ a color.
 
 ## Your own songs
 
-- **A song** is its recording and a MIDI file with the drums, as a program such
-  as Logic Pro writes them. Put both into the folder of the app in iCloud Drive,
-  and [the song is in the app](docs/add-a-song.md).
+- **A song** is its recording and a MIDI file with the drums, exported from music
+  software such as Logic Pro. Put both in the folder of the app in iCloud Drive,
+  and [the app adds the song](docs/add-a-song.md).
 - **The click** comes from the notes and follows every change of tempo and time.
 - **Sections** come from the markers of the MIDI file, and the app points out
   the fills.
-- **The drums** can have a recording of their own. Then you set their level too.
+- **The drums** can have their own recording. Then you can set their level too.
 
 ## It never grades you
 
