@@ -19,7 +19,12 @@ struct NameField: View {
             .font(.system(size: Theme.TextSize.title, weight: .semibold))
             .focused($isFocused)
             .submitLabel(.done)
-            .onChange(of: name, initial: true) { text = name }
+            .onChange(of: name, initial: true) { old, _ in
+                // The files of a song can get another name while the drummer types one.
+                if !isFocused || text == old {
+                    text = name
+                }
+            }
             .onChange(of: isFocused) {
                 if !isFocused {
                     commit()

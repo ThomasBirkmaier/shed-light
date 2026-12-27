@@ -137,6 +137,22 @@ public struct Library: Hashable, Codable, Sendable {
         }
     }
 
+    /// Notes that the files of a song have another common name now.
+    ///
+    /// - Parameters:
+    ///   - song: The song.
+    ///   - fileName: The new name without the extensions.
+    ///   - hasOwnTitle: Tells whether the title comes from somewhere else, also if it is the same as the old name.
+    ///     Otherwise, a title that is still the name of the files goes along.
+    public mutating func renameFiles(of song: LibrarySong.ID, to fileName: String, hasOwnTitle: Bool) {
+        for index: Int in songs.indices where songs[index].id == song {
+            if !hasOwnTitle, songs[index].title == songs[index].fileName {
+                songs[index].title = fileName
+            }
+            songs[index].fileName = fileName
+        }
+    }
+
     /// Moves a song to a place in an album, or makes it a single.
     ///
     /// The song keeps its artist.

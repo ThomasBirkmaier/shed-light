@@ -3,6 +3,18 @@ import SongFolder
 
 /// Finds and adds songs by the names of their files.
 extension Library {
+    /// Returns a name for the files of a song that those of no neighbor have.
+    private static func freeName(_ wanted: String, among neighbors: [LibrarySong]) -> String {
+        let taken: Set<String> = Set(neighbors.map(\.fileName))
+        var name: String = wanted
+        var number: Int = 1
+        while taken.contains(name) {
+            number += 1
+            name = "\(wanted) \(number)"
+        }
+        return name
+    }
+
     /// Returns the songs of the album with a name; there are none if no album has it.
     func songs(inAlbumNamed name: String) -> [LibrarySong] {
         albums.first { album in album.name == name }.map { album in songs(album.songs) } ?? []
@@ -22,14 +34,26 @@ extension Library {
     mutating func addSong(_ files: SongFiles, summary: SongSummary) -> LibrarySong.ID {
         let album: Album.ID? = files.album.map { name in self.album(named: name) }
         let neighbors: [LibrarySong] = files.album.map(songs(inAlbumNamed:)) ?? singles
-        let taken: Set<String> = Set(neighbors.map(\.fileName))
-        var name: String = files.name
-        var number: Int = 1
-        while taken.contains(name) {
-            number += 1
-            name = "\(files.name) \(number)"
-        }
-        return importSong(fileName: name, summary: summary, into: album)
+        return importSong(
+            fileName: Self.freeName(files.name, among: neighbors),
+            summary: summary,
+            into: album
+        )
+    }
+
+    /// Gives the files of a song another common name, with a number if the files of a neighbor have it already.
+    ///
+    /// - Parameters:
+    ///   - song: The song.
+    ///   - name: The name.
+    ///   - hasOwnTitle: Tells whether the title does not come from the files, so that it stays.
+    mutating func renameFiles(of song: LibrarySong.ID, toFree name: String, hasOwnTitle: Bool) {
+        let neighbors: [LibrarySong] = albumName(of: song).map(songs(inAlbumNamed:)) ?? singles
+        renameFiles(
+            of: song,
+            to: Self.freeName(name, among: neighbors.filter { other in other.id != song }),
+            hasOwnTitle: hasOwnTitle
+        )
     }
 
     /// Puts a song into the album with a name, or makes it a single.

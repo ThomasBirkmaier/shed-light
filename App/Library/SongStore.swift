@@ -24,6 +24,9 @@ protocol SongStore: AnyObject {
     /// come with the MIDI file that the store holds already.
     func take(_ files: SongFiles, for song: LibrarySong.ID) throws
 
+    /// Keeps the names that the files of a song have outside of the store.
+    func save(_ names: FileNames, of song: LibrarySong.ID) throws
+
     /// Deletes the recording of the drums, if the song has one of its own.
     func removeDrums(of song: LibrarySong.ID) throws
 

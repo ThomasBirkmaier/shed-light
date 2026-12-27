@@ -8,7 +8,7 @@ public struct LibrarySong: Hashable, Identifiable, Codable, Sendable {
     /// The common name of the files that the song came from, without their extensions.
     ///
     /// Files with the same name in the same album are a new export of the song.
-    public let fileName: String
+    public internal(set) var fileName: String
 
     /// The title that the app shows.
     public internal(set) var title: String

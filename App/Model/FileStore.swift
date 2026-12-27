@@ -20,7 +20,7 @@ final class FileStore: AppStore, FolderStore, SongStore {
         static let audio: String = "band"
         /// The recording of the drums keeps the extension of the drummer's file, too.
         static let drums: String = "drums"
-        /// The names that the files of a song had when they came in.
+        /// The names that the files of a song have outside of the store.
         static let names: String = "names.json"
     }
 
@@ -112,6 +112,10 @@ final class FileStore: AppStore, FolderStore, SongStore {
         try write(names, to: place.appending(path: FileName.names))
     }
 
+    func save(_ names: FileNames, of song: LibrarySong.ID) throws {
+        try write(names.byPart, to: folder(of: song).appending(path: FileName.names))
+    }
+
     /// Copies a recording into the folder of a song, where it takes the place of the old one.
     private func putRecording(_ file: URL, named name: String, in folder: URL) throws {
         let target: URL = folder.appending(path: "\(name).\(file.pathExtension)")
@@ -158,7 +162,7 @@ final class FileStore: AppStore, FolderStore, SongStore {
             .appending(path: song.uuidString, directoryHint: .isDirectory)
     }
 
-    /// Reads the names that the files of a song had when they came in.
+    /// Reads the names that the files of a song have outside of the store.
     private func names(in folder: URL) throws -> [SongPart: String] {
         try read([SongPart: String].self, from: folder.appending(path: FileName.names)) ?? [:]
     }

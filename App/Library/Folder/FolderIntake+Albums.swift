@@ -76,6 +76,7 @@ extension FolderIntake {
         .map(\.key)
         if followed != memory {
             try keep(followed)
+            hasNames = false
         }
         if !changed.isEmpty {
             await stage?.refresh(Set(changed), news: "New drum map")

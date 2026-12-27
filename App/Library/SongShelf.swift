@@ -37,14 +37,6 @@ final class SongShelf {
         library = try store.library() ?? .empty
     }
 
-    /// Tells whether two files have the same content.
-    private static func isEqual(_ first: URL, _ second: URL) -> Bool {
-        FileManager.default.contentsEqual(
-            atPath: first.path(percentEncoded: false),
-            andPath: second.path(percentEncoded: false)
-        )
-    }
-
     /// Takes a song out of a tray into the library.
     ///
     /// - Parameters:
@@ -68,7 +60,7 @@ final class SongShelf {
         // The drummer can have moved the strokes while the files waited.
         let new: Song = reading.after(record.placement).song
         let last: Song? = try earlier.map(store.files).flatMap { files in
-            Self.isEqual(files.midi, draft.files.midi)
+            files.midi.hasContent(of: draft.files.midi)
                 ? nil
                 : try? SongReader.song(
                     in: files.midi,
@@ -232,6 +224,53 @@ final class SongShelf {
     func files(of id: LibrarySong.ID) throws -> SongFiles {
         _ = fileChanges
         return try store.files(of: id)
+    }
+
+    /// Takes the names that some files of a song have got.
+    ///
+    /// - Parameters:
+    ///   - names: The new names, by what the files are for the song.
+    ///   - known: The names that the files had when somebody found the new ones.
+    ///   - id: The identity of the song.
+    /// - Throws: The error of a store that is full.
+    func take(_ names: [SongPart: String], insteadOf known: FileNames, for id: LibrarySong.ID) async throws {
+        let recordedTitle: String? = await tags(of: id).title
+        // The drummer can have deleted the song or replaced some of its files in the meantime.
+        guard library.song(id) != nil else {
+            return
+        }
+        let old: FileNames = .init(try store.files(of: id).originalNames)
+        let valid: [SongPart: String] = names.filter { part, _ in old.byPart[part] == known.byPart[part] }
+        let new: FileNames = .init(old.byPart.merging(valid) { _, name in name })
+        // The song comes first, because the next look finds the new name only next to the old one.
+        try follow(new, after: old, for: id, recordedTitle: recordedTitle)
+        try store.save(new, of: id)
+        fileChanges += 1
+    }
+
+    /// Gives a song the new name of its files once none of them has the old one.
+    ///
+    /// The title goes along if the song has it from the names of its files.
+    ///
+    /// - Parameters:
+    ///   - new: The names of the files now.
+    ///   - old: The names of the files until now.
+    ///   - id: The identity of the song.
+    ///   - recordedTitle: The title that the recording of the song named until now, or nothing.
+    /// - Throws: The error of a store that is full.
+    func follow(
+        _ new: FileNames,
+        after old: FileNames,
+        for id: LibrarySong.ID,
+        recordedTitle: String?
+    ) throws {
+        guard let song: LibrarySong = library.song(id),
+            let name: String = new.newName(ofSong: song.fileName, after: old)
+        else {
+            return
+        }
+        let hasOwnTitle: Bool = song.title == recordedTitle
+        try change { library in library.renameFiles(of: id, toFree: name, hasOwnTitle: hasOwnTitle) }
     }
 
     /// Reads the changes and the progress in a song.

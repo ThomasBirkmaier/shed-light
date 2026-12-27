@@ -12,7 +12,7 @@ public struct SongFiles: Hashable, Sendable {
     public let audio: URL?
     /// The file with only the drums, or nothing if the song has none.
     public let drums: URL?
-    /// The names that the files of a song in the library had when they came in; files from earlier times have none.
+    /// The names that the files of a song in the library have outside of it; files from earlier times have none.
     public var originalNames: [SongPart: String] = [:]
 
     /// The recordings that the song has.

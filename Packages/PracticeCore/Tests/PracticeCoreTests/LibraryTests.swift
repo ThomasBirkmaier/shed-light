@@ -34,6 +34,18 @@ struct LibraryTests {
         #expect(library.songs(Self.songs.reversed()).map(\.title) == ["Three", "Two", "One"])
     }
 
+    @Test("[SR-24dfa5/AK-jcbb] [SR-24dfa5/AK-ty4z] gives a song the new name of its files, but keeps its own")
+    func newFileName() {
+        var library = Self.filled
+        library.rename(song: Self.songs[1], to: "Mine")
+        library.renameFiles(of: Self.songs[0], to: "Uno", hasOwnTitle: false)
+        library.renameFiles(of: Self.songs[1], to: "Dos", hasOwnTitle: false)
+        library.renameFiles(of: Self.songs[2], to: "Tres", hasOwnTitle: true)
+
+        #expect(library.songs.map(\.title) == ["Uno", "Mine", "Three"])
+        #expect(library.songs.map(\.fileName) == ["Uno", "Dos", "Tres"])
+    }
+
     @Test("[SR-d5da82/AK-pbww] moves a song within its album, to another one or out of all")
     func move() {
         var library = Self.filled
