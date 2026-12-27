@@ -63,3 +63,12 @@ The app needs iOS 26 and is built with Xcode 27.2:
 
 `scripts/build-app.sh test build` builds and tests the app in the simulator, as
 the checks do. `CLAUDE.md` lists every other check.
+
+## License
+
+ShedLoop is licensed under the [Apache License 2.0](LICENSE). The libraries in it
+keep their own licenses, which [THIRD-PARTY.md](THIRD-PARTY.md) lists. The name
+ShedLoop and the icon of the app are not part of the license: an app made from
+this code needs its own.
+
+Copyright (c) 2026 Thomas Birkmaier. See [NOTICE](NOTICE).
