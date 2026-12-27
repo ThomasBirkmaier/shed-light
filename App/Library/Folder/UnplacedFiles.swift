@@ -19,7 +19,7 @@ struct UnplacedFiles: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            LibraryHeading(title: "Not assigned")
+            LibraryHeading(title: "Files without a song")
             ForEach(keeper.suggestions, id: \.self) { suggestion in
                 UnplacedFileRow(
                     title: suggestion.fileNames,
@@ -44,7 +44,7 @@ struct UnplacedFiles: View {
     /// Says what the drummer can do with a file that has no likely song.
     private func note(for file: FolderFile) -> String {
         guard library.songs.isEmpty, keeper.partners(of: file).isEmpty else {
-            return "Choose its song"
+            return "Choose a song"
         }
         return file.kind == .midi ? "Needs a recording" : "Needs a MIDI file"
     }

@@ -19,7 +19,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Drum map of Addictive Drums 2</string>
+			<string>Addictive Drums 2 drum map</string>
 			<key>LSHandlerRank</key>
 			<string>Alternate</string>
 			<key>LSItemContentTypes</key>
@@ -38,7 +38,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>com.thomasbirkmaier.shedlight.ad2map</string>
 			<key>UTTypeDescription</key>
-			<string>Drum map of Addictive Drums 2</string>
+			<string>Addictive Drums 2 drum map</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.data</string>

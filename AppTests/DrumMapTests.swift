@@ -75,6 +75,6 @@ struct DrumMapTests {
 
         let error: DrumMapError? = #expect(throws: DrumMapError.self) { try file.drumMap() }
 
-        #expect(error.map(ErrorWords.text) == "“Notes” holds no drum map that the app can read.")
+        #expect(error.map(ErrorWords.text) == "“Notes” is not a drum map that the app can read.")
     }
 }

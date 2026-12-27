@@ -211,7 +211,7 @@ final class PracticeScreenTests: CheckedTestCase {
 
         click.tap()
 
-        let choice = app.buttons["As in the MIDI"]
+        let choice = app.buttons["From MIDI file"]
         check(choice.waitForExistence(timeout: patience), "The settings for the click do not open.")
         keepScreenshot(named: "Click")
         check(restingPlaces(of: [stage(of: app), click]) == places, "The notes or the controls moved.")
@@ -337,7 +337,7 @@ extension XCUIElement {
     /// Whether the element says that it is closed.
     @MainActor var isClosed: Bool { value as? String == "closed" }
     /// Whether the element names what repeats.
-    @MainActor var isInLoop: Bool { label.contains("in the loop") }
+    @MainActor var isInLoop: Bool { label.contains("Loop: ") }
     /// Whether the element says that the song plays.
     @MainActor var isPlaying: Bool { (value as? String)?.hasPrefix("Playing") == true }
 }

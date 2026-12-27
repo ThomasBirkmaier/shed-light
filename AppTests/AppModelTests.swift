@@ -286,7 +286,7 @@ struct AppModelTests {
         old.send(.addSectionStart(bars[1].range.lowerBound, name: "Break"))
         #expect(!old.session.isPlaying)
         #expect(old.session.record == record)
-        #expect(old.news == "Getting new files")
+        #expect(old.news == "Updating the song")
 
         await opening.value
         app.practice?.send(.togglePlayback)

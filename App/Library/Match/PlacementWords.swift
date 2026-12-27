@@ -33,12 +33,12 @@ struct PlacementWords: Equatable {
 
         case .measured:
             warning = nil
-            text = "The app found the place by itself."
+            text = "The app lined up the notes by itself."
             offer = nil
 
         case .notFound:
-            warning = "Not found."
-            text = "Please move the notes."
+            warning = "No match found."
+            text = "Move the notes into place."
             offer = .confirm
 
         case .unmeasured:
@@ -46,7 +46,7 @@ struct PlacementWords: Equatable {
 
         case .unsure:
             warning = "Not sure."
-            text = "Does the click fit the recording?"
+            text = "Does the click match the recording?"
             offer = .confirm
         }
     }

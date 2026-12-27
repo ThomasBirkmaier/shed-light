@@ -22,7 +22,7 @@ struct GainWords: Equatable {
         } else if session.settings.matchesLoudness {
             text = "As loud as the other songs."
         } else {
-            text = "As loud as the recording."
+            text = "As recorded."
         }
     }
 

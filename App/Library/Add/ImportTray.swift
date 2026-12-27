@@ -8,7 +8,7 @@ import SongFolder
 final class ImportTray {
     /// Tells which files the app takes, after others came.
     private static let kindsNote: String =
-        "The app can use audio files, MIDI files and drum maps of Addictive Drums 2."
+        "The app can use audio files, MIDI files and drum maps from Addictive Drums 2."
 
     /// The songs that wait, in the order of their albums and names.
     private(set) var drafts: [ImportDraft] = []
@@ -134,7 +134,7 @@ final class ImportTray {
         await jobs.run { [self] in
             let harvest: FileCollector.Harvest = await FileCollector(folder: folder).collect(urls)
             problems += harvest.failures.map { failure in
-                "“\(failure.name)” did not come in. \(ErrorWords.text(for: failure.error))"
+                "“\(failure.name)” could not be added. \(ErrorWords.text(for: failure.error))"
             }
             if harvest.files.isEmpty, harvest.failures.isEmpty, !problems.contains(Self.kindsNote) {
                 problems += [Self.kindsNote]

@@ -17,7 +17,7 @@ struct SongFileList: View {
                         .overlay(alignment: .bottom) { HairlineView() }
                         .contextMenu {
                             if part == .drums, present.drums != nil {
-                                Button("Remove the drum recording", systemImage: "minus.circle") {
+                                Button("Remove drum recording", systemImage: "minus.circle") {
                                     Task { await app.removeDrumRecording(of: song.id) }
                                 }
                             }

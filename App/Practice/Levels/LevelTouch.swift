@@ -33,7 +33,7 @@ struct LevelTouch: ViewModifier {
             .accessibilityValue(
                 level.isMuted ? "muted" : level.value.formatted(.percent.precision(.fractionLength(0)))
             )
-            .accessibilityHint("Mutes this part or lets it sound again")
+            .accessibilityHint("Mutes or unmutes this sound")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { level.isMuted.toggle() }
             .accessibilityAdjustableAction { direction in

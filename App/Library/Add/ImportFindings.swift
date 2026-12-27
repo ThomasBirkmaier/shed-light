@@ -35,8 +35,8 @@ struct ImportFindings {
     private static func facts(_ report: ImportReport) -> [String] {
         let firstStroke: String? = report.firstStroke.map { place in
             let isLate: Bool = place.ticksAfterBeat > 0
-            return "The first stroke is on beat \(place.beat) of bar \(place.bar)"
-                + (isLate ? ", a little late. " : ". ") + "Does your music program say the same?"
+            return "The first stroke is \(isLate ? "after" : "on") beat \(place.beat) of bar \(place.bar). "
+                + "Does your music software show the same?"
         }
         let parts: String =
             report.partCount > 1 ? " from \(report.drumPartCount) of \(report.partCount) tracks" : ""
@@ -49,15 +49,15 @@ struct ImportFindings {
             report.barCount == report.practiceBarCount
             ? "\(report.barCount) bars in \(signatures)"
             : """
-            \(report.practiceBarCount) bars in \(signatures); the MIDI file counts \(report.barCount), \
-            because it writes single beats as bars
+            \(report.practiceBarCount) bars in \(signatures); the MIDI file has \(report.barCount) \
+            because it counts some single beats as bars
             """
         return [
             firstStroke,
             report.strokeCount.counting("stroke") + parts,
             bars,
             slowest == fastest
-                ? "\(slowest) BPM all the way"
+                ? "\(slowest) BPM throughout"
                 : "\(report.tempoCount) tempos from \(slowest) to \(fastest) BPM",
             report.sectionCount > 1 ? "\(report.sectionCount) sections from the markers" : nil,
             report.fillCount > 0 ? "\(report.fillCount.counting("fill")) to practice" : nil
@@ -69,7 +69,7 @@ struct ImportFindings {
     private static func finding(for alignment: AudioAlignment) -> Finding {
         guard alignment.isReliable else {
             return Finding(
-                text: "The app is not sure where the MIDI file starts in the audio. Please listen.",
+                text: "The app is not sure where the MIDI file starts in the audio. Please check the notes.",
                 isFine: false
             )
         }
@@ -89,19 +89,19 @@ struct ImportFindings {
     private static func words(for hint: ImportReport.Hint) -> String? {
         switch hint {
         case .assumedTempo:
-            "The MIDI file names no tempo at its start, so the song starts with 120 BPM"
+            "The MIDI file has no tempo at the start, so the song starts at 120 BPM"
 
         case .assumedTimeSignature:
-            "The MIDI file names no time signature at its start, so the song starts in 4/4"
+            "The MIDI file has no time signature at the start, so the song starts in 4/4"
 
         case .cutBars(let numbers):
             "A new time signature cuts these bars short: \(numbers.map(String.init).formatted(.list(type: .and)))"
 
         case .ignoredMarkers(let count):
-            "\(count.counting("marker")) behind the end of the song do not count"
+            "The app ignores \(count.counting("marker")) after the end of the song"
 
         case .noFills:
-            "The app finds no fills; you can mark your own loops"
+            "The app found no fills, but you can mark your own loops"
 
         case .noMarkers:
             "The MIDI file has no markers, so the song is a single section"

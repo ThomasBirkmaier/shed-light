@@ -13,7 +13,7 @@ extension AppModel: FolderStage {
                 FolderKeeper(intake: try FolderIntake(for: shelf, store: store, stage: self))
             }
         } catch {
-            problem = Problem(title: "The app cannot follow its folder in iCloud Drive", error: error)
+            problem = Problem(title: "ShedLight cannot use its folder in iCloud Drive", error: error)
             return nil
         }
     }

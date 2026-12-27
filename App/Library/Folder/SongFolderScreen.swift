@@ -16,9 +16,9 @@ struct SongFolderScreen: View {
     /// Explains the folder, or how to get it.
     private var explanation: String {
         app.keeper?.state == .missing
-            ? "iCloud Drive is off. Turn it on in the Settings app, under your name and then iCloud. ShedLight then "
-                + "shows a folder of its own there, takes your songs from it and keeps them up to date."
-            : "While ShedLight is open, it takes the songs in its folder in iCloud Drive and keeps them up to date. "
+            ? "iCloud Drive is off. To turn it on, open the Settings app, tap your name, then tap iCloud. ShedLight "
+                + "then gets its own folder in iCloud Drive, adds the songs you put in it and keeps them up to date."
+            : "While ShedLight is open, it adds the songs from its folder in iCloud Drive and keeps them up to date. "
                 + "The album of a song comes from the tags of its recording, or from the folder that you put it into. "
                 + "While a song plays, new files wait until it stops."
     }
@@ -73,19 +73,20 @@ struct SongFolderScreen: View {
                     .frame(minHeight: Theme.touchSize)
             }
         } header: {
-            Text("Keys without a drum")
+            Text("MIDI notes without a drum")
         } footer: {
-            Text("The app does not know which drums these keys play.")
+            Text("The app does not know some MIDI notes in these songs. Tap a song to choose the drums.")
         }
         .listRowBackground(Color.panel)
     }
 
     /// Says what helps if a file does not arrive, because only iCloud knows how far it is.
     private var missingSongs: some View {
-        Section("A song is missing") {
+        Section("Is a song missing?") {
             Text(
-                "Wait on your Mac until iCloud has uploaded its files, and keep ShedLight open. If nothing comes, open "
-                    + "the folder in the Files app and pull the list down. iCloud can take longer in Low Power Mode."
+                "Wait until your Mac has uploaded the files to iCloud, and keep ShedLight open on your iPhone. If "
+                    + "nothing arrives, open the folder in the Files app and pull down to refresh. iCloud can take "
+                    + "longer in Low Power Mode."
             )
         }
         .listRowBackground(Color.panel)
@@ -99,7 +100,7 @@ struct SongFolderScreen: View {
             }
             .frame(minHeight: Theme.touchSize)
         } footer: {
-            Text("The app takes all songs of the folder again that are not in the library.")
+            Text("The app adds back all songs in the folder that are not in the library.")
         }
         .listRowBackground(Color.panel)
     }

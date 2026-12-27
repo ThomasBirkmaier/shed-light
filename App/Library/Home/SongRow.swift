@@ -46,7 +46,7 @@ struct SongRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(app.openSong == song.id ? .isSelected : [])
-            Button("Files and notes of \(song.title)", systemImage: "ellipsis") { open(.song(song.id)) }
+            Button("Files and notes for \(song.title)", systemImage: "ellipsis") { open(.song(song.id)) }
                 .buttonStyle(IconButtonStyle(size: Theme.TextSize.button, color: .mutedInk))
                 .padding(.trailing, -Self.editShift)
         }

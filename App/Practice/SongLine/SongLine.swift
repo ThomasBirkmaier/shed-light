@@ -15,8 +15,8 @@ struct SongLine: UIViewRepresentable {
         view.released = { [model] in model.island.setOpen(false) }
         view.isAccessibilityElement = true
         view.accessibilityIdentifier = "songLine"
-        view.accessibilityLabel = "Song"
-        view.accessibilityHint = "Tap a section to loop it, or swipe up or down to go to another one"
+        view.accessibilityLabel = "Song overview"
+        view.accessibilityHint = "Swipe up or down to go to another section. Double-tap to loop a section."
         view.accessibilityTraits = .adjustable
         return view
     }

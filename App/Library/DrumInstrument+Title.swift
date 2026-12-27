@@ -20,10 +20,10 @@ extension DrumInstrument {
             "Floor tom"
 
         case .hiHatClosed:
-            "Hi-hat closed"
+            "Closed hi-hat"
 
         case .hiHatOpen:
-            "Hi-hat open"
+            "Open hi-hat"
 
         case .hiHatPedal:
             "Hi-hat pedal"

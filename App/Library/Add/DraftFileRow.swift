@@ -26,7 +26,7 @@ struct DraftFileRow: View {
 
     /// The words for a song without the new file.
     private var withoutTitle: String {
-        draft.replaced?.files?.file(for: part) == nil ? "No file" : "Keep the file in the library"
+        draft.replaced?.files?.file(for: part) == nil ? "No file" : "Keep the old file"
     }
 
     var body: some View {
@@ -42,7 +42,7 @@ struct DraftFileRow: View {
             if isRemovable {
                 Button(withoutTitle) { choose(nil) }
             }
-            Button("Other file…") { isSearching = true }
+            Button("Choose another file…") { isSearching = true }
         }
         .fileImporter(isPresented: $isSearching, allowedContentTypes: [part.type]) { result in
             if case .success(let file) = result {

@@ -66,6 +66,13 @@ public struct FolderMemory: Hashable, Sendable {
             ?? (same.count == 1 ? same.first : nil)
     }
 
+    /// Tells whether a file is a drum map that comes from another folder to the top, where it holds for all songs.
+    ///
+    /// The library has it only for the songs of the other folder, so it has to take it again.
+    private static func holdsForMoreSongs(_ entry: Entry, from old: FilePlace, at new: FilePlace) -> Bool {
+        entry.kind == .drumMap && new.folders.isEmpty && !old.folders.isEmpty
+    }
+
     /// Returns the files that a song took, by their places.
     func files(of song: UUID) -> [FilePlace: Entry] { entries.filter { _, entry in entry.song == song } }
 
@@ -236,7 +243,8 @@ public struct FolderMemory: Hashable, Sendable {
         var moved: Set<UUID> = []
         for old: FilePlace in entries.keys.sorted(by: FilePlace.areInOrder) where !present.contains(old) {
             guard let entry: Entry = entries[old],
-                let index: Int = Self.index(of: entry, from: old, in: unknown)
+                let index: Int = Self.index(of: entry, from: old, in: unknown),
+                !Self.holdsForMoreSongs(entry, from: old, at: unknown[index].place)
             else {
                 continue
             }

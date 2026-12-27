@@ -71,8 +71,8 @@ struct UnplacedFileScreen: View {
     /// Says what helps if there is neither a song nor another file to choose.
     private func missingPartner(of file: FolderFile) -> String {
         file.kind == .midi
-            ? "Put the recording of this song into the folder too. Then the two become a song."
-            : "Put the MIDI file with the drums of this song into the folder too. Then the two become a song."
+            ? "Put the recording of this song in the folder too. The two files then become one song."
+            : "Put the MIDI file with the drums of this song in the folder too. The two files then become one song."
     }
 
     /// The choice between the parts that a recording can hold.
@@ -82,8 +82,8 @@ struct UnplacedFileScreen: View {
         } set: { part in
             chosenPart = part
         }
-        return Section("Holds") {
-            Picker("Holds", selection: choice) {
+        return Section("This file contains") {
+            Picker("This file contains", selection: choice) {
                 Text("The song").tag(SongPart.band)
                 Text("Only the drums").tag(SongPart.drums)
             }

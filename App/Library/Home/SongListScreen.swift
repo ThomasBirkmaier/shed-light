@@ -75,7 +75,7 @@ struct SongListScreen: View {
     /// The way to the first songs of the list.
     @ViewBuilder private var invitation: some View {
         if list.isNumbered {
-            Text("Choose this album on the page of a song.")
+            Text("To add a song, tap Edit on its page and choose this album.")
                 .font(.system(size: Theme.TextSize.body))
                 .foregroundStyle(.mutedInk)
         } else {

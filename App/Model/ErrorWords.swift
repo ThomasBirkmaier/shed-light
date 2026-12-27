@@ -15,13 +15,13 @@ enum ErrorWords {
             text(for: error)
 
         case DrumMapError.unreadable(let name):
-            "“\(name)” holds no drum map that the app can read."
+            "“\(name)” is not a drum map that the app can read."
 
         case LibraryError.unreadablePicture:
             "The app cannot read this picture. Please choose a JPEG, PNG or HEIC file."
 
         case LibraryError.usedName(let name):
-            "Another album has the name “\(name)” already."
+            "Another album is already named “\(name)”."
 
         case let error as SoundError:
             text(for: error)
@@ -41,7 +41,7 @@ enum ErrorWords {
             "The MIDI file is damaged at byte \(byte)."
 
         case .noNotes:
-            "The MIDI file holds no notes."
+            "The MIDI file has no notes."
 
         case .notMIDI:
             "The file is not a MIDI file."
@@ -53,10 +53,10 @@ enum ErrorWords {
             "The end of the MIDI file is missing."
 
         case .unsupportedFormat(let format):
-            "The MIDI file has format \(format). Please export it in format 0 or 1."
+            "The MIDI file is in format \(format). Please export it in format 0 or 1."
 
         case .unsupportedTimeBase:
-            "The MIDI file counts in frames of a video. Please export it with beats."
+            "The MIDI file is timed in video frames. Please export it with timing in beats."
 
         case .unusableTempo(let place):
             "The MIDI file has a tempo that the app cannot play, \(words(for: place))."
@@ -70,16 +70,16 @@ enum ErrorWords {
     private static func text(for error: EngineError) -> String {
         switch error {
         case .busy:
-            "The app has too much to do at once. Please try again."
+            "The app is busy. Please try again in a moment."
 
         case .invalidArgument:
-            "The song holds something that the app cannot play."
+            "The song contains something that the app cannot play."
 
         case .noSong:
             "No song is open."
 
         case .outOfMemory:
-            "The iPhone has too little memory left for this song. Please close other apps."
+            "There is not enough memory for this song. Please close other apps."
         }
     }
 
@@ -87,10 +87,10 @@ enum ErrorWords {
     private static func text(for error: SoundError) -> String {
         switch error {
         case .emptyRecording:
-            "The audio file holds nothing that the app can play."
+            "The audio file contains nothing that the app can play."
 
         case .noOutput:
-            "The iPhone offers no way to play sound."
+            "No sound output is available."
 
         case .unreadableRecording(let status):
             "The app cannot read this audio file. Please export it again as WAV, AIFF, MP3 or AAC. (Error \(status))"
@@ -99,6 +99,6 @@ enum ErrorWords {
 
     /// Describes a place in a file whose bars are not known yet.
     private static func words(for place: PracticeCore.Position) -> String {
-        "\(place.ticks / PracticeCore.Position.ticksPerQuarter) quarter notes after the start"
+        "at quarter note \(place.ticks / PracticeCore.Position.ticksPerQuarter + 1)"
     }
 }

@@ -12,7 +12,7 @@ struct CheckHint: View {
         if model.session.song.placement.needsCheck {
             Button("Check notes", action: app.checkNotes)
                 .buttonStyle(PillButtonStyle(isFilled: false))
-                .accessibilityHint("Shows how the notes lie against the recording")
+                .accessibilityHint("Shows how the notes line up with the recording")
         }
     }
 }

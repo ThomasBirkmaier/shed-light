@@ -25,7 +25,7 @@ struct SettingsScreen: View {
 
     /// The kind of the device that the drummer listens with.
     private var soundName: String {
-        app.studio?.device?.isWireless == true ? "Bluetooth headphones" : "Sound output"
+        app.studio?.device?.isWireless == true ? "Wireless output" : "Sound output"
     }
 
     var body: some View {
@@ -97,7 +97,7 @@ struct SettingsScreen: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Shows how smoothly the notes run")
+        .accessibilityHint("Shows how smoothly the notes move")
         if showsQuality, let practice: PracticeModel = app.practice {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 note(quality(of: practice.frames))
@@ -109,8 +109,8 @@ struct SettingsScreen: View {
     private func quality(of frames: FrameMeter) -> String {
         let delay: Int = .init(((app.studio?.delay ?? 0) * Self.milliseconds).rounded())
         return """
-            Notes: \(Int(frames.framesPerSecond.rounded())) pictures per second, \(frames.lateCount) of \
-            \(frames.frameCount) late. Sound: \(delay) ms on its way.
+            Notes: \(Int(frames.framesPerSecond.rounded())) frames per second, \(frames.lateCount) of \
+            \(frames.frameCount) late. Sound delay: \(delay) ms.
             """
     }
 

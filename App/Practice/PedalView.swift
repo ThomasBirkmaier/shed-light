@@ -24,10 +24,10 @@ final class PedalView: UIView {
     /// UIKit declares the property as an optional array.
     override var keyCommands: [UIKeyCommand]? { // swiftlint:disable:this discouraged_optional_collection
         [
-            command(UIKeyCommand.inputLeftArrow, "Previous place"),
-            command(UIKeyCommand.inputPageUp, "Previous place"),
-            command(UIKeyCommand.inputRightArrow, "Next place"),
-            command(UIKeyCommand.inputPageDown, "Next place"),
+            command(UIKeyCommand.inputLeftArrow, "Skip back"),
+            command(UIKeyCommand.inputPageUp, "Skip back"),
+            command(UIKeyCommand.inputRightArrow, "Skip forward"),
+            command(UIKeyCommand.inputPageDown, "Skip forward"),
             command(UIKeyCommand.inputUpArrow, "Faster"),
             command(UIKeyCommand.inputDownArrow, "Slower"),
             command(" ", "Start or stop")

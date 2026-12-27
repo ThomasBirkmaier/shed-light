@@ -13,12 +13,12 @@ struct LibraryIntroduction: View {
         VStack(alignment: .leading, spacing: Theme.margin) {
             Text("Practice your own songs")
                 .font(.system(size: Theme.TextSize.title, weight: .semibold))
-            Text("A song needs its audio file and the MIDI file with your drums.")
+            Text("A song needs two files: its recording and a MIDI file with the drums.")
                 .font(.system(size: Theme.TextSize.body))
                 .foregroundStyle(.mutedInk)
             SongFolderHint(app: app)
             MainButton(title: "Add a song") { app.openTray(replacing: nil) }
-            LibraryHeading(title: "To try the app")
+            LibraryHeading(title: "Try the app")
             Button {
                 Task { await app.pick(nil, from: nil) }
             } label: {
