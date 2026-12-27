@@ -156,6 +156,10 @@ suite({
       const box = await canvas.boundingBox();
       assert.ok(box !== null && box.height > box.width);
       assert.ok(!(await moves(page)), 'the show does not begin again');
+      const isDrawnUpright = await canvas.evaluate(
+        (element) => element instanceof HTMLCanvasElement && element.height > element.width,
+      );
+      assert.ok(isDrawnUpright, 'the app is drawn upright as well');
       await page.setViewportSize(MAC);
       await page.waitForTimeout(500);
       assert.equal(await takePicture(page), before);

@@ -85,7 +85,8 @@ assumed.
 - The phone on the page is a drawing on a canvas, with the places and sizes of
   `App/`. Its notes in `site/data/song.json` are the marks that `Packages/Notation`
   draws of the demo song. After a visible change of the app, bring both up to date.
-  The program that writes the file is not in this repository.
+  The program that writes the file is not in this repository, but among the files
+  of the Claude project, in `produktseite/quellen/zeichnen`.
 - The types of the code stand in its comments. `site-tests/` checks what the page
   does, most of it without a browser.
 - The page, the README and their pictures show only the demo song and made-up
