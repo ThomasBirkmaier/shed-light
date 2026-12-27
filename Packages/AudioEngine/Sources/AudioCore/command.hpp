@@ -1,7 +1,7 @@
 /// @file
 /// What control functions ask of the audio callback.
-#ifndef SHEDLOOP_COMMAND_HPP
-#define SHEDLOOP_COMMAND_HPP
+#ifndef SHEDLIGHT_COMMAND_HPP
+#define SHEDLIGHT_COMMAND_HPP
 
 #include <cstdint>
 #include <variant>
@@ -9,7 +9,7 @@
 #include "AudioCore.h"
 #include "parts.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 /// Stop and take another song. The pointers of this and the following commands hand
 /// their objects over to the audio callback, which gives them back when it is done.
@@ -92,6 +92,6 @@ using Returned = std::variant<const Recording*, const ClickPart*, const RoundPla
 using Command = std::variant<Stop, LoadSong, ReplaceSong, SetClicks, SetBandOffset, Play, Move,
                              SetNextRound, SetRate, SetLevels, SetClickSound, TryClick>;
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_COMMAND_HPP
+#endif  // SHEDLIGHT_COMMAND_HPP

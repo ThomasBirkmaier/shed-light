@@ -59,4 +59,4 @@ based-on:
   - { id: 44f999e5-e35b-4e2d-957c-6c8e0cc8674a, version: n2:17e2f94e0bd59eeb, title: Folder of the app in iCloud Drive }
 ---
 
-If neither the names nor the content of the files in the folder of the app say for sure which song a file belongs to, the app must show the file as not assigned, together with the most likely song. The drummer must be able to accept this suggestion with one tap, or to choose the song and the part of the song. From then on, the app must treat the file like every other file of this song.
+If neither the names nor the content of the files in the folder of the app say for sure which song a file belongs to, the app must show the file as not assigned, together with the most likely song. The drummer must be able to accept this suggestion with one touch, or to choose the song and the part of the song. From then on, the app must treat the file like every other file of this song.

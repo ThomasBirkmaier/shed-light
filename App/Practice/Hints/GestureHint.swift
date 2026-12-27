@@ -31,7 +31,7 @@ struct GestureHint: Identifiable {
             title: "Drag the tempo",
             text: """
                 Stops at every 5 BPM. A tap switches to the original tempo and back. On its side, the iPhone keeps \
-                the controls in the camera island: tap beside it or pull them out.
+                the controls at its camera: tap beside it or pull them out.
                 """,
             motif: .dragTempo
         )

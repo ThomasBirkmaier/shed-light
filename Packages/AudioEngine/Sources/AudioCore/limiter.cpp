@@ -7,7 +7,7 @@
 
 #include "realtime.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 namespace {
 
@@ -28,7 +28,7 @@ Limiter::Limiter(double sample_rate)
       held_sum_{static_cast<double>(window_)},
       frames_at_unity_{window_} {}
 
-auto Limiter::smallest_in_window(float gain) SHEDLOOP_REALTIME -> float {
+auto Limiter::smallest_in_window(float gain) SHEDLIGHT_REALTIME -> float {
   const std::size_t capacity = candidates_.size();
   while (candidates_end_ > candidates_begin_ &&
          candidates_[(candidates_end_ - 1) % capacity].gain >= gain) {
@@ -42,7 +42,7 @@ auto Limiter::smallest_in_window(float gain) SHEDLOOP_REALTIME -> float {
   return candidates_[candidates_begin_ % capacity].gain;
 }
 
-auto Limiter::smooth(float gain) SHEDLOOP_REALTIME -> float {
+auto Limiter::smooth(float gain) SHEDLIGHT_REALTIME -> float {
   const float recovered = held_gain_ + ((1.0F - held_gain_) * release_);
   held_gain_ = std::min(gain, recovered > almost_unity ? 1.0F : recovered);
   float& oldest = held_gains_[frame_ % window_];
@@ -56,7 +56,7 @@ auto Limiter::smooth(float gain) SHEDLOOP_REALTIME -> float {
   return static_cast<float>(held_sum_ / static_cast<double>(window_));
 }
 
-void Limiter::process(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
+void Limiter::process(std::span<float> left, std::span<float> right) SHEDLIGHT_REALTIME {
   for (std::size_t index = 0; index < left.size(); ++index) {
     const float peak = std::max(std::abs(left[index]), std::abs(right[index]));
     const float needed = peak > ceiling ? ceiling / peak : 1.0F;
@@ -71,4 +71,4 @@ void Limiter::process(std::span<float> left, std::span<float> right) SHEDLOOP_RE
   }
 }
 
-}  // namespace shedloop
+}  // namespace shedlight

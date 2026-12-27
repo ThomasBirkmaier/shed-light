@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how the app finds out how late the sound arrives.
 @Suite("Match with sound")

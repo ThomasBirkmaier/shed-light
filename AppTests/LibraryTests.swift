@@ -1,7 +1,7 @@
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what the pages of the library show.
 @Suite("Library pages")

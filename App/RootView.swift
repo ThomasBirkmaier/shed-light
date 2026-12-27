@@ -46,8 +46,10 @@ struct RootView: View {
                 screen.size.width + screen.safeAreaInsets.leading + screen.safeAreaInsets.trailing
             LibraryScreen(app: app)
                 .accessibilityHidden(!app.isLibraryOpen)
+            // The page itself cannot tell what room the system leaves: that changes as soon as the page moves.
+            let hasIsland: Bool = IslandGeometry.hasIsland(in: screen.safeAreaInsets.leading)
             ZStack {
-                song
+                song(hasIsland: hasIsland)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // The keyboard of the library must not press the notes together, which are out of view then.
@@ -84,9 +86,10 @@ struct RootView: View {
     }
 
     /// The notes, or the name of the app until they are ready.
-    @ViewBuilder private var song: some View {
+    @ViewBuilder
+    private func song(hasIsland: Bool) -> some View {
         if let practice: PracticeModel = app.practice {
-            PracticeScreen(app: app, model: practice)
+            PracticeScreen(app: app, model: practice, hasIsland: hasIsland)
                 // Another song gets a screen of its own, so that no view keeps anything of the song before.
                 .id(ObjectIdentifier(practice))
                 .transition(.identity)

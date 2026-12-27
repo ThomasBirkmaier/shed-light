@@ -47,6 +47,7 @@ struct IslandControls: View {
             shape
                 .fill(.black)
                 .stroke(.white.opacity(colorScheme == .dark ? Self.rimOpacity : 0))
+                .opacity(geometry.shapeOpacity)
                 .gesture(pull)
                 .allowsHitTesting(isUsable)
                 .accessibilityHidden(true)

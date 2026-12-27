@@ -29,7 +29,7 @@ readonly SIMULATED_SYSTEM="com.apple.CoreSimulator.SimRuntime.iOS-27-2"
 # that turn warnings into errors reach the compiler, but not every other tool.
 build() {
     local log="${folder}/$1.log"
-    xcodebuild "$@" -project ShedLoop.xcodeproj -scheme ShedLoop \
+    xcodebuild "$@" -project ShedLight.xcodeproj -scheme ShedLight \
         -derivedDataPath "${folder}/DerivedData" 2>&1 | tee "${log}"
     if grep --fixed-strings 'warning: ' "${log}" | grep --invert-match --fixed-strings "${NO_APP_INTENTS}"; then
         echo "The build has the warnings above." >&2
@@ -40,9 +40,16 @@ build() {
 # Creates a simulator that lasts until the end of the script, and builds the app
 # with its tests for it.
 build_for_simulator() {
-    simulator="$(xcrun simctl create "ShedLoop tests" "iPhone 17" "${SIMULATED_SYSTEM}")"
+    simulator="$(xcrun simctl create "ShedLight tests" "iPhone 17" "${SIMULATED_SYSTEM}")"
     trap 'xcrun simctl delete "${simulator}"' EXIT
     build build-for-testing -destination "platform=iOS Simulator,id=${simulator}"
+}
+
+# Runs the tests of one target in the simulator and keeps their results.
+run_tests() {
+    build test-without-building -destination "platform=iOS Simulator,id=${simulator}" \
+        -only-testing:"$1" -resultBundlePath "${folder}/$1.xcresult" \
+        -test-timeouts-enabled YES -default-test-execution-time-allowance 180
 }
 
 # Runs the rules of SwiftLint that need the types of the last build.
@@ -77,9 +84,11 @@ case "$1" in
         # it runs out of time, and a build next to it takes much longer.
         echo "Starting a new simulator"
         xcrun simctl bootstatus "${simulator}" -b > "${folder}/start.log"
-        build test-without-building -destination "platform=iOS Simulator,id=${simulator}" \
-            -resultBundlePath "${folder}/Tests.xcresult" \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 180
+        # The tests of the app run inside of it. When those of the interface follow in
+        # the same call, their first start of the app hangs now and then until it runs
+        # out of time, probably because Xcode still ends the app from before.
+        run_tests AppTests
+        run_tests AppUITests
         ;;
     analyze)
         [[ $# -eq 2 ]] || usage
@@ -90,14 +99,14 @@ case "$1" in
         [[ $# -eq 3 ]] || usage
         [[ "$3" =~ ^[1-9][0-9]*(\.[1-9][0-9]*)?$ ]] || usage
         build archive -destination "generic/platform=iOS" \
-            -archivePath "${folder}/ShedLoop.xcarchive" \
+            -archivePath "${folder}/ShedLight.xcarchive" \
             CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$3"
         # An archive without a signature names nothing that the app may use, such as
         # its folder in iCloud, and the export would leave it out without a word. A
         # signature without a certificate carries the list until then.
         codesign --force --sign - --generate-entitlement-der \
-            --entitlements Configuration/ShedLoop.entitlements \
-            "${folder}/ShedLoop.xcarchive/Products/Applications/ShedLoop.app"
+            --entitlements Configuration/ShedLight.entitlements \
+            "${folder}/ShedLight.xcarchive/Products/Applications/ShedLight.app"
         ;;
     *) usage ;;
 esac

@@ -7,6 +7,22 @@ extension AppModel {
         openSong.flatMap { id in shelf?.library.song(id)?.title } ?? practice?.title ?? ""
     }
 
+    /// Opens the song of the last time, or else the one that comes with the app.
+    ///
+    /// Without its sound, the app can open none. Then the library is there, and the drummer still reads why.
+    func openFirstSong() async {
+        guard studio != nil else {
+            isLibraryOpen = true
+            return
+        }
+        if let song: LibrarySong.ID = settings.openSong {
+            await open(song)
+        }
+        if practice == nil {
+            await openDemo()
+        }
+    }
+
     /// Opens a song of the library, or goes on at the same place if it was open with other files.
     func open(_ id: LibrarySong.ID) async {
         if await load(id) {
@@ -14,10 +30,12 @@ extension AppModel {
         }
     }
 
-    /// Opens the song that comes with the app.
+    /// Opens the song that comes with the app, or the library if no song can be open.
     func openDemo() async {
         if await loadDemo() {
             closeLibrary()
+        } else if practice == nil {
+            isLibraryOpen = true
         }
     }
 

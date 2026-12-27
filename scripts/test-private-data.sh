@@ -75,6 +75,7 @@ nothing_private() {
     commit_file Sources/MIDIFile.swift "let name = \"Song.mid\""
     commit_file d.txt "support${AT}github.com git${AT}github.com:a/b.git icon${AT}2x.png"
     commit_file Packages/A/third_party/b/b.h "Copyright ${ADDRESS}"
+    commit_file "App/Demo/Shed Warm-Up.m4a" "sound"
     # This change stays on the computer.
     printf '%s\n' "${ADDRESS}" > notes.txt
     git stash --quiet

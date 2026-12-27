@@ -3,7 +3,7 @@ import Notation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks which settings hold for the whole app and that the app keeps them.
 @Suite("Settings")

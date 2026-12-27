@@ -2,7 +2,7 @@ import CoreGraphics
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how fingers make the notes larger and smaller.
 @Suite("Size of the notes")

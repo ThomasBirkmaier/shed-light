@@ -2,7 +2,7 @@ import Foundation
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what the app learns about the files in its folder.
 @Suite("Files in the folder")

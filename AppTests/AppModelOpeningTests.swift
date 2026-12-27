@@ -3,7 +3,7 @@ import PracticeCore
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what the drummer can do with a song while the app still gets its sound ready.
 @Suite("Opening")

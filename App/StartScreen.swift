@@ -12,7 +12,7 @@ struct StartScreen: View {
         VStack(spacing: Self.lineSpacing) {
             Image(.mark)
                 .accessibilityHidden(true)
-            Text("ShedLoop")
+            Text("ShedLight")
                 .font(.largeTitle.weight(.heavy))
                 .foregroundStyle(.ink)
             Text(build.words)

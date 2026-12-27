@@ -1,6 +1,6 @@
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what the pictures of the gestures show.
 @Suite("Gestures")

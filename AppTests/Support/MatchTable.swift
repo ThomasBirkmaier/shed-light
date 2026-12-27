@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import PracticeCore
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// The picture of a recording and its notes without a display, so that a finger can move it in a test.
 final class MatchTable {

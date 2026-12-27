@@ -2,7 +2,7 @@ import Foundation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what happens when the drummer chooses a picture for an album.
 @Suite("Choice of a picture")

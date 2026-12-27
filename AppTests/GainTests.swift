@@ -1,7 +1,7 @@
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how the drummer changes the loudness of a song.
 @Suite("Loudness of a song")

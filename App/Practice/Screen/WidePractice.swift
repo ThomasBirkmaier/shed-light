@@ -15,14 +15,14 @@ struct WidePractice: View {
         static let right: CGFloat = 30
         /// How far the sign of the button to the library stands nearer to the corner than its touch area.
         static let buttonShift: CGFloat = 2
-        /// The least room at the sides of a display with an island.
-        static let islandRoom: CGFloat = 55
     }
 
     /// The state of the app.
     let app: AppModel
     /// What the drummer practices.
     let model: PracticeModel
+    /// Tells whether the iPhone has a camera island.
+    let hasIsland: Bool
     /// Opens the settings for the click, or closes them.
     let switchClick: () -> Void
     /// Opens the measurement of the sound.
@@ -33,20 +33,18 @@ struct WidePractice: View {
     private var hasLessMotion: Bool
 
     var body: some View {
-        GeometryReader { safe in
-            let hasIsland: Bool = safe.safeAreaInsets.leading > Metrics.islandRoom
-            GeometryReader { display in
-                content(
-                    IslandGeometry(
-                        size: display.size,
-                        isLeft: model.island.isLeft,
-                        hasIsland: hasIsland,
-                        progress: model.island.progress
-                    )
+        GeometryReader { display in
+            content(
+                IslandGeometry(
+                    size: display.size,
+                    isLeft: model.island.isLeft,
+                    hasIsland: hasIsland,
+                    isAway: app.isLibraryVisible,
+                    progress: model.island.progress
                 )
-            }
-            .ignoresSafeArea()
+            )
         }
+        .ignoresSafeArea()
         .background { IslandSideReader(island: model.island) }
         .onChange(of: hasLessMotion, initial: true) {
             model.island.hasMotion = !hasLessMotion
@@ -57,6 +55,23 @@ struct WidePractice: View {
                 model.island.greet()
             }
         }
+    }
+
+    /// The words that the drummer needs now and then.
+    ///
+    /// They lie on the line for the marked bars, which would strike them through without their ground.
+    private var hints: some View {
+        HStack(spacing: 0) {
+            NewsHint(model: model)
+                .frame(minHeight: Theme.touchSize)
+                .padding(.leading, Theme.margin)
+            SoundHint(app: app, open: openSync)
+                .padding(.leading, Theme.margin)
+            CheckHint(app: app, model: model)
+                .padding(.leading, Theme.margin)
+        }
+        // A finger beside a button belongs to the notes.
+        .background { Color.stage.allowsHitTesting(false) }
     }
 
     /// The notes above the song, and the controls beside them.
@@ -78,12 +93,7 @@ struct WidePractice: View {
                 LibraryButton(app: app)
                     .offset(x: -Metrics.buttonShift, y: -Metrics.buttonShift)
                 Spacer(minLength: 0)
-                NewsHint(model: model)
-                    .frame(minHeight: Theme.touchSize)
-                SoundHint(app: app, open: openSync)
-                    .padding(.leading, Theme.margin)
-                CheckHint(app: app, model: model)
-                    .padding(.leading, Theme.margin)
+                hints
             }
             .padding(.top, Metrics.edge)
             .padding(.leading, leading)

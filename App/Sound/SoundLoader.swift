@@ -1,5 +1,4 @@
 import PracticeCore
-import SongFolder
 
 /// Gets the sound of a song ready while its notes are on the screen already, because reading recordings takes long.
 final class SoundLoader {
@@ -47,9 +46,9 @@ final class SoundLoader {
     /// If that does not work, the song stops, and its next start tries it again.
     ///
     /// - Parameters:
-    ///   - files: The files of the song, or nothing for a song without a recording.
+    ///   - files: The recordings of the song.
     ///   - practice: What the screens show of the song.
-    func load(_ files: SongFiles?, for practice: PracticeModel) {
+    func load(_ files: RecordingFiles, for practice: PracticeModel) {
         cancel()
         practice.soundMissing = { [weak self, weak practice] in
             guard let self, let practice: PracticeModel else {
@@ -92,9 +91,8 @@ final class SoundLoader {
     }
 
     /// Reads the recordings of a song and hands them over.
-    private func give(_ files: SongFiles?, to practice: PracticeModel) async throws {
-        let recordings: SongRecordings =
-            if let files: SongFiles { try await .read(from: files) } else { .silence }
+    private func give(_ files: RecordingFiles, to practice: PracticeModel) async throws {
+        let recordings: SongRecordings = try await .read(from: files)
         try Task.checkCancellation()
         practice.learn { session in session.setRecordingDuration(recordings.duration) }
         let session: PracticeSession = practice.session

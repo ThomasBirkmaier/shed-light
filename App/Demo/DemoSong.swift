@@ -1,3 +1,4 @@
+import Foundation
 import PracticeCore
 
 /// The song that comes with the app, so that a drummer can try everything before the first import.
@@ -32,6 +33,14 @@ enum DemoSong {
         ),
         Part(name: "Outro", bars: [.rideStart, .ride, .ride, .ending])
     ])
+
+    /// The band of the song, which leaves the drums to the drummer.
+    ///
+    /// A program computed every sound of it, so nobody else has rights in it. It plays along with exactly these notes,
+    /// so other notes need another band. If the file is missing, only the click plays.
+    static var recordings: RecordingFiles {
+        RecordingFiles(band: Bundle.main.url(forResource: title, withExtension: "m4a"), drums: nil)
+    }
 
     /// Puts the parts one after the other.
     private static func makeScore(of parts: [Part]) -> Score {

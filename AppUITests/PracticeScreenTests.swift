@@ -29,7 +29,7 @@ final class PracticeScreenTests: CheckedTestCase {
                 bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
             )
             let number = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
-            return "ShedLoop, version \(version), build \(number)"
+            return "ShedLight, version \(version), build \(number)"
         }
     }
 
@@ -43,6 +43,20 @@ final class PracticeScreenTests: CheckedTestCase {
         let buildLine = try app.buttons[expectedBuildLine]
         check(buildLine.waitForExistence(timeout: patience), "The settings do not name the build.")
         keepScreenshot(named: "Settings")
+    }
+
+    /// `[SR-7cadcf/AK-vfxx]` `[SR-c5442e/AK-y6mt]` The settings offer the pages for support and for privacy.
+    @MainActor
+    func testOffersTheWebPages() {
+        let app = openApp(turnedTo: .portrait)
+
+        openSettings(of: app)
+
+        for title in ["Support", "Privacy policy"] {
+            // Nobody taps the rows here, because each of them leaves the app.
+            let row = app.descendants(matching: .any)[title].firstMatch
+            check(row.waitForExistence(timeout: patience), "The settings do not offer the page “\(title)”.")
+        }
     }
 
     /// `[SR-3f77c2/AK-sb5c]` `[SR-f00c2c/AK-jwhw]` A new installation shows notes, and a tap on them starts the song.
@@ -69,8 +83,10 @@ final class PracticeScreenTests: CheckedTestCase {
         app.buttons["library"].tap()
         let song = app.buttons["practice"]
         check(song.waitForExistence(timeout: patience), "The library does not show the open song.")
+        // While the band still loads, the player says so instead.
+        let tellsLoop = song.wait(for: \.isInLoop, toEqual: true, timeout: patience)
+        check(tellsLoop, "The library does not tell what repeats.")
         let loop = song.label
-        check(loop.contains("in the loop"), "The library does not tell what repeats.")
         check(app.buttons["Pause"].exists, "The library does not offer to stop the song.")
         keepScreenshot(named: "Library")
         song.tap()
@@ -320,6 +336,8 @@ extension XCUIElement {
     @MainActor var isWide: Bool { frame.width > frame.height }
     /// Whether the element says that it is closed.
     @MainActor var isClosed: Bool { value as? String == "closed" }
+    /// Whether the element names what repeats.
+    @MainActor var isInLoop: Bool { label.contains("in the loop") }
     /// Whether the element says that the song plays.
     @MainActor var isPlaying: Bool { (value as? String)?.hasPrefix("Playing") == true }
 }

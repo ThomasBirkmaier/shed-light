@@ -3,7 +3,7 @@ import Foundation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how the drummer comes back from the notes to the library and goes over to it for a moment.
 @Suite("Notes as the last page")

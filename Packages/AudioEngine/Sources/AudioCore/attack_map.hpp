@@ -1,7 +1,7 @@
 /// @file
 /// Decides which place of the recording sounds at which moment.
-#ifndef SHEDLOOP_ATTACK_MAP_HPP
-#define SHEDLOOP_ATTACK_MAP_HPP
+#ifndef SHEDLIGHT_ATTACK_MAP_HPP
+#define SHEDLIGHT_ATTACK_MAP_HPP
 
 #include <cstddef>
 #include <optional>
@@ -9,7 +9,7 @@
 
 #include "realtime.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 /// Lets every attack of the recording sound at its own speed, because the ear knows a drum
 /// by its first milliseconds. The time that this takes is made up for until the next attack,
@@ -30,28 +30,28 @@ class AttackMap {
   explicit AttackMap(double sample_rate);
 
   /// Takes the attacks in the order of their places in the song.
-  void take(std::span<const double> attacks) SHEDLOOP_REALTIME { attacks_ = attacks; }
+  void take(std::span<const double> attacks) SHEDLIGHT_REALTIME { attacks_ = attacks; }
 
   /// The attacks.
-  [[nodiscard]] auto attacks() const SHEDLOOP_REALTIME -> std::span<const double> {
+  [[nodiscard]] auto attacks() const SHEDLIGHT_REALTIME -> std::span<const double> {
     return attacks_;
   }
 
   /// The place that sounds when the clock says `even`.
-  [[nodiscard]] auto place(double even, double rate) const SHEDLOOP_REALTIME -> Place;
+  [[nodiscard]] auto place(double even, double rate) const SHEDLIGHT_REALTIME -> Place;
 
   /// How many frames before an attack the recording takes up its own speed.
-  [[nodiscard]] auto lead(std::size_t attack, double rate) const SHEDLOOP_REALTIME -> double;
+  [[nodiscard]] auto lead(std::size_t attack, double rate) const SHEDLIGHT_REALTIME -> double;
 
   /// How many frames after an attack the recording keeps its own speed.
-  [[nodiscard]] auto hold(std::size_t attack, double rate) const SHEDLOOP_REALTIME -> double;
+  [[nodiscard]] auto hold(std::size_t attack, double rate) const SHEDLIGHT_REALTIME -> double;
 
   /// The number of the first attack from a place in the song on.
-  [[nodiscard]] auto first_from(double position) const SHEDLOOP_REALTIME -> std::size_t;
+  [[nodiscard]] auto first_from(double position) const SHEDLIGHT_REALTIME -> std::size_t;
 
  private:
   /// The frames that pass between an attack and the one before it.
-  [[nodiscard]] auto gap_before(std::size_t attack, double rate) const SHEDLOOP_REALTIME -> double;
+  [[nodiscard]] auto gap_before(std::size_t attack, double rate) const SHEDLIGHT_REALTIME -> double;
 
   std::span<const double> attacks_;
   double longest_gap_;
@@ -59,6 +59,6 @@ class AttackMap {
   double longest_hold_;
 };
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_ATTACK_MAP_HPP
+#endif  // SHEDLIGHT_ATTACK_MAP_HPP

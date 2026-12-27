@@ -15,10 +15,10 @@
 # also if the script stops early.
 set -euo pipefail
 
-readonly BUNDLE_ID="com.thomasbirkmaier.shedloop"
+readonly BUNDLE_ID="com.thomasbirkmaier.shedlight"
 readonly ICLOUD_CONTAINER="iCloud.${BUNDLE_ID}"
 readonly CONTAINERS='Entitlements.com\.apple\.developer\.icloud-container-identifiers'
-readonly REPOSITORY="ThomasBirkmaier/shed-loop"
+readonly REPOSITORY="ThomasBirkmaier/shed-light"
 readonly ENVIRONMENT="testflight"
 readonly DOWNLOADS="${HOME}/Downloads"
 readonly PORTAL="https://developer.apple.com/account/resources"
@@ -138,7 +138,7 @@ touch "${started}"
 
 if [[ $# -eq 1 ]]; then
     step "1 of 2: Provisioning profile"
-    echo "A page opens. Choose ShedLoop TestFlight, then Edit. Change nothing, Save, Download."
+    echo "A page opens. Choose ShedLight TestFlight, then Edit. Change nothing, Save, Download."
     open "${PORTAL}/profiles/list"
     take_profile
     step "2 of 2: Secret"
@@ -148,13 +148,13 @@ if [[ $# -eq 1 ]]; then
     exit 0
 fi
 
-request="${DOWNLOADS}/ShedLoop.certSigningRequest"
+request="${DOWNLOADS}/ShedLight.certSigningRequest"
 
 step "1 of 4: Certificate"
-/usr/bin/openssl req -new -newkey rsa:2048 -nodes -sha256 -subj "/CN=ShedLoop TestFlight" \
+/usr/bin/openssl req -new -newkey rsa:2048 -nodes -sha256 -subj "/CN=ShedLight TestFlight" \
     -keyout "${folder}/key.pem" -out "${request}" 2> /dev/null
 echo "A page opens. Choose \"Apple Distribution\", then Continue."
-echo "Upload the file ShedLoop.certSigningRequest from the downloads, Continue, Download."
+echo "Upload the file ShedLight.certSigningRequest from the downloads, Continue, Download."
 open "${PORTAL}/certificates/add"
 wait_for_download '*.cer'
 certificate="${download}"
@@ -166,7 +166,7 @@ key_of_request="$(/usr/bin/openssl req -in "${request}" -noout -pubkey)"
 
 step "2 of 4: Provisioning profile"
 echo "A page opens. Choose \"App Store Connect\" under Distribution, then Continue."
-echo "App ID: ShedLoop (${BUNDLE_ID}). Certificate: the newest one. Name: ShedLoop TestFlight."
+echo "App ID: ShedLight (${BUNDLE_ID}). Certificate: the newest one. Name: ShedLight TestFlight."
 echo "Generate, Download."
 open "${PORTAL}/profiles/add"
 take_profile
@@ -176,7 +176,7 @@ certificate_of_profile="$(plutil -extract DeveloperCertificates.0 raw "${folder}
     fail "the profile names another certificate. Start again and choose the newest one."
 
 step "3 of 4: Key for the upload"
-echo "A page opens. Under Team Keys press +. Name: ShedLoop TestFlight. Access: Developer."
+echo "A page opens. Under Team Keys press +. Name: ShedLight TestFlight. Access: Developer."
 echo "Generate, then Download. Apple offers this download only once."
 open "${KEYS_PAGE}"
 wait_for_download 'AuthKey_*.p8'

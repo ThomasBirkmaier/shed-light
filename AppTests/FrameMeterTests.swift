@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how the app counts pictures that come late.
 @Suite("Frame meter")

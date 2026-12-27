@@ -1,6 +1,6 @@
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how much of the song its line shows.
 @Suite("Layout of the line of the song")

@@ -2,7 +2,7 @@ import Foundation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks the steady click that measures how late the sound arrives.
 @Suite("Steady click")

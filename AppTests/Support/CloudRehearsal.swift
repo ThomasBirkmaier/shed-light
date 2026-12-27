@@ -2,7 +2,7 @@ import Foundation
 import PracticeCore
 import SongFolder
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// A folder that a drummer fills, together with a library that follows it.
 struct CloudRehearsal {

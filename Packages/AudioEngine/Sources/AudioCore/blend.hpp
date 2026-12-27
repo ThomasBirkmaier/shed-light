@@ -1,7 +1,7 @@
 /// @file
 /// Keeps the level while one sound takes over from another.
-#ifndef SHEDLOOP_BLEND_HPP
-#define SHEDLOOP_BLEND_HPP
+#ifndef SHEDLIGHT_BLEND_HPP
+#define SHEDLIGHT_BLEND_HPP
 
 #include <algorithm>
 #include <array>
@@ -10,7 +10,7 @@
 
 #include "realtime.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 /// Corrects the sum of two sounds whose levels move in a straight line, one down and one up.
 ///
@@ -23,7 +23,7 @@ class Blend {
   using Frame = std::array<float, 2>;
 
   /// Begins to compare; the change lasts `frames`.
-  void start(std::size_t frames) SHEDLOOP_REALTIME {
+  void start(std::size_t frames) SHEDLIGHT_REALTIME {
     length_ = frames;
     left_ = frames;
     power_before_ = 0.0F;
@@ -33,17 +33,17 @@ class Blend {
   }
 
   /// Leaves the sum as it is from now on.
-  void stop() SHEDLOOP_REALTIME {
+  void stop() SHEDLIGHT_REALTIME {
     left_ = 0;
     factor_ = 1.0F;
   }
 
   /// The factor at the latest frame.
-  [[nodiscard]] auto factor() const SHEDLOOP_REALTIME -> float { return factor_; }
+  [[nodiscard]] auto factor() const SHEDLIGHT_REALTIME -> float { return factor_; }
 
   /// Returns the factor for the sum at the next frame. `before` and `after` are the two sounds
   /// at full level.
-  [[nodiscard]] auto next(const Frame& before, const Frame& after) SHEDLOOP_REALTIME -> float {
+  [[nodiscard]] auto next(const Frame& before, const Frame& after) SHEDLIGHT_REALTIME -> float {
     if (left_ == 0) {
       return 1.0F;
     }
@@ -61,7 +61,7 @@ class Blend {
   }
 
  private:
-  static auto product_of(const Frame& one, const Frame& other) SHEDLOOP_REALTIME -> float {
+  static auto product_of(const Frame& one, const Frame& other) SHEDLIGHT_REALTIME -> float {
     return (one[0] * other[0]) + (one[1] * other[1]);
   }
 
@@ -73,6 +73,6 @@ class Blend {
   float factor_{1.0F};
 };
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_BLEND_HPP
+#endif  // SHEDLIGHT_BLEND_HPP

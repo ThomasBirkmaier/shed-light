@@ -2,7 +2,7 @@ import Foundation
 import Notation
 import PracticeCore
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// The notes and the line of the song without a display, so that fingers can move them in a test.
 final class PracticeTable {
@@ -117,8 +117,13 @@ final class PracticeTable {
         )
         notes.screen = -Self.notesLeft...placement.lineWidth - Self.notesLeft
         line.screen = 0...placement.lineWidth
-        line.show(session, width: placement.lineWidth, scene: model.lineScene)
+        showLine(on: placement)
         run(for: Self.frame)
+    }
+
+    /// Shows the present song on the line, also after it got longer or shorter.
+    func showLine(on placement: Placement) {
+        line.show(session, width: placement.lineWidth, scene: model.lineScene)
     }
 
     /// Gives the notes and the line of the song another width, as the controls beside them do.

@@ -1,11 +1,11 @@
 /// @file
 /// Converts between decibels and factors.
-#ifndef SHEDLOOP_DECIBELS_HPP
-#define SHEDLOOP_DECIBELS_HPP
+#ifndef SHEDLIGHT_DECIBELS_HPP
+#define SHEDLIGHT_DECIBELS_HPP
 
 #include <cmath>
 
-namespace shedloop {
+namespace shedlight {
 
 /// The step that decibels count.
 constexpr double tenfold = 10.0;
@@ -34,6 +34,6 @@ constexpr double decibels_per_tenfold_level = 20.0;
   return decibels_per_tenfold_level * std::log10(level);
 }
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_DECIBELS_HPP
+#endif  // SHEDLIGHT_DECIBELS_HPP

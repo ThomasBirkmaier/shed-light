@@ -10,7 +10,7 @@ name: TestFlight
       - App/**
       - Configuration/**
       - Packages/**
-      - ShedLoop.xcodeproj/**
+      - ShedLight.xcodeproj/**
       - scripts/build-app.sh
       - scripts/upload-to-testflight.sh
       - .github/workflows/testflight.yml
@@ -50,13 +50,13 @@ jobs:
         run: |
           scripts/build-app.sh archive "${RUNNER_TEMP}/archive" "${BUILD_NUMBER}"
           # An artifact loses the rights of its files; an archive in a tar file keeps them.
-          tar --create --gzip --file "${RUNNER_TEMP}/ShedLoop.xcarchive.tar.gz" \
-            --directory "${RUNNER_TEMP}/archive" ShedLoop.xcarchive
+          tar --create --gzip --file "${RUNNER_TEMP}/ShedLight.xcarchive.tar.gz" \
+            --directory "${RUNNER_TEMP}/archive" ShedLight.xcarchive
       - name: Hand the archive over
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: archive
-          path: ${{ runner.temp }}/ShedLoop.xcarchive.tar.gz
+          path: ${{ runner.temp }}/ShedLight.xcarchive.tar.gz
           retention-days: 1
 
   upload:
@@ -82,7 +82,7 @@ jobs:
           path: ${{ runner.temp }}
       - name: Unpack the archive
         run: |
-          tar --extract --gzip --file "${RUNNER_TEMP}/ShedLoop.xcarchive.tar.gz" \
+          tar --extract --gzip --file "${RUNNER_TEMP}/ShedLight.xcarchive.tar.gz" \
             --directory "${RUNNER_TEMP}"
       - name: Sign the app and upload it
         env:
@@ -92,4 +92,4 @@ jobs:
           UPLOAD_KEY: ${{ secrets.UPLOAD_KEY }}
           UPLOAD_KEY_ID: ${{ secrets.UPLOAD_KEY_ID }}
           UPLOAD_KEY_ISSUER: ${{ secrets.UPLOAD_KEY_ISSUER }}
-        run: scripts/upload-to-testflight.sh "${RUNNER_TEMP}/ShedLoop.xcarchive"
+        run: scripts/upload-to-testflight.sh "${RUNNER_TEMP}/ShedLight.xcarchive"

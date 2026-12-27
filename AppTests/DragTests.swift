@@ -1,7 +1,7 @@
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how a finger changes the tempo and a loudness.
 @Suite("Values under a finger")

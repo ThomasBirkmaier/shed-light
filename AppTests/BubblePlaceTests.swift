@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks where the value beside a finger stands.
 @Suite("Place of the bubble")

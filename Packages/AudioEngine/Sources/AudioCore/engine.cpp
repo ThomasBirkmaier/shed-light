@@ -22,7 +22,7 @@
 #include "span_of.hpp"
 #include "time_map.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 namespace {
 
@@ -363,4 +363,4 @@ auto Engine::position(double frame) const -> sl_position {
   return result;
 }
 
-}  // namespace shedloop
+}  // namespace shedlight

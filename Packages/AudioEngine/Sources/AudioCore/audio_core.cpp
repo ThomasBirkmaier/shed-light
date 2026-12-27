@@ -18,7 +18,7 @@ struct sl_engine {
   explicit sl_engine(double sample_rate) : engine{sample_rate} {}
 
   /// The engine.
-  shedloop::Engine engine;
+  shedlight::Engine engine;
 };
 
 namespace {
@@ -88,8 +88,8 @@ auto sl_suggest_song_gain(const sl_recording* band, const sl_recording* drums, d
     return SL_STATUS_INVALID_ARGUMENT;
   }
   return guard([&]() -> sl_status {
-    *decibels =
-        shedloop::suggest_gain(shedloop::sides_of(*band), shedloop::sides_of(*drums), sample_rate);
+    *decibels = shedlight::suggest_gain(shedlight::sides_of(*band), shedlight::sides_of(*drums),
+                                        sample_rate);
     return SL_STATUS_OK;
   });
 }
@@ -175,8 +175,8 @@ auto sl_engine_try_click(sl_engine* engine, sl_click_kind kind) noexcept -> sl_s
 void sl_engine_render(sl_engine* engine, float* left, float* right, std::uint32_t frame_count,
                       std::uint64_t host_time) SL_NONBLOCKING {
   if (engine != nullptr && left != nullptr && right != nullptr) {
-    engine->engine.render(shedloop::span_of(left, frame_count),
-                          shedloop::span_of(right, frame_count), host_time);
+    engine->engine.render(shedlight::span_of(left, frame_count),
+                          shedlight::span_of(right, frame_count), host_time);
   }
 }
 

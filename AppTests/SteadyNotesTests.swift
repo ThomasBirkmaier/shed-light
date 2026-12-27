@@ -2,7 +2,7 @@ import CoreGraphics
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks that nothing but a finger of the drummer changes the view of the notes in sections.
 @Suite("Steady notes")

@@ -10,7 +10,7 @@
 #include "realtime.hpp"
 #include "signalsmith.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 namespace {
 
@@ -60,17 +60,17 @@ Stretcher::~Stretcher() = default;
 #endif
 
 // NOLINTNEXTLINE(bugprone-exception-escape): no list gets longer, see above.
-void Stretcher::reset() SHEDLOOP_REALTIME { library_->stretch.reset(); }
+void Stretcher::reset() SHEDLIGHT_REALTIME { library_->stretch.reset(); }
 
 // NOLINTNEXTLINE(bugprone-exception-escape): no list gets longer, see above.
 void Stretcher::place(std::span<const float> left, std::span<const float> right,
-                      double speed) SHEDLOOP_REALTIME {
+                      double speed) SHEDLIGHT_REALTIME {
   library_->stretch.seek(std::array{left.data(), right.data()}, static_cast<int>(left.size()),
                          std::max(speed, slowest));
 }
 
 // NOLINTNEXTLINE(bugprone-exception-escape): no list gets longer, see above.
-void Stretcher::render(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
+void Stretcher::render(std::span<float> left, std::span<float> right) SHEDLIGHT_REALTIME {
   // Every block gets its input from place(), so none is given here.
   const std::array outputs{left.data(), right.data()};
   library_->stretch.process(outputs, 0, outputs, static_cast<int>(left.size()));
@@ -80,4 +80,4 @@ void Stretcher::render(std::span<float> left, std::span<float> right) SHEDLOOP_R
 #pragma clang diagnostic pop
 #endif
 
-}  // namespace shedloop
+}  // namespace shedlight

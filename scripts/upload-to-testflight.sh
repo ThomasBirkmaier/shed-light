@@ -116,7 +116,7 @@ app="$(find "${folder}/export" -maxdepth 1 -name '*.ipa' -print -quit)"
 # Xcode exports the app without an error even if it loses a right on the way. The
 # app would then have no folder in iCloud.
 unzip -q "${app}" -d "${folder}/app"
-codesign --display --entitlements - --xml "${folder}/app/Payload/ShedLoop.app" \
+codesign --display --entitlements - --xml "${folder}/app/Payload/ShedLight.app" \
     > "${folder}/entitlements.plist" 2> /dev/null
 containers="$(plutil -extract "${CONTAINERS}" json -o - "${folder}/entitlements.plist" 2> /dev/null || true)"
 [[ "${containers}" == *"\"iCloud.${bundle_id}\""* ]] || fail "The signed app may not use its folder in iCloud."

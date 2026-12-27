@@ -2,7 +2,7 @@ import CoreGraphics
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks that a tap starts and stops the song, and that a second one starts it from the beginning.
 @Suite("Taps")

@@ -3,7 +3,7 @@ import Foundation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how a song gets its sound while its notes are on the screen already.
 @Suite("Sound of a new song")
@@ -150,7 +150,7 @@ struct SoundLoaderTests {
         try song.load(for: old)
         old.send(.togglePlayback)
         try await song.studio.waitForRecordings()
-        song.studio.loader.load(nil, for: new)
+        song.studio.loader.load(.init(band: nil, drums: nil), for: new)
 
         try await song.studio.finish()
 
@@ -196,6 +196,29 @@ struct SoundLoaderTests {
         model.handle(end)
         #expect(model.pictureVersion != picture)
         #expect(model.session.loopBars == (end == .cancel ? 0..<10 : 2..<4))
+    }
+
+    @Test("[SR-6f5b71/AK-d0z1] leaves the notes to a finger that only rests or wants to tap")
+    func waitsForRestingFinger() async throws {
+        let model: PracticeModel = try await song.open()
+        let picture: UUID = model.pictureVersion
+        model.setTouched(.notes, true)
+        model.setTouched(.songLine, true)
+        try song.writeRecording(WAVFile.bytes(clicks: [1], duration: 20))
+        try song.load(for: model)
+
+        try await song.studio.finish()
+        #expect(model.session.song.practiceBars.count == 10)
+        #expect(model.pictureVersion == picture)
+
+        // A second finger, a pedal or the other hand must not take the notes away from the finger.
+        model.handle(.cancel)
+        model.send(.setTempo(beatsPerMinute: 90))
+        model.setTouched(.songLine, false)
+        #expect(model.pictureVersion == picture)
+
+        model.setTouched(.notes, false)
+        #expect(model.pictureVersion != picture)
     }
 
     @Test("[SR-76200e/AK-s2mk] measures how loud a song is each time it opens")

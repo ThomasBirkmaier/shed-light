@@ -2,7 +2,7 @@ import CoreGraphics
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how a finger moves the notes.
 @Suite("Moving the notes")

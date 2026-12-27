@@ -74,7 +74,7 @@ assumed.
 - `third_party/` in a package holds unchanged copies of libraries. Each of them
   stands in `THIRD-PARTY.md` with its version and license, and the app shows the
   licenses.
-- Everything that the audio callback reaches carries `SHEDLOOP_REALTIME`. Clang
+- Everything that the audio callback reaches carries `SHEDLIGHT_REALTIME`. Clang
   then refuses each call in it that can wait or allocate.
 - `Packages/Notation` turns the notes of a song into pictures. A picture test
   compares them with an approved SVG file. After a wanted change, run the tests

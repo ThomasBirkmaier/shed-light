@@ -2,7 +2,7 @@ import PracticeCore
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks that the folder in iCloud Drive and the hands of the drummer do not get in the way of each other.
 @Suite("Songs from the folder beside the changes of the drummer")

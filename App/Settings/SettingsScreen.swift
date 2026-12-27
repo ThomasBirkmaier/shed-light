@@ -45,6 +45,8 @@ struct SettingsScreen: View {
                 link("Match picture to sound", detail: soundName, to: .sync)
                 link("Drum map for all songs", detail: nil, to: .drumMap(nil))
                 PanelHeading(title: "About")
+                webLink("Support", to: WebPage.support)
+                webLink("Privacy policy", to: WebPage.privacy)
                 link("Licenses", detail: nil, to: .licenses)
                 build
             }
@@ -91,7 +93,7 @@ struct SettingsScreen: View {
         Button {
             showsQuality.toggle()
         } label: {
-            note("ShedLoop, \(InstalledBuild(bundle: .main).words)")
+            note("ShedLight, \(InstalledBuild(bundle: .main).words)")
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -142,28 +144,43 @@ struct SettingsScreen: View {
     /// A row that leads to another screen.
     private func link(_ title: String, detail: String?, to page: LibraryPage) -> some View {
         VStack(spacing: 0) {
-            NavigationLink(value: page) {
-                HStack(spacing: Theme.spacing) {
-                    Text(title)
-                        .font(.system(size: Theme.TextSize.body))
-                    Spacer(minLength: Theme.spacing)
-                    if let detail: String {
-                        Text(detail)
-                            .font(.system(size: Theme.TextSize.detail))
-                            .foregroundStyle(.mutedInk)
-                    }
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: Theme.TextSize.choice))
-                        .foregroundStyle(.mutedInk)
-                        .accessibilityHidden(true)
-                }
-                .lineLimit(1)
-                .frame(minHeight: Theme.touchSize)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
+            NavigationLink(value: page) { row(title, detail: detail, symbol: "chevron.right") }
+                .buttonStyle(.plain)
             Divider()
         }
+    }
+
+    /// A row that leads to a page on the web.
+    @ViewBuilder
+    private func webLink(_ title: String, to page: URL?) -> some View {
+        if let page: URL {
+            VStack(spacing: 0) {
+                Link(destination: page) { row(title, detail: nil, symbol: "arrow.up.right") }
+                    .buttonStyle(.plain)
+                Divider()
+            }
+        }
+    }
+
+    /// What a row shows that leads somewhere: where to, and a symbol for the kind of way.
+    private func row(_ title: String, detail: String?, symbol: String) -> some View {
+        HStack(spacing: Theme.spacing) {
+            Text(title)
+                .font(.system(size: Theme.TextSize.body))
+            Spacer(minLength: Theme.spacing)
+            if let detail: String {
+                Text(detail)
+                    .font(.system(size: Theme.TextSize.detail))
+                    .foregroundStyle(.mutedInk)
+            }
+            Image(systemName: symbol)
+                .font(.system(size: Theme.TextSize.choice))
+                .foregroundStyle(.mutedInk)
+                .accessibilityHidden(true)
+        }
+        .lineLimit(1)
+        .frame(minHeight: Theme.touchSize)
+        .contentShape(.rect)
     }
 
     /// A line of small words.

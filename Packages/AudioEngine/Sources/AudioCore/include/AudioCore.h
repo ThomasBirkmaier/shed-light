@@ -1,5 +1,5 @@
 /// @file
-/// C interface of the ShedLoop audio core.
+/// C interface of the ShedLight audio core.
 ///
 /// One engine keeps the only clock of the app. It plays the recording of the band,
 /// that of the drums and the click from meters, and moves from round to round
@@ -11,8 +11,8 @@
 /// for the audio callback. The audio callback takes the commands of a control
 /// function at the start of its next block.
 
-#ifndef SHEDLOOP_AUDIO_CORE_H
-#define SHEDLOOP_AUDIO_CORE_H
+#ifndef SHEDLIGHT_AUDIO_CORE_H
+#define SHEDLIGHT_AUDIO_CORE_H
 
 #include <stdbool.h>
 #include <stddef.h>

@@ -2,7 +2,7 @@ import PracticeCore
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what the app suggests for files without a song and what it makes of the answer.
 @Suite("Suggestions for files in the folder")
@@ -181,7 +181,7 @@ struct FolderSuggestionTests {
         await cloud.keeper.take(SongChange([.score: try #require(cloud.keeper.unplaced.first)], for: song))
         await cloud.keeper.finish()
 
-        #expect(cloud.stage.problems.map(\.title) == ["ShedLoop could not take “Idea.mid”"])
+        #expect(cloud.stage.problems.map(\.title) == ["ShedLight could not take “Idea.mid”"])
         #expect(cloud.stage.problems.map(\.message) == ["The file is not a MIDI file."])
         #expect(cloud.keeper.waiting.map(\.reason) == [.refused])
         #expect(try await cloud.barCount() == Self.bars)

@@ -9,14 +9,14 @@
 #include "parts.hpp"
 #include "realtime.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 RecordingPlayer::RecordingPlayer(double sample_rate)
     : tracks_{Track{.voice = RecordingVoice{sample_rate}},
               Track{.voice = RecordingVoice{sample_rate}},
               Track{.voice = RecordingVoice{sample_rate}}} {}
 
-void RecordingPlayer::take(const Recording* recording) SHEDLOOP_REALTIME {
+void RecordingPlayer::take(const Recording* recording) SHEDLIGHT_REALTIME {
   recording_ = recording;
   shift_ = 0;
   for (Track& track : tracks_) {
@@ -24,7 +24,7 @@ void RecordingPlayer::take(const Recording* recording) SHEDLOOP_REALTIME {
   }
 }
 
-auto RecordingPlayer::set_offset(std::int64_t offset) SHEDLOOP_REALTIME -> bool {
+auto RecordingPlayer::set_offset(std::int64_t offset) SHEDLIGHT_REALTIME -> bool {
   if (recording_ == nullptr) {
     return false;
   }
@@ -32,7 +32,7 @@ auto RecordingPlayer::set_offset(std::int64_t offset) SHEDLOOP_REALTIME -> bool 
   return std::exchange(shift_, shift) != shift;
 }
 
-auto RecordingPlayer::silent_track() SHEDLOOP_REALTIME -> std::size_t {
+auto RecordingPlayer::silent_track() SHEDLIGHT_REALTIME -> std::size_t {
   std::size_t index = (current_ + 1) % track_count;
   while (index != current_ && !tracks_[index].level.is_silent()) {
     index = (index + 1) % track_count;
@@ -40,7 +40,7 @@ auto RecordingPlayer::silent_track() SHEDLOOP_REALTIME -> std::size_t {
   return index;
 }
 
-void RecordingPlayer::start(double position, double rate, std::size_t frames) SHEDLOOP_REALTIME {
+void RecordingPlayer::start(double position, double rate, std::size_t frames) SHEDLIGHT_REALTIME {
   const std::size_t next = silent_track();
   // The blend begins anew, so what sounds keeps the factor that it has reached. A jump of the
   // factor would be heard as a crackle.
@@ -60,12 +60,12 @@ void RecordingPlayer::start(double position, double rate, std::size_t frames) SH
   crossfade_frames_ = frames;
 }
 
-void RecordingPlayer::fade_out(std::size_t frames) SHEDLOOP_REALTIME {
+void RecordingPlayer::fade_out(std::size_t frames) SHEDLIGHT_REALTIME {
   tracks_[current_].level.move(0.0F, frames);
 }
 
 void RecordingPlayer::change_rate(double position, double rate,
-                                  std::size_t frames) SHEDLOOP_REALTIME {
+                                  std::size_t frames) SHEDLIGHT_REALTIME {
   const RecordingVoice& voice = tracks_[current_].voice;
   if (tracks_[current_].voice.change_rate(place_of(position), rate)) {
     return;
@@ -78,7 +78,7 @@ void RecordingPlayer::change_rate(double position, double rate,
   start(position + (static_cast<double>(fade) * rate), rate, fade);
 }
 
-void RecordingPlayer::render(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
+void RecordingPlayer::render(std::span<float> left, std::span<float> right) SHEDLIGHT_REALTIME {
   std::ranges::fill(left, 0.0F);
   std::ranges::fill(right, 0.0F);
   for (Track& track : tracks_) {
@@ -107,4 +107,4 @@ void RecordingPlayer::render(std::span<float> left, std::span<float> right) SHED
   crossfade_frames_ -= std::min(crossfade_frames_, left.size());
 }
 
-}  // namespace shedloop
+}  // namespace shedlight

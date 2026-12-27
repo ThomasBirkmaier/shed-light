@@ -6,7 +6,7 @@
 
 #include "realtime.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 namespace {
 
@@ -25,11 +25,11 @@ AttackMap::AttackMap(double sample_rate)
       longest_lead_{lead_seconds * sample_rate},
       longest_hold_{hold_seconds * sample_rate} {}
 
-auto AttackMap::first_from(double position) const SHEDLOOP_REALTIME -> std::size_t {
+auto AttackMap::first_from(double position) const SHEDLIGHT_REALTIME -> std::size_t {
   return static_cast<std::size_t>(std::ranges::lower_bound(attacks_, position) - attacks_.begin());
 }
 
-auto AttackMap::gap_before(std::size_t attack, double rate) const SHEDLOOP_REALTIME -> double {
+auto AttackMap::gap_before(std::size_t attack, double rate) const SHEDLIGHT_REALTIME -> double {
   if (attack == 0 || attack >= attacks_.size()) {
     return longest_gap_;
   }
@@ -37,15 +37,15 @@ auto AttackMap::gap_before(std::size_t attack, double rate) const SHEDLOOP_REALT
   return std::min({gap, gap / rate, longest_gap_});
 }
 
-auto AttackMap::lead(std::size_t attack, double rate) const SHEDLOOP_REALTIME -> double {
+auto AttackMap::lead(std::size_t attack, double rate) const SHEDLIGHT_REALTIME -> double {
   return std::min(longest_lead_, lead_share * gap_before(attack, rate));
 }
 
-auto AttackMap::hold(std::size_t attack, double rate) const SHEDLOOP_REALTIME -> double {
+auto AttackMap::hold(std::size_t attack, double rate) const SHEDLIGHT_REALTIME -> double {
   return std::min(longest_hold_, hold_share * gap_before(attack + 1, rate));
 }
 
-auto AttackMap::place(double even, double rate) const SHEDLOOP_REALTIME -> Place {
+auto AttackMap::place(double even, double rate) const SHEDLIGHT_REALTIME -> Place {
   if (attacks_.empty()) {
     return {.position = even, .speed = rate};
   }
@@ -72,4 +72,4 @@ auto AttackMap::place(double even, double rate) const SHEDLOOP_REALTIME -> Place
   return {.position = begin + held + ((since - held) * speed), .speed = speed};
 }
 
-}  // namespace shedloop
+}  // namespace shedlight

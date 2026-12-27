@@ -28,7 +28,7 @@ extension AppModel: FolderStage {
         } catch is CancellationError {
             // The app is no longer in front, so nobody needs the folder now.
         } catch {
-            problem = Problem(title: "ShedLoop could not open its folder in iCloud Drive", error: error)
+            problem = Problem(title: "ShedLight could not open its folder in iCloud Drive", error: error)
         }
     }
 

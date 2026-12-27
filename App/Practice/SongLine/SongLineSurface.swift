@@ -34,11 +34,13 @@ final class SongLineSurface: RollingSurface {
     var leftTime: Double { camera?.motion.start ?? 0 }
 
     /// The part of the song that a tap of the finger on the line would let repeat, or nothing without such a finger.
+    ///
+    /// The song can lose its last section under the finger, when its sound turns out to be shorter than expected.
     var touchedPart: Range<Double>? {
         guard case .rests(let touch) = finger, let index: Int = touch.section else {
             return nil
         }
-        return session?.song.sections[index].range.sixteenths
+        return session?.song.sections.dropFirst(index).first?.range.sixteenths
     }
 
     /// Shows a song on a line of some width.

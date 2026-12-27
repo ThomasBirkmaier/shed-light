@@ -1,7 +1,7 @@
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks which albums the songs from the folder in iCloud Drive come into.
 @Suite("Albums of the songs from the folder")

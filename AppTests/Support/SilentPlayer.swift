@@ -1,7 +1,7 @@
 import Foundation
 import PracticeCore
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// A player without sound, which only keeps the time.
 final class SilentPlayer: Player {

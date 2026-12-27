@@ -1,6 +1,6 @@
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks which end of a loop a finger takes.
 @Suite("Ends of a loop")

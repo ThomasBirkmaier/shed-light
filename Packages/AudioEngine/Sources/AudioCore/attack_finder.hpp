@@ -1,12 +1,12 @@
 /// @file
 /// Finds where something is hit or plucked in a recording.
-#ifndef SHEDLOOP_ATTACK_FINDER_HPP
-#define SHEDLOOP_ATTACK_FINDER_HPP
+#ifndef SHEDLIGHT_ATTACK_FINDER_HPP
+#define SHEDLIGHT_ATTACK_FINDER_HPP
 
 #include <span>
 #include <vector>
 
-namespace shedloop {
+namespace shedlight {
 
 /// Finds the attacks in a recording, in their order. Places are frames of the recording.
 ///
@@ -16,6 +16,6 @@ namespace shedloop {
                                 double sample_rate, std::span<const double> hints)
     -> std::vector<double>;
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_ATTACK_FINDER_HPP
+#endif  // SHEDLIGHT_ATTACK_FINDER_HPP

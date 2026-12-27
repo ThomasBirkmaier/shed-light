@@ -3,7 +3,7 @@ import Notation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what the screen says about the state of practicing.
 @Suite("Words")

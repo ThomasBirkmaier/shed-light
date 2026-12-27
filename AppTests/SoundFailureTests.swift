@@ -3,7 +3,7 @@ import PracticeCore
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what happens to a song whose recording the app cannot read.
 @Suite("Song without its sound")
@@ -21,7 +21,7 @@ struct SoundFailureTests {
         let place: URL = try #require(files.audio)
         let recording: [UInt8] = .init(try Data(contentsOf: place))
         try song.writeRecording([])
-        song.studio.loader.load(files, for: model)
+        song.studio.loader.load(files.recordingFiles, for: model)
         model.send(.togglePlayback)
 
         try await song.studio.finish()
@@ -59,12 +59,12 @@ struct SoundFailureTests {
     @Test("[SR-6f5b71/AK-g68m] tells nothing about a song that gave way to another one before it was read")
     func forgetsUnreadableSong() async throws {
         let models: [PracticeModel] = [try await song.open(), try await song.open(), try await song.open()]
-        song.studio.loader.load(nil, for: models[0])
+        song.studio.loader.load(.init(band: nil, drums: nil), for: models[0])
         try await song.studio.waitForRecordings()
         // Without its recording, the second song fails as soon as the first one makes room.
         try song.writeRecording([])
         try song.load(for: models[1])
-        song.studio.loader.load(nil, for: models[2])
+        song.studio.loader.load(.init(band: nil, drums: nil), for: models[2])
         models[2].send(.togglePlayback)
 
         try await song.studio.finish()

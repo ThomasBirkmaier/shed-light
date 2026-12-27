@@ -17,7 +17,7 @@ nonisolated final class AudioFileReader {
     /// - Parameters:
     ///   - url: The place of the file.
     ///   - format: The format that the pieces get, whatever the file has.
-    /// - Throws: The error of the system if it cannot read the file.
+    /// - Throws: `SoundError.unreadableRecording` if the system cannot read the file.
     init(_ url: URL, format: AVAudioFormat) throws {
         var opened: ExtAudioFileRef?
         try unsafe Self.check(ExtAudioFileOpenURL(url as CFURL, &opened))
@@ -35,7 +35,7 @@ nonisolated final class AudioFileReader {
     /// - Parameters:
     ///   - file: The place of the file.
     ///   - use: Takes the samples of a piece for the left and for the right ear; its error ends the reading.
-    /// - Throws: The error of the system if it cannot read the file.
+    /// - Throws: `SoundError.unreadableRecording` if the system cannot read the file, or the error of the use.
     static func readPieces(of file: URL, use: ([Float], [Float]) throws -> Void) throws {
         let piece: AVAudioPCMBuffer = try makePiece()
         let reader: Self = try .init(file, format: piece.format)
@@ -51,7 +51,7 @@ nonisolated final class AudioFileReader {
     /// Reads only the start of a file, to find out whether the app can play it.
     ///
     /// - Parameter file: The place of the file.
-    /// - Throws: `SoundError.emptyRecording` if the file holds no sound, or the error of the system.
+    /// - Throws: `SoundError.emptyRecording` if the file holds no sound, or `SoundError.unreadableRecording`.
     @concurrent
     static func check(_ file: URL) async throws {
         let piece: AVAudioPCMBuffer = try makePiece()
@@ -71,10 +71,10 @@ nonisolated final class AudioFileReader {
         return piece
     }
 
-    /// Throws the error that a status of the system stands for.
+    /// Throws an error if a status of the system tells of one.
     private static func check(_ status: OSStatus) throws {
         guard status == noErr else {
-            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+            throw SoundError.unreadableRecording(status)
         }
     }
 

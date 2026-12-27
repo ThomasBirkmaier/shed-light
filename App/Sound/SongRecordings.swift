@@ -1,5 +1,4 @@
 import Foundation
-import SongFolder
 
 /// The recordings of a song, which start at the same moment.
 nonisolated struct SongRecordings: Sendable {
@@ -20,8 +19,8 @@ nonisolated struct SongRecordings: Sendable {
     /// Reads the recordings of a song, both at once.
     ///
     /// - Throws: The error of a file that the app cannot read.
-    static func read(from files: SongFiles) async throws -> Self {
-        async let bandSamples: Recording = read(files.audio)
+    static func read(from files: RecordingFiles) async throws -> Self {
+        async let bandSamples: Recording = read(files.band)
         async let drumSamples: Recording = read(files.drums)
         return Self(band: try await bandSamples, drums: try await drumSamples)
     }

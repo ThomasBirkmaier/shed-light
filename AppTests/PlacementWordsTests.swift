@@ -2,7 +2,7 @@ import Foundation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what the app says about the place of the notes in a recording.
 @Suite("Words for the place of the notes")

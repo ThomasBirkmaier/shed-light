@@ -1,7 +1,7 @@
 /// @file
 /// Plays the engine through its C interface, as the app does, and looks at the sound.
-#ifndef SHEDLOOP_STUDIO_HPP
-#define SHEDLOOP_STUDIO_HPP
+#ifndef SHEDLIGHT_STUDIO_HPP
+#define SHEDLIGHT_STUDIO_HPP
 
 #include <cstddef>
 #include <cstdint>
@@ -194,4 +194,4 @@ struct Onset {
 
 }  // namespace studio
 
-#endif  // SHEDLOOP_STUDIO_HPP
+#endif  // SHEDLIGHT_STUDIO_HPP

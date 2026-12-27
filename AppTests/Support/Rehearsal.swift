@@ -1,6 +1,6 @@
 import PracticeCore
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// The song that comes with the app, ready for practicing without sound.
 struct Rehearsal {

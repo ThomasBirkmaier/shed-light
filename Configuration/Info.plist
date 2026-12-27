@@ -24,7 +24,7 @@
 			<string>Alternate</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.thomasbirkmaier.shedloop.ad2map</string>
+				<string>com.thomasbirkmaier.shedlight.ad2map</string>
 			</array>
 		</dict>
 	</array>
@@ -36,7 +36,7 @@
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.thomasbirkmaier.shedloop.ad2map</string>
+			<string>com.thomasbirkmaier.shedlight.ad2map</string>
 			<key>UTTypeDescription</key>
 			<string>Drum map of Addictive Drums 2</string>
 			<key>UTTypeConformsTo</key>
@@ -56,12 +56,12 @@
 	     not replace a build setting in a key, so the name of the container stands here in full. -->
 	<key>NSUbiquitousContainers</key>
 	<dict>
-		<key>iCloud.com.thomasbirkmaier.shedloop</key>
+		<key>iCloud.com.thomasbirkmaier.shedlight</key>
 		<dict>
 			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
 			<true/>
 			<key>NSUbiquitousContainerName</key>
-			<string>ShedLoop</string>
+			<string>ShedLight</string>
 			<key>NSUbiquitousContainerSupportedFolderLevels</key>
 			<string>Any</string>
 		</dict>

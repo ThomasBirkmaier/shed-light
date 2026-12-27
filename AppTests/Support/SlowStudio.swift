@@ -1,6 +1,6 @@
 import PracticeCore
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// A studio without sound whose players get ready only when the test says so.
 final class SlowStudio {

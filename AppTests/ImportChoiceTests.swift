@@ -3,7 +3,7 @@ import PracticeCore
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks that a song keeps the files that the drummer chose for it, whatever their names are and what else comes.
 @Suite("Chosen files of new songs")

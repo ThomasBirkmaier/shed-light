@@ -1,7 +1,7 @@
 import Foundation
 import SongFolder
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Stands for iCloud with files that it has taken off the iPhone.
 nonisolated struct AwaySource: SongSource {

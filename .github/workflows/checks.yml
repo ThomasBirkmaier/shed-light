@@ -274,7 +274,7 @@ jobs:
           app=true
           if [[ "${GITHUB_EVENT_NAME}" == pull_request ]] &&
             git diff --quiet "${BASE}...${HEAD}" -- \
-              App AppTests AppUITests Configuration Packages ShedLoop.xcodeproj scripts \
+              App AppTests AppUITests Configuration Packages ShedLight.xcodeproj scripts \
               .swift-format .swiftlint.yml .github/workflows/checks.yml; then
             app=false
           fi
@@ -401,9 +401,13 @@ jobs:
         run: scripts/build-app.sh test "${RUNNER_TEMP}/test"
       - name: Export the screenshots
         if: always() && steps.test.outcome != 'skipped'
+        # The tests of the interface take them. They do not run after a failed test of the app.
         run: |
-          xcrun xcresulttool export attachments --path "${RUNNER_TEMP}/test/Tests.xcresult" \
-            --output-path "${RUNNER_TEMP}/screenshots"
+          results="${RUNNER_TEMP}/test/AppUITests.xcresult"
+          if [[ -d "${results}" ]]; then
+            xcrun xcresulttool export attachments --path "${results}" \
+              --output-path "${RUNNER_TEMP}/screenshots"
+          fi
       - name: Keep the screenshots
         if: always() && steps.test.outcome != 'skipped'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

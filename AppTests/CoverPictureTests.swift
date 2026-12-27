@@ -2,7 +2,7 @@ import CoreGraphics
 import Testing
 import UIKit
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how the app makes covers from the pictures that a drummer chooses.
 @Suite("Pictures of the drummer")

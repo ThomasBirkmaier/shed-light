@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how the controls come out of the camera island and go back.
 @Suite("Camera island")
@@ -31,8 +31,19 @@ struct IslandTests {
     }
 
     /// Returns the places of the controls.
-    private func geometry(isLeft: Bool, progress: CGFloat) -> IslandGeometry {
-        IslandGeometry(size: Self.display, isLeft: isLeft, hasIsland: true, progress: progress)
+    private func geometry(
+        isLeft: Bool,
+        progress: CGFloat,
+        hasIsland: Bool = true,
+        isAway: Bool = false
+    ) -> IslandGeometry {
+        IslandGeometry(
+            size: Self.display,
+            isLeft: isLeft,
+            hasIsland: hasIsland,
+            isAway: isAway,
+            progress: progress
+        )
     }
 
     @Test("[SR-0b4618/AK-cqpx] stays as it was if the finger pulls the notes aside", arguments: [false, true])
@@ -52,6 +63,24 @@ struct IslandTests {
         island.isLocked = false
         pull(by: 0, for: 0.05)
         #expect(island.isOpen != isOpen)
+    }
+
+    @Test("[SR-0b4618/AK-r8wz] takes no second island along with the notes", arguments: [false, true])
+    func leavesIsland(hasIsland: Bool) {
+        let closed: IslandGeometry = geometry(isLeft: true, progress: 0, hasIsland: hasIsland, isAway: true)
+        let open: IslandGeometry = geometry(isLeft: true, progress: 1, hasIsland: hasIsland, isAway: true)
+
+        #expect(closed.shapeOpacity == 0)
+        #expect(open.shapeOpacity == 1)
+        #expect(geometry(isLeft: true, progress: 0, hasIsland: hasIsland).shapeOpacity == 1)
+    }
+
+    @Test(
+        "[SR-35d4e7/AK-c5fy] knows an island by the room at the sides",
+        arguments: [(0.0, false), (47.0, false), (59.0, true), (62.0, true)]
+    )
+    func knowsIsland(room: Double, hasIsland: Bool) {
+        #expect(IslandGeometry.hasIsland(in: room) == hasIsland)
     }
 
     @Test("[SR-35d4e7/AK-t3jx] opens and closes with a tap")
@@ -194,8 +223,8 @@ struct IslandTests {
 
     @Test("[SR-35d4e7/AK-c5fy] stays out of sight at rest on an iPhone without an island")
     func hidesWithoutIsland() {
-        let closed: IslandGeometry = .init(size: Self.display, isLeft: true, hasIsland: false, progress: 0)
-        let open: IslandGeometry = .init(size: Self.display, isLeft: true, hasIsland: false, progress: 1)
+        let closed: IslandGeometry = geometry(isLeft: true, progress: 0, hasIsland: false)
+        let open: IslandGeometry = geometry(isLeft: true, progress: 1, hasIsland: false)
 
         #expect(closed.shape.maxX == 0)
         #expect(open.shape == geometry(isLeft: true, progress: 1).shape)

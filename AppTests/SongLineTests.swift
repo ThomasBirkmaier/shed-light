@@ -2,7 +2,7 @@ import CoreGraphics
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what fingers do on the small picture of the song.
 @Suite("Line of the song")
@@ -79,6 +79,22 @@ struct SongLineTests {
         #expect(table.line.touchedPart == nil)
         table.lift(table.line)
         #expect(table.session.stage == .song)
+    }
+
+    @Test("[SR-8cfb8a/AK-w8gt] forgets the touched section when the song turns out to end before it")
+    func losesTouchedSection() throws {
+        table.model.learn { session in session.setRecordingDuration(200) }
+        let lastBar: PracticeBar = try #require(table.song.practiceBars.last)
+        table.send(.addSectionStart(lastBar.range.lowerBound, name: "End"), .goTo(lastBar.range.lowerBound))
+        table.showLine(on: .upright)
+        let barCount: Int = table.song.practiceBars.count
+        table.press(table.line, at: CGPoint(x: table.lineX(ofBar: barCount), y: Self.bars))
+        #expect(table.line.touchedPart == lastBar.range.sixteenths)
+
+        table.model.setTouched(.songLine, true)
+        table.model.learn { session in session.setRecordingDuration(nil) }
+        table.run(for: 0.1)
+        #expect(table.line.touchedPart == nil)
     }
 
     @Test("[SR-c9317b/AK-c2dn] separates the sections by gaps, but not at the ends of the song")

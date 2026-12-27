@@ -11,6 +11,10 @@ the workflow run, such as `12.1` for the first attempt of run 12. TestFlight
 refuses a number twice. After a failed upload, choose "Re-run all jobs": only
 that builds an archive with a new number.
 
+Apple takes no more builds of a version that it has approved for the App Store.
+After that, the next change of the app has to raise `MARKETING_VERSION` in that
+file, such as to `1.0.1`. A new attempt does not help.
+
 ## Keys
 
 The keys are secrets of the GitHub environment `testflight`, which only the
@@ -55,13 +59,21 @@ A folder of the app in iCloud Drive needs Apple's permission. It is set up once
 in the developer account:
 
 1. Register the [iCloud container](https://developer.apple.com/account/resources/identifiers/list/cloudContainer)
-   `iCloud.com.thomasbirkmaier.shedloop`. Its name cannot change later.
+   `iCloud.com.thomasbirkmaier.shedlight`. Its name cannot change later.
 2. Open the [identifier of the app](https://developer.apple.com/account/resources/identifiers/list),
    switch on iCloud with "Include CloudKit support" and assign the container. The
    other choice there makes a profile of an old kind that names no container.
 3. Run `scripts/set-up-signing.sh profile`. The second step has made the old
    profile invalid, so no upload works until this one is stored.
 
-The container stands in `Configuration/ShedLoop.entitlements`, in
+The container stands in `Configuration/ShedLight.entitlements`, in
 `Configuration/Info.plist` and in `CloudFolder`. The upload fails if the signed
 app has lost it.
+
+## Privacy manifest
+
+Apple wants a reason for each use of certain functions of iOS, such as the time
+of a file. `App/PrivacyInfo.xcprivacy` gives them. A change that uses another
+function of
+[Apple's list](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)
+adds its reason there, or App Store Connect can refuse the build.
