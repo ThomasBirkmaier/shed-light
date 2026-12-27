@@ -100,6 +100,8 @@ final class FolderKeeper {
     /// Takes one change after the other, so that one that fails does not keep the others away.
     private func work(through look: FolderLook) async {
         problem = nil
+        // What the app found in an older look does not know the files that have come since.
+        intake.matches = []
         await attempt { try await intake.follow(look) }
         for map: FolderFile in intake.plan(for: look).drumMaps {
             await intake.waitForPause()
@@ -121,11 +123,23 @@ final class FolderKeeper {
 
     /// Waits until no song plays and finds the next change, or returns nothing if a newer look has to come first.
     ///
-    /// Each change can lead to another plan for the rest.
+    /// Each change can lead to another plan for the rest. Listening takes long, so it comes after all changes that the
+    /// names of the files tell.
     private func nextChange(in look: FolderLook, besides tried: Set<SongChange>) async -> SongChange? {
-        await intake.waitForPause()
-        return isLookNew
-            ? nil : intake.plan(for: look).changes.first { change in !tried.contains(change) }
+        for isListening: Bool in [false, true] {
+            if isListening {
+                await attempt { try await intake.listen(to: look) }
+            }
+            await intake.waitForPause()
+            if isLookNew {
+                return nil
+            }
+            let changes: [SongChange] = intake.plan(for: look).changes
+            if let change: SongChange = changes.first(where: { change in !tried.contains(change) }) {
+                return change
+            }
+        }
+        return nil
     }
 
     /// Does one step and keeps the reason if it fails.

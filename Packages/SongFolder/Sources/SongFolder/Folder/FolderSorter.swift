@@ -35,7 +35,8 @@ struct FolderSorter {
     ///   - files: All files in the folder.
     ///   - memory: What the library took.
     ///   - songs: The songs of the library.
-    init(_ files: [FolderFile], memory: FolderMemory, songs: Set<UUID>) {
+    ///   - matches: The songs that the app found by what their files hold.
+    init(_ files: [FolderFile], memory: FolderMemory, songs: Set<UUID>, matches: [SongChange]) {
         self.memory = memory
         present = Set(files.map(\.place))
         var entries: [UUID: [FilePlace: FolderMemory.Entry]] = [:]
@@ -53,7 +54,7 @@ struct FolderSorter {
         taken = entries
         songsWithName = names
         let music: [FolderFile] = files.filter { file in file.kind != .drumMap && !memory.refuses(file) }
-        sort(music.sorted(by: FolderFile.isOlder), songs: songs)
+        sort(music.sorted(by: FolderFile.isOlder), songs: songs, matches: matches)
     }
 
     /// Splits the files of a folder into those that belong together by their names.
@@ -69,7 +70,7 @@ struct FolderSorter {
     }
 
     /// Hands each file to its song and then takes the best one for each part.
-    private mutating func sort(_ music: [FolderFile], songs: Set<UUID>) {
+    private mutating func sort(_ music: [FolderFile], songs: Set<UUID>, matches: [SongChange]) {
         var offers: [UUID: [FileOffer]] = [:]
         var others: [FolderFile] = []
         let returning: Set<UUID> = .init(
@@ -87,6 +88,10 @@ struct FolderSorter {
             case .unknown:
                 others.append(file)
             }
+        }
+        for match: SongChange in matches where match.files.values.allSatisfy(others.contains) {
+            others.removeAll(where: match.files.values.contains)
+            changes.append(match)
         }
         let folders: [String: [FolderFile]] = .init(grouping: others, by: \.place.folder)
         for folder: String in folders.keys.sorted() {

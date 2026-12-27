@@ -121,7 +121,12 @@ struct FolderTests {
     @Test("[SR-7a013c/AK-h24q] [SR-7a013c/AK-dykj] changes nothing when files are missing or come back")
     func keepsSongs() {
         let full: FolderPlan = folder.plan
-        let empty: FolderPlan = .init([], memory: folder.memory, songs: Set(folder.library.keys))
+        let empty: FolderPlan = .init(
+            [],
+            memory: folder.memory,
+            songs: Set(folder.library.keys),
+            matches: []
+        )
         var memory: FolderMemory = folder.memory
 
         #expect(memory.follow([]).isEmpty)
