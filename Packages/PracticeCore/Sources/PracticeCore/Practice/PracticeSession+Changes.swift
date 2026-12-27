@@ -53,7 +53,16 @@ extension PracticeSession {
 
     /// Moves the strokes to another place of the recording; what the drummer changed moves with them.
     mutating func moveStrokes(by shift: StrokeShift) -> PlaybackEffect {
-        let placement: SongPlacement = record.placement.moving(shift, in: song.file)
+        moveStrokes(to: record.placement.moving(shift, in: song.file))
+    }
+
+    /// Moves the strokes back to their place before the first shift; what the drummer changed moves with them.
+    mutating func restoreStrokes() -> PlaybackEffect {
+        record.placement.restored(in: song.file).map { placement in moveStrokes(to: placement) } ?? .nothing
+    }
+
+    /// Gives the strokes a place in the recording; what the drummer changed moves with them.
+    private mutating func moveStrokes(to placement: SongPlacement) -> PlaybackEffect {
         let place: PlacementChange = .init(from: record.placement, to: placement, of: song.file)
         return change(place.moved(record.edits), at: placement)
     }

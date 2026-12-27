@@ -114,6 +114,7 @@ add_executable(audio_core_tests
     Tests/AudioCoreTests/mix_tests.cpp
     Tests/AudioCoreTests/move_tests.cpp
     Tests/AudioCoreTests/recordings_tests.cpp
+    Tests/AudioCoreTests/replace_tests.cpp
     Tests/AudioCoreTests/round_tests.cpp
     Tests/AudioCoreTests/stretch_tests.cpp
     Tests/AudioCoreTests/studio.cpp

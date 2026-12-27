@@ -10,6 +10,8 @@ struct Rehearsal {
     let model: PracticeModel
     /// What the app keeps of the song.
     let kept: KeptSession = .init()
+    /// The player without sound.
+    let player: SilentPlayer
 
     /// Opens the song.
     init() {
@@ -21,10 +23,11 @@ struct Rehearsal {
         )
         let time: TestClock = .init()
         clock = time
+        player = SilentPlayer(song: song) { time.time }
         model = PracticeModel(
             title: DemoSong.title,
             session: PracticeSession(song: song, record: .new, settings: .standard),
-            player: SilentPlayer(song: song) { time.time }
+            player: player
         ) { [kept] session in kept.session = session }
     }
 

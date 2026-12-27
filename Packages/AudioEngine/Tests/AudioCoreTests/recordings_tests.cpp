@@ -10,6 +10,7 @@
 #include "AudioCore.h"
 #include "studio.hpp"
 
+using studio::difference_of;
 using studio::find_louder;
 using studio::peak_of;
 using studio::quarter;
@@ -79,15 +80,6 @@ auto studio_with(const Song& song) -> Studio {
 auto part_of(std::span<const float> side, std::int64_t begin, std::int64_t end)
     -> std::span<const float> {
   return side.subspan(static_cast<std::size_t>(begin), static_cast<std::size_t>(end - begin));
-}
-
-/// The largest difference between two sounds of the same length.
-auto difference_of(std::span<const float> left, std::span<const float> right) -> float {
-  float difference = 0.0F;
-  for (std::size_t index = 0; index < left.size(); ++index) {
-    difference = std::max(difference, std::abs(left[index] - right[index]));
-  }
-  return difference;
 }
 
 /// The mean power of a sound.

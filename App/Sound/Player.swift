@@ -26,6 +26,18 @@ protocol Player: AnyObject {
     /// Changes what the click counts.
     func setClick(_ click: ClickGrid)
 
+    /// Moves the recordings against the song, also while they play.
+    ///
+    /// - Parameter offset: The second of the recordings at which the song starts.
+    func setOffset(_ offset: Double)
+
+    /// Stops, and takes the same song with other bars before its notes; the recordings stay.
+    ///
+    /// - Parameters:
+    ///   - song: The song.
+    ///   - click: What the click counts.
+    func replaceSong(with song: Song, click: ClickGrid)
+
     /// Stops at once.
     func stop()
 

@@ -126,6 +126,22 @@ struct AppModelTests {
         #expect(app.tray?.ready.map(\.title) == ["Next"])
     }
 
+    @Test("[SR-34a996/AK-d5zn] shows new songs from another app whatever page of the library was open")
+    func showsNewSongs() async throws {
+        let app: AppModel = try await importSong("Song")
+        app.checkNotes()
+
+        await app.receive([try folder.write(MIDIFile.bytes(bars: 8, keys: []), to: "Next.mid")])
+
+        #expect(app.isLibraryOpen)
+        #expect(app.libraryPages.map(\.isNewFiles) == [true])
+        #expect(app.tray?.ready.map(\.title) == ["Next"])
+
+        app.libraryPages.removeLast()
+        #expect(app.tray == nil)
+        #expect(app.isLibraryOpen)
+    }
+
     @Test("[SR-fec05e/AK-jkfh] takes files from another app for the song that waits for a new version")
     func takesFilesForSong() async throws {
         let bars: Int = 12
@@ -253,5 +269,26 @@ struct AppModelTests {
         app.practice?.send(.togglePlayback)
         #expect(app.practice !== old)
         #expect(app.practice?.session.isPlaying == true)
+    }
+
+    @Test("[SR-fec05e/AK-w7rd] shows the library from its start again after a new file of a song")
+    func leavesPageOfSong() async throws {
+        let app: AppModel = try await importSong("Song")
+        let song: LibrarySong.ID = try #require(app.settings.openSong)
+        for isFromNotes: Bool in [true, false] {
+            if isFromNotes {
+                app.checkNotes()
+            } else {
+                app.isLibraryOpen = true
+                app.libraryPages = [.song(song)]
+            }
+            app.openTray(replacing: song)
+            await app.receive([try folder.write(MIDIFile.bytes(bars: 9, keys: []), to: "New.mid")])
+            await app.takeSongs()
+
+            #expect(!app.isLibraryOpen)
+            #expect(app.libraryPages.isEmpty)
+            #expect(!app.comesFromNotes)
+        }
     }
 }

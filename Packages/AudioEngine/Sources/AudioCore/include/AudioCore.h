@@ -270,6 +270,11 @@ sl_status sl_suggest_song_gain(const sl_recording* band, const sl_recording* dru
 /// the song of the call that began last stays.
 sl_status sl_engine_load_song(sl_engine* engine, const sl_song* song) SL_NOEXCEPT;
 
+/// Stops and takes other notes for the recordings of the loaded song, without a new search for
+/// their strokes, so it returns at once. It does not read the recordings of `song` and its
+/// strokes. If a call of sl_engine_load_song has not ended yet, its song comes after this one.
+sl_status sl_engine_replace_song(sl_engine* engine, const sl_song* song) SL_NOEXCEPT;
+
 /// Moves the recordings against the song, also while they play: tick 0 then sounds together
 /// with this second of both, up to 24 hours to either side. That holds until the call for
 /// another offset or another song. Clicks and position stay. A round that plays moves over

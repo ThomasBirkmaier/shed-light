@@ -43,6 +43,14 @@ public struct SongPlacement: Hashable, Codable, Sendable {
     /// The second of the recording at which the last sure comparison found the start of the MIDI file.
     let measuredStart: Double?
 
+    /// The place before the drummer moved the strokes, or nothing if nobody did.
+    private(set) var origin: PlacementOrigin?
+
+    /// The number of seconds by which the drummer moved the strokes, or nothing if nobody did.
+    ///
+    /// It is negative if the strokes come earlier now.
+    public var handShift: Double? { origin.map { former in start - former.start } }
+
     /// Tells whether the drummer or a comparison placed the strokes, so that they have a known place in the recording.
     var isKnown: Bool { measuredStart != nil || source == .byHand || source == .unsure }
 
@@ -56,6 +64,7 @@ public struct SongPlacement: Hashable, Codable, Sendable {
             source: try container.decode(PlacementSource.self, forKey: .source),
             measuredStart: try container.decodeIfPresent(Double.self, forKey: .measuredStart)
         )
+        origin = try container.decodeIfPresent(PlacementOrigin.self, forKey: .origin)
         try check(codingPath: decoder.codingPath)
     }
 
@@ -126,6 +135,7 @@ public struct SongPlacement: Hashable, Codable, Sendable {
         }
         guard abs(found - lastFound) > Self.measuringError else {
             self = last.fitting(song.file, source: .byHand)
+            origin = PlacementOrigin(start: lastFound, source: .measured)
             return
         }
         self.init(
@@ -134,6 +144,7 @@ public struct SongPlacement: Hashable, Codable, Sendable {
             source: .byHand,
             measuredStart: found
         )
+        origin = PlacementOrigin(start: found, source: .measured)
     }
 
     /// Returns the number of bars or beats nearest to the given one by which the strokes can move.
@@ -144,7 +155,7 @@ public struct SongPlacement: Hashable, Codable, Sendable {
 
     /// Refuses a placement that no song can have.
     private func check(codingPath: [any CodingKey]) throws {
-        let seconds: [Double] = [audioOffset, start, measuredStart ?? 0]
+        let seconds: [Double] = [audioOffset, start, measuredStart ?? 0, origin?.start ?? 0]
         guard Position(ticks: leadIn).ticks == leadIn, seconds.allSatisfy(Self.isSupported) else {
             throw DecodingError.dataCorrupted(
                 .init(codingPath: codingPath, debugDescription: "No song starts at this place.")
@@ -158,23 +169,41 @@ public struct SongPlacement: Hashable, Codable, Sendable {
     private func fitting(_ file: Score, source: PlacementSource) -> Self {
         let bars: LeadIn = .init(of: file)
         let isWhole: Bool = leadIn.isMultiple(of: bars.timeSignature.ticksPerBar)
-        guard isWhole, abs(audioOffset + bars.seconds(for: leadIn) - start) < Self.roundingError else {
-            return Self(startOfStrokes: start, in: file, source: source, measuredStart: measuredStart)
+        let fits: Bool = isWhole && abs(audioOffset + bars.seconds(for: leadIn) - start) < Self.roundingError
+        var placement: Self =
+            fits
+            ? .init(
+                leadIn: leadIn,
+                audioOffset: audioOffset,
+                start: start,
+                source: source,
+                measuredStart: measuredStart
+            ) : .init(startOfStrokes: start, in: file, source: source, measuredStart: measuredStart)
+        placement.origin = source == .byHand ? origin : nil
+        return placement
+    }
+
+    /// Returns the placement before the drummer moved the strokes, or nothing if nobody did.
+    func restored(in file: Score) -> Self? {
+        origin.map { former in
+            Self(startOfStrokes: former.start, in: file, source: former.source, measuredStart: measuredStart)
         }
-        return Self(
-            leadIn: leadIn,
-            audioOffset: audioOffset,
-            start: start,
-            source: source,
-            measuredStart: measuredStart
-        )
     }
 
     /// Returns the placement with the strokes at another place of the recording.
     ///
+    /// It keeps the place before the first shift.
+    func moving(_ shift: StrokeShift, in file: Score) -> Self {
+        var placement: Self = moved(by: shift, in: file)
+        placement.origin = source == .byHand ? origin : PlacementOrigin(start: start, source: source)
+        return placement
+    }
+
+    /// Returns the placement after a shift, without the place before it.
+    ///
     /// A shift by bars or beats gives the song the empty bars that it then needs. A shift by milliseconds leaves them
     /// as they are, so that the music can go on.
-    func moving(_ shift: StrokeShift, in file: Score) -> Self {
+    private func moved(by shift: StrokeShift, in file: Score) -> Self {
         let bars: LeadIn = .init(of: file)
         let ticks: Int
         switch shift {

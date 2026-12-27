@@ -9,12 +9,12 @@ struct StorageTests {
     private static let song: Song = Sketch.threeSections.song
 
     /// Writes a value and reads it again.
-    private static func reread<Value: Codable>(_ value: Value) throws -> Value {
+    static func reread<Value: Codable>(_ value: Value) throws -> Value {
         try JSONDecoder().decode(Value.self, from: JSONEncoder().encode(value))
     }
 
     /// Reads a value from a text.
-    private static func read<Value: Decodable>(_ type: Value.Type, _ text: String) throws -> Value {
+    static func read<Value: Decodable>(_ type: Value.Type, _ text: String) throws -> Value {
         try JSONDecoder().decode(type, from: Data(text.utf8))
     }
 

@@ -56,4 +56,18 @@ struct MiniatureTests {
         #expect(snares.count == 16)
         #expect(zip(snares, snares.dropFirst()).allSatisfy { $0.x + $0.width < $1.x })
     }
+
+    @Test
+    func `[SR-0e0108/AK-x7dq] puts the hits of a bar where they sound`() {
+        let miniature = Self.miniature(of: [
+            .groove([.kick: "X---X---X---X---"]), .groove([.kick: "X---X---X---X---"])
+        ])
+
+        // The song slows down in the middle of the second bar.
+        let marks = miniature.hits(ofBar: 1, height: 40) { $0 < 24 ? $0 - 16 : 8 + ($0 - 24) * 2 }
+
+        let kicks = Self.boxes(in: marks, tint: Palette.kick)
+        #expect(kicks.map { $0.x.rounded(.down) } == [0, 4, 8, 16])
+        #expect(miniature.hits(ofBar: 2, height: 40) { $0 }.isEmpty)
+    }
 }

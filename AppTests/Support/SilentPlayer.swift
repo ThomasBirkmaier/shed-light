@@ -19,7 +19,9 @@ final class SilentPlayer: Player {
     }
 
     /// The song that the rounds belong to.
-    private let song: Song
+    private var song: Song
+    /// The second of the recordings at which the song starts.
+    private(set) var offset: Double
     /// Tells the current time on the clock of the display.
     private let now: () -> TimeInterval
     /// The round that plays, or nothing if the player is silent.
@@ -40,6 +42,7 @@ final class SilentPlayer: Player {
     ///   - now: Tells the current time on the clock of the display.
     init(song: Song, now: @escaping () -> TimeInterval) {
         self.song = song
+        offset = song.placement.audioOffset
         self.now = now
     }
 
@@ -87,6 +90,16 @@ final class SilentPlayer: Player {
 
     func setClick(_: ClickGrid) {
         // Nothing sounds, so it does not matter.
+    }
+
+    func setOffset(_ offset: Double) {
+        self.offset = offset
+    }
+
+    func replaceSong(with song: Song, click _: ClickGrid) {
+        stop()
+        self.song = song
+        offset = song.placement.audioOffset
     }
 
     func stop() {

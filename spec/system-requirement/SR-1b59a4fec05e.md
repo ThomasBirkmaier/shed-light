@@ -24,6 +24,8 @@ acceptance-criteria:
     text: Given a song in the library, when one of its files is replaced by a file with another name, then the song knows the new name of this file and still the names of its other files.
   - key: mvqr
     text: Given a song in the library, when the drummer chooses an audio file as the recording of its drums, then the file takes the place of the drums, whatever its name says.
+  - key: w7rd
+    text: Given the page of a song, when the drummer practices with a new file from there and opens the library again, then the library shows its first page.
 verification-method: test
 derives-from:
   - { id: 0be16d21-160c-451c-b5ce-3fca846d363a, version: n2:e9f0d5b1c3a6c4bf, title: Practise a song from the own music program }

@@ -10,6 +10,7 @@
 #include "AudioCore.h"
 #include "studio.hpp"
 
+using studio::difference_of;
 using studio::find_onsets;
 using studio::is_grid;
 using studio::is_near;
@@ -36,15 +37,6 @@ auto full_song() -> Song {
   song.band_left = studio::unique_band(16 * bar_frames, 0.4F);
   song.band_right = song.band_left;
   return song;
-}
-
-/// The largest difference between two sounds of the same length.
-auto difference_of(std::span<const float> left, std::span<const float> right) -> float {
-  float difference = 0.0F;
-  for (std::size_t index = 0; index < left.size(); ++index) {
-    difference = std::max(difference, std::abs(left[index] - right[index]));
-  }
-  return difference;
 }
 
 }  // namespace

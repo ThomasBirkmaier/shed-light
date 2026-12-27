@@ -37,7 +37,7 @@ final class SilentStudio {
     func open(_ song: PracticeCore.Song, recordings: SongRecordings) throws -> PracticeModel {
         let session: PracticeSession = .init(song: song, record: .new, settings: .standard)
         let click: ClickGrid = song.clickGrid(announcing: session.settings.announcement)
-        try engine.load(EngineTranslation.song(song, click: click, offset: 0), recordings: recordings)
+        try engine.load(EngineTranslation.song(song, click: click), recordings: recordings)
         let next: EnginePlayer = .init(
             engine: engine,
             wakeOutput: {

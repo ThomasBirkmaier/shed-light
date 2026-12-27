@@ -82,6 +82,8 @@ struct WidePractice: View {
                     .frame(minHeight: Theme.touchSize)
                 SoundHint(app: app, open: openSync)
                     .padding(.leading, Theme.margin)
+                CheckHint(app: app, model: model)
+                    .padding(.leading, Theme.margin)
             }
             .padding(.top, Metrics.edge)
             .padding(.leading, leading)

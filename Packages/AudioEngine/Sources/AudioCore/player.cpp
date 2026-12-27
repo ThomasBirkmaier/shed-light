@@ -66,10 +66,14 @@ void Player::give_back_all() {
     if (jump->round != round_) {
       give_back(jump->round);
     }
-    if (const std::optional<LoadSong>& song = jump->song) {
-      give_back(song->band);
-      give_back(song->drums);
-      give_back(song->clicks);
+    if (jump->song.has_value()) {
+      if (const auto* const load = std::get_if<LoadSong>(&*jump->song)) {
+        give_back(load->band);
+        give_back(load->drums);
+        give_back(load->clicks);
+      } else if (const auto* const replace = std::get_if<ReplaceSong>(&*jump->song)) {
+        give_back(replace->clicks);
+      }
     }
   }
   give_back(round_);
@@ -92,6 +96,8 @@ void Player::take_commands() SHEDLOOP_REALTIME {
 void Player::carry_out(const Command& command) SHEDLOOP_REALTIME {
   if (const auto* const load = std::get_if<LoadSong>(&command)) {
     stop(*load);
+  } else if (const auto* const replace = std::get_if<ReplaceSong>(&command)) {
+    stop(*replace);
   } else if (const auto* const clicks = std::get_if<SetClicks>(&command)) {
     give_back(clicks_);
     clicks_ = clicks->clicks;
@@ -186,7 +192,7 @@ void Player::begin_round(const RoundPlan* round, const Leg& leg) SHEDLOOP_REALTI
               .song = std::nullopt});
 }
 
-void Player::stop(std::optional<LoadSong> song) SHEDLOOP_REALTIME {
+void Player::stop(const std::optional<NewSong>& song) SHEDLOOP_REALTIME {
   double place = leg_.first_position;
   if (leg_.state == SL_STATE_COUNT_IN) {
     place = leg_.entry.position;
@@ -360,14 +366,20 @@ void Player::land(const Jump& jump) SHEDLOOP_REALTIME {
   write_anchor();
 }
 
-void Player::take_song(const LoadSong& song) SHEDLOOP_REALTIME {
-  give_back(band_);
-  give_back(drums_);
+void Player::take_song(const NewSong& song) SHEDLOOP_REALTIME {
   give_back(clicks_);
-  band_ = song.band;
-  drums_ = song.drums;
-  clicks_ = song.clicks;
-  recordings_.take(band_, drums_);
+  if (const auto* const load = std::get_if<LoadSong>(&song)) {
+    give_back(band_);
+    give_back(drums_);
+    band_ = load->band;
+    drums_ = load->drums;
+    clicks_ = load->clicks;
+    recordings_.take(band_, drums_);
+  } else if (const auto* const replace = std::get_if<ReplaceSong>(&song)) {
+    clicks_ = replace->clicks;
+    // Nothing plays, so nothing has to move over.
+    static_cast<void>(recordings_.set_offset(replace->offset));
+  }
   ++song_count_;
 }
 

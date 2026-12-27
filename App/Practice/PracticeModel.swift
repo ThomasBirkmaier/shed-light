@@ -97,12 +97,14 @@ final class PracticeModel {
         }
         heardPosition = nil
         let old: PracticeSession = session
-        play(session.handle(action))
+        let effect: PlaybackEffect = session.handle(action)
+        player.follow(session, after: old.song)
+        play(effect)
         if session.isPlaying, !old.isPlaying || action == .startOver {
             startCount += 1
             news = nil
         }
-        if session.song != old.song {
+        if !session.song.looksLike(old.song) {
             picture = SongPicture(session.song)
             pictureVersion = UUID()
         }
@@ -157,12 +159,12 @@ final class PracticeModel {
         case .endScrub:
             endScrub()
 
-        case .mark(let action, let point):
-            show(action, as: .mark)
-            showBarCount(at: point)
-
         case .perform(let action):
             perform(action)
+
+        case .preview(let action, let point):
+            show(action, as: .mark)
+            showBarCount(at: point)
 
         case .scrub(let place):
             scrub(to: place)

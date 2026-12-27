@@ -68,6 +68,41 @@ extension Engine {
         }
     }
 
+    static func withSong(
+        _ song: Song,
+        band: sl_recording,
+        drums: sl_recording,
+        _ body: (UnsafePointer<sl_song>) -> sl_status
+    ) throws(EngineError) -> sl_status {
+        let tempoChanges = try song.tempoChanges.map { change throws(EngineError) in
+            sl_tempo_change(
+                tick: Int64(change.tick),
+                microseconds_per_quarter: try int32(change.microsecondsPerQuarter)
+            )
+        }
+        let ticksPerQuarter = try int32(song.ticksPerQuarter)
+        let strokeTicks = song.strokeTicks.map(Int64.init)
+        return try unsafe withClickTrack(song.click) { click in
+            tempoChanges.withUnsafeBufferPointer { tempoChanges in
+                strokeTicks.withUnsafeBufferPointer { strokeTicks in
+                    var view = unsafe sl_song(
+                        ticks_per_quarter: ticksPerQuarter,
+                        end_tick: Int64(song.endTick),
+                        tempo_changes: tempoChanges.baseAddress,
+                        tempo_change_count: tempoChanges.count,
+                        click: click,
+                        stroke_ticks: strokeTicks.baseAddress,
+                        stroke_tick_count: strokeTicks.count,
+                        band: band,
+                        drums: drums,
+                        band_offset_seconds: song.bandOffsetSeconds
+                    )
+                    return unsafe body(&view)
+                }
+            }
+        }
+    }
+
     static func withRound(
         _ round: Round,
         _ body: (UnsafePointer<sl_round>) -> sl_status

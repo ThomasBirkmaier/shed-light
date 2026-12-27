@@ -35,6 +35,8 @@ struct UprightPractice: View {
                     .padding(.leading, Theme.spacing)
                 SoundHint(app: app, open: openSync)
                     .padding(.leading, Theme.spacing)
+                CheckHint(app: app, model: model)
+                    .padding(.leading, Theme.spacing)
             }
             .padding(.leading, Metrics.titleSpace)
             .padding(.trailing, Theme.screenMargin)

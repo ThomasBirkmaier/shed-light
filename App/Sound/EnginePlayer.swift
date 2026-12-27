@@ -111,6 +111,17 @@ final class EnginePlayer: Player {
         attempt { try engine.setClickTrack(self.click) }
     }
 
+    func setOffset(_ offset: Double) {
+        attempt { try engine.setBandOffset(seconds: offset) }
+    }
+
+    func replaceSong(with song: PracticeCore.Song, click: ClickGrid) {
+        stop()
+        lastPosition = .zero
+        attempt { try engine.replaceSong(EngineTranslation.song(song, click: click)) }
+        setClick(click)
+    }
+
     /// Changes when the click also counts between the beats.
     func setOffbeats(_ between: ClickTrack.Between) {
         guard between != click.between else {
