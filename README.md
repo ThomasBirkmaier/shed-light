@@ -23,9 +23,9 @@ repeats the bars you mark and slows them down. Free, for iPhone.
 
 **[Homepage](https://thomasbirkmaier.github.io/shed-loop/)** &nbsp;·&nbsp;
 [Privacy](https://thomasbirkmaier.github.io/shed-loop/privacy.html)
-&nbsp;·&nbsp; [Add a song](docs/add-a-song.md) &nbsp;·&nbsp; [Build
-it](#build-it) &nbsp;·&nbsp; [Look inside](#look-inside) &nbsp;·&nbsp;
-[License](#license)
+&nbsp;·&nbsp; [Add a song](docs/add-a-song.md) &nbsp;·&nbsp; [Help](#help)
+&nbsp;·&nbsp; [Build it](#build-it) &nbsp;·&nbsp; [Look inside](#look-inside)
+&nbsp;·&nbsp; [License](#license)
 
 Not out yet: a closed test is running, the App Store comes next. For iOS 26 or
 later.
@@ -73,6 +73,13 @@ a color.
 No score, no streak: you hear yourself when a fill sits. No account, no ads, no
 tracking, no server. Your songs stay on your iPhone and in your own iCloud.
 
+## Help
+
+The [support page](https://thomasbirkmaier.github.io/shed-loop/support.html)
+answers the usual questions. Report a problem as an
+[issue](https://github.com/ThomasBirkmaier/shed-loop/issues/new/choose), but a
+security problem [in private](SECURITY.md).
+
 ## Build it
 
 On a Mac with Xcode 27.2:
@@ -85,7 +92,7 @@ open ShedLoop.xcodeproj
 
 Run the scheme `ShedLoop` in a simulator. `scripts/build-app.sh test build`
 builds and tests the app as the checks do, and [CLAUDE.md](CLAUDE.md) lists
-every other check.
+every other check. To change the app, [make your own version](CONTRIBUTING.md).
 
 ## Look inside
 
@@ -105,8 +112,3 @@ every other check.
 [Apache License 2.0](LICENSE): use it, change it, build on it. Only the name and
 the icon are [not included](NOTICE), so an app made from this code needs its own.
 The libraries in it keep [their own licenses](THIRD-PARTY.md).
-
-A bug or a question is welcome as an
-[issue](https://github.com/ThomasBirkmaier/shed-loop/issues/new/choose), a
-security problem [in private](SECURITY.md). [How to change the
-app](CONTRIBUTING.md) for yourself.
