@@ -378,6 +378,12 @@ jobs:
       - name: Test the scripts for signing and upload
         if: matrix.run == 'test'
         run: scripts/test-signing.sh
+      # A new simulator starts all of its own apps, and every line that they log goes
+      # through this service. It took more processor time than anything else. Nothing here
+      # reads the log, and GitHub throws the machine away after the job.
+      - name: Stop the log service of the machine
+        if: matrix.run == 'test'
+        run: sudo launchctl unload -w /System/Library/LaunchDaemons/com.apple.diagnosticd.plist
       - name: Build the app and test it in the simulator
         id: test
         if: matrix.run == 'test'
