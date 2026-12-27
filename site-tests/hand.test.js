@@ -1,12 +1,21 @@
 /** What a visitor can do on the phone, as on the iPhone. */
 
-import assert from 'node:assert/strict';
 import { Hand } from '../site/js/hand.js';
 import { Screen } from '../site/js/screen.js';
 import { SONG } from './song.js';
-import { suite } from './suite.js';
+import { assert, suite } from './suite.js';
 
 /** @typedef {import('../site/js/screen.js').Point} Point */
+
+/**
+ * What the browser tells of a finger.
+ *
+ * @typedef {object} Finger
+ * @property {number} [pointerId] its number
+ * @property {string} [pointerType] whether it is a finger or a mouse
+ * @property {boolean} [isPrimary] whether it is the first one
+ * @property {number} [button] the button of a mouse
+ */
 
 /** The page shows the phone at half of its size, so that a test notices a wrong scale. */
 const SCALE = 0.5;
@@ -22,7 +31,7 @@ class Table {
   /** What is on the screen. */
   screen;
 
-  /** How often a finger came down. */
+  /** How often a finger did something. */
   touches = 0;
 
   /** The finger that the canvas keeps, also when it leaves the phone. */
@@ -55,9 +64,10 @@ class Table {
     new Hand(
       /** @type {HTMLCanvasElement} */ (/** @type {unknown} */ (canvas)),
       () => this.screen,
-    ).listen(() => {
-      this.touches += 1;
-    });
+      () => {
+        this.touches += 1;
+      },
+    ).listen();
   }
 
   /**
@@ -66,12 +76,35 @@ class Table {
    * @param {Point[]} points the way of the finger
    */
   drag(...points) {
-    const last = points.at(-1) ?? { x: 0, y: 0 };
-    for (const [index, point] of points.entries()) {
-      this.send(index === 0 ? 'pointerdown' : 'pointermove', point);
-    }
-    this.send('pointerup', last);
+    this.move('mouse', ...points);
+    this.send('pointerup', points.at(-1) ?? { x: 0, y: 0 });
     this.screen.pass(Infinity);
+  }
+
+  /**
+   * Moves a finger over the phone and leaves it there.
+   *
+   * @param {string} pointerType what the browser calls it
+   * @param {Point[]} points its way
+   */
+  move(pointerType, ...points) {
+    for (const [index, point] of points.entries()) {
+      this.send(index === 0 ? 'pointerdown' : 'pointermove', point, { pointerType });
+    }
+  }
+
+  /**
+   * Whether the page scrolls when a finger comes down at a point.
+   *
+   * @param {Point} point where the finger is, in the points of the iPhone
+   * @returns {boolean} false if the phone keeps the finger for itself
+   */
+  scrolls({ x, y }) {
+    const touch = { clientX: CORNER.x + x * SCALE, clientY: CORNER.y + y * SCALE };
+    const event = Object.assign(new Event('touchstart', { cancelable: true }), {
+      touches: [touch],
+    });
+    return this.#canvas.dispatchEvent(event);
   }
 
   /**
@@ -79,15 +112,17 @@ class Table {
    *
    * @param {string} name its name
    * @param {Point} point where the finger is, in the points of the iPhone
-   * @param {{ isPrimary?: boolean, button?: number }} [finger] another finger or another button
+   * @param {Finger} [finger] another finger or another button
    */
-  send(name, { x, y }, { isPrimary = true, button = 0 } = {}) {
+  send(name, { x, y }, finger = {}) {
     const event = Object.assign(new Event(name), {
       clientX: CORNER.x + x * SCALE,
       clientY: CORNER.y + y * SCALE,
       pointerId: FINGER,
-      isPrimary,
-      button,
+      pointerType: 'mouse',
+      isPrimary: true,
+      button: 0,
+      ...finger,
     });
     this.#canvas.dispatchEvent(event);
   }
@@ -152,7 +187,7 @@ suite({
       table.drag(start, { x: screen.x(50), y });
       assert.deepEqual(screen.practice.loop, { from: 32, to: 64, kind: 'bars' });
       table.drag(start);
-      assert.deepEqual([screen.practice.loop, screen.practice.resting?.from], [null, 32]);
+      assert.deepEqual([screen.practice.loop, screen.practice.resting[0]?.from], [null, 32]);
       table.drag(start);
       assert.deepEqual(screen.practice.loop, { from: 32, to: 64, kind: 'bars' });
     }
@@ -220,10 +255,64 @@ suite({
     assert.equal(table.touches, 0);
   },
 
-  'A finger that scrolls the page does not tap': () => {
+  'A second finger leaves the drag of the first one alone': () => {
     const table = new Table({ isWide: false });
-    table.send('pointerdown', table.screen.middle);
-    table.send('pointercancel', table.screen.middle);
-    assert.ok(!table.screen.practice.isPlaying);
+    const { screen } = table;
+    const { x, y } = screen.middle;
+    const second = { pointerId: FINGER + 1, isPrimary: false };
+    table.move('touch', { x, y }, { x: x - 20, y });
+    const { place } = screen.practice;
+    table.send('pointerdown', { x: x + 180, y }, second);
+    table.send('pointermove', { x: x + 181, y }, second);
+    table.send('pointerup', { x: x + 181, y }, second);
+    assert.equal(screen.practice.place, place);
+    table.send('pointermove', { x: x - 20 - 5 * screen.view.scale, y });
+    assert.ok(Math.abs(screen.practice.place - place - 5) < 1e-9);
+  },
+
+  'A finger that scrolls the page does nothing else': () => {
+    const table = new Table({ isWide: false });
+    const { screen } = table;
+    const { zoom, stage, middle } = screen;
+    screen.practice.mark({ from: 32, to: 64 });
+    for (const start of [middle, { x: screen.x(40), y: stage.y + 12 }]) {
+      const end = { x: start.x + 6, y: start.y - 200 };
+      table.move('touch', start, { x: start.x, y: start.y - 20 }, end);
+      table.send('pointercancel', end);
+    }
+    assert.equal(table.touches, 0);
+    assert.equal(screen.zoom, zoom);
+    assert.deepEqual(screen.practice.loop, { from: 32, to: 64, kind: 'bars' });
+    assert.ok(!screen.practice.isPlaying);
+  },
+
+  'Only the levels in the open panel keep a finger that goes up or down': () => {
+    const table = new Table({ isWide: true });
+    const { screen } = table;
+    screen.isOpen = true;
+    screen.pass(Infinity);
+    const box = screen.level('song');
+    const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    assert.ok(!table.scrolls(start));
+    assert.ok(table.scrolls(screen.middle));
+    table.move('touch', start, { x: start.x, y: start.y + 70 });
+    assert.ok(Math.abs(screen.practice.levels.song - 0.55) < 1e-9);
+    screen.isOpen = false;
+    assert.ok(table.scrolls(start));
+  },
+
+  'The signs that lead to other pages of the app do nothing here': () => {
+    for (const shape of SHAPES) {
+      const table = new Table(shape);
+      const { screen } = table;
+      screen.isOpen = shape.isWide;
+      screen.practice.mark({ from: 32, to: 64 });
+      screen.pass(Infinity);
+      for (const { x, y, width, height } of [screen.back, screen.metronome]) {
+        table.drag({ x: x + width / 2, y: y + height / 2 });
+      }
+      assert.equal(screen.practice.speed, 1);
+      assert.deepEqual(screen.practice.loop, { from: 32, to: 64, kind: 'bars' });
+    }
   },
 });

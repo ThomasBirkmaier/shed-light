@@ -3,10 +3,13 @@
 import { readFileSync } from 'node:fs';
 import { isScore } from '../site/js/notes.js';
 
+/** @typedef {import('../site/js/notes.js').Score} Score */
+
 /**
  * Reads the song.
  *
- * @returns {import('../site/js/notes.js').Score} the song
+ * @returns {Score} the song
+ * @throws {TypeError} if the file holds something else
  */
 export function readScore() {
   const file = new URL('../site/data/song.json', import.meta.url);

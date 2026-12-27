@@ -1,9 +1,8 @@
 /** What the screen shows of the song, and how the panel behind the camera opens. */
 
-import assert from 'node:assert/strict';
 import { Screen } from '../site/js/screen.js';
 import { SONG } from './song.js';
-import { suite } from './suite.js';
+import { assert, suite } from './suite.js';
 
 /** The time between two pictures, in seconds. */
 const FRAME = 1 / 60;
@@ -11,7 +10,7 @@ const FRAME = 1 / 60;
 /**
  * Lets time go by, one picture after the other.
  *
- * @param {Screen} screen the screen
+ * @param {Screen} screen what is on the screen
  * @param {number} seconds how much time
  */
 function wait(screen, seconds) {
@@ -34,12 +33,12 @@ suite({
   'Marked bars fill the notes, and the size from before comes back': () => {
     const screen = new Screen(SONG, { isWide: true });
     screen.zoom = 9;
-    screen.practice.repeat({ from: 0, to: 128, kind: 'bars' });
+    screen.practice.mark({ from: 0, to: 128 });
     screen.pass(Infinity);
     const { x, width } = screen.stage;
     assert.ok(screen.x(0) > x);
     assert.ok(screen.x(128) < x + width);
-    screen.practice.touchBars();
+    screen.practice.touchBars(0);
     screen.pass(Infinity);
     assert.ok(Math.abs(screen.view.scale - 9) < 1e-9);
   },
@@ -48,7 +47,7 @@ suite({
     const screen = new Screen(SONG, { isWide: true });
     screen.pass(Infinity);
     const { left } = screen.view;
-    screen.practice.repeat({ from: 64, to: 128, kind: 'section' });
+    screen.practice.touchSection(64);
     screen.pass(FRAME);
     const first = screen.view.left;
     wait(screen, 1);

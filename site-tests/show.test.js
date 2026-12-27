@@ -1,10 +1,11 @@
 /** The show at the top of the page: each step does what its words on the page say. */
 
-import assert from 'node:assert/strict';
 import { Screen } from '../site/js/screen.js';
 import { STEPS, Show } from '../site/js/show.js';
 import { readScore } from './score.js';
-import { suite } from './suite.js';
+import { assert, suite } from './suite.js';
+
+/** @typedef {import('../site/js/practice.js').Practice['isMuted']} Muted */
 
 /** The time between two pictures, in seconds. */
 const FRAME = 1 / 60;
@@ -22,6 +23,7 @@ const SHAPES = [{ isWide: true }, { isWide: false }];
  * @param {{ isWide: boolean }} shape whether the iPhone lies on its side
  * @param {(screen: Screen) => void} look is called after each picture
  * @returns {number} the place of the step that follows
+ * @throws {Error} if none follows
  */
 function runStep(index, shape, look) {
   const screen = new Screen(readScore(), shape);
@@ -100,7 +102,7 @@ suite({
 
   'The fourth step mutes the band and nothing else': () => {
     for (const shape of SHAPES) {
-      /** @type {import('../site/js/practice.js').Practice['isMuted'] | null} */
+      /** @type {Muted | null} */
       let isMuted = null;
       runStep(3, shape, ({ practice }) => {
         ({ isMuted } = practice);
@@ -113,12 +115,36 @@ suite({
     /** @type {Set<string>} */
     const seen = new Set();
     let last = 0;
+    let kind = '';
     runStep(4, { isWide: true }, ({ practice }) => {
-      seen.add(practice.loop?.kind ?? 'song');
+      kind = practice.loop?.kind ?? 'song';
+      seen.add(kind);
       last = practice.place;
     });
-    assert.deepEqual([...seen], ['bars', 'section', 'song']);
+    assert.deepEqual([...seen], ['bars', 'song', 'section']);
+    assert.equal(kind, 'song');
     assert.ok(last > 192);
+  },
+
+  'Each step begins as if nobody had touched the app before': () => {
+    const [first, second] = [0, 1].map(() => new Screen(readScore(), { isWide: true }));
+    assert.ok(first && second);
+    first.practice.levels.drums = 0;
+    first.practice.isMuted.click = true;
+    first.practice.mark({ from: 0, to: 16 });
+    first.zoom *= 2;
+    first.isOpen = true;
+    for (const index of STEPS.keys()) {
+      for (const screen of [first, second]) {
+        new Show(screen, () => {
+          // The page would choose the step here.
+        }).go(index);
+        screen.pass(Infinity);
+      }
+      assert.deepEqual(first, second);
+      assert.equal(first.zoom, second.zoom);
+      assert.deepEqual(first.practice.resting, second.practice.resting);
+    }
   },
 
   'A touch ends the show and leaves the song as it is': () => {
@@ -129,13 +155,17 @@ suite({
       begun.push(index);
     });
     show.go(2);
-    for (let time = 0; time < 1.4; time += FRAME) {
+    for (let time = 0; time < 2.6; time += FRAME) {
       show.pass(FRAME);
       screen.pass(FRAME);
     }
+    const { place, tempo, loop } = screen.practice;
+    assert.equal(screen.held, 'tempo');
+    assert.ok(show.isRunning);
     show.stop();
-    const { place, tempo } = screen.practice;
     show.pass(FRAME);
+    assert.ok(!show.isRunning);
+    assert.deepEqual(screen.practice.loop, loop);
     assert.deepEqual(begun, [2]);
     assert.equal(screen.finger.presence, 0);
     assert.equal(screen.held, null);

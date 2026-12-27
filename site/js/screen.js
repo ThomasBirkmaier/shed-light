@@ -41,6 +41,12 @@ const SPRING = { frequency: 15.5, damping: 0.8, step: 0.004 };
 /** How long the play sign takes to come and to go, in seconds. */
 const SIGN = { comes: 0.26, goes: 0.16 };
 
+/** How large the notes are, in points for a sixteenth, on an iPhone on its side and on an upright one. */
+const ZOOMS = {
+  wide: { scale: 10.5, least: 7, widest: 17, beat: 0.3 },
+  upright: { scale: 7, least: 5, widest: 12, beat: 0.3 },
+};
+
 /** How long the other controls take to grow pale, in seconds. */
 const PALE = 0.14;
 
@@ -108,18 +114,14 @@ export class Screen {
   /**
    * Shows the start of a song.
    *
-   * @param {Song} song the song
+   * @param {Song} song what to practice
    * @param {{ isWide: boolean }} shape whether the iPhone lies on its side
    */
   constructor(song, { isWide }) {
     this.isWide = isWide;
     this.size = isWide ? { width: 956, height: 440 } : { width: 440, height: 860 };
     this.practice = new Practice(song);
-    this.#camera = new Camera(
-      isWide
-        ? { scale: 10.5, least: 7, widest: 17, beat: 0.3 }
-        : { scale: 7, least: 5, widest: 12, beat: 0.3 },
-    );
+    this.#camera = new Camera({ ...(isWide ? ZOOMS.wide : ZOOMS.upright) });
   }
 
   /**
@@ -149,6 +151,16 @@ export class Screen {
   }
 
   /**
+   * The way back to the library.
+   *
+   * @returns {Box} where its sign is
+   */
+  get back() {
+    const { x, y } = this.isWide ? this.stage : { x: 13, y: 64 };
+    return { x: x + 12, y: y + 12.5, width: 7.5, height: 15 };
+  }
+
+  /**
    * The middle of the notes.
    *
    * @returns {Point} where it is
@@ -167,6 +179,17 @@ export class Screen {
     return this.isWide
       ? { x: 56, y: 126, width: 154, height: 36 }
       : { x: 20, y: this.below + 72, width: 400, height: 42 };
+  }
+
+  /**
+   * The metronome, which opens the settings of the click.
+   *
+   * @returns {Box} where it is
+   */
+  get metronome() {
+    const { x, y, width } = this.level('click');
+    const middle = this.isWide ? { x: x + width / 2, y: 402 } : { x: 409, y: y + 22 };
+    return { x: middle.x - 8, y: middle.y - 9, width: 16, height: 18 };
   }
 
   /**
@@ -215,7 +238,7 @@ export class Screen {
    * The place of the song at a point of the notes.
    *
    * @param {number} x the distance of the point from the left
-   * @returns {number} the place
+   * @returns {number} the sixteenth there
    */
   place(x) {
     return this.view.left + (x - this.stage.x - NAMES) / this.view.scale;
@@ -236,7 +259,7 @@ export class Screen {
    * The place at a point of the song below the notes.
    *
    * @param {number} x the distance of the point from the left
-   * @returns {number} the place
+   * @returns {number} the sixteenth there
    */
   songPlace(x) {
     return clamp((x - this.song.x - SONG.edge) / this.songScale, 0, this.practice.song.end - 1);
@@ -282,6 +305,12 @@ export class Screen {
    */
   thickness(part) {
     return this.hold.part === part ? mix(4, 10, this.hold.share) : 4;
+  }
+
+  /** Brings the song and the size of the notes back to how they were at first. */
+  reset() {
+    this.practice = new Practice(this.practice.song);
+    this.zoom = (this.isWide ? ZOOMS.wide : ZOOMS.upright).scale;
   }
 
   /**

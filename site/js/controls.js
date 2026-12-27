@@ -13,6 +13,12 @@ import { LEVEL_NAME } from './screen.js';
 /** @typedef {import('./screen.js').Point} Point */
 /** @typedef {import('./screen.js').Screen} Screen */
 
+/**
+ * The name of a level: whose it is, where it stands and how it looks.
+ *
+ * @typedef {Point & { part: Part, size: number, opacity?: number, align?: CanvasTextAlign }} LevelName
+ */
+
 /** The large number in the panel, and how small it is beside the camera. */
 const NUMBER = { size: 50, weight: 500, spacing: -2.3, small: 0.44 };
 
@@ -52,7 +58,7 @@ function reading({ hold, practice }) {
  * @param {Pen} pen draws
  * @param {Screen} screen what is on the screen
  * @param {Part} part the part of the sound
- * @returns {string} the color
+ * @returns {string} what CSS calls it
  */
 function levelColor({ colors }, { practice }, part) {
   return practice.isMuted[part] ? colors.red : colors.ink;
@@ -95,7 +101,7 @@ function drawFlatLevel(pen, screen, part) {
   const height = screen.thickness(part);
   const width = Math.max(height, length * screen.practice.levels[part]);
   const opacity = strength * (screen.practice.isMuted[part] ? 0.5 : 1);
-  drawLevelName(pen, screen, part, { x, y: y + 17, size: 14 });
+  drawLevelName(pen, screen, { part, x, y: y + 17, size: 14 });
   pen.box({ x, y: y + 32.5, width: length, height: 1 }, pen.colors.faint, strength);
   pen.pill(
     { x, y: y + 33 - height / 2, width, height, radius: height / 2 },
@@ -109,11 +115,9 @@ function drawFlatLevel(pen, screen, part) {
  *
  * @param {Pen} pen draws
  * @param {Screen} screen what is on the screen
- * @param {Part} part the part of the sound
- * @param {Point & { size: number, opacity?: number, align?: CanvasTextAlign }} place where the name
- *   stands, and how large
+ * @param {LevelName} name which one, and how
  */
-function drawLevelName(pen, screen, part, { x, y, size, opacity = 1, align = 'left' }) {
+function drawLevelName(pen, screen, { part, x, y, size, opacity = 1, align = 'left' }) {
   const isMuted = screen.practice.isMuted[part];
   const name = `${part.charAt(0).toUpperCase()}${part.slice(1)}`;
   pen.write(
@@ -157,8 +161,7 @@ function drawTempoBar(pen, screen, opacity) {
  *
  * @param {Pen} pen draws
  * @param {Screen} screen what is on the screen
- * @param {Point & { size: number, opacity: number, side: 'left' | 'right' }} place where it stands,
- *   and with which side
+ * @param {Point & { size: number, opacity: number, side: 'left' | 'right' }} place one end of it
  */
 function drawOriginal(pen, { practice, hold }, { x, y, size, opacity, side }) {
   const { colors } = pen;
@@ -188,9 +191,11 @@ function drawOriginal(pen, { practice, hold }, { x, y, size, opacity, side }) {
  *
  * @param {Pen} pen draws
  * @param {Screen} screen what is on the screen
- * @param {Point & { opacity: number }} place its middle, and how much of it shows
+ * @param {number} opacity how much of it shows, from 0 to 1
  */
-function drawMetronome(pen, { hold }, { x, y, opacity }) {
+function drawMetronome(pen, { hold, metronome }, opacity) {
+  const x = metronome.x + metronome.width / 2;
+  const y = metronome.y + metronome.height / 2;
   pen.ways(
     [
       [
@@ -260,16 +265,10 @@ function drawPanel(pen, screen, opacity) {
   for (const part of PARTS) {
     const { x: left, y: top, width: space, height } = screen.level(part);
     const x = left + space / 2;
-    drawLevelName(pen, screen, part, {
-      x,
-      y: top + height - 7,
-      size: 12.5,
-      opacity,
-      align: 'center',
-    });
+    const y = top + height - 7;
+    drawLevelName(pen, screen, { part, x, y, size: 12.5, opacity, align: 'center' });
   }
-  const click = screen.level('click');
-  drawMetronome(pen, screen, { x: click.x + click.width / 2, y: 402, opacity });
+  drawMetronome(pen, screen, opacity);
   // The handle at the edge.
   pen.pill({ x: 222, y: 198, width: 4, height: 44, radius: 2 }, '#FFFFFF', 0.4 * opacity);
 }
@@ -340,5 +339,5 @@ export function drawBelow(pen, screen) {
   for (const part of PARTS) {
     drawFlatLevel(pen, screen, part);
   }
-  drawMetronome(pen, screen, { x: 409, y: screen.level('click').y + 22, opacity: 1 });
+  drawMetronome(pen, screen, 1);
 }

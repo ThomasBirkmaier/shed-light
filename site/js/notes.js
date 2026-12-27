@@ -7,6 +7,7 @@ import { Sheet } from './sheet.js';
 /** @typedef {import('./pen.js').Pen} Pen */
 /** @typedef {import('./practice.js').Range} Range */
 /** @typedef {import('./practice.js').Song} Song */
+/** @typedef {import('./screen.js').Box} Box */
 /** @typedef {import('./screen.js').Screen} Screen */
 /** @typedef {import('./sheet.js').Mark} Mark */
 
@@ -16,7 +17,7 @@ import { Sheet } from './sheet.js';
  * @typedef {object} Stage
  * @property {number} scale points for a sixteenth
  * @property {Mark[]} ground the bars and the fills behind the hits
- * @property {Mark[]} hits the hits
+ * @property {Mark[]} hits what the drummer plays
  * @property {Mark[]} names the names of the lines
  * @property {[from: number, to: number, marks: Mark[]][]} sounds the hits while they sound
  */
@@ -28,26 +29,39 @@ import { Sheet } from './sheet.js';
  * @property {number} scale points for a sixteenth
  * @property {Mark[]} ground the bars and the fills behind the hits
  * @property {Mark[]} loopGround the same in what repeats
- * @property {Mark[]} hits the hits
+ * @property {Mark[]} hits what the drummer plays
  */
 
 /**
- * The song as the app drew it.
+ * What the app drew: each picture at the smallest and at the largest size.
  *
- * @typedef {Song & {
- *   tints: [light: string, dark: string][],
- *   wide: Stage[],
- *   tall: Stage[],
- *   miniWide: Line[],
- *   miniTall: Line[]
- * }} Score
+ * @typedef {object} Pictures
+ * @property {[light: string, dark: string][]} tints the colors, by their number in the marks
+ * @property {Stage[]} wide the notes on an iPhone on its side
+ * @property {Stage[]} tall the notes on an upright iPhone
+ * @property {Line[]} miniWide the whole song on an iPhone on its side
+ * @property {Line[]} miniTall the whole song on an upright iPhone
  */
+
+/** @typedef {Song & Pictures} Score The song as the app drew it. */
 
 /** The strong line of what repeats stands this far below the edge of the notes. */
 const LINE = 9;
 
 /** The same in the song below them. */
 const SONG_LINE = 8;
+
+/** How much higher the line lies there for marked bars that are a part of the section. */
+const LIFT = 5.5;
+
+/** How much of the line shows for bars that wait until a section no longer repeats. */
+const WAITING = 0.6;
+
+/** How much of the line shows for bars that only a touch brings back. */
+const RESTING = 0.3;
+
+/** How much of that line stays at the edge while its bars are out of view, in points. */
+const STUB = 12;
 
 /** How much of the hits shows once they are played. */
 const PLAYED = 0.38;
@@ -67,10 +81,11 @@ export function isScore(value) {
 /**
  * Joins the marks at both ends of the zoom.
  *
- * @template {{ scale: number }} T
+ * @template {{ scale: number }} T a drawing with its size
  * @param {readonly T[]} ends the smallest drawing, then the largest
  * @param {(end: T) => Mark[]} marks takes the marks from a drawing
  * @returns {Sheet} what can be drawn between both
+ * @throws {Error} if there is no drawing
  */
 function join(ends, marks) {
   const [far, near] = ends.map((end) => ({ scale: end.scale, marks: marks(end) }));
@@ -78,6 +93,25 @@ function join(ends, marks) {
     throw new Error('The song has no notes');
   }
   return new Sheet(far, near);
+}
+
+/**
+ * Draws the lines over the song: a strong one over what repeats, pale ones over what rests.
+ *
+ * @param {Pen} pen draws
+ * @param {Screen} screen what is on the screen
+ */
+function drawLoops(pen, { song, songScale: scale, practice }) {
+  const { loop, resting } = practice;
+  const left = song.x + SONG.edge;
+  const y = song.y + SONG_LINE;
+  for (const { from, to, isLifted, isWaiting } of resting) {
+    const line = { from: left + from * scale, to: left + to * scale, y: isLifted ? y - LIFT : y };
+    pen.mark(line, isWaiting ? WAITING : RESTING);
+  }
+  if (loop) {
+    pen.mark({ from: left + loop.from * scale, to: left + loop.to * scale, y }, 1);
+  }
 }
 
 /** The notes of a song, ready to be drawn on a screen. */
@@ -160,11 +194,12 @@ export class Notes {
     const { loop } = practice;
     const height = screen.isWide ? 85 : 99;
     const start = { x: song.x + SONG.edge, y: song.y + SONG.top };
+
     /**
      * The picture of a part of the song.
      *
-     * @param {Range} part the part
-     * @returns {import('./screen.js').Box} where it is
+     * @param {Range} part where it begins and ends in the song
+     * @returns {Box} where it is
      */
     function place({ from, to }) {
       return { x: start.x + from * scale, y: start.y, width: (to - from) * scale, height };
@@ -185,10 +220,7 @@ export class Notes {
     for (const [from] of practice.song.sections.slice(1)) {
       pen.box({ x: start.x + from * scale - 1, y: start.y, width: 2, height }, colors.ground);
     }
-    if (loop) {
-      const from = start.x + loop.from * scale;
-      pen.mark({ from, to: start.x + loop.to * scale, y: song.y + SONG_LINE });
-    }
+    drawLoops(pen, screen);
     const bottom = start.y + height;
     pen.stick({ x: start.x + practice.place * scale, top: song.y, bottom: bottom + 4 });
     drawSectionNames(pen, screen, bottom + 17);
@@ -257,9 +289,20 @@ function drawLoop(pen, screen) {
     pen.box({ x: to + 1, y: line, width: x + width + 4 - to, height }, colors.ground, pale);
   }
   pen.box({ x: x + 48, y: line - 0.5, width, height: 1 }, colors.hairline);
-  if (practice.resting && !marking) {
-    const { from, to } = practice.resting;
-    pen.mark({ from: screen.x(from), to: screen.x(to), y: line }, 0.3);
+  if (!marking) {
+    const start = x + 48;
+    const end = x + width + (screen.isWide ? 4 : 0);
+    for (const { from, to, isWaiting, isLifted } of practice.resting) {
+      // A short piece stays at the edge if the bars are out of view.
+      pen.mark(
+        {
+          from: Math.max(start, Math.min(screen.x(from), end - STUB)),
+          to: Math.min(end, Math.max(screen.x(to), start + STUB)),
+          y: line - (isLifted ? 7 : 0),
+        },
+        isWaiting ? WAITING : RESTING,
+      );
+    }
   }
   if (loop) {
     pen.mark({ from: screen.x(loop.from), to: screen.x(loop.to), y: line });

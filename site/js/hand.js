@@ -57,6 +57,17 @@ function isOn({ x, y, width, height }, point) {
 }
 
 /**
+ * The level under a finger.
+ *
+ * @param {Screen} screen what is on the screen
+ * @param {Point} point the finger
+ * @returns {Part | undefined} the part of the sound, or nothing
+ */
+function levelAt(screen, point) {
+  return PARTS.find((part) => isOn(screen.level(part), point));
+}
+
+/**
  * Pulls out the panel behind the camera, or pushes it back.
  *
  * @param {Screen} screen what is on the screen
@@ -139,8 +150,11 @@ function holdTempo(screen, start) {
  * @returns {Grip} what the finger does
  */
 function holdControl(screen, start) {
-  const part = PARTS.find((name) => isOn(screen.level(name), start));
-  return part === undefined ? holdTempo(screen, start) : holdLevel(screen, start, part);
+  const part = levelAt(screen, start);
+  if (part !== undefined) {
+    return holdLevel(screen, start, part);
+  }
+  return isOn(screen.metronome, start) ? holdSign() : holdTempo(screen, start);
 }
 
 /**
@@ -179,11 +193,24 @@ function holdBars(screen, start) {
     end: (hasMoved) => {
       const bars = screen.marking;
       screen.marking = null;
-      if (hasMoved && bars) {
-        practice.repeat({ ...bars, kind: 'bars' });
-      } else {
-        practice.touchBars();
+      if (bars) {
+        practice.mark(bars);
+      } else if (!hasMoved) {
+        practice.touchBars(screen.place(start.x));
       }
+    },
+  };
+}
+
+/**
+ * Touches a sign that leads to another page of the app. The phone here has only this one.
+ *
+ * @returns {Grip} what the finger does
+ */
+function holdSign() {
+  return {
+    end: () => {
+      // It would leave the page that is on the screen.
     },
   };
 }
@@ -210,85 +237,138 @@ export class Hand {
   /** @type {() => Screen} */
   #screen;
 
-  /** @type {Grip | null} */
+  /** @type {() => void} */
+  #begin;
+
+  /**
+   * The finger on the phone, with its first touch.
+   *
+   * @type {{ id: number, start: Point, isTouch: boolean } | null}
+   */
+  #finger = null;
+
+  /**
+   * What the finger does, once it is no scroll of the page.
+   *
+   * @type {Grip | null}
+   */
   #grip = null;
-
-  /** @type {Point} */
-  #start = { x: 0, y: 0 };
-
-  #hasMoved = false;
 
   #lastTap = -Infinity;
 
   /**
    * Takes the canvas on which the app is drawn.
    *
-   * @param {HTMLCanvasElement} canvas the canvas
+   * @param {HTMLCanvasElement} canvas where the fingers are
    * @param {() => Screen} screen gives what is on the screen
+   * @param {() => void} begin is called when a finger begins to do something
    */
-  constructor(canvas, screen) {
+  constructor(canvas, screen, begin) {
     this.#canvas = canvas;
     this.#screen = screen;
+    this.#begin = begin;
   }
 
-  /**
-   * Listens for touches.
-   *
-   * @param {() => void} begin is called with every touch
-   */
-  listen(begin) {
+  /** Listens for touches. */
+  listen() {
     const canvas = this.#canvas;
     canvas.addEventListener('pointerdown', (event) => {
       if (event.isPrimary && event.button === 0) {
-        begin();
         canvas.setPointerCapture(event.pointerId);
-        this.#start = this.#point(event);
-        this.#hasMoved = false;
-        this.#grip = this.#hold(this.#start);
+        const isTouch = event.pointerType === 'touch';
+        this.#finger = { id: event.pointerId, start: this.#point(event), isTouch };
       }
     });
     canvas.addEventListener('pointermove', (event) => {
-      this.#move(this.#point(event));
+      if (event.pointerId === this.#finger?.id) {
+        this.#move(this.#finger, this.#point(event));
+      }
     });
-    canvas.addEventListener('pointerup', () => {
-      this.#leave();
+    canvas.addEventListener('pointerup', (event) => {
+      if (event.pointerId === this.#finger?.id) {
+        this.#leave(this.#finger);
+      }
     });
-    canvas.addEventListener('pointercancel', () => {
+    canvas.addEventListener('pointercancel', (event) => {
       // The browser took the finger, for example to scroll the page: that was no tap.
-      this.#hasMoved = true;
-      this.#leave();
+      if (event.pointerId === this.#finger?.id) {
+        this.#finger = null;
+        this.#grip?.end(true);
+        this.#grip = null;
+      }
     });
+    canvas.addEventListener(
+      'touchstart',
+      (event) => {
+        const [touch] = event.touches;
+        if (touch && this.#isOnTallLevel(this.#point(touch))) {
+          event.preventDefault();
+        }
+      },
+      { passive: false },
+    );
   }
 
   /**
-   * Where an event is on the screen of the app.
+   * Whether a finger is on a level that goes up and down, where it must not scroll the page.
    *
-   * @param {PointerEvent} event the event
-   * @returns {Point} the point
+   * @param {Point} point the finger
+   * @returns {boolean} true if it is on one
+   */
+  #isOnTallLevel(point) {
+    const screen = this.#screen();
+    return screen.isWide && screen.isOpen && levelAt(screen, point) !== undefined;
+  }
+
+  /**
+   * Where a finger is on the screen of the app.
+   *
+   * @param {{ clientX: number, clientY: number }} finger the finger on the page
+   * @returns {Point} its place, in the points of the iPhone
    */
   #point({ clientX, clientY }) {
     const box = this.#canvas.getBoundingClientRect();
-    const scale = this.#screen().size.width / box.width;
-    return { x: (clientX - box.left) * scale, y: (clientY - box.top) * scale };
+    const { width, height } = this.#screen().size;
+    return {
+      x: ((clientX - box.left) * width) / box.width,
+      y: ((clientY - box.top) * height) / box.height,
+    };
   }
 
   /**
-   * Moves the finger.
+   * Moves the finger. One that goes up or down may be about to scroll the page, so it does nothing
+   * before it has gone to the side as well.
    *
+   * @param {{ start: Point, isTouch: boolean }} finger its first touch
    * @param {Point} point where it is now
    */
-  #move(point) {
-    const { x, y } = this.#start;
-    this.#hasMoved ||= Math.hypot(point.x - x, point.y - y) > TAP;
-    if (this.#hasMoved) {
-      this.#grip?.move?.(point);
+  #move({ start, isTouch }, point) {
+    if (this.#grip === null) {
+      const isSide = isTouch && !this.#isOnTallLevel(start);
+      const way = Math.hypot(point.x - start.x, isSide ? 0 : point.y - start.y);
+      if (way <= TAP) {
+        return;
+      }
+      this.#begin();
+      this.#grip = this.#hold(start);
     }
+    this.#grip.move?.(point);
   }
 
-  /** Takes the finger away. */
-  #leave() {
-    this.#grip?.end(this.#hasMoved);
+  /**
+   * Takes the finger away. Without a move, it was a tap.
+   *
+   * @param {{ start: Point }} finger its first touch
+   */
+  #leave({ start }) {
+    if (this.#grip === null) {
+      this.#begin();
+      this.#hold(start).end(false);
+    } else {
+      this.#grip.end(true);
+    }
     this.#grip = null;
+    this.#finger = null;
   }
 
   /**
@@ -310,7 +390,13 @@ export class Hand {
     if (start.y > song.y) {
       return holdSong(screen, start);
     }
-    return start.y < stage.y + 32 ? holdBars(screen, start) : this.#holdNotes(screen, start);
+    if (isOn(screen.back, start) || (!screen.isWide && start.y < stage.y)) {
+      return holdSign();
+    }
+    if (start.y < stage.y + 32) {
+      return holdBars(screen, start);
+    }
+    return this.#holdNotes(screen, start);
   }
 
   /**

@@ -18,19 +18,18 @@ const UNKNOWN = '#808080';
 /** No label is wider than this, in points. */
 const LABEL_WIDTH = 120;
 
-/**
- * One mark: its kind, its tint, its opacity, then its numbers. A label ends with its text.
- *
- * @typedef {[number, number, number, ...number[]]
- *   | [8, number, number, number, number, number, number, string]} Mark
- */
+/** @typedef {[number, number, number, ...number[]]} Shape Its kind, tint and opacity, then its numbers. */
+
+/** @typedef {[8, number, number, number, number, number, number, string]} Label The same with its text. */
+
+/** @typedef {Shape | Label} Mark One mark. */
 
 /**
  * The marks at one end of the zoom.
  *
  * @typedef {object} Drawing
  * @property {number} scale points for a sixteenth
- * @property {readonly Mark[]} marks the marks
+ * @property {readonly Mark[]} marks what the app drew
  */
 
 /**
@@ -53,7 +52,7 @@ const LABEL_WIDTH = 120;
 /**
  * A number of a mark.
  *
- * @param {Mark} mark the mark
+ * @param {Mark} mark what the app drew
  * @param {number} index where the number stands
  * @returns {number} the number, or 0 where there is none
  */
@@ -65,7 +64,7 @@ function number(mark, index) {
 /**
  * Where a mark begins and ends.
  *
- * @param {Mark} mark the mark
+ * @param {Mark} mark what the app drew
  * @returns {[from: number, to: number]} in points from the start of the song
  */
 function reach(mark) {
@@ -121,7 +120,7 @@ function traceEllipse(context, at) {
  *
  * @param {CanvasRenderingContext2D} context where to draw
  * @param {Numbers} at the numbers of the mark
- * @param {Mark} mark the mark
+ * @param {Mark} mark what the app drew
  */
 function traceWay(context, at, mark) {
   const [kind] = mark;
@@ -145,7 +144,7 @@ function traceWay(context, at, mark) {
  *
  * @param {CanvasRenderingContext2D} context where to draw, with its color and opacity set
  * @param {Numbers} at the numbers of the mark
- * @param {Mark} mark the mark
+ * @param {Mark} mark what the app drew
  */
 function drawMark(context, at, mark) {
   const [kind] = mark;
@@ -227,7 +226,7 @@ export class Sheet {
    *
    * @param {number} index the place of the mark
    * @param {number} share where the zoom lies between both ends, from 0 to 1
-   * @param {{ left: number, right: number }} part the part
+   * @param {{ left: number, right: number }} part its edges, in points
    * @returns {boolean} true if any of the mark is in it
    */
   #isInView(index, share, { left, right }) {

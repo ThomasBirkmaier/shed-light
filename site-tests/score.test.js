@@ -1,17 +1,17 @@
 /** The file with the song: the page can only draw it if both ends of the zoom fit together. */
 
-import assert from 'node:assert/strict';
 import { isScore } from '../site/js/notes.js';
 import { readScore } from './score.js';
-import { suite } from './suite.js';
+import { assert, suite } from './suite.js';
 
 /** @typedef {import('../site/js/notes.js').Stage['sounds'][number]} Sound */
+/** @typedef {import('../site/js/sheet.js').Mark} Mark */
 
 /**
  * Checks that two drawings hold the same marks, only of another size.
  *
- * @param {readonly import('../site/js/sheet.js').Mark[]} far the marks at one end of the zoom
- * @param {readonly import('../site/js/sheet.js').Mark[]} near the marks at the other end
+ * @param {readonly Mark[]} far the marks at one end of the zoom
+ * @param {readonly Mark[]} near the marks at the other end
  */
 function assertPairs(far, near) {
   assert.equal(far.length, near.length);

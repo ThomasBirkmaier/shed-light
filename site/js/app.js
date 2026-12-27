@@ -40,16 +40,16 @@ function drawSongGround(pen, { song, size, isWide }) {
  * @param {Pen} pen draws
  * @param {Screen} screen what is on the screen
  */
-function drawBack(pen, { stage, isWide }) {
+function drawBack(pen, { back, isWide }) {
   const { colors } = pen;
-  const x = isWide ? stage.x + 12 : 25;
-  const y = isWide ? stage.y + 20 : 84;
+  const { x, width, height } = back;
+  const y = back.y + height / 2;
   pen.ways(
     [
       [
-        [x + 7.5, y - 7.5],
+        [x + width, back.y],
         [x, y],
-        [x + 7.5, y + 7.5],
+        [x + width, back.y + height],
       ],
     ],
     { color: colors.ink, width: 1.7 },

@@ -30,10 +30,11 @@ const isStill = matchMedia('(prefers-reduced-motion: reduce)');
 /**
  * Finds a part of the page.
  *
- * @template {Element} T
+ * @template {Element} T the kind of the part
  * @param {string} id its name
  * @param {new () => T} kind what it is
  * @returns {T} the part
+ * @throws {TypeError} if the page has no such part
  */
 function find(id, kind) {
   const element = document.getElementById(id);
@@ -88,20 +89,27 @@ class Phone {
     this.#show = this.#makeShow();
   }
 
-  /** Shows the first step and listens to the visitor. */
+  /** Shows the step that the visitor chose, or else the first one, and listens to the visitor. */
   start() {
     const { canvas } = this.#context;
-    this.#go(0);
+    this.#go(this.#steps.findIndex(({ checked }) => checked));
     this.#fit();
     this.#setPaused(this.#isPaused);
-    new Hand(canvas, () => this.#screen).listen(() => {
-      this.#show.stop();
-      if (this.#isPaused) {
-        this.#setPaused(false);
-      }
-    });
+    new Hand(
+      canvas,
+      () => this.#screen,
+      () => {
+        this.#show.stop();
+        if (this.#isPaused) {
+          // What stands still plays with a tap, whatever the show did there.
+          this.#screen.practice.isPlaying = false;
+          this.#setPaused(false);
+        }
+      },
+    ).listen();
     for (const [index, input] of this.#steps.entries()) {
-      input.addEventListener('change', () => {
+      // The arrow keys click as well, and so does the step that is chosen already: it begins again.
+      input.addEventListener('click', () => {
         this.#go(index);
       });
     }
@@ -120,6 +128,7 @@ class Phone {
     new ResizeObserver(() => {
       this.#fit();
     }).observe(canvas);
+    this.#watchSharpness();
     new IntersectionObserver((entries) => {
       this.#isSeen = entries.some(({ isIntersecting }) => isIntersecting);
       this.#run();
@@ -129,7 +138,7 @@ class Phone {
   /**
    * Makes a show that also chooses its step on the page.
    *
-   * @returns {Show} the show
+   * @returns {Show} the show, which `go` begins
    */
   #makeShow() {
     return new Show(this.#screen, (index) => {
@@ -140,14 +149,34 @@ class Phone {
     });
   }
 
-  /** Lays the iPhone on its side or stands it up, as the window has room. */
+  /** Draws anew when the window comes to a display with more or fewer pixels for each point. */
+  #watchSharpness() {
+    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener(
+      'change',
+      () => {
+        this.#fit();
+        this.#watchSharpness();
+      },
+      { once: true },
+    );
+  }
+
+  /**
+   * Lays the iPhone on its side or stands it up, as the window has room. What a visitor set stays.
+   */
   #turn() {
-    const { index } = this.#show;
+    const { index, isRunning } = this.#show;
+    const { practice } = this.#screen;
     const shape = { isWide: !isNarrow.matches };
     this.#app = new App(this.#context, this.#score, shape);
     this.#screen = new Screen(this.#score, shape);
     this.#show = this.#makeShow();
-    this.#go(index);
+    if (isRunning) {
+      this.#go(index);
+    } else {
+      this.#screen.practice = practice;
+      this.#draw(Infinity);
+    }
     this.#fit();
   }
 
@@ -229,9 +258,9 @@ class Phone {
 async function begin() {
   const canvas = find('screen', HTMLCanvasElement);
   const context = canvas.getContext('2d');
-  const response = await fetch('data/song.json');
+  const response = await fetch('data/song.json').catch(() => null);
   /** @type {unknown} */
-  const score = response.ok ? await response.json() : null;
+  const score = response?.ok === true ? await response.json() : null;
   if (context !== null && isScore(score)) {
     canvas.hidden = false;
     find('picture', HTMLPictureElement).hidden = true;

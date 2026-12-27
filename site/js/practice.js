@@ -3,7 +3,10 @@
  * song are counted in sixteenths. Nothing here draws or knows a finger.
  */
 
+import { Loops } from './loops.js';
 import { clamp } from './numbers.js';
+
+/** @typedef {import('./loops.js').Resting} Resting */
 
 /**
  * A part of the song.
@@ -80,20 +83,6 @@ export class Practice {
   speed = 1;
 
   /**
-   * What repeats.
-   *
-   * @type {Loop | null}
-   */
-  loop = null;
-
-  /**
-   * Marked bars that do not repeat right now.
-   *
-   * @type {Loop | null}
-   */
-  resting = null;
-
-  /**
    * How loud each part is, from 0 to 1.
    *
    * @type {Record<Part, number>}
@@ -107,13 +96,34 @@ export class Practice {
    */
   isMuted = { song: false, drums: false, click: false };
 
+  /** What can repeat. */
+  #loops = new Loops();
+
   /**
    * Begins at the start of a song.
    *
-   * @param {Song} song the song
+   * @param {Song} song what to practice
    */
   constructor(song) {
     this.song = song;
+  }
+
+  /**
+   * What repeats.
+   *
+   * @returns {Loop | null} its place, or nothing while the whole song plays
+   */
+  get loop() {
+    return this.#loops.now;
+  }
+
+  /**
+   * What a touch can bring back.
+   *
+   * @returns {Resting[]} the parts of the song that rest
+   */
+  get resting() {
+    return this.#loops.resting;
   }
 
   /**
@@ -133,7 +143,7 @@ export class Practice {
    * The section at a place.
    *
    * @param {number} place a place in the song
-   * @returns {Song['sections'][number]} the section
+   * @returns {Song['sections'][number]} its first place, the first one after it, and its name
    */
   section(place) {
     const { sections } = this.song;
@@ -141,50 +151,53 @@ export class Practice {
   }
 
   /**
-   * The bar at a place.
+   * The bar at a place. Outside of the song, it is the nearest one.
    *
    * @param {number} place a place in the song
-   * @returns {Song['bars'][number]} the bar
+   * @returns {Song['bars'][number]} its places, its number in the section and its beats
    */
   bar(place) {
     const { bars } = this.song;
-    return bars.find(([from, to]) => place >= from && place < to) ?? bars[0] ?? [0, 0, 0, 0];
+    return bars.find(([, to]) => place < to) ?? bars.at(-1) ?? [0, 0, 0, 0];
   }
 
   /**
-   * Repeats bars or a section from their start, or goes on with the song. Marked bars that end this
-   * way are kept.
+   * Marks bars, which then repeat. Without music, they wait at their start.
    *
-   * @param {Loop | null} loop what to repeat
+   * @param {Range} bars where they begin and end
    */
-  repeat(loop) {
-    if (this.loop?.kind === 'bars') {
-      this.resting = this.loop;
+  mark(bars) {
+    this.#loops.mark(bars);
+    if (this.isPlaying) {
+      this.#follow();
+    } else {
+      this.place = bars.from;
     }
-    this.loop = loop;
-    if (loop === null) {
-      return;
-    }
-    if (loop.kind === 'bars') {
-      this.resting = null;
-    }
-    this.place = loop.from;
-  }
-
-  /** Turns the marked bars off, or on again. */
-  touchBars() {
-    this.repeat(this.loop?.kind === 'bars' ? null : this.resting);
   }
 
   /**
-   * Repeats the section at a place, or goes on with the song if it repeats already.
+   * Lets go of what repeats or brings it back. Without anything to bring back, the song goes on at
+   * the bar of the place.
+   *
+   * @param {number} place a place in the song
+   */
+  touchBars(place) {
+    if (this.#loops.toggle(place)) {
+      this.#follow();
+    } else {
+      [this.place] = this.bar(place);
+    }
+  }
+
+  /**
+   * Repeats the section at a place, or lets go of it if it repeats already.
    *
    * @param {number} place a place in the song
    */
   touchSection(place) {
     const [from, to] = this.section(place);
-    const isOn = this.loop?.kind === 'section' && this.loop.from === from;
-    this.repeat(isOn ? null : { from, to, kind: 'section' });
+    this.#loops.touchSection({ from, to });
+    this.#follow();
   }
 
   /** Plays from the start of what repeats, or from the start of the song. */
@@ -206,6 +219,14 @@ export class Practice {
     const { from, to } = this.loop ?? { from: 0, to: this.song.end };
     if (this.place >= to) {
       this.place = from + ((this.place - to) % (to - from));
+    }
+  }
+
+  /** Goes to the start of what repeats, unless the music is in it already. */
+  #follow() {
+    const { loop } = this;
+    if (loop && (this.place < loop.from || this.place >= loop.to)) {
+      this.place = loop.from;
     }
   }
 }

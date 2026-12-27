@@ -5,7 +5,6 @@
 
 import { mix } from './numbers.js';
 
-/** @typedef {import('./practice.js').Loop} Loop */
 /** @typedef {import('./screen.js').Point} Point */
 /** @typedef {import('./screen.js').Screen} Screen */
 /** @typedef {Generator<undefined, void, number>} Act Goes on with each call, which gives the seconds that went by. */
@@ -30,15 +29,14 @@ import { mix } from './numbers.js';
  * @property {() => void} [end] is called before the finger leaves
  */
 
-/**
- * The fill, with the bar before it.
- *
- * @type {Loop}
- */
-const FILL = { from: 160, to: 192, kind: 'bars' };
+/** The fill, with the bar before it. */
+const FILL = { from: 160, to: 192 };
 
-/** The section around it: a place in it, and its end. */
-const VERSE = { middle: 118, to: 192 };
+/** A place in the middle of the verse, which ends with the fill. */
+const VERSE = 118;
+
+/** How far below the upper edge of the notes a finger marks bars, in points. */
+const ABOVE = 18;
 
 /** The tempo at which the fill is practiced. */
 const SLOW = 80;
@@ -64,8 +62,8 @@ function ease(share) {
  *
  * @param {number} seconds how much
  * @param {(share: number) => void} [act] is called on the way, with how much of the time is over
- * @yields {undefined} after each picture
  * @returns {Act} the rest of the time
+ * @yields {undefined} after each picture
  */
 function* during(seconds, act) {
   let elapsed = 0;
@@ -81,8 +79,8 @@ function* during(seconds, act) {
  *
  * @param {Screen} screen what is on the screen
  * @param {() => Point} where the place
- * @yields {undefined} after each picture
  * @returns {Act} the rest of it
+ * @yields {undefined} after each picture
  */
 function* press({ finger }, where) {
   yield* during(TOUCH.appear, (share) => {
@@ -98,8 +96,8 @@ function* press({ finger }, where) {
  * Takes the finger away.
  *
  * @param {Screen} screen what is on the screen
- * @yields {undefined} after each picture
  * @returns {Act} the rest of it
+ * @yields {undefined} after each picture
  */
 function* leave({ finger }) {
   yield* during(TOUCH.leave, (share) => {
@@ -114,8 +112,8 @@ function* leave({ finger }) {
  * @param {Screen} screen what is on the screen
  * @param {() => Point} where the place
  * @param {() => void} act does what the tap does
- * @yields {undefined} after each picture
  * @returns {Act} the rest of it
+ * @yields {undefined} after each picture
  */
 function* tap(screen, where, act) {
   yield* press(screen, where);
@@ -127,9 +125,9 @@ function* tap(screen, where, act) {
  * Lets the finger draw from one point to another.
  *
  * @param {Screen} screen what is on the screen
- * @param {Way} way the way
- * @yields {undefined} after each picture
+ * @param {Way} way from where to where, and what happens on it
  * @returns {Act} the rest of it
+ * @yields {undefined} after each picture
  */
 function* pull(screen, { from, to, seconds, act, end }) {
   yield* press(screen, from);
@@ -150,8 +148,8 @@ function* pull(screen, { from, to, seconds, act, end }) {
  *
  * @param {Screen} screen what is on the screen
  * @param {boolean} isOpen whether to open it
- * @yields {undefined} after each picture
  * @returns {Act} the rest of it
+ * @yields {undefined} after each picture
  */
 function* turnPanel(screen, isOpen) {
   if (!screen.isWide) {
@@ -176,7 +174,7 @@ function* turnPanel(screen, isOpen) {
  *
  * @param {Screen} screen what is on the screen
  * @param {boolean} isPlaying whether the song plays afterwards
- * @returns {Act} the tap
+ * @returns {Act} what the finger does
  */
 function tapNotes(screen, isPlaying) {
   return tap(
@@ -189,14 +187,19 @@ function tapNotes(screen, isPlaying) {
 }
 
 /**
- * Taps the verse below the notes.
+ * Taps the verse below the notes, which then repeats or goes on.
  *
  * @param {Screen} screen what is on the screen
- * @param {() => void} act does what the tap does
- * @returns {Act} the tap
+ * @returns {Act} what the finger does
  */
-function tapVerse(screen, act) {
-  return tap(screen, () => screen.songPoint(VERSE.middle), act);
+function tapVerse(screen) {
+  return tap(
+    screen,
+    () => screen.songPoint(VERSE),
+    () => {
+      screen.practice.touchSection(VERSE);
+    },
+  );
 }
 
 /**
@@ -212,28 +215,25 @@ function release(screen) {
 }
 
 /**
- * Brings the song back to how it was: the original tempo, and every part to be heard.
+ * Brings the app back to how it was, whatever a visitor or the step before changed.
  *
  * @param {Screen} screen what is on the screen
  */
 function reset(screen) {
   release(screen);
   screen.isOpen = false;
-  screen.practice.speed = 1;
-  screen.practice.isMuted = { song: false, drums: false, click: false };
+  screen.reset();
 }
 
 /**
- * Begins at a place, with nothing that repeats.
+ * Begins at a place.
  *
  * @param {Screen} screen what is on the screen
- * @param {number} place the place
+ * @param {number} place a place in the song
  */
 function beginAt(screen, place) {
   reset(screen);
-  screen.practice.loop = null;
   screen.practice.place = place;
-  screen.practice.isPlaying = false;
 }
 
 /**
@@ -243,7 +243,7 @@ function beginAt(screen, place) {
  */
 function beginFill(screen) {
   reset(screen);
-  screen.practice.repeat(FILL);
+  screen.practice.mark(FILL);
   screen.practice.isPlaying = true;
 }
 
@@ -283,7 +283,7 @@ const MARK = {
         practice.place = mix(place, BEFORE, share);
       },
     });
-    const above = stage.y + 18;
+    const above = stage.y + ABOVE;
     yield* pull(screen, {
       from: () => ({ x: screen.x(FILL.to) - 5, y: above }),
       to: () => ({ x: screen.x(FILL.from) + 5, y: above }),
@@ -294,7 +294,7 @@ const MARK = {
       },
       end: () => {
         screen.marking = null;
-        practice.repeat(FILL);
+        practice.mark(FILL);
       },
     });
     yield* during(0.3);
@@ -363,20 +363,29 @@ const MUTE = {
 
 /** @type {Step} */
 const RETURN = {
-  still: 3.4,
+  still: 5.5,
   begin: beginFill,
   *run(screen) {
     const { practice } = screen;
-    yield* during(1.2);
-    yield* tapVerse(screen, () => {
-      practice.touchSection(VERSE.middle);
-    });
-    while (practice.place < VERSE.to - 4) {
+    yield* during(0.6);
+    // While the bars are on, the song would come back to them after the verse.
+    yield* tap(
+      screen,
+      () => ({ x: screen.x((FILL.from + FILL.to) / 2), y: screen.stage.y + ABOVE }),
+      () => {
+        practice.touchBars(FILL.from);
+      },
+    );
+    yield* during(0.4);
+    yield* tapVerse(screen);
+    // The verse goes on where the music is, so its first round is a short one.
+    while (practice.place >= FILL.from) {
       yield;
     }
-    yield* tapVerse(screen, () => {
-      practice.loop = null;
-    });
+    while (practice.place < FILL.to - 4) {
+      yield;
+    }
+    yield* tapVerse(screen);
     yield* during(4);
   },
 };
@@ -405,12 +414,21 @@ export class Show {
   /**
    * Takes a screen; `go` begins the show.
    *
-   * @param {Screen} screen the screen
+   * @param {Screen} screen where the show runs
    * @param {(index: number) => void} tell is called with each step that begins
    */
   constructor(screen, tell) {
     this.#screen = screen;
     this.#tell = tell;
+  }
+
+  /**
+   * Whether the show goes on.
+   *
+   * @returns {boolean} false once a visitor took over
+   */
+  get isRunning() {
+    return this.#act !== null;
   }
 
   /**
