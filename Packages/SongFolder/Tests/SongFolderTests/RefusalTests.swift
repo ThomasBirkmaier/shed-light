@@ -37,6 +37,26 @@ struct RefusalTests {
         #expect(folder.plan.drumMaps.isEmpty)
     }
 
+    @Test("[SR-99dc5e/AK-s8ym] takes a drum map again only when it comes to the top")
+    func takesMovedDrumMap() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Album/Kit.AD2Map")
+        folder.memory.remember(drumMap: try #require(folder.plan.drumMaps.first))
+
+        try folder.move("Album/Kit.AD2Map", to: "Better/Kit.AD2Map")
+        _ = folder.follow()
+        #expect(folder.plan.drumMaps.isEmpty)
+
+        try folder.move("Better/Kit.AD2Map", to: "Kit.AD2Map")
+        _ = folder.follow()
+        #expect(folder.plan.drumMaps.map(\.place.path) == ["Kit.AD2Map"])
+        folder.memory.remember(drumMap: try #require(folder.plan.drumMaps.first))
+
+        try folder.move("Kit.AD2Map", to: "Drums.AD2Map")
+        _ = folder.follow()
+        #expect(folder.plan.drumMaps.isEmpty)
+    }
+
     @Test(
         "[SR-ca8487/AK-psm7] [SR-ca8487/AK-xtzm] [SR-fbd483/AK-mxbd] waits for a better version of a damaged file"
     )

@@ -130,4 +130,19 @@ struct FolderChangeTests {
         let song: LibrarySong? = cloud.songs.first { song in song.title == "Second" }
         #expect(cloud.stage.changes.last == Set([song?.id].compactMap(\.self)))
     }
+
+    @Test("[SR-99dc5e/AK-s8ym] takes a drum map for all songs when it moves to the top")
+    func takesDrumMapAtNewPlace() async throws {
+        try cloud.write(Self.drumMap, to: "Album/Kit.AD2Map")
+        try cloud.writeSong("Album/First")
+        try cloud.writeSong("Second")
+        try cloud.writeScore("Second.mid", bars: Self.bars, keys: [Self.unknownKey])
+        try await cloud.sync()
+        #expect(try await cloud.firstDrums()["Second"] == .other)
+
+        try cloud.move("Album/Kit.AD2Map", to: "Kit.AD2Map")
+        try await cloud.sync()
+
+        #expect(try await cloud.firstDrums()["Second"] == .china)
+    }
 }
