@@ -34,8 +34,10 @@ Export from Logic Pro like this:
    folder ShedLoop. For an MP3 file, "ID3 Settings" in the same window takes the
    title, the artist, the album and the track.
 3. If you want the drums as well, bounce them alone as `My Song Drums`.
-4. Select the MIDI region of the drums and choose File > Export > Selection as
-   MIDI File. Save it as `My Song` in the same folder.
+4. Drag the left edge of the MIDI region of the drums to the start of the
+   project, 1 1 1 1. Logic otherwise puts all markers, tempos and time signatures
+   from before the region on its first beat. Then select the region and choose
+   File > Export > Selection as MIDI File. Save it as `My Song` in the same folder.
 
 Logic offers the last folder again for the next bounce. When it asks, click
 Replace. Keep the Logic project itself in another place.
