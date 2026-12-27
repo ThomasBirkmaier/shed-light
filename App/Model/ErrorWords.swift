@@ -27,7 +27,7 @@ enum ErrorWords {
             text(for: error)
 
         case is FolderMemoryError, is StoredDataError:
-            "A newer version of ShedLoop saved this. Please update the app."
+            "A newer version of ShedLight saved this. Please update the app."
 
         default:
             error.localizedDescription

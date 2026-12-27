@@ -274,7 +274,7 @@ jobs:
           app=true
           if [[ "${GITHUB_EVENT_NAME}" == pull_request ]] &&
             git diff --quiet "${BASE}...${HEAD}" -- \
-              App AppTests AppUITests Configuration Packages ShedLoop.xcodeproj scripts \
+              App AppTests AppUITests Configuration Packages ShedLight.xcodeproj scripts \
               .swift-format .swiftlint.yml .github/workflows/checks.yml; then
             app=false
           fi

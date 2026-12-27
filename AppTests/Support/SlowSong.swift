@@ -2,7 +2,7 @@ import Foundation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// A song of the library that gets its sound only when the test says so.
 ///

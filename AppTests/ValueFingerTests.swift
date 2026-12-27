@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what a finger on the bar of a value means.
 @Suite("Finger on a value")

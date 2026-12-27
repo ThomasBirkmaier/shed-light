@@ -3,7 +3,7 @@ import PracticeCore
 import Testing
 import UIKit
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what stands on the stage, and how the screen takes the keys of a pedal.
 @Suite("Notes view")

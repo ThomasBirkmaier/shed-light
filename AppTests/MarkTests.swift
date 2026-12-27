@@ -2,7 +2,7 @@ import CoreGraphics
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how a finger on the line above the notes marks bars and changes a loop.
 @Suite("Marking bars")

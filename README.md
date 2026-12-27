@@ -90,10 +90,10 @@ On a Mac with Xcode 27.2:
 ```sh
 git clone https://github.com/ThomasBirkmaier/shed-light.git
 cd shed-light
-open ShedLoop.xcodeproj
+open ShedLight.xcodeproj
 ```
 
-Run the scheme `ShedLoop` in a simulator. `scripts/build-app.sh test build`
+Run the scheme `ShedLight` in a simulator. `scripts/build-app.sh test build`
 builds and tests the app as the checks do, and [CLAUDE.md](CLAUDE.md) lists
 every other check. To change the app, [make your own version](CONTRIBUTING.md).
 

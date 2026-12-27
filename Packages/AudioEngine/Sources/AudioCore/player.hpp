@@ -1,7 +1,7 @@
 /// @file
 /// The part of the engine that runs in the audio callback.
-#ifndef SHEDLOOP_PLAYER_HPP
-#define SHEDLOOP_PLAYER_HPP
+#ifndef SHEDLIGHT_PLAYER_HPP
+#define SHEDLIGHT_PLAYER_HPP
 
 #include <array>
 #include <cstddef>
@@ -21,7 +21,7 @@
 #include "recordings.hpp"
 #include "spsc_queue.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 /// Everything that the control functions and the audio callback share.
 struct Shared {
@@ -52,7 +52,7 @@ class Player {
 
   /// Writes the next frames.
   void render(std::span<float> left, std::span<float> right,
-              std::uint64_t host_time) SHEDLOOP_REALTIME;
+              std::uint64_t host_time) SHEDLIGHT_REALTIME;
 
   /// Gives back everything the player holds, once the audio callback has ended.
   void give_back_all();
@@ -96,16 +96,16 @@ class Player {
     std::optional<NewSong> song;
   };
 
-  void take_commands() SHEDLOOP_REALTIME;
-  void carry_out(const Command& command) SHEDLOOP_REALTIME;
-  void play(const RoundPlan* round) SHEDLOOP_REALTIME;
-  void move(const RoundPlan* round) SHEDLOOP_REALTIME;
-  void stop(const std::optional<NewSong>& song) SHEDLOOP_REALTIME;
-  void set_rate(double rate) SHEDLOOP_REALTIME;
-  void set_band_offset(std::int64_t frames) SHEDLOOP_REALTIME;
+  void take_commands() SHEDLIGHT_REALTIME;
+  void carry_out(const Command& command) SHEDLIGHT_REALTIME;
+  void play(const RoundPlan* round) SHEDLIGHT_REALTIME;
+  void move(const RoundPlan* round) SHEDLIGHT_REALTIME;
+  void stop(const std::optional<NewSong>& song) SHEDLIGHT_REALTIME;
+  void set_rate(double rate) SHEDLIGHT_REALTIME;
+  void set_band_offset(std::int64_t frames) SHEDLIGHT_REALTIME;
   /// Hands an object back, if there is one.
   template <typename Part>
-  void give_back(const Part* part) SHEDLOOP_REALTIME {
+  void give_back(const Part* part) SHEDLIGHT_REALTIME {
     if (part != nullptr) {
       // There is room for every object that can be on its way.
       static_cast<void>(shared_->returned.push(part));
@@ -114,45 +114,45 @@ class Player {
 
   /// The leg with which a pass through a round starts.
   [[nodiscard]] static auto entry_leg(const RoundPlan& round, const RoundPlan::Entry& entry,
-                                      double rate) SHEDLOOP_REALTIME -> Leg;
+                                      double rate) SHEDLIGHT_REALTIME -> Leg;
   /// The leg of a range from a position on.
   [[nodiscard]] static auto range_leg(const RoundPlan& round, std::size_t index, double position,
-                                      double rate) SHEDLOOP_REALTIME -> Leg;
+                                      double rate) SHEDLIGHT_REALTIME -> Leg;
   /// The range of a round in which the song can go on from where it is.
-  [[nodiscard]] auto range_to_go_on(const RoundPlan& round) const SHEDLOOP_REALTIME
+  [[nodiscard]] auto range_to_go_on(const RoundPlan& round) const SHEDLIGHT_REALTIME
       -> std::optional<std::size_t>;
   /// Cuts off the leg that plays and starts a round.
-  void begin_round(const RoundPlan* round, const Leg& leg) SHEDLOOP_REALTIME;
+  void begin_round(const RoundPlan* round, const Leg& leg) SHEDLIGHT_REALTIME;
   /// What follows the leg that plays.
-  [[nodiscard]] auto successor() SHEDLOOP_REALTIME -> Jump;
-  void begin_jump(const Jump& jump) SHEDLOOP_REALTIME;
-  void begin_jump_when_due() SHEDLOOP_REALTIME;
+  [[nodiscard]] auto successor() SHEDLIGHT_REALTIME -> Jump;
+  void begin_jump(const Jump& jump) SHEDLIGHT_REALTIME;
+  void begin_jump_when_due() SHEDLIGHT_REALTIME;
   /// Counts frames of the jump that plays and lands when none is left.
-  void land_when_due(std::size_t frames) SHEDLOOP_REALTIME;
-  void land(const Jump& jump) SHEDLOOP_REALTIME;
-  void take_song(const NewSong& song) SHEDLOOP_REALTIME;
-  void write_anchor() SHEDLOOP_REALTIME;
+  void land_when_due(std::size_t frames) SHEDLIGHT_REALTIME;
+  void land(const Jump& jump) SHEDLIGHT_REALTIME;
+  void take_song(const NewSong& song) SHEDLIGHT_REALTIME;
+  void write_anchor() SHEDLIGHT_REALTIME;
 
   /// The position at the next frame.
-  [[nodiscard]] auto position() const SHEDLOOP_REALTIME -> double;
+  [[nodiscard]] auto position() const SHEDLIGHT_REALTIME -> double;
   /// The frames until the first one that no longer belongs to the leg.
-  [[nodiscard]] auto frames_to_end() const SHEDLOOP_REALTIME -> std::size_t;
-  [[nodiscard]] auto is_moving() const SHEDLOOP_REALTIME -> bool;
+  [[nodiscard]] auto frames_to_end() const SHEDLIGHT_REALTIME -> std::size_t;
+  [[nodiscard]] auto is_moving() const SHEDLIGHT_REALTIME -> bool;
   /// Whether the jump lets the leg play to its end.
-  [[nodiscard]] auto is_interrupted() const SHEDLOOP_REALTIME -> bool;
+  [[nodiscard]] auto is_interrupted() const SHEDLIGHT_REALTIME -> bool;
 
   /// Starts every sound that falls into the next `frames` frames.
-  void trigger(std::size_t frames) SHEDLOOP_REALTIME;
-  void trigger_count_in(std::size_t frames) SHEDLOOP_REALTIME;
+  void trigger(std::size_t frames) SHEDLIGHT_REALTIME;
+  void trigger_count_in(std::size_t frames) SHEDLIGHT_REALTIME;
   /// Starts clicks up to and including a position, but before the end of the leg.
-  void trigger_clicks(double last_position, std::size_t frames) SHEDLOOP_REALTIME;
+  void trigger_clicks(double last_position, std::size_t frames) SHEDLIGHT_REALTIME;
   /// In how many frames the song reaches a position, at most `frames` - 1.
-  [[nodiscard]] auto delay_to(double target, std::size_t frames) const SHEDLOOP_REALTIME
+  [[nodiscard]] auto delay_to(double target, std::size_t frames) const SHEDLIGHT_REALTIME
       -> std::size_t;
-  [[nodiscard]] auto sounds(const ClickPart::Click& click) const SHEDLOOP_REALTIME -> bool;
+  [[nodiscard]] auto sounds(const ClickPart::Click& click) const SHEDLIGHT_REALTIME -> bool;
   /// Finds the first click that has not sounded yet.
-  void find_click() SHEDLOOP_REALTIME;
-  void render_chunk(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME;
+  void find_click() SHEDLIGHT_REALTIME;
+  void render_chunk(std::span<float> left, std::span<float> right) SHEDLIGHT_REALTIME;
 
   double sample_rate_;
   std::size_t fade_frames_;
@@ -182,6 +182,6 @@ class Player {
   std::array<float, max_chunk> clicks_scratch_{};
 };
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_PLAYER_HPP
+#endif  // SHEDLIGHT_PLAYER_HPP

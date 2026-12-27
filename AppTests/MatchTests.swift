@@ -3,7 +3,7 @@ import Notation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks that a finger moves the notes against their recording.
 @Suite("Notes against the recording")

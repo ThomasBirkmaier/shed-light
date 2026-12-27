@@ -13,7 +13,7 @@
 #include "parts.hpp"
 #include "realtime.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 namespace {
 
@@ -28,7 +28,7 @@ constexpr double close = 48.0;
 RecordingLayer::RecordingLayer(double sample_rate)
     : stretcher_{sample_rate}, left_(stretcher_.length()), right_(stretcher_.length()) {}
 
-void RecordingLayer::begin(const Anchor& anchor) SHEDLOOP_REALTIME {
+void RecordingLayer::begin(const Anchor& anchor) SHEDLIGHT_REALTIME {
   stretcher_.reset();
   anchor_ = anchor;
   last_attack_.reset();
@@ -36,7 +36,7 @@ void RecordingLayer::begin(const Anchor& anchor) SHEDLOOP_REALTIME {
 }
 
 void RecordingLayer::end_at(const AttackMap& map, std::optional<std::size_t> attack,
-                            double rate) SHEDLOOP_REALTIME {
+                            double rate) SHEDLIGHT_REALTIME {
   last_attack_ = attack;
   if (attack.has_value()) {
     end_ = map.attacks()[*attack] - map.lead(*attack, rate);
@@ -44,7 +44,7 @@ void RecordingLayer::end_at(const AttackMap& map, std::optional<std::size_t> att
 }
 
 void RecordingLayer::render(const Recording& recording, const AttackMap& map, const Clock& clock,
-                            std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
+                            std::span<float> left, std::span<float> right) SHEDLIGHT_REALTIME {
   std::size_t done = 0;
   while (done < left.size()) {
     if (until_block_ == 0) {
@@ -63,7 +63,8 @@ void RecordingLayer::render(const Recording& recording, const AttackMap& map, co
 }
 
 auto RecordingLayer::speed_around(const AttackMap& map, const Clock& middle,
-                                  const AttackMap::Place& place) const SHEDLOOP_REALTIME -> double {
+                                  const AttackMap::Place& place) const SHEDLIGHT_REALTIME
+    -> double {
   const double reach = static_cast<double>(stretcher_.length() - stretcher_.interval()) / 2.0;
   double nearest = std::numeric_limits<double>::max();
   double speed = place.speed;
@@ -93,7 +94,7 @@ auto RecordingLayer::speed_around(const AttackMap& map, const Clock& middle,
 }
 
 void RecordingLayer::place_block(const Recording& recording, const AttackMap& map,
-                                 const Clock& clock) SHEDLOOP_REALTIME {
+                                 const Clock& clock) SHEDLIGHT_REALTIME {
   const Clock middle{.even = clock.even + (latency() * clock.rate),
                      .rate = clock.rate,
                      .frame = clock.frame + latency()};
@@ -110,7 +111,7 @@ void RecordingLayer::place_block(const Recording& recording, const AttackMap& ma
   stretcher_.place(left_, right_, speed_around(map, middle, place));
 }
 
-void RecordingLayer::mirror(double first) SHEDLOOP_REALTIME {
+void RecordingLayer::mirror(double first) SHEDLIGHT_REALTIME {
   if (!last_attack_.has_value()) {
     return;
   }
@@ -123,4 +124,4 @@ void RecordingLayer::mirror(double first) SHEDLOOP_REALTIME {
   }
 }
 
-}  // namespace shedloop
+}  // namespace shedlight

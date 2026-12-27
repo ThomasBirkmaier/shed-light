@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how the controls come out of the camera island and go back.
 @Suite("Camera island")

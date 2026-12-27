@@ -1,6 +1,6 @@
 import Foundation
 
-@testable import ShedLoop
+@testable import ShedLight
 
 extension FolderReader {
     /// Looks into the folder as iCloud does, without iCloud.

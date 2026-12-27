@@ -11,7 +11,7 @@
 
 #include "AudioCore.h"
 
-namespace shedloop {
+namespace shedlight {
 
 namespace {
 
@@ -79,4 +79,4 @@ auto TimeMap::seconds_per_quarter(std::int64_t tick) const noexcept -> double {
   return static_cast<double>(zone_at(tick).microseconds_per_quarter) / microseconds_per_second;
 }
 
-}  // namespace shedloop
+}  // namespace shedlight

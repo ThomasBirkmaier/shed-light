@@ -1,6 +1,6 @@
 import PracticeCore
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// The course of one round in seconds from its start.
 struct RoundTimeline {

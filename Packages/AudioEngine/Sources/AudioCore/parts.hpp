@@ -3,8 +3,8 @@
 ///
 /// Positions in the song are frames at rate 1, counted from tick 0. They are
 /// fractions, because hardly any beat falls on a whole frame.
-#ifndef SHEDLOOP_PARTS_HPP
-#define SHEDLOOP_PARTS_HPP
+#ifndef SHEDLIGHT_PARTS_HPP
+#define SHEDLIGHT_PARTS_HPP
 
 #include <cstddef>
 #include <cstdint>
@@ -18,7 +18,7 @@
 #include "realtime.hpp"
 #include "time_map.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 /// The longest song: a day. The recording may lie that far away from its notes.
 constexpr double max_song_seconds = 86'400.0;
@@ -92,15 +92,15 @@ class Recording {
   /// Copies samples from a whole position on; silence stands before and after
   /// the recording. Both sides have the same length.
   void read(std::int64_t position, std::span<float> left,
-            std::span<float> right) const SHEDLOOP_REALTIME;
+            std::span<float> right) const SHEDLIGHT_REALTIME;
 
   /// Where in the song something is hit or plucked.
-  [[nodiscard]] auto attacks() const SHEDLOOP_REALTIME -> std::span<const double> {
+  [[nodiscard]] auto attacks() const SHEDLIGHT_REALTIME -> std::span<const double> {
     return attacks_;
   }
 
   /// The sample that sounds at position 0 of the song.
-  [[nodiscard]] auto offset() const SHEDLOOP_REALTIME -> std::int64_t { return offset_; }
+  [[nodiscard]] auto offset() const SHEDLIGHT_REALTIME -> std::int64_t { return offset_; }
 
  private:
   std::vector<float> left_;
@@ -191,6 +191,6 @@ class RoundPlan {
 /// Whether a rate is one the engine plays.
 [[nodiscard]] auto is_playable_rate(double rate) noexcept -> bool;
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_PARTS_HPP
+#endif  // SHEDLIGHT_PARTS_HPP

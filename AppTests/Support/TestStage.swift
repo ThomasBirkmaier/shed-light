@@ -1,6 +1,6 @@
 import PracticeCore
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Stands for the practice of a drummer.
 final class TestStage: FolderStage {

@@ -3,7 +3,7 @@ import Notation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks the sign behind the notes, which tells that a tap on them starts the song.
 @Suite("Sign behind the notes")

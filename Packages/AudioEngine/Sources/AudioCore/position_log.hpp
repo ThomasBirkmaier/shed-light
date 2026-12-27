@@ -1,7 +1,7 @@
 /// @file
 /// What played when, for the display.
-#ifndef SHEDLOOP_POSITION_LOG_HPP
-#define SHEDLOOP_POSITION_LOG_HPP
+#ifndef SHEDLIGHT_POSITION_LOG_HPP
+#define SHEDLIGHT_POSITION_LOG_HPP
 
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +10,7 @@
 #include "realtime.hpp"
 #include "seqlock_ring.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 /// From an output frame on, the song moves in a straight line. The audio callback adds
 /// an anchor whenever that changes, so a display can look up any frame it now hears.
@@ -46,7 +46,7 @@ struct Anchor {
 class PositionLog {
  public:
   /// Adds an anchor; for the audio callback.
-  void write(const Anchor& anchor) SHEDLOOP_REALTIME { ring_.write(anchor); }
+  void write(const Anchor& anchor) SHEDLIGHT_REALTIME { ring_.write(anchor); }
 
   /// The anchor that holds at an output frame, or the oldest one kept; for any thread but
   /// the audio callback.
@@ -59,6 +59,6 @@ class PositionLog {
   SeqlockRing<Anchor, capacity> ring_;
 };
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_POSITION_LOG_HPP
+#endif  // SHEDLIGHT_POSITION_LOG_HPP

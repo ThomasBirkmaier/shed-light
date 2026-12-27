@@ -2,7 +2,7 @@ import PracticeCore
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks that the library shows the names that the files in the folder in iCloud Drive have now.
 @Suite("Names of the files in the folder")

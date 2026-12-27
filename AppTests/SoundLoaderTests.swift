@@ -3,7 +3,7 @@ import Foundation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how a song gets its sound while its notes are on the screen already.
 @Suite("Sound of a new song")

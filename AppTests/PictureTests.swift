@@ -2,7 +2,7 @@ import Foundation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks which picture stands on the covers of songs, albums and playlists.
 @Suite("Pictures on the covers")

@@ -93,7 +93,7 @@ struct SettingsScreen: View {
         Button {
             showsQuality.toggle()
         } label: {
-            note("ShedLoop, \(InstalledBuild(bundle: .main).words)")
+            note("ShedLight, \(InstalledBuild(bundle: .main).words)")
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how a loop follows a finger that pulls one of its ends.
 @Suite("Pulling a loop")

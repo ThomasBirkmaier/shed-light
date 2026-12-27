@@ -1,11 +1,11 @@
 /// @file
 /// Finds the gain that makes a song as loud as every other one.
-#ifndef SHEDLOOP_LEVELING_HPP
-#define SHEDLOOP_LEVELING_HPP
+#ifndef SHEDLIGHT_LEVELING_HPP
+#define SHEDLIGHT_LEVELING_HPP
 
 #include "parts.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 /// The most that the recordings of a song can get louder or quieter, in decibels.
 constexpr double max_gain = 24.0;
@@ -15,6 +15,6 @@ constexpr double max_gain = 24.0;
 [[nodiscard]] auto suggest_gain(const Sides& band, const Sides& drums, double sample_rate)
     -> double;
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_LEVELING_HPP
+#endif  // SHEDLIGHT_LEVELING_HPP

@@ -3,7 +3,7 @@ import PracticeCore
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what happens to a song whose recording the app cannot read.
 @Suite("Song without its sound")

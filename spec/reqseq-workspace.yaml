@@ -1,5 +1,5 @@
 reqseq-workspace: 1
-name: ShedLoop
+name: ShedLight
 reqseq-version: 0.21.0
 repositories:
   - name: spec

@@ -1,7 +1,7 @@
 // Settings of every target.
 
 // The bundle identifier of the app; the tests append to it.
-APP_BUNDLE_IDENTIFIER = com.thomasbirkmaier.shedloop
+APP_BUNDLE_IDENTIFIER = com.thomasbirkmaier.shedlight
 
 // The version that people see. The TestFlight workflow sets the build number.
 MARKETING_VERSION = 0.1.0

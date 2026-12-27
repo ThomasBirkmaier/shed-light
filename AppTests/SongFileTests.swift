@@ -3,7 +3,7 @@ import PracticeCore
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what a drummer sees of the files of a song.
 @Suite("Files of a song")

@@ -2,7 +2,7 @@ import SwiftUI
 import Testing
 import UIKit
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks that the pages of the library on the screen follow what the app does.
 @Suite("Library on the screen")

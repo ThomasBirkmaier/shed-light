@@ -17,7 +17,7 @@
 #include "ramp.hpp"
 #include "realtime.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 namespace {
 
@@ -38,7 +38,7 @@ Player::Player(double sample_rate, Shared& shared)
       limiter_{sample_rate} {}
 
 void Player::render(std::span<float> left, std::span<float> right,
-                    std::uint64_t host_time) SHEDLOOP_REALTIME {
+                    std::uint64_t host_time) SHEDLIGHT_REALTIME {
   shared_->clocks.write({.frame = frame_, .host_time = host_time});
   std::size_t done = 0;
   while (done < left.size()) {
@@ -83,7 +83,7 @@ void Player::give_back_all() {
   give_back(clicks_);
 }
 
-void Player::take_commands() SHEDLOOP_REALTIME {
+void Player::take_commands() SHEDLIGHT_REALTIME {
   while (!jump_.has_value() && !recordings_.is_crossfading()) {
     const std::optional<Command> command = shared_->commands.pop();
     if (!command.has_value()) {
@@ -93,7 +93,7 @@ void Player::take_commands() SHEDLOOP_REALTIME {
   }
 }
 
-void Player::carry_out(const Command& command) SHEDLOOP_REALTIME {
+void Player::carry_out(const Command& command) SHEDLIGHT_REALTIME {
   if (const auto* const load = std::get_if<LoadSong>(&command)) {
     stop(*load);
   } else if (const auto* const replace = std::get_if<ReplaceSong>(&command)) {
@@ -130,11 +130,11 @@ void Player::carry_out(const Command& command) SHEDLOOP_REALTIME {
   }
 }
 
-void Player::play(const RoundPlan* round) SHEDLOOP_REALTIME {
+void Player::play(const RoundPlan* round) SHEDLIGHT_REALTIME {
   begin_round(round, entry_leg(*round, round->content().first_entry, round->content().rate));
 }
 
-void Player::move(const RoundPlan* round) SHEDLOOP_REALTIME {
+void Player::move(const RoundPlan* round) SHEDLIGHT_REALTIME {
   if (!is_moving()) {
     give_back(round);
     return;
@@ -165,7 +165,7 @@ void Player::move(const RoundPlan* round) SHEDLOOP_REALTIME {
   }
 }
 
-auto Player::range_to_go_on(const RoundPlan& round) const SHEDLOOP_REALTIME
+auto Player::range_to_go_on(const RoundPlan& round) const SHEDLIGHT_REALTIME
     -> std::optional<std::size_t> {
   const double place = leg_.state == SL_STATE_COUNT_IN ? leg_.entry.position : position();
   // The recordings need this long to move from the end of the range to what follows.
@@ -180,7 +180,7 @@ auto Player::range_to_go_on(const RoundPlan& round) const SHEDLOOP_REALTIME
   return static_cast<std::size_t>(range - ranges.begin());
 }
 
-void Player::begin_round(const RoundPlan* round, const Leg& leg) SHEDLOOP_REALTIME {
+void Player::begin_round(const RoundPlan* round, const Leg& leg) SHEDLIGHT_REALTIME {
   give_back(next_round_);
   next_round_ = nullptr;
   begin_jump({.frames_left = fade_frames_,
@@ -192,7 +192,7 @@ void Player::begin_round(const RoundPlan* round, const Leg& leg) SHEDLOOP_REALTI
               .song = std::nullopt});
 }
 
-void Player::stop(const std::optional<NewSong>& song) SHEDLOOP_REALTIME {
+void Player::stop(const std::optional<NewSong>& song) SHEDLIGHT_REALTIME {
   double place = leg_.first_position;
   if (leg_.state == SL_STATE_COUNT_IN) {
     place = leg_.entry.position;
@@ -217,7 +217,7 @@ void Player::stop(const std::optional<NewSong>& song) SHEDLOOP_REALTIME {
               .song = song});
 }
 
-void Player::set_rate(double rate) SHEDLOOP_REALTIME {
+void Player::set_rate(double rate) SHEDLIGHT_REALTIME {
   if (!is_moving()) {
     return;
   }
@@ -230,7 +230,7 @@ void Player::set_rate(double rate) SHEDLOOP_REALTIME {
   write_anchor();
 }
 
-void Player::set_band_offset(std::int64_t frames) SHEDLOOP_REALTIME {
+void Player::set_band_offset(std::int64_t frames) SHEDLIGHT_REALTIME {
   if (recordings_.set_offset(frames) && leg_.state == SL_STATE_PLAYING) {
     recordings_.start(position() + (static_cast<double>(fade_frames_) * leg_.rate), leg_.rate,
                       fade_frames_);
@@ -238,7 +238,7 @@ void Player::set_band_offset(std::int64_t frames) SHEDLOOP_REALTIME {
 }
 
 auto Player::entry_leg(const RoundPlan& round, const RoundPlan::Entry& entry,
-                       double rate) SHEDLOOP_REALTIME -> Leg {
+                       double rate) SHEDLIGHT_REALTIME -> Leg {
   const double length = static_cast<double>(round.content().count_in_beats) * entry.beat_length;
   if (length > 0.0) {
     return {.state = SL_STATE_COUNT_IN,
@@ -255,7 +255,7 @@ auto Player::entry_leg(const RoundPlan& round, const RoundPlan::Entry& entry,
 }
 
 auto Player::range_leg(const RoundPlan& round, std::size_t index, double position,
-                       double rate) SHEDLOOP_REALTIME -> Leg {
+                       double rate) SHEDLIGHT_REALTIME -> Leg {
   return {.state = SL_STATE_PLAYING,
           .first_frame = 0,
           .first_position = position,
@@ -267,7 +267,7 @@ auto Player::range_leg(const RoundPlan& round, std::size_t index, double positio
           .range_index = index};
 }
 
-auto Player::successor() SHEDLOOP_REALTIME -> Jump {
+auto Player::successor() SHEDLIGHT_REALTIME -> Jump {
   Jump jump;
   jump.round = round_;
   const RoundPlan::Content& content = round_->content();
@@ -297,7 +297,7 @@ auto Player::successor() SHEDLOOP_REALTIME -> Jump {
   return jump;
 }
 
-void Player::begin_jump_when_due() SHEDLOOP_REALTIME {
+void Player::begin_jump_when_due() SHEDLIGHT_REALTIME {
   while (!jump_.has_value() && is_moving() && frames_to_end() <= fade_frames_) {
     const std::size_t frames = frames_to_end();
     // The next leg starts a fraction of a frame before its first frame. Carried over, it
@@ -311,7 +311,7 @@ void Player::begin_jump_when_due() SHEDLOOP_REALTIME {
   }
 }
 
-void Player::begin_jump(const Jump& jump) SHEDLOOP_REALTIME {
+void Player::begin_jump(const Jump& jump) SHEDLIGHT_REALTIME {
   jump_ = jump;
   if (jump.is_seamless) {
     return;
@@ -323,7 +323,7 @@ void Player::begin_jump(const Jump& jump) SHEDLOOP_REALTIME {
   }
 }
 
-void Player::land_when_due(std::size_t frames) SHEDLOOP_REALTIME {
+void Player::land_when_due(std::size_t frames) SHEDLIGHT_REALTIME {
   if (!jump_.has_value()) {
     return;
   }
@@ -334,7 +334,7 @@ void Player::land_when_due(std::size_t frames) SHEDLOOP_REALTIME {
   }
 }
 
-void Player::land(const Jump& jump) SHEDLOOP_REALTIME {
+void Player::land(const Jump& jump) SHEDLIGHT_REALTIME {
   if (leg_.state == SL_STATE_PLAYING && !jump.interrupts) {
     // Whatever stands less than a frame before the end.
     trigger_clicks(std::numeric_limits<double>::max(), 1);
@@ -366,7 +366,7 @@ void Player::land(const Jump& jump) SHEDLOOP_REALTIME {
   write_anchor();
 }
 
-void Player::take_song(const NewSong& song) SHEDLOOP_REALTIME {
+void Player::take_song(const NewSong& song) SHEDLIGHT_REALTIME {
   give_back(clicks_);
   if (const auto* const load = std::get_if<LoadSong>(&song)) {
     give_back(band_);
@@ -383,7 +383,7 @@ void Player::take_song(const NewSong& song) SHEDLOOP_REALTIME {
   ++song_count_;
 }
 
-void Player::write_anchor() SHEDLOOP_REALTIME {
+void Player::write_anchor() SHEDLIGHT_REALTIME {
   shared_->positions.write({.frame = frame_ + limiter_.latency(),
                             .position = position(),
                             .end = leg_.end,
@@ -398,23 +398,23 @@ void Player::write_anchor() SHEDLOOP_REALTIME {
                             .state = static_cast<std::uint64_t>(leg_.state)});
 }
 
-auto Player::position() const SHEDLOOP_REALTIME -> double {
+auto Player::position() const SHEDLIGHT_REALTIME -> double {
   return leg_.first_position + (static_cast<double>(frame_ - leg_.first_frame) * leg_.rate);
 }
 
-auto Player::frames_to_end() const SHEDLOOP_REALTIME -> std::size_t {
+auto Player::frames_to_end() const SHEDLIGHT_REALTIME -> std::size_t {
   return static_cast<std::size_t>(std::max(0.0, std::ceil((leg_.end - position()) / leg_.rate)));
 }
 
-auto Player::is_moving() const SHEDLOOP_REALTIME -> bool {
+auto Player::is_moving() const SHEDLIGHT_REALTIME -> bool {
   return leg_.state == SL_STATE_COUNT_IN || leg_.state == SL_STATE_PLAYING;
 }
 
-auto Player::is_interrupted() const SHEDLOOP_REALTIME -> bool {
+auto Player::is_interrupted() const SHEDLIGHT_REALTIME -> bool {
   return jump_.has_value() && jump_->interrupts;
 }
 
-void Player::trigger(std::size_t frames) SHEDLOOP_REALTIME {
+void Player::trigger(std::size_t frames) SHEDLIGHT_REALTIME {
   if (!is_moving() || is_interrupted() || frames == 0) {
     return;
   }
@@ -425,7 +425,7 @@ void Player::trigger(std::size_t frames) SHEDLOOP_REALTIME {
   }
 }
 
-void Player::trigger_count_in(std::size_t frames) SHEDLOOP_REALTIME {
+void Player::trigger_count_in(std::size_t frames) SHEDLIGHT_REALTIME {
   const double last_position = position() + (static_cast<double>(frames - 1) * leg_.rate);
   while (next_count_in_beat_ < leg_.count_in_beats) {
     const double place =
@@ -439,7 +439,7 @@ void Player::trigger_count_in(std::size_t frames) SHEDLOOP_REALTIME {
   }
 }
 
-void Player::trigger_clicks(double last_position, std::size_t frames) SHEDLOOP_REALTIME {
+void Player::trigger_clicks(double last_position, std::size_t frames) SHEDLIGHT_REALTIME {
   const auto is_due = [&](double place) -> bool {
     return place <= last_position && place < leg_.end;
   };
@@ -455,12 +455,12 @@ void Player::trigger_clicks(double last_position, std::size_t frames) SHEDLOOP_R
   clicks_due_from_ = std::nextafter(last_position, std::numeric_limits<double>::max());
 }
 
-auto Player::delay_to(double target, std::size_t frames) const SHEDLOOP_REALTIME -> std::size_t {
+auto Player::delay_to(double target, std::size_t frames) const SHEDLIGHT_REALTIME -> std::size_t {
   const double distance = std::ceil((target - position()) / leg_.rate);
   return static_cast<std::size_t>(std::clamp(distance, 0.0, static_cast<double>(frames - 1)));
 }
 
-auto Player::sounds(const ClickPart::Click& click) const SHEDLOOP_REALTIME -> bool {
+auto Player::sounds(const ClickPart::Click& click) const SHEDLIGHT_REALTIME -> bool {
   if (click.kind != SL_CLICK_BETWEEN) {
     return true;
   }
@@ -469,7 +469,7 @@ auto Player::sounds(const ClickPart::Click& click) const SHEDLOOP_REALTIME -> bo
          (clicks_->between() == SL_BETWEEN_WHEN_SLOW && seconds >= slow_seconds);
 }
 
-void Player::find_click() SHEDLOOP_REALTIME {
+void Player::find_click() SHEDLIGHT_REALTIME {
   next_click_ = 0;
   if (clicks_ != nullptr) {
     const auto clicks = clicks_->clicks();
@@ -479,7 +479,7 @@ void Player::find_click() SHEDLOOP_REALTIME {
   }
 }
 
-void Player::render_chunk(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
+void Player::render_chunk(std::span<float> left, std::span<float> right) SHEDLIGHT_REALTIME {
   recordings_.render(left, right);
   const std::span<float> clicks = std::span{clicks_scratch_}.first(left.size());
   std::ranges::fill(clicks, 0.0F);
@@ -492,4 +492,4 @@ void Player::render_chunk(std::span<float> left, std::span<float> right) SHEDLOO
   limiter_.process(left, right);
 }
 
-}  // namespace shedloop
+}  // namespace shedlight

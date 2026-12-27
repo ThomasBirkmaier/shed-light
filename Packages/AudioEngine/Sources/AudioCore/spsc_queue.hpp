@@ -1,7 +1,7 @@
 /// @file
 /// A queue between two threads in which neither waits for the other.
-#ifndef SHEDLOOP_SPSC_QUEUE_HPP
-#define SHEDLOOP_SPSC_QUEUE_HPP
+#ifndef SHEDLIGHT_SPSC_QUEUE_HPP
+#define SHEDLIGHT_SPSC_QUEUE_HPP
 
 #include <array>
 #include <atomic>
@@ -11,7 +11,7 @@
 
 #include "realtime.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 /// A queue with one writing and one reading thread and room for `capacity` values.
 template <typename Value, std::size_t capacity>
@@ -21,7 +21,7 @@ class SpscQueue {
 
  public:
   /// Appends a value; for the writing thread. Returns false when the queue is full.
-  [[nodiscard]] auto push(const Value& value) SHEDLOOP_REALTIME -> bool {
+  [[nodiscard]] auto push(const Value& value) SHEDLIGHT_REALTIME -> bool {
     const std::size_t end = end_.load(std::memory_order_relaxed);
     if (end - begin_.load(std::memory_order_acquire) == capacity) {
       return false;
@@ -32,7 +32,7 @@ class SpscQueue {
   }
 
   /// Takes the oldest value; for the reading thread.
-  [[nodiscard]] auto pop() SHEDLOOP_REALTIME -> std::optional<Value> {
+  [[nodiscard]] auto pop() SHEDLIGHT_REALTIME -> std::optional<Value> {
     const std::size_t begin = begin_.load(std::memory_order_relaxed);
     if (begin == end_.load(std::memory_order_acquire)) {
       return std::nullopt;
@@ -48,6 +48,6 @@ class SpscQueue {
   std::atomic<std::size_t> end_{0};
 };
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_SPSC_QUEUE_HPP
+#endif  // SHEDLIGHT_SPSC_QUEUE_HPP

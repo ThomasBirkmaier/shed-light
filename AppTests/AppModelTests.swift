@@ -3,7 +3,7 @@ import PracticeCore
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how the app starts and how it takes songs into its library.
 @Suite("App")

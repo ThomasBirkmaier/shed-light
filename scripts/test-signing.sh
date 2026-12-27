@@ -12,8 +12,8 @@ readonly scripts
 folder="$(mktemp -d)"
 readonly folder
 trap 'rm -rf "${folder}"' EXIT
-readonly APP="com.thomasbirkmaier.shedloop"
-readonly CONTAINER="iCloud.com.thomasbirkmaier.shedloop"
+readonly APP="com.thomasbirkmaier.shedlight"
+readonly CONTAINER="iCloud.com.thomasbirkmaier.shedlight"
 readonly ISSUER="00000000-0000-4000-8000-000000000000"
 passed=0
 status=0
@@ -69,7 +69,7 @@ set -euo pipefail
 made="${HOME}/made"
 case "$1" in
     */certificates/add)
-        /usr/bin/openssl x509 -req -in "${HOME}/Downloads/ShedLoop.certSigningRequest" \
+        /usr/bin/openssl x509 -req -in "${HOME}/Downloads/ShedLight.certSigningRequest" \
             -CA "${made}/authority.pem" -CAkey "${made}/authority.key" -set_serial 1 \
             -days 10 -outform DER -out "${made}/distribution.cer" 2> /dev/null
         cp "${made}/distribution.cer" "${HOME}/Downloads/"
@@ -90,7 +90,7 @@ case "$1" in
 PROFILE
         /usr/bin/openssl smime -sign -nodetach -binary -outform DER -in "${made}/profile.plist" \
             -signer "${made}/authority.pem" -inkey "${made}/authority.key" \
-            -out "${HOME}/Downloads/ShedLoop_TestFlight.mobileprovision"
+            -out "${HOME}/Downloads/ShedLight_TestFlight.mobileprovision"
         ;;
     */access/integrations/api)
         echo "upload key" > "${HOME}/Downloads/AuthKey_TESTKEY123.p8"
@@ -124,19 +124,19 @@ while [[ $# -gt 0 ]]; do
     esac
     shift
 done
-app="${HOME}/made/Payload/ShedLoop.app"
+app="${HOME}/made/Payload/ShedLight.app"
 rm -rf "${app}"
 mkdir -p "${app}" "${export_path}"
-cp /usr/bin/true "${app}/ShedLoop"
+cp /usr/bin/true "${app}/ShedLight"
 plutil -create xml1 "${app}/Info.plist"
-plutil -insert CFBundleExecutable -string ShedLoop "${app}/Info.plist"
-plutil -insert CFBundleIdentifier -string com.thomasbirkmaier.shedloop "${app}/Info.plist"
+plutil -insert CFBundleExecutable -string ShedLight "${app}/Info.plist"
+plutil -insert CFBundleIdentifier -string com.thomasbirkmaier.shedlight "${app}/Info.plist"
 right='com\.apple\.developer\.ubiquity-container-identifiers'
 plutil -create xml1 "${HOME}/made/rights.plist"
 plutil -insert "${right}" -array "${HOME}/made/rights.plist"
 plutil -insert "${right}.0" -string "${SIGNED_CONTAINER}" "${HOME}/made/rights.plist"
 codesign --force --sign - --entitlements "${HOME}/made/rights.plist" "${app}"
-(cd "${HOME}/made" && zip -q -r "${export_path}/ShedLoop.ipa" Payload)
+(cd "${HOME}/made" && zip -q -r "${export_path}/ShedLight.ipa" Payload)
 find "${HOME}/Library/Developer/Xcode/UserData/Provisioning Profiles" -type f > "${HOME}/made/profiles.txt"
 security list-keychains -d user > "${HOME}/made/keychains.txt"
 security find-identity > "${HOME}/made/identities.txt"
@@ -176,7 +176,7 @@ run_setup() {
 # Runs the upload of an archive with the stored secrets. The export gives the app
 # the given iCloud container.
 run_upload() {
-    local archive="${home}/ShedLoop.xcarchive"
+    local archive="${home}/ShedLight.xcarchive"
     mkdir -p "${archive}"
     plutil -create xml1 "${archive}/Info.plist"
     plutil -insert ApplicationProperties -dictionary "${archive}/Info.plist"
@@ -226,7 +226,7 @@ check "Xcode signs with the right profile" \
     grep --quiet "\"${APP}\":\"11111111-2222-4333-8444-555555555555\"" "${made}/options.plist"
 check "Xcode finds the profile" grep --quiet "11111111-2222-4333-8444-555555555555" "${made}/profiles.txt"
 check "the app is uploaded with the ID of the key" \
-    grep --quiet "ShedLoop.ipa --api-key TESTKEY123 --api-issuer ${ISSUER}" "${made}/upload.txt"
+    grep --quiet "ShedLight.ipa --api-key TESTKEY123 --api-issuer ${ISSUER}" "${made}/upload.txt"
 check "the app is uploaded with the key" same_text "${made}/uploaded-with.txt" "${made}/upload-key.txt"
 check "no profile is left on the Mac" no_file_in "${home}/Library/Developer"
 IFS= read -r keychain < "${made}/keychains.txt"

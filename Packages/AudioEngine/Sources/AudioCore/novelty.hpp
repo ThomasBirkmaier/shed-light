@@ -1,13 +1,13 @@
 /// @file
 /// Finds the moments at which new sound begins.
-#ifndef SHEDLOOP_NOVELTY_HPP
-#define SHEDLOOP_NOVELTY_HPP
+#ifndef SHEDLIGHT_NOVELTY_HPP
+#define SHEDLIGHT_NOVELTY_HPP
 
 #include <cstddef>
 #include <span>
 #include <vector>
 
-namespace shedloop {
+namespace shedlight {
 
 /// How much new sound each moment of the recording brings, over all pitches (after Böck and
 /// Widmer, "Maximum filter vibrato suppression for onset detection", 2013).
@@ -34,6 +34,6 @@ class Novelty {
   std::vector<float> largest_;
 };
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_NOVELTY_HPP
+#endif  // SHEDLIGHT_NOVELTY_HPP

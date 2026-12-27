@@ -1,6 +1,6 @@
 import Foundation
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// A click that starts at the time 0 and needs no sound.
 final class TestMetronome: Metronome {

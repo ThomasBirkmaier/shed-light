@@ -1,7 +1,7 @@
 import Foundation
 import SongFolder
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Tells about each file that the library copies out of a folder.
 nonisolated struct WatchedSource: SongSource {

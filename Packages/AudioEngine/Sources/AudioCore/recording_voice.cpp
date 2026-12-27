@@ -15,7 +15,7 @@
 #include "realtime.hpp"
 #include "recording_layer.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 namespace {
 
@@ -43,12 +43,12 @@ RecordingVoice::RecordingVoice(double sample_rate)
       layers_{RecordingLayer{sample_rate}, RecordingLayer{sample_rate},
               RecordingLayer{sample_rate}} {}
 
-void RecordingVoice::take(const Recording* recording) SHEDLOOP_REALTIME {
+void RecordingVoice::take(const Recording* recording) SHEDLIGHT_REALTIME {
   recording_ = recording;
   map_.take(recording == nullptr ? std::span<const double>{} : recording->attacks());
 }
 
-auto RecordingVoice::first_anchor(double position) const SHEDLOOP_REALTIME
+auto RecordingVoice::first_anchor(double position) const SHEDLIGHT_REALTIME
     -> RecordingLayer::Anchor {
   const std::size_t attack = map_.first_from(position);
   if (attack < map_.attacks().size()) {
@@ -61,7 +61,7 @@ auto RecordingVoice::first_anchor(double position) const SHEDLOOP_REALTIME
   return {.position = position, .frame = 0.0, .hold = first_hold_seconds * sample_rate_};
 }
 
-void RecordingVoice::start(double position, double rate) SHEDLOOP_REALTIME {
+void RecordingVoice::start(double position, double rate) SHEDLIGHT_REALTIME {
   rate_ = rate;
   is_exact_ = std::is_eq(rate <=> 1.0);
   if (is_exact_) {
@@ -88,7 +88,7 @@ void RecordingVoice::start(double position, double rate) SHEDLOOP_REALTIME {
   }
 }
 
-auto RecordingVoice::change_rate(double position, double rate) SHEDLOOP_REALTIME -> bool {
+auto RecordingVoice::change_rate(double position, double rate) SHEDLIGHT_REALTIME -> bool {
   if (recording_ == nullptr) {
     // The layers can still know places in the recording before.
     return true;
@@ -109,14 +109,14 @@ auto RecordingVoice::change_rate(double position, double rate) SHEDLOOP_REALTIME
   return true;
 }
 
-auto RecordingVoice::until_attack(double position, double rate) const SHEDLOOP_REALTIME -> double {
+auto RecordingVoice::until_attack(double position, double rate) const SHEDLIGHT_REALTIME -> double {
   const std::span<const double> attacks = map_.attacks();
   const std::size_t next = map_.first_from(position);
   return next < attacks.size() ? (attacks[next] - position) / std::max(rate, rate_)
                                : std::numeric_limits<double>::infinity();
 }
 
-auto RecordingVoice::stays_in_time(double position, double rate) const SHEDLOOP_REALTIME -> bool {
+auto RecordingVoice::stays_in_time(double position, double rate) const SHEDLIGHT_REALTIME -> bool {
   for (std::size_t index = 0; index < change_count_; ++index) {
     const RecordingLayer::Anchor& anchor = layers_[changes_[index].layer].anchor();
     if (std::abs(anchor.frame - frame_ - ((anchor.position - position) / rate)) >
@@ -134,7 +134,7 @@ auto RecordingVoice::stays_in_time(double position, double rate) const SHEDLOOP_
   return wait >= busy - most_late;
 }
 
-auto RecordingVoice::next_turn(double earliest) const SHEDLOOP_REALTIME -> std::optional<Turn> {
+auto RecordingVoice::next_turn(double earliest) const SHEDLIGHT_REALTIME -> std::optional<Turn> {
   const double latency = layers_[current_].latency();
   const std::span<const double> attacks = map_.attacks();
   const double anchor = layers_[newest()].anchor().position;
@@ -151,13 +151,13 @@ auto RecordingVoice::next_turn(double earliest) const SHEDLOOP_REALTIME -> std::
   return std::nullopt;
 }
 
-void RecordingVoice::plan_turn() SHEDLOOP_REALTIME {
+void RecordingVoice::plan_turn() SHEDLIGHT_REALTIME {
   const std::optional<Turn> turn = next_turn(-most_late);
   layers_[newest()].end_at(map_, turn.has_value() ? std::optional{turn->attack} : std::nullopt,
                            rate_);
 }
 
-void RecordingVoice::begin_turn(const Turn& turn) SHEDLOOP_REALTIME {
+void RecordingVoice::begin_turn(const Turn& turn) SHEDLIGHT_REALTIME {
   const double lead = map_.lead(turn.attack, rate_);
   const double begin = frame_ + layers_[current_].latency();
   const double attack_frame = frame_ + turn.until_attack;
@@ -181,7 +181,7 @@ void RecordingVoice::begin_turn(const Turn& turn) SHEDLOOP_REALTIME {
   fresh.end_at(map_, after.has_value() ? std::optional{after->attack} : std::nullopt, rate_);
 }
 
-void RecordingVoice::render(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
+void RecordingVoice::render(std::span<float> left, std::span<float> right) SHEDLIGHT_REALTIME {
   if (recording_ == nullptr) {
     std::ranges::fill(left, 0.0F);
     std::ranges::fill(right, 0.0F);
@@ -194,7 +194,7 @@ void RecordingVoice::render(std::span<float> left, std::span<float> right) SHEDL
 }
 
 void RecordingVoice::render_stretched(std::span<float> left,
-                                      std::span<float> right) SHEDLOOP_REALTIME {
+                                      std::span<float> right) SHEDLIGHT_REALTIME {
   std::size_t done = 0;
   while (done < left.size()) {
     std::size_t count = std::min(left.size() - done, max_step);
@@ -228,7 +228,7 @@ void RecordingVoice::render_stretched(std::span<float> left,
   }
 }
 
-void RecordingVoice::render_step(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME {
+void RecordingVoice::render_step(std::span<float> left, std::span<float> right) SHEDLIGHT_REALTIME {
   layers_[current_].render(*recording_, map_, clock(), left, right);
   const std::span<float> fresh_left = std::span{scratch_left_}.first(left.size());
   const std::span<float> fresh_right = std::span{scratch_right_}.first(left.size());
@@ -253,4 +253,4 @@ void RecordingVoice::render_step(std::span<float> left, std::span<float> right) 
   }
 }
 
-}  // namespace shedloop
+}  // namespace shedlight

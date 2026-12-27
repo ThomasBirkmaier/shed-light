@@ -4,7 +4,7 @@ import Foundation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// An engine whose sound nobody hears, with a clock that a test moves.
 final class SilentStudio {

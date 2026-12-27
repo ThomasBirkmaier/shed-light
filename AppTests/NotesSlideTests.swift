@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how a finger pulls the notes aside, so that the library comes out.
 @Suite("Way back to the library")

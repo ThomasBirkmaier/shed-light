@@ -10,7 +10,7 @@
 #include "AudioCore.h"
 #include "realtime.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 namespace {
 
@@ -68,7 +68,7 @@ constexpr std::array<Recipe, 4> recipes{{
 }};
 
 /// The factor per frame of a fall to 1/e in `seconds`.
-auto decay_per_frame(double seconds, double sample_rate) SHEDLOOP_REALTIME -> double {
+auto decay_per_frame(double seconds, double sample_rate) SHEDLIGHT_REALTIME -> double {
   return std::exp(-1.0 / (seconds * sample_rate));
 }
 
@@ -84,11 +84,11 @@ auto ClickSynth::is_valid(const sl_click_sound& sound) noexcept -> bool {
          sound.level <= 1.0;
 }
 
-void ClickSynth::set_sound(sl_click_kind kind, const sl_click_sound& sound) SHEDLOOP_REALTIME {
+void ClickSynth::set_sound(sl_click_kind kind, const sl_click_sound& sound) SHEDLIGHT_REALTIME {
   sounds_[static_cast<std::size_t>(kind)] = sound;
 }
 
-void ClickSynth::trigger(sl_click_kind kind, std::size_t delay) SHEDLOOP_REALTIME {
+void ClickSynth::trigger(sl_click_kind kind, std::size_t delay) SHEDLIGHT_REALTIME {
   const sl_click_sound& sound = sounds_[static_cast<std::size_t>(kind)];
   if (sound.level <= 0.0) {
     return;
@@ -120,14 +120,14 @@ void ClickSynth::trigger(sl_click_kind kind, std::size_t delay) SHEDLOOP_REALTIM
   voice.remaining = static_cast<std::size_t>(-std::log(silence) * longest * sample_rate_);
 }
 
-void ClickSynth::fade_out(std::size_t frames) SHEDLOOP_REALTIME {
+void ClickSynth::fade_out(std::size_t frames) SHEDLIGHT_REALTIME {
   for (Voice& voice : voices_) {
     voice.fade_step = voice.fade / static_cast<double>(std::max<std::size_t>(frames, 1));
     voice.remaining = std::min(voice.remaining, frames);
   }
 }
 
-auto ClickSynth::next_sample(Voice& voice) SHEDLOOP_REALTIME -> double {
+auto ClickSynth::next_sample(Voice& voice) SHEDLIGHT_REALTIME -> double {
   double sum = 0.0;
   for (Partial& partial : voice.partials) {
     sum += partial.sine * partial.level;
@@ -147,7 +147,7 @@ auto ClickSynth::next_sample(Voice& voice) SHEDLOOP_REALTIME -> double {
   return sum * gain;
 }
 
-void ClickSynth::render(std::span<float> output) SHEDLOOP_REALTIME {
+void ClickSynth::render(std::span<float> output) SHEDLIGHT_REALTIME {
   for (Voice& voice : voices_) {
     const std::size_t begin = std::min(voice.delay, output.size());
     voice.delay -= begin;
@@ -162,4 +162,4 @@ void ClickSynth::render(std::span<float> output) SHEDLOOP_REALTIME {
   }
 }
 
-}  // namespace shedloop
+}  // namespace shedlight

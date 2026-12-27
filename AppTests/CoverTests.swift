@@ -1,7 +1,7 @@
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what the covers of songs, albums and playlists show.
 @Suite("Covers")

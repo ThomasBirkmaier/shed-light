@@ -1,7 +1,7 @@
 /// @file
 /// Keeps the output below full scale.
-#ifndef SHEDLOOP_LIMITER_HPP
-#define SHEDLOOP_LIMITER_HPP
+#ifndef SHEDLIGHT_LIMITER_HPP
+#define SHEDLIGHT_LIMITER_HPP
 
 #include <array>
 #include <cstddef>
@@ -10,7 +10,7 @@
 
 #include "realtime.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 /// A limiter that turns the level down shortly before a peak and slowly up again. It
 /// delays the output by `latency` frames to see each peak early enough. Below the
@@ -21,10 +21,10 @@ class Limiter {
   explicit Limiter(double sample_rate);
 
   /// The delay of the output in frames.
-  [[nodiscard]] auto latency() const SHEDLOOP_REALTIME -> std::size_t { return window_ - 1; }
+  [[nodiscard]] auto latency() const SHEDLIGHT_REALTIME -> std::size_t { return window_ - 1; }
 
   /// Limits both sides in place.
-  void process(std::span<float> left, std::span<float> right) SHEDLOOP_REALTIME;
+  void process(std::span<float> left, std::span<float> right) SHEDLIGHT_REALTIME;
 
   /// The largest sample that comes out.
   static constexpr float ceiling = 0.98F;
@@ -36,9 +36,9 @@ class Limiter {
   };
 
   /// The smallest gain that a sample within the window needs.
-  [[nodiscard]] auto smallest_in_window(float gain) SHEDLOOP_REALTIME -> float;
+  [[nodiscard]] auto smallest_in_window(float gain) SHEDLIGHT_REALTIME -> float;
   /// The gain for the oldest sample of the window.
-  [[nodiscard]] auto smooth(float gain) SHEDLOOP_REALTIME -> float;
+  [[nodiscard]] auto smooth(float gain) SHEDLIGHT_REALTIME -> float;
 
   std::size_t window_;
   float release_;
@@ -57,6 +57,6 @@ class Limiter {
   std::size_t frames_at_unity_;
 };
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_LIMITER_HPP
+#endif  // SHEDLIGHT_LIMITER_HPP

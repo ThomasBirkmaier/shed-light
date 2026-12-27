@@ -16,9 +16,9 @@ struct SongFolderScreen: View {
     /// Explains the folder, or how to get it.
     private var explanation: String {
         app.keeper?.state == .missing
-            ? "iCloud Drive is off. Turn it on in the Settings app, under your name and then iCloud. ShedLoop then "
+            ? "iCloud Drive is off. Turn it on in the Settings app, under your name and then iCloud. ShedLight then "
                 + "shows a folder of its own there, takes your songs from it and keeps them up to date."
-            : "While ShedLoop is open, it takes the songs in its folder in iCloud Drive and keeps them up to date. "
+            : "While ShedLight is open, it takes the songs in its folder in iCloud Drive and keeps them up to date. "
                 + "The album of a song comes from the tags of its recording, or from the folder that you put it into. "
                 + "While a song plays, new files wait until it stops."
     }
@@ -84,7 +84,7 @@ struct SongFolderScreen: View {
     private var missingSongs: some View {
         Section("A song is missing") {
             Text(
-                "Wait on your Mac until iCloud has uploaded its files, and keep ShedLoop open. If nothing comes, open "
+                "Wait on your Mac until iCloud has uploaded its files, and keep ShedLight open. If nothing comes, open "
                     + "the folder in the Files app and pull the list down. iCloud can take longer in Low Power Mode."
             )
         }

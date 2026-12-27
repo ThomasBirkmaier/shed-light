@@ -29,7 +29,7 @@ final class PracticeScreenTests: CheckedTestCase {
                 bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
             )
             let number = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
-            return "ShedLoop, version \(version), build \(number)"
+            return "ShedLight, version \(version), build \(number)"
         }
     }
 

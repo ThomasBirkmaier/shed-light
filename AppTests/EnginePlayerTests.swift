@@ -2,7 +2,7 @@ import Foundation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how the practice session and the engine stay together, although the drummer hears everything late.
 @Suite("Engine player")

@@ -1,7 +1,7 @@
 /// @file
 /// The relation between the ticks of a song and its time.
-#ifndef SHEDLOOP_TIME_MAP_HPP
-#define SHEDLOOP_TIME_MAP_HPP
+#ifndef SHEDLIGHT_TIME_MAP_HPP
+#define SHEDLIGHT_TIME_MAP_HPP
 
 #include <cstdint>
 #include <optional>
@@ -10,7 +10,7 @@
 
 #include "AudioCore.h"
 
-namespace shedloop {
+namespace shedlight {
 
 /// Converts ticks to seconds at rate 1 and back.
 class TimeMap {
@@ -58,6 +58,6 @@ class TimeMap {
   std::vector<Zone> zones_;
 };
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_TIME_MAP_HPP
+#endif  // SHEDLIGHT_TIME_MAP_HPP

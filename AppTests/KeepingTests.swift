@@ -1,7 +1,7 @@
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what the app keeps of a song while the drummer practices it.
 @Suite("Keeping a song")

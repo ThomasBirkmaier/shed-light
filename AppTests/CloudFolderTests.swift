@@ -2,7 +2,7 @@ import Foundation
 import Synchronization
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks the folder of the app in iCloud Drive.
 @Suite("Folder in iCloud Drive")
@@ -81,7 +81,7 @@ struct CloudFolderTests {
         let settings: [String: Any] = try #require(containers[CloudFolder.container])
 
         #expect(settings["NSUbiquitousContainerIsDocumentScopePublic"] as? Bool == true)
-        #expect(settings["NSUbiquitousContainerName"] as? String == "ShedLoop")
+        #expect(settings["NSUbiquitousContainerName"] as? String == "ShedLight")
         #expect(settings["NSUbiquitousContainerSupportedFolderLevels"] as? String == "Any")
     }
 }

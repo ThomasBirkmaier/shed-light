@@ -1,7 +1,7 @@
 /// @file
 /// Includes the library Signalsmith Stretch.
-#ifndef SHEDLOOP_SIGNALSMITH_HPP
-#define SHEDLOOP_SIGNALSMITH_HPP
+#ifndef SHEDLIGHT_SIGNALSMITH_HPP
+#define SHEDLIGHT_SIGNALSMITH_HPP
 
 // The library is not ours to change, so the compiler treats it like a part of the system
 // and keeps its warnings about it to itself.
@@ -9,7 +9,7 @@
 
 #include "../../third_party/signalsmith-stretch/signalsmith-stretch.h"
 
-namespace shedloop {
+namespace shedlight {
 
 /// Divides a sound into its pitches.
 using SignalsmithFourier = signalsmith::linear::RealFFT<float>;
@@ -17,6 +17,6 @@ using SignalsmithFourier = signalsmith::linear::RealFFT<float>;
 /// Changes the length of a sound.
 using SignalsmithStretch = signalsmith::stretch::SignalsmithStretch<float>;
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_SIGNALSMITH_HPP
+#endif  // SHEDLIGHT_SIGNALSMITH_HPP

@@ -1,7 +1,7 @@
 /// @file
 /// A short history that one thread writes and others read without waiting.
-#ifndef SHEDLOOP_SEQLOCK_RING_HPP
-#define SHEDLOOP_SEQLOCK_RING_HPP
+#ifndef SHEDLIGHT_SEQLOCK_RING_HPP
+#define SHEDLIGHT_SEQLOCK_RING_HPP
 
 #include <array>
 #include <atomic>
@@ -13,7 +13,7 @@
 
 #include "realtime.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 /// Keeps the last `capacity` values. A reader gets a value whole or not at all: it reads
 /// the number of the entry before and after the value and drops a value that changed in
@@ -26,7 +26,7 @@ class SeqlockRing {
 
  public:
   /// Adds a value; for the one writing thread.
-  void write(const Value& value) SHEDLOOP_REALTIME {
+  void write(const Value& value) SHEDLIGHT_REALTIME {
     const std::uint64_t number = count_.load(std::memory_order_relaxed);
     Entry& entry = entries_[number % capacity];
     // An odd version says that the entry is being written.
@@ -41,13 +41,13 @@ class SeqlockRing {
   }
 
   /// How many values have been written; for any thread.
-  [[nodiscard]] auto count() const SHEDLOOP_REALTIME -> std::uint64_t {
+  [[nodiscard]] auto count() const SHEDLIGHT_REALTIME -> std::uint64_t {
     return count_.load(std::memory_order_acquire);
   }
 
   /// The value with a number from 0 to count() - 1, or nothing if a newer value took its
   /// place; for any thread.
-  [[nodiscard]] auto read(std::uint64_t number) const SHEDLOOP_REALTIME -> std::optional<Value> {
+  [[nodiscard]] auto read(std::uint64_t number) const SHEDLIGHT_REALTIME -> std::optional<Value> {
     const Entry& entry = entries_[number % capacity];
     const std::uint64_t version = (2 * number) + 2;
     if (entry.version.load(std::memory_order_acquire) != version) {
@@ -76,6 +76,6 @@ class SeqlockRing {
   std::atomic<std::uint64_t> count_{0};
 };
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_SEQLOCK_RING_HPP
+#endif  // SHEDLIGHT_SEQLOCK_RING_HPP

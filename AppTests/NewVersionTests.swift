@@ -3,7 +3,7 @@ import PracticeCore
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how new files take the place of those of a song.
 @Suite("New version of a song")

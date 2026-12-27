@@ -4,7 +4,7 @@ import Foundation
 final class WorkFolder {
     /// The place of the folder.
     let url: URL = .temporaryDirectory.appending(
-        path: "ShedLoop tests \(UUID().uuidString)",
+        path: "ShedLight tests \(UUID().uuidString)",
         directoryHint: .isDirectory
     )
 

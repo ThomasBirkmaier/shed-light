@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks what the drummer reads about a recording that the app cannot play.
 @Suite("Unreadable recording")

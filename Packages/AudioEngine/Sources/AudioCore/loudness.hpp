@@ -1,7 +1,7 @@
 /// @file
 /// Finds the exact place at which the recording gets louder.
-#ifndef SHEDLOOP_LOUDNESS_HPP
-#define SHEDLOOP_LOUDNESS_HPP
+#ifndef SHEDLIGHT_LOUDNESS_HPP
+#define SHEDLIGHT_LOUDNESS_HPP
 
 #include <cstddef>
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include <span>
 #include <vector>
 
-namespace shedloop {
+namespace shedlight {
 
 /// A place where the recording gets louder.
 struct Rise {
@@ -47,6 +47,6 @@ class Loudness {
   std::vector<double> sums_;
 };
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_LOUDNESS_HPP
+#endif  // SHEDLIGHT_LOUDNESS_HPP

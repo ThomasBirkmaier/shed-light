@@ -17,7 +17,7 @@
 
 #include "signalsmith.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 namespace {
 
@@ -247,4 +247,4 @@ auto Novelty::steps_in(double seconds) const -> std::size_t {
   return static_cast<std::size_t>(seconds * sample_rate_ / static_cast<double>(hop_));
 }
 
-}  // namespace shedloop
+}  // namespace shedlight

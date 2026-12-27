@@ -2,7 +2,7 @@ import Foundation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 extension WorkFolder {
     /// The beats without a stroke; if there were none, the strokes would fit the clicks at more than one distance.

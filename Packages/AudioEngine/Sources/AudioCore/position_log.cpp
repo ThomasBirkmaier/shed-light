@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace shedloop {
+namespace shedlight {
 
 auto PositionLog::find(double frame) const noexcept -> Anchor {
   Anchor best;
@@ -20,4 +20,4 @@ auto PositionLog::find(double frame) const noexcept -> Anchor {
   return best;
 }
 
-}  // namespace shedloop
+}  // namespace shedlight

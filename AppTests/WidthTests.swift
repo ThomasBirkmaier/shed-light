@@ -1,7 +1,7 @@
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how the notes and the line of the song give way to the controls beside them.
 @Suite("Width of the notes")

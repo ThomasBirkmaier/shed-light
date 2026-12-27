@@ -1,7 +1,7 @@
 /// @file
 /// The audio engine behind the C interface.
-#ifndef SHEDLOOP_ENGINE_HPP
-#define SHEDLOOP_ENGINE_HPP
+#ifndef SHEDLIGHT_ENGINE_HPP
+#define SHEDLIGHT_ENGINE_HPP
 
 #include <atomic>
 #include <cstddef>
@@ -19,7 +19,7 @@
 #include "realtime.hpp"
 #include "time_map.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 /// Checks what the app asks for, prepares it and hands it to the audio callback.
 class Engine {
@@ -60,7 +60,7 @@ class Engine {
 
   /// Writes the next frames; for the audio callback.
   void render(std::span<float> left, std::span<float> right,
-              std::uint64_t host_time) SHEDLOOP_REALTIME {
+              std::uint64_t host_time) SHEDLIGHT_REALTIME {
     player_.render(left, right, host_time);
   }
 
@@ -108,6 +108,6 @@ class Engine {
   Player player_;
 };
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_ENGINE_HPP
+#endif  // SHEDLIGHT_ENGINE_HPP

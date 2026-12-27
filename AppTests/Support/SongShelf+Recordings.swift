@@ -1,6 +1,6 @@
 import PracticeCore
 
-@testable import ShedLoop
+@testable import ShedLight
 
 extension SongShelf {
     /// Reads the recordings that a song has now.

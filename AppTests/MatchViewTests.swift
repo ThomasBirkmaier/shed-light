@@ -1,7 +1,7 @@
 import Testing
 import UIKit
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how the picture of the notes and their recording lives with the page around it.
 @Suite("Picture on its page")

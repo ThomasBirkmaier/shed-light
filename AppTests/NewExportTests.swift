@@ -2,7 +2,7 @@ import Foundation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks that a new export of the whole song keeps what the drummer did in it at its place.
 @Suite("New export of a song")

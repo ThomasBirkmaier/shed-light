@@ -14,7 +14,7 @@
 #include "decibels.hpp"
 #include "parts.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 namespace {
 
@@ -169,4 +169,4 @@ auto suggest_gain(const Sides& band, const Sides& drums, double sample_rate) -> 
   return std::clamp(std::min(wanted, std::max(room, 0.0)), -max_gain, max_gain);
 }
 
-}  // namespace shedloop
+}  // namespace shedlight

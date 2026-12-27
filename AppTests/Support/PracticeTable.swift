@@ -2,7 +2,7 @@ import Foundation
 import Notation
 import PracticeCore
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// The notes and the line of the song without a display, so that fingers can move them in a test.
 final class PracticeTable {

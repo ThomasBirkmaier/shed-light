@@ -33,7 +33,7 @@ extension FolderIntake {
             if let file: FolderFile = vain.first {
                 decisions.removeAll { other in other == decision }
                 stage?.report(
-                    Problem(title: "ShedLoop could not take “\(file.place.fileName)”", message: reason)
+                    Problem(title: "ShedLight could not take “\(file.place.fileName)”", message: reason)
                 )
             }
         }

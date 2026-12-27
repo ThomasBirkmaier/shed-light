@@ -1,7 +1,7 @@
 /// @file
 /// A test written in C.
-#ifndef SHEDLOOP_C_INTERFACE_H
-#define SHEDLOOP_C_INTERFACE_H
+#ifndef SHEDLIGHT_C_INTERFACE_H
+#define SHEDLIGHT_C_INTERFACE_H
 
 #include <stdbool.h>
 

@@ -10,7 +10,7 @@
 #include "loudness.hpp"
 #include "novelty.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 namespace {
 
@@ -148,4 +148,4 @@ auto find_attacks(std::span<const float> left, std::span<const float> right, dou
   return kept;
 }
 
-}  // namespace shedloop
+}  // namespace shedlight

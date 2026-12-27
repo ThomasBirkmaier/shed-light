@@ -18,7 +18,7 @@
 #include "realtime.hpp"
 #include "span_of.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 namespace {
 
@@ -125,7 +125,7 @@ auto sides_of(const sl_recording& recording) -> Sides {
 }
 
 void Recording::read(std::int64_t position, std::span<float> left,
-                     std::span<float> right) const SHEDLOOP_REALTIME {
+                     std::span<float> right) const SHEDLIGHT_REALTIME {
   const auto length = static_cast<std::int64_t>(left_.size());
   const auto count = static_cast<std::int64_t>(left.size());
   const std::int64_t first = position + offset_;
@@ -262,4 +262,4 @@ auto make_round_plan(const Timeline& timeline, std::span<const sl_meter> meters,
 
 auto is_playable_rate(double rate) noexcept -> bool { return rate >= min_rate && rate <= max_rate; }
 
-}  // namespace shedloop
+}  // namespace shedlight

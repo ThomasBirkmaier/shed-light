@@ -2,7 +2,7 @@ import Foundation
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how the app finds out what the recordings of a song hold, and how the drummer chooses it.
 @Suite("Parts of recordings")

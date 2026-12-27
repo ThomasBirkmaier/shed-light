@@ -1,7 +1,7 @@
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks which artist a song gets from the tags of its recording.
 @Suite("Artists from the recordings")

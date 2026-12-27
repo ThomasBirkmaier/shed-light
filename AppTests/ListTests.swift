@@ -2,7 +2,7 @@ import Foundation
 import PracticeCore
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how one song follows the other, and what each of them keeps meanwhile.
 @Suite("Lists")

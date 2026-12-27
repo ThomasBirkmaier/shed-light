@@ -9,7 +9,7 @@
 #include <span>
 #include <vector>
 
-namespace shedloop {
+namespace shedlight {
 
 namespace {
 
@@ -141,4 +141,4 @@ auto Loudness::rise_near(double likely) const -> std::optional<Rise> {
   return has_grown || !repeats(best->place) ? best : std::nullopt;
 }
 
-}  // namespace shedloop
+}  // namespace shedlight

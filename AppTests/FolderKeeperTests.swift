@@ -2,7 +2,7 @@ import PracticeCore
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks how the library follows the folder in iCloud Drive.
 @Suite("Songs from the folder")

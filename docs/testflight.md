@@ -55,14 +55,14 @@ A folder of the app in iCloud Drive needs Apple's permission. It is set up once
 in the developer account:
 
 1. Register the [iCloud container](https://developer.apple.com/account/resources/identifiers/list/cloudContainer)
-   `iCloud.com.thomasbirkmaier.shedloop`. Its name cannot change later.
+   `iCloud.com.thomasbirkmaier.shedlight`. Its name cannot change later.
 2. Open the [identifier of the app](https://developer.apple.com/account/resources/identifiers/list),
    switch on iCloud with "Include CloudKit support" and assign the container. The
    other choice there makes a profile of an old kind that names no container.
 3. Run `scripts/set-up-signing.sh profile`. The second step has made the old
    profile invalid, so no upload works until this one is stored.
 
-The container stands in `Configuration/ShedLoop.entitlements`, in
+The container stands in `Configuration/ShedLight.entitlements`, in
 `Configuration/Info.plist` and in `CloudFolder`. The upload fails if the signed
 app has lost it.
 

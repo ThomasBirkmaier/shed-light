@@ -3,7 +3,7 @@ import PracticeCore
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// Checks that a choice for one new song changes neither the other songs nor what nobody asked for.
 @Suite("Songs beside a chosen one")

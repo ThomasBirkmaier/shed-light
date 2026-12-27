@@ -1,7 +1,7 @@
 /// @file
 /// Makes the sound of the click.
-#ifndef SHEDLOOP_CLICK_SYNTH_HPP
-#define SHEDLOOP_CLICK_SYNTH_HPP
+#ifndef SHEDLIGHT_CLICK_SYNTH_HPP
+#define SHEDLIGHT_CLICK_SYNTH_HPP
 
 #include <array>
 #include <cstddef>
@@ -11,7 +11,7 @@
 #include "noise.hpp"
 #include "realtime.hpp"
 
-namespace shedloop {
+namespace shedlight {
 
 /// Plays clicks. Each click is computed while it sounds, so a changed sound counts
 /// from the next click on and needs no memory.
@@ -21,16 +21,16 @@ class ClickSynth {
   explicit ClickSynth(double sample_rate) : sample_rate_{sample_rate} {}
 
   /// Sets how a kind of click sounds.
-  void set_sound(sl_click_kind kind, const sl_click_sound& sound) SHEDLOOP_REALTIME;
+  void set_sound(sl_click_kind kind, const sl_click_sound& sound) SHEDLIGHT_REALTIME;
 
   /// Starts a click `delay` frames after the start of the next block.
-  void trigger(sl_click_kind kind, std::size_t delay) SHEDLOOP_REALTIME;
+  void trigger(sl_click_kind kind, std::size_t delay) SHEDLIGHT_REALTIME;
 
   /// Ends every click within `frames`.
-  void fade_out(std::size_t frames) SHEDLOOP_REALTIME;
+  void fade_out(std::size_t frames) SHEDLIGHT_REALTIME;
 
   /// Adds the clicks to a block.
-  void render(std::span<float> output) SHEDLOOP_REALTIME;
+  void render(std::span<float> output) SHEDLIGHT_REALTIME;
 
   /// Whether a kind of click exists.
   [[nodiscard]] static auto is_valid(sl_click_kind kind) noexcept -> bool;
@@ -66,7 +66,7 @@ class ClickSynth {
     std::size_t remaining{0};
   };
 
-  [[nodiscard]] auto next_sample(Voice& voice) SHEDLOOP_REALTIME -> double;
+  [[nodiscard]] auto next_sample(Voice& voice) SHEDLIGHT_REALTIME -> double;
 
   double sample_rate_;
   // NOLINTBEGIN(*-magic-numbers): the field before each number names it.
@@ -81,6 +81,6 @@ class ClickSynth {
   Noise noise_{1};
 };
 
-}  // namespace shedloop
+}  // namespace shedlight
 
-#endif  // SHEDLOOP_CLICK_SYNTH_HPP
+#endif  // SHEDLIGHT_CLICK_SYNTH_HPP

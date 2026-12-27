@@ -2,7 +2,7 @@ import Foundation
 import SongFolder
 import Testing
 
-@testable import ShedLoop
+@testable import ShedLight
 
 /// New files beside a library, for which a test chooses the songs and the parts like a drummer.
 struct ImportDesk {
