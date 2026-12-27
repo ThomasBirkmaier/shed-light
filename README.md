@@ -103,8 +103,8 @@ every other check.
 ## License
 
 [Apache License 2.0](LICENSE): use it, change it, build on it. Only the name and
-the icon are [not included](NOTICE). The libraries in it keep
-[their own licenses](THIRD-PARTY.md).
+the icon are [not included](NOTICE), so an app made from this code needs its own.
+The libraries in it keep [their own licenses](THIRD-PARTY.md).
 
 A bug or a question is welcome as an
 [issue](https://github.com/ThomasBirkmaier/shed-loop/issues/new/choose), a

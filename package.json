@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Checks for the texts, the commits and the product page of the ShedLoop repository; nothing here is part of the app.",
+  "license": "Apache-2.0",
   "engines": {
     "node": ">=22.12.0"
   },
