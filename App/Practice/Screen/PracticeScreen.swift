@@ -20,6 +20,8 @@ struct PracticeScreen: View {
     let app: AppModel
     /// What the drummer practices.
     let model: PracticeModel
+    /// Tells whether an iPhone on its side has a camera island.
+    let hasIsland: Bool
 
     /// Tells whether the panel for the click is open.
     @State private var isClickOpen: Bool = false
@@ -37,7 +39,13 @@ struct PracticeScreen: View {
             Pedal(model: model, isActive: !app.isLibraryOpen)
                 .frame(width: 0, height: 0)
             if isWide {
-                WidePractice(app: app, model: model, switchClick: switchClick, openSync: openSync)
+                WidePractice(
+                    app: app,
+                    model: model,
+                    hasIsland: hasIsland,
+                    switchClick: switchClick,
+                    openSync: openSync
+                )
             } else {
                 UprightPractice(app: app, model: model, switchClick: switchClick, openSync: openSync)
             }

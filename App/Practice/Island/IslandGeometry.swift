@@ -31,6 +31,8 @@ nonisolated struct IslandGeometry: Equatable {
         static let reach: CGFloat = 66
         /// How far above and below the island a finger still counts as beside it.
         static let space: CGFloat = 14
+        /// The least room at the sides of a display with an island.
+        static let room: CGFloat = 55
     }
 
     /// The measures of the open shape.
@@ -72,6 +74,8 @@ nonisolated struct IslandGeometry: Equatable {
     let isLeft: Bool
     /// Tells whether the iPhone has an island; else the shape comes out of the edge.
     let hasIsland: Bool
+    /// Tells whether the page with the notes is on its way to the side or gone, away from the island.
+    let isAway: Bool
     /// How far the shape is open: from 0 for the island to 1 for the open shape, and a little more on a swing.
     let progress: CGFloat
 
@@ -86,6 +90,11 @@ nonisolated struct IslandGeometry: Equatable {
             height: mix(Rest.height, openHeight)
         )
     }
+
+    /// How much of the shape is there, from 0 to 1.
+    ///
+    /// The closed shape only stands in for the island, which stays in its place while the page moves.
+    var shapeOpacity: CGFloat { isAway && progress <= 0 ? 0 : 1 }
 
     /// The radius of its corners.
     var radius: CGFloat { mix(Rest.radius, Open.radius) }
@@ -141,6 +150,12 @@ nonisolated struct IslandGeometry: Equatable {
 
     /// The distance of the middle of the island from the left edge of the display.
     private var islandMiddle: CGFloat { isLeft ? Rest.middle : size.width - Rest.middle }
+
+    /// Tells whether a display has an island.
+    ///
+    /// - Parameter room: The room that the system leaves at each side of an iPhone on its side.
+    /// - Returns: Whether that is enough for an island.
+    static func hasIsland(in room: CGFloat) -> Bool { room > Rest.room }
 
     /// Tells whether a place lies beside the island, and not above or below it.
     ///
