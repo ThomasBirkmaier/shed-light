@@ -22,8 +22,9 @@ nonisolated enum FolderGuide {
         off before you export a recording, because ShedLoop makes the click itself. Export
         both recordings from the start to the end of the song, so that they fit together.
 
-        You need no folders: the album of a song is the one that its recording names in its
-        tags. If you make a folder for an album, the name of the folder counts instead.
+        You need no folders: the artist and the album of a song are those that its recording
+        names in its tags. If you make a folder for an album, the name of the folder counts
+        instead.
 
         After a change, export the song again under the same names and replace the files.
         ShedLoop then takes the new version and keeps your loops.

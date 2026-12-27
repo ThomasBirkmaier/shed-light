@@ -19,10 +19,10 @@ soon as iCloud has brought the files to the iPhone. After a change, export it
 again under the same names: the app takes the new version and keeps your loops.
 Files with the same name belong together. If the names do not fit, the app
 listens in which recording the strokes of a MIDI file sound, and whether it holds
-the drums alone or the whole song. Title, album and track come from the tags of
-the recording, and a folder that you make in there becomes an album. iOS gives a
-closed app no certain moment for such work, so the app catches up when you open
-it. A song never goes away because its files do.
+the drums alone or the whole song. Title, artist, album and track come from the
+tags of the recording, and a folder that you make in there becomes an album. iOS
+gives a closed app no certain moment for such work, so the app catches up when you
+open it. A song never goes away because its files do.
 
 Export from Logic Pro like this:
 
@@ -31,7 +31,7 @@ Export from Logic Pro like this:
 2. Mute the drums and choose File > Bounce. Turn "Add to Project" off, because
    Logic otherwise refuses to replace the file later. Save it as `My Song` in the
    folder ShedLoop. For an MP3 file, "ID3 Settings" in the same window takes the
-   title, the album and the track.
+   title, the artist, the album and the track.
 3. If you want the drums as well, bounce them alone as `My Song Drums`.
 4. Select the MIDI region of the drums and choose File > Export > Selection as
    MIDI File. Save it as `My Song` in the same folder.

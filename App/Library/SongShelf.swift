@@ -91,6 +91,9 @@ final class SongShelf {
         if !title.isEmpty, title != (earlier == nil ? draft.files.name : draft.replaced?.title) {
             changed.rename(song: id, to: title)
         }
+        if changed.artist(ofSong: id) == nil {
+            changed.setArtist(draft.tags?.artist, ofSong: id)
+        }
         do {
             try store.take(draft.files, for: id)
             fileChanges += 1

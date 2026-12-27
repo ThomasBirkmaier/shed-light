@@ -1,6 +1,13 @@
 import AVFoundation
 
 nonisolated extension SongTags {
+    /// The names under which files store an artist, the best one first.
+    ///
+    /// That of the album comes first, because the one of a song often names its guests, too.
+    /// Such a song would otherwise stand apart from the others of its band.
+    private static let artistIdentifiers: [AVMetadataIdentifier] = [
+        .id3MetadataBand, .iTunesMetadataAlbumArtist, .commonIdentifierArtist
+    ]
     /// The names under which files store the place of a song in its album.
     private static let trackIdentifiers: [AVMetadataIdentifier] = [
         .id3MetadataTrackNumber, .iTunesMetadataTrackNumber
@@ -15,6 +22,9 @@ nonisolated extension SongTags {
         var tags: Self = .init()
         tags.title = await text(of: .commonIdentifierTitle, in: items)
         tags.album = await text(of: .commonIdentifierAlbumName, in: items)
+        for identifier: AVMetadataIdentifier in artistIdentifiers where tags.artist == nil {
+            tags.artist = await text(of: identifier, in: items)
+        }
         for identifier: AVMetadataIdentifier in trackIdentifiers where tags.track == nil {
             tags.track = await number(of: identifier, in: items)
         }
