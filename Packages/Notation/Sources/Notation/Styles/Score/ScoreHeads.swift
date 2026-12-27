@@ -13,19 +13,23 @@ struct ScoreHeads {
         /// The angle of a head in radians.
         static let tilt: Double = -0.22
         static let ringWidth: Double = 2
-        static let crossWidth: Double = 2.4
-        static let crossSizes: ClosedRange<Double> = 8...12
-        static let cymbalSizes: ClosedRange<Double> = 13...20
-        /// The height of a diamond as a share of that of a cross.
-        static let diamondShare: Double = 0.7
-        /// How much of the growth of a mark goes to the width of its lines.
-        static let lineGrowth: Double = 1.6
         /// The time in sixteenth notes after which another hit no longer matters for the width of a head.
         static let farthest: Double = 4
     }
 
     /// The places of the row.
     let geometry: RowGeometry
+    /// The signs of the accent cymbals.
+    private let signs: CymbalSigns
+    /// The signs on the lines that keep time.
+    private let quietSigns: QuietSigns
+
+    /// Prepares the heads of a row.
+    init(geometry: RowGeometry) {
+        self.geometry = geometry
+        signs = CymbalSigns(geometry: geometry, anchor: .middle)
+        quietSigns = QuietSigns(geometry: geometry)
+    }
 
     /// The head of a hit in the color of its drum.
     func marks(of note: Note) -> [Mark] {
@@ -40,15 +44,15 @@ struct ScoreHeads {
     ///   - tint: The color of the head.
     /// - Returns: The steps that draw the head.
     func marks(of note: Note, growth: Double, tint: Tint) -> [Mark] {
-        switch Lane(note.drum) {
-        case .cymbals:
-            [cymbal(note, growth: growth, tint: tint)]
+        switch note.drum {
+        case .china, .leftCrash, .rightCrash, .splash:
+            [signs.sign(of: note).mark(tint: tint, growth: growth)]
 
         case .hiHat, .other:
-            cross(note, growth: growth, tint: tint)
+            quietSigns.cross(of: note, share: 1, growth: growth, tint: tint)
 
-        case .ride:
-            [diamond(note, growth: growth, tint: tint)]
+        case .openHiHat, .ride, .rideBell:
+            quietSigns.sign(of: note, share: 1, growth: growth, tint: tint)
 
         case .floorTom, .highTom, .kick, .lowTom, .middleTom, .snare:
             head(note, growth: growth, tint: tint)
@@ -58,11 +62,11 @@ struct ScoreHeads {
     /// Half of the height of the head of a hit, where its stem ends.
     func reach(of note: Note) -> Double {
         let lane = Lane(note.drum)
-        if lane == .cymbals {
-            return (geometry.markHeight(of: lane) + 1).clamped(to: Metrics.cymbalSizes).half
+        if lane.isAccent {
+            return signs.height(on: lane).half
         }
         if lane.isQuiet {
-            return geometry.markHeight(of: lane).clamped(to: Metrics.crossSizes).half
+            return quietSigns.reach(on: lane)
         }
         return (geometry.height(of: lane) * Metrics.heightShare).clamped(to: Metrics.heights).half
     }
@@ -98,41 +102,5 @@ struct ScoreHeads {
             return [.fill(outline, tint)]
         }
         return [.fill(outline, Palette.stage), .stroke(outline, tint, width: Metrics.ringWidth)]
-    }
-
-    /// The cross of a hit on the hi-hat.
-    private func cross(_ note: Note, growth: Double, tint: Tint) -> [Mark] {
-        let reach = reach(of: note)
-        let center = center(of: note)
-        return [reach, -reach].map { rise in
-            let line = [
-                Point(x: center.x - reach, y: center.y - rise),
-                Point(x: center.x + reach, y: center.y + rise)
-            ]
-            let width = Metrics.crossWidth + growth * Metrics.lineGrowth
-            return .stroke(.line(line, isClosed: false), tint, width: width)
-        }
-    }
-
-    /// The diamond of a hit on the ride.
-    private func diamond(_ note: Note, growth: Double, tint: Tint) -> Mark {
-        let reach = reach(of: note) * Metrics.diamondShare + growth
-        let center = center(of: note)
-        let corners = [
-            Point(x: center.x - reach, y: center.y),
-            Point(x: center.x, y: center.y - reach),
-            Point(x: center.x + reach, y: center.y),
-            Point(x: center.x, y: center.y + reach)
-        ]
-        return .fill(.line(corners, isClosed: true), tint)
-    }
-
-    /// The sign of an accent cymbal; the middle of all cymbals that are hit together stands at the time of the hit.
-    private func cymbal(_ note: Note, growth: Double, tint: Tint) -> Mark {
-        let height = reach(of: note) + reach(of: note)
-        let center = center(of: note)
-        let sign = CymbalSign(note, among: geometry.row.ownNotes, height: height, center: center.y)
-        return sign.moved(by: max(RowGeometry.nameWidth, center.x - sign.groupWidth.half))
-            .mark(tint: tint, growth: growth)
     }
 }

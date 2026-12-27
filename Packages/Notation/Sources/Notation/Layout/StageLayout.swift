@@ -23,7 +23,7 @@ public struct StageLayout: Sendable {
     ///   - song: The song.
     ///   - visibility: Which hits the stage shows.
     ///   - stage: The place where the rows stand.
-    ///   - style: The style in which the rows will be drawn; it decides how wide the names are and how high a row gets.
+    ///   - style: The style in which the rows will be drawn; it decides how wide the names are.
     ///   - scale: The width of one sixteenth note in points.
     public init(
         song: NotedSong,
@@ -33,7 +33,8 @@ public struct StageLayout: Sendable {
         scale: Double
     ) {
         self.scale = scale
-        let height = min(stage.height, style.largestHeight(for: song.drums, on: stage))
+        let laneHeight = RowGeometry.laneHeight(for: song.lanes, on: stage)
+        let height = min(stage.height, RowGeometry.height(for: song.lanes, laneHeight: laneHeight))
         let shown = song.measures.filter { visibility.showsNotes(of: $0, in: song) }
         rows = Self.groups(of: song.measures, length: Self.rowWidth / scale).map { bars in
             let measures = song.measures[bars]
@@ -50,11 +51,11 @@ public struct StageLayout: Sendable {
                 captionedMeasures: measures.filter { visibility.showsCaption(of: $0, in: song) },
                 notes: visibility == .all
                     ? Array(near) : near.filter { note in shown.contains { $0.contains(note.position) } },
-                drums: song.drums,
+                lanes: song.lanes,
                 fills: song.fills.filter { Timing.overlap($0, range) },
                 scale: scale,
                 largestMark: stage.largestMark,
-                laneHeight: stage.laneHeight
+                laneHeight: laneHeight
             )
         }
     }

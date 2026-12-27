@@ -3,7 +3,10 @@
 extension RowPicture {
     /// The boxes of all marks that stand for one hit each, from the left to the right.
     var hitBoxes: [Box] {
-        hits().filter { $0.tint.opacity == 1 }.compactMap(\.bounds).sorted { $0.x < $1.x }
+        hits()
+            .filter { $0.tint.opacity == 1 && $0.tint != Palette.stage }
+            .compactMap(\.bounds)
+            .sorted { $0.x < $1.x }
     }
 
     /// The boxes of the marks that stand for hits on one line, from the left to the right.

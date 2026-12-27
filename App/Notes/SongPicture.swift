@@ -24,7 +24,7 @@ struct SongPicture {
             strokes: song.notes.map { note in
                 Stroke(
                     position: note.position.sixteenths,
-                    drum: note.instrument.lane.drum,
+                    drum: note.instrument.drum,
                     velocity: Int(note.velocity)
                 )
             }

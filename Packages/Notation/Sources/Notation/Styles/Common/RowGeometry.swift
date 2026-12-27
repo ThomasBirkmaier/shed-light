@@ -28,8 +28,6 @@ struct RowGeometry {
     let row: Row
     /// The width at the left of the row that holds the names of the drums.
     let margin: Double
-    /// The lines of the row.
-    let lanes: Set<Lane>
     /// The space that separates two marks.
     let gap: Double
     /// The size of the dots and of the cymbals as a share of the usual one, so that many bars do not run together.
@@ -52,12 +50,7 @@ struct RowGeometry {
         let leastGap = min(Self.usualGap, row.scale * Self.usualGapShare)
         gap = (row.scale * Self.gapShare).clamped(to: leastGap...Self.largestGap)
         roundShare = (row.scale / Self.roomyStep).clamped(to: Self.smallestShare...1)
-        let used = Set(row.drums.map(Lane.init))
-        lanes = used
-
-        let total = used.reduce(0) { $0 + $1.weight }
-        let unit = min(row.laneHeight, max(0, row.height - Self.headHeight) / max(total, 1))
-        let sizes = Dictionary(uniqueKeysWithValues: used.map { ($0, $0.weight * unit) })
+        let sizes = Dictionary(uniqueKeysWithValues: row.lanes.map { ($0, $0.weight * row.laneHeight) })
         heights = sizes
 
         var places: [Lane: Double] = [:]
@@ -76,9 +69,20 @@ struct RowGeometry {
         centers = places
     }
 
-    /// The height in points that a row can use; more would only tear its lines apart.
-    static func largestHeight(for drums: Set<Drum>, laneHeight: Double) -> Double {
-        headHeight + Set(drums.map(Lane.init)).reduce(0) { $0 + $1.weight } * laneHeight
+    /// The height in points that the line of a drum gets on a stage.
+    static func laneHeight(for lanes: Set<Lane>, on stage: Stage) -> Double {
+        let room = max(0, stage.height - headHeight)
+        return min(stage.largestLaneHeight, room / weight(of: lanes))
+    }
+
+    /// The height in points of a row whose lines have a height.
+    static func height(for lanes: Set<Lane>, laneHeight: Double) -> Double {
+        headHeight + weight(of: lanes) * laneHeight
+    }
+
+    /// How much of the height of a row some lines get together.
+    private static func weight(of lanes: Set<Lane>) -> Double {
+        lanes.reduce(0) { $0 + $1.weight }
     }
 
     /// How much of a fine detail shows while a sixteenth note has its present width, from 0 to 1.

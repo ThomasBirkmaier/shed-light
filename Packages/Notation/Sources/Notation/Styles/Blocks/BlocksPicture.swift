@@ -8,7 +8,7 @@ struct BlocksPicture: LanePicture {
     private enum Metrics {
         static let drumGrowth: Double = 7
         static let quietGrowth: Double = 5
-        static let cymbalGrowth: Double = 5
+        static let cymbalGrowth: Double = 1.5
         /// How far a sounding mark grows to the left.
         static let leftGrowth: Double = 1.5
         static let radius: Double = 5
@@ -44,7 +44,7 @@ struct BlocksPicture: LanePicture {
     func soundingHits(at position: Double) -> [Mark] {
         hands.figures.flatMap { soundingMarks(of: $0, at: position) }
             + hands.cymbals.filter { $0.sounds(for: 1, at: position) }.map { cymbal in
-                hands.cymbal(cymbal, growth: Metrics.cymbalGrowth).mark(tint: Palette.hit, growth: 0)
+                hands.soundingCymbal(cymbal, growth: Metrics.cymbalGrowth)
             }
     }
 
@@ -58,15 +58,19 @@ struct BlocksPicture: LanePicture {
             geometry.row.contains(note.position)
                 && note.sounds(for: min(1, figure.step), at: position)
         }
-        return sounding.map { note in
+        return sounding.flatMap { note in
             let box = Box(
                 x: geometry.markX(of: note.position) - Metrics.leftGrowth,
                 y: geometry.center(of: figure.lane) - height.half,
                 width: width,
                 height: height
             )
+            guard note.drum != .rideBell else {
+                // The corners of a bell would stand out of a round mark.
+                return QuietSign(drum: note.drum, inPlaceOf: box).marks(tint: Palette.hit)
+            }
             let radius = isQuiet ? height.half : min(Metrics.radius, width.half)
-            return .fill(.box(box, radius: radius), Palette.hit)
+            return [.fill(.box(box, radius: radius), Palette.hit)]
         }
     }
 }

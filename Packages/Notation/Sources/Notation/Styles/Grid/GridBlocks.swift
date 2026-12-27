@@ -19,11 +19,23 @@ struct GridBlocks {
         /// The same at the end of a beat, so that the hits of a beat form a group.
         static let beatGapShare: Double = 0.34
         static let largestBeatGap: Double = 8
-        static let cymbalSizes: ClosedRange<Double> = 13...20
+        /// How far the sign of a sounding cymbal reaches beyond its usual place.
+        static let cymbalGrowth: Double = 1.5
+        /// The width of the line around a hit that rings on, and at most as a share of its width.
+        static let frameWidth: Double = 1.6
+        static let frameShare: Double = 0.3
     }
 
     /// The places of the row.
     let geometry: RowGeometry
+    /// The signs of the accent cymbals, because a block could not tell which one is hit.
+    private let signs: CymbalSigns
+
+    /// Prepares the blocks of a row.
+    init(geometry: RowGeometry) {
+        self.geometry = geometry
+        signs = CymbalSigns(geometry: geometry, anchor: .edge)
+    }
 
     /// The color of a hit: all toms share one, and the others keep the one that they have in every style.
     static func tint(of lane: Lane) -> Tint {
@@ -51,25 +63,25 @@ struct GridBlocks {
     func marks(of note: Note) -> [Mark] {
         let tint = Self.tint(of: Lane(note.drum))
         guard !note.drum.isAccent else {
-            return [cymbal(note, growth: 0).mark(tint: tint, growth: 0)]
+            return [signs.sign(of: note).mark(tint: tint, growth: 0)]
         }
         let length = length(of: note)
-        let block = Mark.fill(block(of: note, length: min(1, length), growth: 0), tint)
+        let box = place(of: note, length: min(1, length), growth: 0)
+        let hit = note.drum.rings ? frame(in: box, tint: tint) : block(in: box, tint: tint)
         guard length > 1 + Timing.tolerance else {
-            return [block]
+            return [hit]
         }
-        return [
-            .fill(self.block(of: note, length: length, growth: 0), tint.opacity(Metrics.restOpacity)), block
-        ]
+        let rest = place(of: note, length: length, growth: 0)
+        return [block(in: rest, tint: tint.opacity(Metrics.restOpacity)), hit]
     }
 
     /// The white block of a hit that sounds.
     func soundingMark(of note: Note) -> Mark {
         guard !note.drum.isAccent else {
-            return cymbal(note, growth: Metrics.growth).mark(tint: Palette.hit, growth: 0)
+            return signs.sign(of: note).mark(tint: Palette.hit, growth: Metrics.cymbalGrowth)
         }
         let length = min(1, length(of: note))
-        return .fill(block(of: note, length: length, growth: Metrics.growth), Palette.hit)
+        return block(in: place(of: note, length: length, growth: Metrics.growth), tint: Palette.hit)
     }
 
     /// The end of the beat in which a time lies.
@@ -78,8 +90,8 @@ struct GridBlocks {
         return beat?.end ?? geometry.row.range.upperBound
     }
 
-    /// A block that starts at the time of its hit.
-    private func block(of note: Note, length: Double, growth: Double) -> Outline {
+    /// The place of a block, which starts at the time of its hit.
+    private func place(of note: Note, length: Double, growth: Double) -> Box {
         let lane = Lane(note.drum)
         let full = (geometry.height(of: lane) * Metrics.heightShare).clamped(to: Metrics.heights)
         let height = full * note.loudness.heightShare + growth
@@ -91,16 +103,26 @@ struct GridBlocks {
             : min(Metrics.largestGap, room * Metrics.gapShare)
         let width = max(Metrics.narrowest, room - gap)
         let top = geometry.center(of: lane) - height.half
-        let radius = min(Metrics.radius, height / Metrics.radiusParts, width / Metrics.radiusParts)
-        let box = Box(x: geometry.x(of: note.position), y: top, width: width, height: height)
-        return .box(box, radius: radius)
+        return Box(x: geometry.x(of: note.position), y: top, width: width, height: height)
     }
 
-    /// The sign of an accent cymbal, because a block could not tell which one is hit.
-    private func cymbal(_ note: Note, growth: Double) -> CymbalSign {
-        let height = (geometry.markHeight(of: .cymbals) + 1).clamped(to: Metrics.cymbalSizes) + growth
-        let center = geometry.center(of: .cymbals)
-        return CymbalSign(note, among: geometry.row.ownNotes, height: height, center: center)
-            .moved(by: geometry.x(of: note.position))
+    /// A block with round corners.
+    private func block(in box: Box, tint: Tint) -> Mark { .fill(.box(box, radius: radius(of: box)), tint) }
+
+    /// The frame of a hit that rings on, which is empty inside.
+    private func frame(in box: Box, tint: Tint) -> Mark {
+        let line = min(Metrics.frameWidth, box.width * Metrics.frameShare)
+        let inner = Box(
+            x: box.x + line.half,
+            y: box.y + line.half,
+            width: box.width - line,
+            height: box.height - line
+        )
+        return .stroke(.box(inner, radius: radius(of: inner)), tint, width: line)
+    }
+
+    /// The radius of the corners of a block, which gets smaller with the block.
+    private func radius(of box: Box) -> Double {
+        min(Metrics.radius, box.height / Metrics.radiusParts, box.width / Metrics.radiusParts)
     }
 }

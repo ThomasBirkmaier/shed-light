@@ -1,7 +1,7 @@
 /// A song in miniature: the same lines, shapes and colors as in the notes, only smaller.
 ///
-/// So a drummer who sees a figure in the notes finds it here at once. Only a long chain of fast kicks keeps its full
-/// color, because it would look weaker than a slow beat in this size.
+/// So a drummer who sees a figure in the notes finds it here at once. Two things differ, because this size asks for it:
+/// a long chain of fast kicks keeps its full color, and what rings on looks like the other hits on its line.
 public struct Miniature: Equatable, Sendable {
     /// A hit that the hands play on a skin.
     private struct HandHit: Equatable {
@@ -72,15 +72,14 @@ public struct Miniature: Equatable, Sendable {
         static let cymbalShare: Double = 0.56
         /// The width of a single mark as a share of its height.
         static let singleShare: Double = 0.85
-        /// The size of a diamond as a share of that of a dot.
-        static let diamondShare: Double = 1.2
+        /// The part of the time until the next hit that the sign of a cymbal covers.
+        static let cymbalRoomShare: Double = 0.8
         /// The part of the time until the next hit that a dot covers.
         static let dotRoomShare: Double = 0.84
         /// The part of a sixteenth note that separates two marks, and the largest space between them.
         static let gapShare: Double = 0.22
         static let largestGap: Double = 0.6
         static let narrowestMark: Double = 0.5
-        static let narrowestCymbal: Double = 1.2
         /// The width from which a mark has round corners, their radius, and how often it fits into the width.
         static let roundWidth: Double = 1.8
         static let radius: Double = 1.2
@@ -97,7 +96,7 @@ public struct Miniature: Equatable, Sendable {
 
     /// The bars of the song.
     private let bars: [Bar]
-    /// The lines of the drums that the song uses, from the bottom to the top.
+    /// The lines of the song, from the bottom to the top.
     private let lanes: [Lane]
 
     /// Collects the hits of all bars of a song.
@@ -107,8 +106,7 @@ public struct Miniature: Equatable, Sendable {
     ///   - score: The hits of the song.
     ///   - fills: The times of the fills of the song.
     public init(measures: [Measure], score: Score, fills: [Range<Double>]) {
-        let used = Set(score.notes.map { Lane($0.drum) })
-        lanes = Lane.upwards.filter(used.contains)
+        lanes = Lane.upwards.filter(Lane.lines(for: score.notes).contains)
         let hits = Self.hits(of: score)
         bars = measures.map { measure in
             let range = measure.range
@@ -122,11 +120,11 @@ public struct Miniature: Equatable, Sendable {
 
     /// Finds out how each hit of a song looks.
     private static func hits(of score: Score) -> [Hit] {
-        let steps = steps(of: score.notes)
         var lastHand: HandHit?
-        return zip(score.notes, steps).map { note, step in
+        return score.notes.map { note in
             let lane = Lane(note.drum)
-            let isEven = lane.isQuiet || lane == .cymbals
+            let step = min(note.moment.wayOn, longestStep)
+            let isEven = lane.isQuiet || lane.isAccent
             let origin = lastHand.flatMap { hand in
                 // The hits around both of them reach a little further than the time between them.
                 let near = score.notes(in: hand.position - 1..<note.position + 1)
@@ -141,29 +139,13 @@ public struct Miniature: Equatable, Sendable {
             return Hit(
                 drum: note.drum,
                 lane: lane,
-                position: note.position,
+                position: lane.isAccent ? note.moment.start : note.position,
                 step: step,
                 share: isEven ? 1 : note.loudness.heightShare,
                 tint: lane.tint,
                 origin: origin
             )
         }
-    }
-
-    /// Finds the time from each hit to the next one on the same line in sixteenth notes.
-    private static func steps(of notes: [Note]) -> [Double] {
-        var following: [Lane: (position: Double, step: Double)] = [:]
-        let steps = notes.reversed().map { note in
-            let lane = Lane(note.drum)
-            let next = following[lane]
-            // Two cymbals that sound together have the same room.
-            let isPair = next.map { $0.position.isTogether(with: note.position) } ?? false
-            let time = isPair ? next?.step ?? 0 : (next?.position ?? .infinity) - note.position
-            let step = min(time, longestStep)
-            following[lane] = (note.position, step)
-            return step
-        }
-        return steps.reversed()
     }
 
     /// Draws the ground of some bars side by side: the fields of the fills and thin lines.
@@ -247,7 +229,7 @@ public struct Miniature: Equatable, Sendable {
         height: Double,
         place: @escaping (Double) -> Double
     ) -> [Mark] {
-        let unit = height / max(1, lanes.map(\.weight).reduce(0, +))
+        let unit = height / lanes.map(\.weight).reduce(0, +)
         var bottom = height
         let centers = lanes.map { lane in
             defer { bottom -= lane.weight * unit }
@@ -260,44 +242,35 @@ public struct Miniature: Equatable, Sendable {
             place: place
         )
         return shown.flatMap { bar in
-            bar.hits.map { mark(of: $0, sizes: sizes) }
+            bar.hits.flatMap { marks(of: $0, sizes: sizes) }
                 + (step > Metrics.wayStep ? bar.hits.compactMap { way(to: $0, sizes: sizes) } : [])
         }
     }
 
     /// Draws a hit.
-    private func mark(of hit: Hit, sizes: Sizes) -> Mark {
+    private func marks(of hit: Hit, sizes: Sizes) -> [Mark] {
         let left = sizes.x(of: hit.position)
         let center = sizes.centers[hit.lane] ?? 0
         let room = sizes.room(for: hit.step)
-        if hit.lane == .cymbals {
+        if hit.lane.isAccent {
             let height = sizes.unit * Metrics.cymbalShare
-            let width = min(height * CymbalSign.widthShare, max(Metrics.narrowestCymbal, room))
+            let width = min(height * CymbalSign.widthShare, room * Metrics.cymbalRoomShare)
             let box = Box(x: left, y: center - height.half, width: width, height: height)
-            return CymbalSign.miniature(of: hit.drum, in: box, tint: hit.tint)
+            return [CymbalSign(drum: hit.drum, box: box).mark(tint: hit.tint, growth: 0)]
         }
         guard hit.lane.isQuiet else {
             let height = sizes.unit * Metrics.drumShare * hit.share
             let width = width(before: hit.step, sizes: sizes)
             let box = Box(x: left, y: center - height.half, width: width, height: height)
             let radius = width > Metrics.roundWidth ? min(Metrics.radius, width / Metrics.radiusParts) : 0
-            return .fill(.box(box, radius: radius), hit.tint)
+            return [.fill(.box(box, radius: radius), hit.tint)]
         }
         let height = sizes.unit * Metrics.dotShare
         let width = min(height, room * Metrics.dotRoomShare)
-        guard hit.lane == .ride else {
-            let box = Box(x: left, y: center - height.half, width: width, height: height)
-            return .fill(.ellipse(box), hit.tint)
-        }
-        let reach = (width * Metrics.diamondShare).half
-        let rise = (height * Metrics.diamondShare).half
-        let corners = [
-            Point(x: left, y: center),
-            Point(x: left + reach, y: center - rise),
-            Point(x: left + reach + reach, y: center),
-            Point(x: left + reach, y: center + rise)
-        ]
-        return .fill(.line(corners, isClosed: true), hit.tint)
+        // A ring would be too small to see here.
+        let drum: Drum = hit.lane == .ride ? .ride : .hiHat
+        let dot = Box(x: left, y: center - height.half, width: width, height: height)
+        return QuietSign(drum: drum, inPlaceOf: dot).marks(tint: hit.tint)
     }
 
     /// The width of the mark for a hit on a drum: as in the notes, fast hits stand close together.
