@@ -92,6 +92,23 @@ extension FolderMemory {
         return entry.isReplaced && entry.version == file.version
     }
 
+    /// Tells whether a file that a song left has new content under another name than the files that the song uses.
+    ///
+    /// It most likely is the first file of the next song. A file that somebody chose for the song stays with it, as
+    /// does one that has to give way to a chosen file.
+    func isOfNextSong(_ file: FolderFile, after song: UUID) -> Bool {
+        guard let entry: Entry = entries[file.place], let part: SongPart = entry.part, entry.song == song,
+            entry.isReplaced, entry.choice == nil, entry.version != file.version, !file.place.namesOnlyPart
+        else {
+            return false
+        }
+        let name: SongName = .init(of: file.place)
+        let hasNameOfSong: Bool = files(of: song).contains { place, used in
+            !used.isReplaced && SongName(of: place) == name
+        }
+        return !hasNameOfSong && !isOutdone(file, for: part, in: song)
+    }
+
     /// Finds the only song that had a file with this name for another format and left it for another file.
     func song(thatLeft file: FolderFile, among songs: Set<UUID>) -> UUID? {
         let owners: [UUID] = songs.filter { song in isLeft(file, in: song) }

@@ -151,7 +151,7 @@ struct FolderSorter {
         if !isFree, let entry: FolderMemory.Entry, let song: UUID = entry.song {
             if songs.contains(song), let part: SongPart = entry.part {
                 let isOpen: Bool = entry.isReplaced || entry.version != file.version
-                return isStray(file, among: music)
+                return isStray(file, among: music) || memory.isOfNextSong(file, after: song)
                     ? .unknown
                     : .song(song, (isOpen ? memory.namedPart(of: file, in: song) : nil) ?? part)
             }

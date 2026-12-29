@@ -28,6 +28,8 @@ acceptance-criteria:
     text: Given a recording that a song has left for another one, when the drummer exports it anew and its name belongs to another song by now, then only this other song gets it.
   - key: bszq
     text: Given a MIDI file "Song Drums" and the recordings "Song" and "Song Drums", when they come in any order, then the last one becomes the drums of the song.
+  - key: swf3
+    text: Given a song that has its own MIDI file instead of the one it had before, when the drummer exports the old MIDI file with its other name anew, then the song keeps its files, and the exported file waits for its recording.
 verification-method: test
 derives-from:
   - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }
