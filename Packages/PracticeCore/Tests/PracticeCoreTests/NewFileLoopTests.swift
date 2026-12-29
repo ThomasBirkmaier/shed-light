@@ -10,6 +10,11 @@ struct NewFileLoopTests {
 
     private static let sketch: Sketch = .threeSections
 
+    /// The same song behind 4 more bars.
+    private static let longer: Sketch = sketch.behind(sketch.bars.suffix(4))
+
+    private static let barLength: Int = TimeSignature.standard.ticksPerBar
+
     /// Returns the song with a section that repeats and with these marked bars, counted from the section before.
     private static func looped(_ song: Song, marking bars: Range<Int>) -> PracticeSession {
         let index = song.sections.count - 2
@@ -177,5 +182,39 @@ struct NewFileLoopTests {
         #expect(PracticeSession(song: song, record: measured, settings: .standard).position == .zero)
         #expect(replaced.position == .zero)
         #expect(new.after(.moveStrokes(.bars(3))).position == .zero)
+    }
+
+    @Test(
+        "[SR-258566/AK-b4wg] keeps the loops and the place if the song itself gets or loses bars at its start",
+        arguments: [(sketch, longer), (longer, sketch)],
+        [0, 6]
+    )
+    func otherIntro(sketches: (Sketch, Sketch), second: Double) {
+        let song = sketches.0.song(startingAt: second)
+        let chorus = song.sections[song.sections.count - 2].range.lowerBound
+        let old = Self.released(song)
+            .after(.addSectionStart(chorus.advanced(by: 4 * Self.barLength), name: "Quiet"))
+        let new = Self.opened(old, with: sketches.1.song(startingAt: second))
+        let distance = Self.barLength * (sketches.1.bars.count - sketches.0.bars.count)
+
+        #expect(new.marking?.bars.count == 2)
+        #expect(
+            new.record.loops.marking?.range.lowerBound
+                == old.record.loops.marking?.range.lowerBound.advanced(by: distance)
+        )
+        #expect(new.section.name == old.section.name)
+        #expect(new.position == old.position.advanced(by: distance))
+        #expect(new.song.sections.compactMap(\.name) == old.song.sections.compactMap(\.name))
+    }
+
+    @Test("[SR-258566/AK-b4wg] keeps the loops at their bars if many strokes of the song are new")
+    func otherBeat() {
+        let old = Self.released(Self.sketch.song(startingAt: 0))
+        var sketch = Self.sketch
+        sketch.bars = sketch.bars.map { bar in bar == Sketch.groove ? Sketch.otherGroove : bar }
+        let new = Self.opened(old, with: sketch.song(startingAt: 0))
+
+        #expect(new.marking?.bars == old.marking?.bars)
+        #expect(new.position == old.position)
     }
 }
