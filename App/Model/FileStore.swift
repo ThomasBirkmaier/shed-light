@@ -7,6 +7,8 @@ final class FileStore: AppStore, FolderStore, SongStore {
     /// The names of the files.
     private enum FileName {
         static let settings: String = "settings.json"
+        /// The start of the names of settings that some version of the app could not read.
+        static let unreadableSettings: String = "settings-unreadable"
         static let demo: String = "demo.json"
         static let library: String = "library.json"
         /// What the library took from the folder in iCloud Drive.
@@ -32,6 +34,8 @@ final class FileStore: AppStore, FolderStore, SongStore {
     private let encoder: JSONEncoder = .init()
     /// Reads a value.
     private let decoder: JSONDecoder = .init()
+    /// Tells whether the stored settings hold something that this version of the app cannot read.
+    private var hasUnreadableSettings: Bool = false
 
     /// Uses a folder, which need not exist yet.
     init(folder: URL) {
@@ -40,11 +44,42 @@ final class FileStore: AppStore, FolderStore, SongStore {
     }
 
     func settings() throws -> AppSettings? {
-        try read(AppSettings.self, from: folder.appending(path: FileName.settings))
+        let file: URL = folder.appending(path: FileName.settings)
+        do {
+            return try read(AppSettings.self, from: file)
+        } catch {
+            hasUnreadableSettings = true
+            let patient: JSONDecoder = .init()
+            if let key: CodingUserInfoKey = PracticeSettings.skipsUnreadable {
+                patient.userInfo[key] = true
+            }
+            return try patient.decode(AppSettings.self, from: Data(contentsOf: file))
+        }
     }
 
     func save(settings: AppSettings) throws {
-        try write(settings, to: folder.appending(path: FileName.settings))
+        let file: URL = folder.appending(path: FileName.settings)
+        if hasUnreadableSettings {
+            // A newer version of the app can perhaps read what this one is about to replace.
+            try keepCopy(ofSettings: file)
+            hasUnreadableSettings = false
+        }
+        try write(settings, to: file)
+    }
+
+    /// Copies the settings to a place that no other file has.
+    private func keepCopy(ofSettings file: URL) throws {
+        let manager: FileManager = .default
+        guard manager.fileExists(atPath: file.path(percentEncoded: false)) else {
+            return
+        }
+        var number: Int = 1
+        var copy: URL
+        repeat {
+            copy = folder.appending(path: "\(FileName.unreadableSettings)-\(number).json")
+            number += 1
+        } while manager.fileExists(atPath: copy.path(percentEncoded: false))
+        try manager.copyItem(at: file, to: copy)
     }
 
     func demoRecord() throws -> SongRecord? {

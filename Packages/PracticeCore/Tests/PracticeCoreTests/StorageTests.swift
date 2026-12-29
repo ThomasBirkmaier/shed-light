@@ -179,6 +179,23 @@ struct StorageTests {
         #expect(settings == .changed { settings in settings.countInBars = 1 })
     }
 
+    @Test("[SR-223073/AK-j8fh] skips only the setting that it cannot read, if the decoder asks for it")
+    func unknownSetting() throws {
+        let stored = #"{"notation": "ghosts", "repetition": "list", "countInBars": 1}"#
+        let decoder = JSONDecoder()
+        decoder.userInfo[try #require(PracticeSettings.skipsUnreadable)] = true
+
+        #expect(throws: DecodingError.self) { try Self.read(PracticeSettings.self, stored) }
+        let settings = try decoder.decode(PracticeSettings.self, from: Data(stored.utf8))
+        #expect(
+            settings
+                == .changed { settings in
+                    settings.countInBars = 1
+                    settings.repetition = .list
+                }
+        )
+    }
+
     @Test("[SR-223073/AK-gksv] reads whether each song repeats", arguments: [true, false])
     func oldSettings(repeatsSong: Bool) throws {
         let settings = try Self.read(PracticeSettings.self, #"{"repeatsSong": \#(repeatsSong)}"#)

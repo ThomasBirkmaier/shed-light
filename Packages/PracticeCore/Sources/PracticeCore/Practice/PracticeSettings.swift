@@ -9,6 +9,9 @@ public struct PracticeSettings: Hashable, Codable, Sendable {
     /// The settings of a new installation.
     public static let standard: Self = .init()
 
+    /// Lets a decoder with the value `true` for this key skip each setting that the app cannot read.
+    public static let skipsUnreadable: CodingUserInfoKey? = .init(rawValue: "skipsUnreadable")
+
     /// The numbers of bars that the app can count in.
     public static let supportedCountInBars: ClosedRange<Int> = 0...2
 
@@ -33,16 +36,11 @@ public struct PracticeSettings: Hashable, Codable, Sendable {
 
     /// Reads stored settings; one that an older version of the app did not know keeps its standard value.
     public init(from decoder: any Decoder) throws {
-        let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
-        func read<Value: Decodable>(_ key: CodingKeys, into value: inout Value) throws {
-            value = try container.decodeIfPresent(Value.self, forKey: key) ?? value
-        }
-        let old: KeyedDecodingContainer<OldKeys> = try decoder.container(keyedBy: OldKeys.self)
-        repetition = try old.decodeIfPresent(Bool.self, forKey: .repeatsSong) == true ? .song : .off
-        try read(.countInBars, into: &countInBars)
-        try read(.repetition, into: &repetition)
-        try read(.matchesLoudness, into: &matchesLoudness)
-        try read(.notation, into: &notation)
-        try read(.announcement, into: &announcement)
+        repetition = try decoder.setting(OldKeys.repeatsSong, or: false) ? .song : .off
+        countInBars = try decoder.setting(CodingKeys.countInBars, or: countInBars)
+        repetition = try decoder.setting(CodingKeys.repetition, or: repetition)
+        matchesLoudness = try decoder.setting(CodingKeys.matchesLoudness, or: matchesLoudness)
+        notation = try decoder.setting(CodingKeys.notation, or: notation)
+        announcement = try decoder.setting(CodingKeys.announcement, or: announcement)
     }
 }

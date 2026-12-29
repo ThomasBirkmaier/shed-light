@@ -1,4 +1,3 @@
-import Foundation
 import Notation
 import PracticeCore
 
@@ -23,22 +22,19 @@ extension AppSettings: Codable {
     /// Reads stored settings; one that an older version of the app did not know keeps its standard value.
     init(from decoder: any Decoder) throws {
         self = .standard
-        let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
-        practice = try container.decodeIfPresent(PracticeSettings.self, forKey: .practice) ?? practice
-        zoom = try container.decodeIfPresent(Double.self, forKey: .zoom) ?? zoom
-        brightness = try container.decodeIfPresent(Brightness.self, forKey: .brightness) ?? brightness
-        staysOnItsSide = try container.decodeIfPresent(Bool.self, forKey: .staysOnItsSide) ?? staysOnItsSide
-        keepsScreenOn = try container.decodeIfPresent(Bool.self, forKey: .keepsScreenOn) ?? keepsScreenOn
-        knowsGestures = try container.decodeIfPresent(Bool.self, forKey: .knowsGestures) ?? knowsGestures
-        knowsIsland = try container.decodeIfPresent(Bool.self, forKey: .knowsIsland) ?? knowsIsland
-        sound = try container.decodeIfPresent(SoundSettings.self, forKey: .sound) ?? sound
-        levels =
-            try container.decodeIfPresent([LibrarySong.ID: SongLevels].self, forKey: .levels) ?? levels
-        openSong = try container.decodeIfPresent(LibrarySong.ID.self, forKey: .openSong)
-        openList = try container.decodeIfPresent(OpenList.self, forKey: .openList)
-        delays = try container.decodeIfPresent([String: TimeInterval].self, forKey: .delays) ?? delays
-        style =
-            try container.decodeIfPresent(String.self, forKey: .style).flatMap(NotationStyle.init) ?? style
+        practice = try decoder.setting(CodingKeys.practice, or: practice)
+        zoom = try decoder.setting(CodingKeys.zoom, or: zoom)
+        brightness = try decoder.setting(CodingKeys.brightness, or: brightness)
+        staysOnItsSide = try decoder.setting(CodingKeys.staysOnItsSide, or: staysOnItsSide)
+        keepsScreenOn = try decoder.setting(CodingKeys.keepsScreenOn, or: keepsScreenOn)
+        knowsGestures = try decoder.setting(CodingKeys.knowsGestures, or: knowsGestures)
+        knowsIsland = try decoder.setting(CodingKeys.knowsIsland, or: knowsIsland)
+        sound = try decoder.setting(CodingKeys.sound, or: sound)
+        levels = try decoder.setting(CodingKeys.levels, or: levels)
+        openSong = try decoder.setting(CodingKeys.openSong, or: nil)
+        openList = try decoder.setting(CodingKeys.openList, or: nil)
+        delays = try decoder.setting(CodingKeys.delays, or: delays)
+        style = NotationStyle(rawValue: try decoder.setting(CodingKeys.style, or: style.rawValue)) ?? style
     }
 
     /// Stores the settings.
