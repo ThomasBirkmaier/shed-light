@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// A compact control that shows all choices for a setting side by side.
+/// A plain control that shows all choices for a setting side by side, with a line below the chosen one.
+///
+/// The first and the last word stand at its edges, so that they line up with what is above and below.
 struct ChoiceControl<Value: Hashable>: View {
     /// The choices from left to right.
     let choices: [Choice<Value>]
@@ -16,17 +18,8 @@ struct ChoiceControl<Value: Hashable>: View {
                 Button {
                     choose(choice.value)
                 } label: {
-                    Text(choice.title)
-                        .font(.system(size: Theme.TextSize.choice, weight: isChosen ? .medium : .regular))
-                        .foregroundStyle(isChosen ? .ink : .mutedInk)
-                        .lineLimit(1)
-                        .fixedSize()
+                    ChoiceWord(title: choice.title, isChosen: isChosen)
                         .padding(.horizontal, Theme.choicePadding)
-                        .frame(height: Theme.choiceHeight - Theme.choiceInset - Theme.choiceInset)
-                        .background(
-                            isChosen ? .controlChosen : .clear,
-                            in: .rect(cornerRadius: Theme.choiceRadius - Theme.choiceInset)
-                        )
                         .frame(height: Theme.touchSize)
                         .contentShape(.rect)
                 }
@@ -34,11 +27,6 @@ struct ChoiceControl<Value: Hashable>: View {
                 .accessibilityAddTraits(isChosen ? .isSelected : [])
             }
         }
-        .padding(.horizontal, Theme.choiceInset)
-        .background {
-            RoundedRectangle(cornerRadius: Theme.choiceRadius)
-                .fill(.control)
-                .frame(height: Theme.choiceHeight)
-        }
+        .padding(.horizontal, -Theme.choicePadding)
     }
 }

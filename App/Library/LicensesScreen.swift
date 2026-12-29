@@ -4,18 +4,18 @@ import SwiftUI
 /// The notices of the libraries that the app contains, as their licenses ask for.
 struct LicensesScreen: View {
     var body: some View {
-        List(ThirdPartyComponent.all, id: \.self) { component in
-            Section("\(component.name) \(component.version)") {
+        PlainPage(title: "Licenses") {
+            ForEach(ThirdPartyComponent.all, id: \.self) { component in
+                Text("\(component.name) \(component.version)")
+                    .textSize(Theme.TextSize.body, weight: .medium)
+                    .padding(.top, Theme.margin)
+                    .accessibilityAddTraits(.isHeader)
                 Text(component.license)
-                    .font(.footnote)
+                    .textSize(Theme.TextSize.choice)
                     .foregroundStyle(.mutedInk)
                     .textSelection(.enabled)
+                    .padding(.vertical, Theme.margin)
             }
-            .listRowBackground(Color.panel)
         }
-        .scrollContentBackground(.hidden)
-        .background(.stage)
-        .navigationTitle("Licenses")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

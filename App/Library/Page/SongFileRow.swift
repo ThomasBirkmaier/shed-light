@@ -19,9 +19,9 @@ struct SongFileRow: View {
             HStack(spacing: Theme.margin) {
                 VStack(alignment: .leading, spacing: Self.lineSpace) {
                     Text(title)
-                        .font(.system(size: Theme.TextSize.body))
+                        .textSize(Theme.TextSize.body)
                     Text(name ?? "No file")
-                        .font(.system(size: Theme.TextSize.detail))
+                        .textSize(Theme.TextSize.detail)
                         .foregroundStyle(.mutedInk)
                         // The end of a name often tells the exports of a song apart.
                         .truncationMode(.middle)
@@ -29,7 +29,7 @@ struct SongFileRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Text(action)
-                    .font(.system(size: Theme.TextSize.detail, weight: .semibold))
+                    .textSize(Theme.TextSize.detail, weight: .semibold)
             }
             .frame(minHeight: Theme.touchSize)
             .contentShape(.rect)

@@ -77,6 +77,17 @@ struct SyncTests {
         #expect(abs(try #require(measurement.kept.last) - 0.18) < Self.tolerance)
     }
 
+    @Test("keeps a delay that a finger sets on the bar, but not a touch that changes nothing")
+    func followsFinger() {
+        measurement.model.pull(to: 0.122)
+        #expect(measurement.kept.isEmpty)
+
+        measurement.model.pull(to: 0.147)
+
+        #expect(measurement.kept.count == 1)
+        #expect(abs(measurement.model.delay - 0.15) < Self.tolerance)
+    }
+
     @Test("[SR-00f6b0/AK-hzgh] counts only the taps after the sound broke off")
     func startsAnew() {
         measurement.tap(late: Array(repeating: 0.4, count: 3))

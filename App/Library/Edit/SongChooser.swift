@@ -16,18 +16,16 @@ struct SongChooser: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            PlainPage(title: "Choose songs") {
                 ForEach(library.albums) { album in
-                    Section(album.name) { rows(library.songs(album.songs)) }
+                    GroupHeading(title: album.name)
+                    rows(library.songs(album.songs))
                 }
                 if !library.singles.isEmpty {
-                    Section("Songs") { rows(library.singles) }
+                    GroupHeading(title: library.albums.isEmpty ? "Songs" : "Songs without an album")
+                    rows(library.singles)
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(.stage)
-            .navigationTitle("Choose songs")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", systemImage: "checkmark") { dismiss() }
@@ -39,25 +37,27 @@ struct SongChooser: View {
 
     /// The rows for some songs; a tap puts a song at the end of the playlist or takes it out.
     private func rows(_ songs: [LibrarySong]) -> some View {
-        ForEach(songs) { song in
-            let isChosen: Bool = chosen.contains(song.id)
-            Button {
-                choose(isChosen ? chosen.filter { other in other != song.id } : chosen + [song.id])
-            } label: {
-                HStack {
-                    Text(song.title)
-                        .font(.system(size: Theme.TextSize.button, weight: .semibold))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(isChosen ? .ink : .mutedInk)
-                        .accessibilityHidden(true)
+        LazyVStack(spacing: 0) {
+            ForEach(songs) { song in
+                let isChosen: Bool = chosen.contains(song.id)
+                Button {
+                    choose(isChosen ? chosen.filter { other in other != song.id } : chosen + [song.id])
+                } label: {
+                    HStack {
+                        Text(song.title)
+                            .textSize(Theme.TextSize.body)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
+                            .textSize(Theme.TextSize.title, weight: .light)
+                            .foregroundStyle(isChosen ? .ink : .mutedInk)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: Theme.touchSize)
+                    .contentShape(.rect)
                 }
-                .frame(minHeight: Theme.touchSize)
-                .contentShape(.rect)
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isChosen ? .isSelected : [])
             }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(isChosen ? .isSelected : [])
         }
-        .listRowBackground(Color.panel)
     }
 }

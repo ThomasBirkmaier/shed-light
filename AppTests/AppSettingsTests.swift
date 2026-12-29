@@ -73,6 +73,17 @@ struct AppSettingsTests {
         #expect(try FileStore(folder: folder.url).settings()?.brightness == .light)
     }
 
+    @Test("[SR-3247d4/AK-d2n1] lets the screen turn off in a pause until the drummer decides otherwise")
+    func keepsScreenChoice() throws {
+        #expect(!AppSettings.standard.keepsScreenOn)
+
+        var settings: AppSettings = .standard
+        settings.keepsScreenOn = true
+        try FileStore(folder: folder.url).save(settings: settings)
+
+        #expect(try FileStore(folder: folder.url).settings()?.keepsScreenOn == true)
+    }
+
     @Test("[SR-d42de5/AK-m1x7] keeps the size of the notes")
     func keepsZoom() throws {
         #expect(AppSettings.standard.zoom == 1)

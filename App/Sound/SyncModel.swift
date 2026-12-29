@@ -60,6 +60,12 @@ final class SyncModel {
         self.save = save
     }
 
+    /// Returns the nearest delay that a drummer can set.
+    private static func allowed(_ delay: TimeInterval) -> TimeInterval {
+        let rounded: TimeInterval = (delay / step).rounded() * step
+        return min(max(rounded, range.lowerBound), range.upperBound)
+    }
+
     /// Starts the click, or takes a tap at a time on the clock of the display.
     func tap(at time: TimeInterval) {
         guard isRunning else {
@@ -82,9 +88,15 @@ final class SyncModel {
 
     /// Sets the delay by hand.
     func set(_ delay: TimeInterval) {
-        let rounded: TimeInterval = (delay / Self.step).rounded() * Self.step
-        self.delay = min(max(rounded, Self.range.lowerBound), Self.range.upperBound)
+        self.delay = Self.allowed(delay)
         save(self.delay)
+    }
+
+    /// Follows a finger on the bar; as long as it changes nothing, it does not count as a measurement.
+    func pull(to delay: TimeInterval) {
+        if Self.allowed(delay) != self.delay {
+            set(delay)
+        }
     }
 
     /// Tells which of the four beats of a bar the drummer hears at a time, or nothing between two clicks.

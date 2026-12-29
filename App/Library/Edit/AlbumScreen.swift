@@ -16,47 +16,43 @@ struct AlbumScreen: View {
 
     var body: some View {
         List {
-            Section {
-                NameField(prompt: "Name", name: album.name) { name in
-                    app.renameAlbum(album.id, to: name)
-                }
+            Group {
+                EditorHead(
+                    app: app,
+                    owner: .album(album.id),
+                    art: app.covers.art(of: album, in: library),
+                    prompt: "Name",
+                    name: album.name
+                ) { name in app.renameAlbum(album.id, to: name) }
+                artist
+                GroupHeading(title: "Songs")
             }
-            .listRowBackground(Color.panel)
-            cover
-            artist
-            Section("Songs") {
-                ForEach(songs) { song in
-                    Text(song.title)
-                        .frame(minHeight: Theme.touchSize)
-                }
-                .onMove(perform: move)
-                .listRowBackground(Color.panel)
+            .plainRow()
+            ForEach(songs) { song in
+                Text(song.title)
+                    .textSize(Theme.TextSize.body)
+                    .lineLimit(1)
             }
-            Section {
-                Button("Remove album", systemImage: "rectangle.stack.badge.minus", role: .destructive) {
+            .onMove(perform: move)
+            .plainRow()
+            Group {
+                GroupLine()
+                RemoveRow(title: "Delete album", consequence: "The songs stay in the library.") {
                     app.changeLibrary { library in library.remove(album: album.id) }
                 }
-                .frame(minHeight: Theme.touchSize)
-            } footer: {
-                Text("The songs stay in the library.")
             }
-            .listRowBackground(Color.panel)
+            .plainRow()
         }
-        .scrollContentBackground(.hidden)
-        .background(.stage)
-        .navigationTitle(album.name)
+        .plainList()
+        .navigationTitle("Edit album")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { EditButton() }
-    }
-
-    /// The picture of the album.
-    private var cover: some View {
-        CoverSection(app: app, owner: .album(album.id), art: app.covers.art(of: album, in: library))
+        // Everybody comes here to change something, so the songs can move at once.
+        .environment(\.editMode, .constant(.active))
     }
 
     /// The artist of the album.
     private var artist: some View {
-        ArtistSection(
+        ArtistRow(
             library: library,
             artist: library.artist(ofAlbum: album.id),
             allowsNone: true

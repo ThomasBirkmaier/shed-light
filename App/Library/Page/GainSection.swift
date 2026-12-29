@@ -9,8 +9,6 @@ struct GainSection: View {
         static let spacing: CGFloat = 14
         /// The room for the largest value.
         static let valueWidth: CGFloat = 72
-        /// How far a finger moves before the value follows, so that the page still scrolls.
-        static let dragStart: CGFloat = 10
         /// The change with one step of VoiceOver, in decibels.
         static let step: Double = 1
     }
@@ -18,10 +16,8 @@ struct GainSection: View {
     /// The song on the screen, which is the one of the page.
     let practice: PracticeModel
 
-    /// The finger that changes the gain, or nothing if none does.
-    @State private var finger: ValueFinger?
-    /// Tells whether a finger lies on the bar, also after the system took it away.
-    @GestureState private var isDown: Bool = false
+    /// Tells whether a finger changes the gain.
+    @State private var isPulled: Bool = false
     /// The gain that the finger found, or nothing if no finger came down yet.
     @State private var pull: GainPull?
     /// The length of the bar in points.
@@ -49,7 +45,7 @@ struct GainSection: View {
                 notch: GainScale.share(of: 0),
                 axis: .horizontal,
                 isMuted: false,
-                isDragged: finger?.way != nil
+                isDragged: isPulled
             )
             .frame(height: Metrics.barHeight)
             .onGeometryChange(for: CGFloat.self) { geometry in
@@ -64,18 +60,18 @@ struct GainSection: View {
                 .frame(width: Metrics.valueWidth, alignment: .trailing)
         }
         .frame(height: Theme.touchSize)
-        .contentShape(.rect)
-        .gesture(
-            DragGesture(minimumDistance: Metrics.dragStart, coordinateSpace: .global)
-                .updating($isDown) { _, isDown, _ in isDown = true }
-                .onChanged(follow)
-                .onEnded(finish)
+        .modifier(
+            BarPull(
+                length: length,
+                isPulled: $isPulled,
+                begin: { pull = GainPull(on: practice.session) },
+                change: { way in change(by: way) },
+                cancel: { choose(pull?.chosen) },
+                finish: {
+                    // The gain counts at once.
+                }
+            )
         )
-        .onChange(of: isDown) {
-            if !isDown {
-                takeBack()
-            }
-        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Loudness of the song")
         .accessibilityValue(value)
@@ -100,36 +96,10 @@ struct GainSection: View {
         }
     }
 
-    /// Changes the gain with the finger: to the right is louder, and across the bar nothing changes.
-    private func follow(_ drag: DragGesture.Value) {
-        let time: TimeInterval = drag.time.timeIntervalSinceReferenceDate
-        var current: ValueFinger = finger ?? ValueFinger(at: time, isUpright: false)
-        if finger == nil {
-            pull = GainPull(on: practice.session)
+    /// Changes the gain by a way of the finger, as a part of the bar.
+    private func change(by way: Double) {
+        if let pull: GainPull {
+            choose(pull.choice(after: way))
         }
-        current.move(by: drag.translation, at: time)
-        finger = current
-        change(by: current.way)
-    }
-
-    /// Ends the change where the finger rested last.
-    private func finish(_ drag: DragGesture.Value) {
-        change(by: finger?.lastWay(at: drag.time.timeIntervalSinceReferenceDate))
-        finger = nil
-    }
-
-    /// Changes the gain by a way of the finger along the bar in points.
-    private func change(by way: Double?) {
-        if let way: Double, let pull: GainPull {
-            choose(pull.choice(after: way / length))
-        }
-    }
-
-    /// Gives the song the gain from before a finger that the page took away to scroll.
-    private func takeBack() {
-        if finger?.way != nil, let pull: GainPull {
-            choose(pull.chosen)
-        }
-        finger = nil
     }
 }

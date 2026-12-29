@@ -20,9 +20,9 @@ nonisolated enum Theme {
         static let hint: CGFloat = 16
         /// The usual size.
         static let body: CGFloat = 15
-        /// The words beside something larger, and the heading of a group.
+        /// The words beside something larger, and an explanation.
         static let detail: CGFloat = 14
-        /// The words of a choice, and an explanation.
+        /// The words of a choice, and the heading of a group.
         static let choice: CGFloat = 13
     }
 
@@ -41,12 +41,6 @@ nonisolated enum Theme {
     static let coverRadius: CGFloat = 6
     /// The opacity of a button that does nothing now.
     static let restingOpacity: Double = 0.4
-    /// The height of the control for a setting.
-    static let choiceHeight: CGFloat = 31
-    /// The space between the control for a setting and its chosen part.
-    static let choiceInset: CGFloat = 2
     /// The space beside the word of a choice.
     static let choicePadding: CGFloat = 9
-    /// The rounding of the control for a setting.
-    static let choiceRadius: CGFloat = 8
 }

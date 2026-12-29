@@ -13,12 +13,12 @@ struct PillButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: Theme.TextSize.choice, weight: .semibold))
+            .textSize(Theme.TextSize.choice, weight: .semibold)
             .lineLimit(1)
             .fixedSize()
             .foregroundStyle(isFilled ? .stage : .ink)
             .padding(.horizontal, Metrics.padding)
-            .frame(height: Metrics.height)
+            .frame(minHeight: Metrics.height)
             .background {
                 Capsule()
                     .fill(isFilled ? .ink : .clear)

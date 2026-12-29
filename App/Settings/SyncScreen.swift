@@ -5,15 +5,11 @@ import SwiftUI
 struct SyncScreen: View {
     /// The measures of the screen in points unless a comment says otherwise.
     private enum Metrics {
-        static let largestWidth: CGFloat = 520
         /// The four blocks, which light up with the click.
-        static let blockHeight: CGFloat = 64
+        static let blockHeight: CGFloat = 72
         static let blockRadius: CGFloat = 4
         /// The rounding of the area for the taps.
         static let areaRadius: CGFloat = 14
-        /// The size and the width of the number.
-        static let numberSize: CGFloat = 28
-        static let numberWidth: CGFloat = 120
         /// The number of milliseconds in a second.
         static let milliseconds: Double = 1_000
     }
@@ -25,44 +21,38 @@ struct SyncScreen: View {
     @State private var sync: SyncModel?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.margin) {
-                if let sync: SyncModel {
-                    Text(
-                        """
-                        Tap along with the click eight times. After that, the blocks light up exactly \
-                        when you hear the click.
-                        """
-                    )
-                    area(for: sync)
-                    correction(of: sync)
-                    Text(
-                        """
-                        If a block lights up too early, tap plus. If it is too late, tap minus. \
-                        The app remembers the setting for each audio device.
-                        """
-                    )
-                    .font(.system(size: Theme.TextSize.choice))
-                    .foregroundStyle(.mutedInk)
-                }
+        PlainPage(title: "Match picture to sound") {
+            if let sync: SyncModel {
+                device
+                area(for: sync)
+                correction(of: sync)
             }
-            .font(.system(size: Theme.TextSize.body))
-            .frame(maxWidth: Metrics.largestWidth)
-            .padding(.horizontal, Theme.screenMargin)
-            .frame(maxWidth: .infinity)
         }
-        .background(.stage)
-        .foregroundStyle(.ink)
-        .navigationTitle("Match picture to sound")
-        .navigationBarTitleDisplayMode(.inline)
         .onAppear { sync = app.makeSync() }
         .onDisappear { sync?.stop() }
+    }
+
+    /// The device that the measurement is for.
+    private var device: some View {
+        SettingRow(
+            name: "Sound output",
+            info: """
+                Through Bluetooth, sound arrives later than the iPhone knows. Your taps show the app how much \
+                later, and it shows the notes later too. If a block still lights up before its click, pull the \
+                bar to the right. The app remembers the value for each device.
+                """
+        ) {
+            Text(app.studio?.device?.name ?? "None")
+                .textSize(Theme.TextSize.choice)
+                .foregroundStyle(.mutedInk)
+                .lineLimit(1)
+        }
     }
 
     /// Returns the words below the blocks.
     private func hint(for sync: SyncModel) -> String {
         guard sync.isRunning else {
-            return "Tap to start"
+            return "Tap here, then \(SyncModel.neededTaps) times along with the click"
         }
         let missing: Int = SyncModel.neededTaps - sync.tapCount
         return missing > 0 ? "\(missing) more" : "Done. Do the blocks match the click?"
@@ -83,13 +73,12 @@ struct SyncScreen: View {
                 }
             }
             Text(hint(for: sync))
-                .font(.system(size: Theme.TextSize.button, weight: .semibold))
+                .textSize(Theme.TextSize.detail)
         }
         .padding(Theme.margin)
-        .background {
+        .overlay {
             RoundedRectangle(cornerRadius: Metrics.areaRadius)
-                .fill(.panel)
-                .stroke(.hairline)
+                .strokeBorder(.hairline)
         }
         .overlay {
             TouchDownArea { time in sync.tap(at: time) }
@@ -98,36 +87,36 @@ struct SyncScreen: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("tap-along")
         .accessibilityAction { sync.tap(at: CACurrentMediaTime()) }
+        .padding(.vertical, Theme.margin)
     }
 
-    /// The buttons that correct the delay.
+    /// The bar that corrects the delay.
     private func correction(of sync: SyncModel) -> some View {
-        HStack(spacing: Theme.margin) {
-            stepButton("Earlier", symbol: "minus", step: -SyncModel.step, of: sync)
-            Text("\(Int((sync.delay * Metrics.milliseconds).rounded())) ms")
-                .font(.system(size: Metrics.numberSize, weight: .medium))
-                .monospacedDigit()
-                .frame(minWidth: Metrics.numberWidth)
-                .accessibilityIdentifier("delay")
-            stepButton("Later", symbol: "plus", step: SyncModel.step, of: sync)
-            Spacer(minLength: 0)
-            Button("Reset") { sync.set(0) }
-                .frame(minHeight: Theme.touchSize)
-                .contentShape(.rect)
-                .buttonStyle(.plain)
-                .foregroundStyle(.mutedInk)
+        let length: TimeInterval = SyncModel.range.upperBound - SyncModel.range.lowerBound
+        let nothing: Double = -SyncModel.range.lowerBound / length
+        return VStack(alignment: .leading, spacing: 0) {
+            ValueControl(
+                name: "Show the notes later by",
+                share: (sync.delay - SyncModel.range.lowerBound) / length,
+                notch: nothing,
+                text: "\(Int((sync.delay * Metrics.milliseconds).rounded())) ms",
+                step: SyncModel.step / length,
+                change: { share in sync.pull(to: SyncModel.range.lowerBound + share * length) },
+                finish: {
+                    // Every step counts at once.
+                },
+                origin: nothing
+            )
+            .accessibilityIdentifier("delay")
+            // Whoever hears no delay says so here, and the app no longer offers the measurement.
+            if sync.delay != 0 || app.unmatchedDevice != nil {
+                Button(sync.delay == 0 ? "No delay" : "Reset") { sync.set(0) }
+                    .textSize(Theme.TextSize.choice)
+                    .foregroundStyle(.mutedInk)
+                    .frame(minHeight: Theme.touchSize)
+                    .contentShape(.rect)
+                    .buttonStyle(.plain)
+            }
         }
-    }
-
-    /// A button that corrects the delay by one step.
-    private func stepButton(
-        _ title: String,
-        symbol: String,
-        step: TimeInterval,
-        of sync: SyncModel
-    ) -> some View {
-        Button(title, systemImage: symbol) { sync.set(sync.delay + step) }
-            .buttonStyle(DrumButtonStyle(size: Theme.touchSize))
-            .buttonRepeatBehavior(.enabled)
     }
 }

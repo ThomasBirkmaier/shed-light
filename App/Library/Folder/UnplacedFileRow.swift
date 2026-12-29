@@ -5,6 +5,7 @@ struct UnplacedFileRow: View {
     /// The measures in points.
     private enum Metrics {
         static let height: CGFloat = 63
+        static let answerHeight: CGFloat = 31
         static let answerPadding: CGFloat = 16
     }
 
@@ -49,7 +50,7 @@ struct UnplacedFileRow: View {
             .font(.system(size: Theme.TextSize.body, weight: .semibold))
             .foregroundStyle(.ink)
             .padding(.horizontal, Metrics.answerPadding)
-            .frame(height: Theme.choiceHeight)
+            .frame(height: Metrics.answerHeight)
             .background(.control, in: .capsule)
             .frame(minWidth: Theme.touchSize, minHeight: Theme.touchSize)
             .contentShape(.rect)

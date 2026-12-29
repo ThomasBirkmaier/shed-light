@@ -59,6 +59,22 @@ final class PracticeScreenTests: CheckedTestCase {
         }
     }
 
+    /// `[SR-9817b1/AK-wnjn]` A setting shows its explanation only on request.
+    @MainActor
+    func testExplainsASetting() {
+        let app = openApp(turnedTo: .portrait)
+        openSettings(of: app)
+        let sign = app.buttons["About “Loudness”"]
+        check(sign.waitForExistence(timeout: patience), "The setting has no sign for its explanation.")
+        let explanation = app.staticTexts["explanation"]
+        check(!explanation.exists, "The explanation shows before the drummer asks for it.")
+
+        sign.tap()
+
+        check(explanation.waitForExistence(timeout: patience), "The setting does not explain itself.")
+        keepScreenshot(named: "Explanation")
+    }
+
     /// `[SR-3f77c2/AK-sb5c]` `[SR-f00c2c/AK-jwhw]` A new installation shows notes, and a tap on them starts the song.
     @MainActor
     func testPlaysAfterATap() {
@@ -211,7 +227,7 @@ final class PracticeScreenTests: CheckedTestCase {
 
         click.tap()
 
-        let choice = app.buttons["From MIDI file"]
+        let choice = app.buttons["MIDI file"]
         check(choice.waitForExistence(timeout: patience), "The settings for the click do not open.")
         keepScreenshot(named: "Click")
         check(restingPlaces(of: [stage(of: app), click]) == places, "The notes or the controls moved.")
