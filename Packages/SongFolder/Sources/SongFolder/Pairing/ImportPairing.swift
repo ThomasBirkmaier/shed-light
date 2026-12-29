@@ -1,4 +1,4 @@
-public import struct Foundation.URL
+public import Foundation
 
 /// Finds out which files belong to the same song: a MIDI file, a recording of the band and one of the drums.
 ///
@@ -108,7 +108,10 @@ public struct ImportPairing: Sendable {
                 used = Set(groups.flatMap(\.recordings).map(\.url))
             }
         }
-        songs += groups.map(Self.files).sorted { first, second in first.name < second.name }
+        songs += groups.map(Self.files).sorted { first, second in
+            // Song 2 comes before song 10, as in the Files app.
+            first.name.localizedStandardCompare(second.name) == .orderedAscending
+        }
         leftovers += recordings.filter { file in !used.contains(file.url) }
     }
 

@@ -92,6 +92,13 @@ struct PairingTests {
         #expect(songs[1] == ["Two.wav", "Two Drums.wav", "Two.mid"])
     }
 
+    @Test("[SR-ed4576/AK-t7z3] sorts songs by the numbers in their names")
+    func sortsNumbers() {
+        let names: [String] = (1...10).map { number in "\(number) Song.mid" }
+
+        #expect(Self.songs(names.reversed()).map(\.last) == names)
+    }
+
     @Test("[SR-632eae/AK-h4bb] joins the only three files, whatever their names are")
     func joinsOnlyFiles() {
         for files: [String] in [
