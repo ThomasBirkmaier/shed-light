@@ -191,6 +191,12 @@ final class FolderIntake {
             // What the drummer chooses goes before what the app found, and the next look takes it.
             throw FolderError.changed
         }
+        let isNew: Bool = change.song == nil && draft.earlier == nil
+        if isNew, importedSong(named: change.name, in: draft.album) != nil {
+            // The drummer has added the song by hand in the meantime.
+            try await take(files, for: change, with: map, following: known)
+            return
+        }
         let earlier: FolderMemory = memory
         guard let song: LibrarySong.ID = try add(draft, for: change, at: spot, after: title) else {
             try skip(change)

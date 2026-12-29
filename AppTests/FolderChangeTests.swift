@@ -137,6 +137,31 @@ struct FolderChangeTests {
         #expect(keeper.unplaced.map(\.place.path) == ["Bounce.wav"])
     }
 
+    @Test("[SR-7e4e84/AK-fjr5] gives its new files to a song that the drummer imports while they wait")
+    func findsSongImportedMeanwhile() async throws {
+        try cloud.writeSong("Song")
+        try cloud.writeScore("Song.mid", bars: Self.newBars, keys: [])
+        let stage: TestStage = cloud.stage
+        var hasStarted: Bool = false
+        await cloud.keeper.take(
+            try await cloud.look {
+                stage.isPlaying = !hasStarted || stage.isPlaying
+                hasStarted = true
+            }
+        )
+        while !stage.isAwaited {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        try await cloud.importSong("Song", from: nil)
+        let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
+
+        stage.isPlaying = false
+        await cloud.keeper.finish()
+
+        #expect(cloud.songs.map(\.id) == [song])
+        #expect(try await cloud.barCount() == Self.newBars)
+    }
+
     @Test("[SR-7e4e84/AK-tj7t] leaves an imported song of an album alone when files come at the top")
     func keepsSongOfAlbum() async throws {
         try await cloud.importSong("Song", from: "Live")
