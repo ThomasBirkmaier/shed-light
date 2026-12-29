@@ -10,6 +10,8 @@ import Testing
 struct UnsavedVersionTests {
     /// The number of the bar in which the section of the drummer starts.
     private static let sectionBar: Int = 5
+    /// How much later than the strokes the recording of the song has its clicks, in seconds.
+    private static let delay: Double = 4.11
 
     /// The files of the test.
     private let folder: WorkFolder
@@ -27,7 +29,7 @@ struct UnsavedVersionTests {
         folder = try WorkFolder()
         store = FileStore(folder: folder.url.appending(path: "Store"))
         shelf = try SongShelf(store: store)
-        let files: URL = try folder.writeSong("Song", lateBy: 4.11)
+        let files: URL = try folder.writeSong("Song", lateBy: Self.delay)
         let tray: ImportTray = folder.tray(for: shelf)
         await tray.add([files.appendingPathExtension("mid"), files.appendingPathExtension("wav")])
         let draft: ImportDraft = try #require(tray.ready.first)
@@ -41,13 +43,15 @@ struct UnsavedVersionTests {
     }
 
     /// Puts a new version into a tray, whose MIDI file starts one bar earlier in the same music.
-    private func newVersion() async throws -> (ImportDraft, ImportTray) {
+    ///
+    /// Its recording has the clicks at the same time as before or at another one.
+    private func newVersion(lateBy delay: Double = Self.delay) async throws -> (ImportDraft, ImportTray) {
         let beats: Int = 4
         let rests: [Int] = Array(0..<beats) + WorkFolder.rests.map { beat in beat + beats }
         let score: [UInt8] = MIDIFile.bytes(
             bars: 9, keys: [], rests: Set(rests), secondsPerBeat: MIDIFile.secondsPerBeat
         )
-        let recording: URL = try folder.writeSong("Song", lateBy: 4.11).appendingPathExtension("wav")
+        let recording: URL = try folder.writeSong("Song", lateBy: delay).appendingPathExtension("wav")
         let tray: ImportTray = folder.tray(for: shelf)
         await tray.add([try folder.write(score, to: "Song.mid"), recording])
         return (try #require(tray.ready.first), tray)
@@ -134,6 +138,46 @@ struct UnsavedVersionTests {
 
         #expect(try shelf.record(of: song).placement == draft.reading?.song.placement)
         #expect(try await sectionBar() == Self.sectionBar)
+    }
+
+    /// Keeps the main thread busy, so the app reads the files to the end and goes no step further.
+    ///
+    /// If a slow machine needs longer to read them, the tests that use it check less, but none of them fails.
+    private func finishReading() { Thread.sleep(forTimeInterval: 0.3) }
+
+    /// Opens the song while other files come in after the app has read the old ones.
+    private func open(during change: () throws -> Void) async throws -> SongShelf.OpenedSong {
+        let opening: Task<SongShelf.OpenedSong, any Error> = .immediate { try await shelf.open(song) }
+        finishReading()
+        try change()
+        return try await opening.value
+    }
+
+    @Test("[SR-887067/AK-sy98] keeps the section at its bar if a new version comes in while the song opens")
+    func followsVersionWhileOpening() async throws {
+        let (draft, tray): (ImportDraft, ImportTray) = try await newVersion()
+
+        let opened: SongShelf.OpenedSong = try await open {
+            _ = try shelf.add(draft, drumMap: tray.drumMap)
+        }
+        try shelf.save(
+            PracticeSession(song: opened.song, record: opened.record, settings: .standard), of: song
+        )
+
+        #expect(try await sectionBar() == Self.sectionBar)
+    }
+
+    @Test("[SR-887067/AK-z8rw] keeps the start of a recording that comes in while the app hears the old one")
+    func keepsStartOfNewRecording() async throws {
+        // An older version of the app has measured nothing.
+        try store.save(.new, of: song)
+        let (draft, tray): (ImportDraft, ImportTray) = try await newVersion(lateBy: Self.delay + 1)
+        let placement: SongPlacement = try #require(draft.reading).song.placement
+        #expect(placement.source == .measured)
+
+        _ = try await open { _ = try shelf.add(draft, drumMap: tray.drumMap) }
+
+        #expect(try shelf.record(of: song).placement == placement)
     }
 
     @Test("[SR-887067/AK-wqwt] keeps moved strokes after the files changed while the new version opened")

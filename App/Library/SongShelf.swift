@@ -148,6 +148,7 @@ final class SongShelf {
     /// - Throws: The reason why the app cannot read the files of the song.
     func open(_ id: LibrarySong.ID) async throws -> OpenedSong {
         let next: Song? = nextVersions[id]
+        let changeCount: Int? = fileChanges[id]
         let files: SongFiles = try store.files(of: id)
         // The drums alone tell best where the strokes lie, and both recordings start at the same moment.
         if let recording: URL = files.drums ?? files.audio {
@@ -160,6 +161,10 @@ final class SongShelf {
             drumMap: record.drumMap ?? library.drumMap,
             record: record
         )
+        guard fileChanges[id] == changeCount else {
+            // Other files came in meanwhile, and the record belongs to them by now.
+            return try await open(id)
+        }
         try keepSummary(of: song, for: id)
         // The drummer can have changed the song in the meantime.
         let current: SongRecord = try self.record(of: id)
@@ -339,12 +344,17 @@ final class SongShelf {
         guard last.placement.source == .unmeasured else {
             return
         }
+        let changeCount: Int? = fileChanges[id]
         let reading: SongReading = try await SongReader.read(
             try store.files(of: id).midi,
             recording: try await RecordingAnalysis.listen(to: audio).analysis,
             drumMap: last.drumMap ?? library.drumMap,
             after: last.placement
         )
+        guard fileChanges[id] == changeCount else {
+            // The place belongs to files that the song no longer has.
+            return
+        }
         // The drummer can have changed the song in the meantime.
         var record: SongRecord = try record(of: id)
         record.move(with: reading.song)
