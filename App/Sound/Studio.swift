@@ -11,6 +11,9 @@ final class Studio {
         .airPlay, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE
     ]
 
+    /// The time after which a running device has long taken a new song and faded out the one before.
+    private static let changeDuration: Duration = .seconds(1)
+
     /// The device that the system plays on.
     static var currentDevice: OutputDevice? {
         AVAudioSession.sharedInstance().currentRoute.outputs.first.map { port in
@@ -108,6 +111,8 @@ final class Studio {
         let song: AudioEngine.Song = EngineTranslation.song(session.song, click: click)
         try await Self.load(song, recordings: recordings, into: engine)
         loadedSong = session.song
+        // The commands below release what the engine gives back here.
+        output.settle(length: EnginePlayer.songLength)
         setGain(session.gainDecibels)
         let next: EnginePlayer = .init(
             engine: engine,
@@ -121,7 +126,21 @@ final class Studio {
         next.setOffbeats(settings.between)
         player = next
         output.settle(length: EnginePlayer.songLength)
+        releaseFormerSong()
         return next
+    }
+
+    /// Lets the engine release the recordings of the song before as soon as a running device no longer plays them.
+    ///
+    /// The engine does so with the next command, which can be far away if the drummer only looks at the new song.
+    private func releaseFormerSong() {
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.changeDuration)
+            // The same sound again changes nothing that the drummer hears.
+            if let self {
+                try? engine.setClickSound(settings.firstBeat.sound, for: .first)
+            }
+        }
     }
 
     /// Changes how much louder the recordings of the open song play, in decibels.
