@@ -10,11 +10,14 @@ struct FolderLook {
 
     /// Finds the newest drum map in the innermost folder around some files.
     ///
-    /// - Parameter folders: The names of the folders in which the files stand.
+    /// - Parameters:
+    ///   - folders: The names of the folders in which the files stand.
+    ///   - memory: What the library took, which knows the drum maps that the app cannot read.
     /// - Returns: The drum map, or nothing if only one at the top holds for the files.
-    func drumMap(around folders: [String]) -> FolderFile? {
+    func drumMap(around folders: [String], for memory: FolderMemory) -> FolderFile? {
         files.filter { file in
-            file.kind == .drumMap && !file.place.folders.isEmpty && folders.starts(with: file.place.folders)
+            file.kind == .drumMap && !file.place.folders.isEmpty
+                && folders.starts(with: file.place.folders) && !memory.refuses(file)
         }
         .max { first, second in
             (first.place.folders.count, first.version.second)

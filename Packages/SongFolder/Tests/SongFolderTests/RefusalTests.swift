@@ -189,6 +189,40 @@ struct RefusalTests {
         #expect(folder.plan.drumMaps.count == 1)
     }
 
+    @Test("[SR-99dc5e/AK-rscw] takes the newest drum map that it can read")
+    func takesGoodDrumMap() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Good.AD2Map", "Damaged.AD2Map")
+        folder.memory.refuse(drumMap: try #require(folder.plan.drumMaps.first))
+
+        var other: TestFolder = folder
+        try other.move("Damaged.AD2Map", to: nil)
+        #expect(other.plan.drumMaps.map(\.place.path) == ["Good.AD2Map"])
+
+        #expect(folder.plan.drumMaps.map(\.place.path) == ["Good.AD2Map"])
+        folder.memory.remember(drumMap: try #require(folder.plan.drumMaps.first))
+        #expect(folder.plan.drumMaps.isEmpty)
+        #expect(folder.waiting == ["Damaged.AD2Map": .refused])
+    }
+
+    @Test("[SR-7a013c/AK-nwjj] never falls back to an older drum map because the new version is damaged")
+    func keepsLastDrumMap() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Old.AD2Map", "Kit.AD2Map")
+        folder.memory.remember(drumMap: try #require(folder.plan.drumMaps.first))
+        for _: Int in 0..<2 {
+            try folder.write("Kit.AD2Map")
+            folder.memory.refuse(drumMap: try #require(folder.plan.drumMaps.first))
+        }
+        #expect(folder.plan.drumMaps.isEmpty)
+
+        try folder.move("Kit.AD2Map", to: nil)
+        #expect(folder.plan.drumMaps.isEmpty)
+
+        try folder.write("Old.AD2Map")
+        #expect(folder.plan.drumMaps.map(\.place.path) == ["Old.AD2Map"])
+    }
+
     @Test("[SR-ca8487/AK-psm7] keeps the last good version while a damaged one is missing")
     func keepsGoodVersion() throws {
         var folder: TestFolder = .init()

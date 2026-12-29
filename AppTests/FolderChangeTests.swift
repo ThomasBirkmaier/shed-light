@@ -131,6 +131,20 @@ struct FolderChangeTests {
         #expect(cloud.stage.changes.last == Set([song?.id].compactMap(\.self)))
     }
 
+    @Test("[SR-99dc5e/AK-rscw] gives a new song the drum map that the app can read beside a damaged one")
+    func givesReadableDrumMap() async throws {
+        try cloud.write(Self.drumMap, to: "Album/Good.AD2Map")
+        try cloud.export([0], to: "Album/Damaged.AD2Map")
+        try await cloud.sync()
+
+        try cloud.writeSong("Album/Song")
+        try cloud.writeScore("Album/Song.mid", bars: Self.bars, keys: [Self.unknownKey])
+        try await cloud.sync()
+
+        #expect(try await cloud.firstDrums() == ["Song": .china])
+        #expect(cloud.keeper.waiting.map(\.place.path) == ["Album/Damaged.AD2Map"])
+    }
+
     @Test("[SR-99dc5e/AK-s8ym] takes a drum map for all songs when it moves to the top")
     func takesDrumMapAtNewPlace() async throws {
         try cloud.write(Self.drumMap, to: "Album/Kit.AD2Map")

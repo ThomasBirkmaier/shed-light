@@ -172,8 +172,14 @@ public struct FolderMemory: Hashable, Sendable {
 
     /// Remembers that the app cannot read a drum map.
     public mutating func refuse(drumMap file: FolderFile) {
-        remember(drumMap: file)
-        entries[file.place]?.isRefused = true
+        let readSecond: Int? = entries[file.place]?.lastReadSecond
+        entries[file.place] = Entry(
+            version: file.version,
+            part: nil,
+            song: nil,
+            isRefused: true,
+            readSecond: readSecond
+        )
     }
 
     /// Remembers the versions of the files of a deleted song, so that only a later change brings the song back.
@@ -215,7 +221,7 @@ public struct FolderMemory: Hashable, Sendable {
     }
 
     /// Tells whether the app could not read this version of a file.
-    func refuses(_ file: FolderFile) -> Bool {
+    public func refuses(_ file: FolderFile) -> Bool {
         let entry: Entry? = entries[file.place]
         return entry?.isRefused == true && entry?.version == file.version
     }

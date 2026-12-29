@@ -77,22 +77,24 @@ public struct FolderPlan: Sendable {
             .sorted { first, second in FilePlace.areInOrder(first.place, second.place) }
     }
 
-    /// Finds the drum maps that the library has to take: the newest one of each folder, if it is new.
+    /// Finds the drum maps that the library has to take: the newest one of each folder that the app can read, if it is
+    /// new.
     ///
-    /// A drum map that is missing in the list still counts, so that the songs never fall back to an older one.
+    /// A drum map that the library took still counts if it is missing in the list or its last version is damaged, so
+    /// that the songs never fall back to an older one.
     private static func newDrumMaps(in files: [FolderFile], memory: FolderMemory) -> [FolderFile] {
-        let maps: [FolderFile] = files.filter { file in file.kind == .drumMap }
-        let present: Set<FilePlace> = .init(maps.map(\.place))
-        var absent: [String: Int] = [:]
+        let maps: [FolderFile] = files.filter { file in file.kind == .drumMap && !memory.refuses(file) }
+        let choices: Set<FilePlace> = .init(maps.map(\.place))
+        var taken: [String: Int] = [:]
         for (place, entry): (FilePlace, FolderMemory.Entry) in memory.entries
-        where entry.kind == .drumMap && !present.contains(place) {
-            absent[place.folder] = max(absent[place.folder] ?? .min, entry.version.second)
+        where entry.kind == .drumMap && !choices.contains(place) {
+            taken[place.folder] = max(taken[place.folder] ?? .min, entry.lastReadSecond ?? .min)
         }
         return Dictionary(grouping: maps, by: \.place.folder)
             .compactMap { _, maps in maps.max(by: FolderFile.isOlder) }
             .filter { map in
                 memory.entries[map.place]?.version != map.version
-                    && map.version.second > absent[map.place.folder] ?? .min
+                    && map.version.second > taken[map.place.folder] ?? .min
             }
             .sorted { first, second in
                 (first.place.folders.count, first.place.path) < (
