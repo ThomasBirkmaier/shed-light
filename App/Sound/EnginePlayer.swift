@@ -105,7 +105,9 @@ final class EnginePlayer: Player {
     func move(to round: PracticeCore.Round, next: PracticeCore.Round?) {
         let rendered: AudioEngine.Position = engine.position(atFrame: Double(engine.clock.frame))
         let place: PracticeCore.Position = .init(ticks: Int(rendered.tick))
-        guard firstNumber != nil, rendered.state == .playing, rounds[rendered.roundIdentifier] != nil,
+        // During a count-in, the place is the one to which it leads.
+        guard firstNumber != nil, Self.phase(of: rendered.state) != .stopped,
+            rounds[rendered.roundIdentifier] != nil,
             round.ranges.contains(where: { range in range.contains(place) })
         else {
             play(round)
