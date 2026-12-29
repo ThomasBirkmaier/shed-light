@@ -218,12 +218,14 @@ final class Studio {
         guard !output.isRunning else {
             return
         }
+        // Only the last attempt can be given up later, so no other one may be left.
+        waking?.cancel()
         let starting: SoundOutput = output
         waking = Task { [weak self] in
             do {
                 try await starting.start()
             } catch is CancellationError {
-                // The app went to the background and needs no sound any more.
+                // The app needs no sound any more, or a newer attempt gets it.
             } catch {
                 self?.report(error)
             }
