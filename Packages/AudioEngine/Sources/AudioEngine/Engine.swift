@@ -191,10 +191,8 @@ public final class Engine: Sendable {
             state: Self.state(of: position),
             tick: position.tick,
             seconds: position.seconds,
-            rate: position.rate,
             roundIdentifier: position.round_identifier,
-            roundCount: position.round_count,
-            rangeIndex: Int(position.range_index)
+            roundCount: position.round_count
         )
     }
 
