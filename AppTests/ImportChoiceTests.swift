@@ -180,6 +180,17 @@ struct ImportChoiceTests {
         #expect(files.drums == nil)
     }
 
+    @Test("[SR-046978/AK-x76r] gives the title of a song to no other one with its earlier MIDI file")
+    func keepsTitleApart() async throws {
+        await tray.add([try desk.score("Song"), try desk.record("Song", clicks: 4)])
+        try #require(tray.drafts.first).title = "Ember"
+        await tray.add(try desk.score("Fixed"), as: .score, for: tray.drafts.first)
+
+        await tray.add([try desk.score("Song")])
+
+        #expect(tray.drafts.map(\.title) == ["Ember", "Song"])
+    }
+
     @Test("[SR-175d1b/AK-v2t0] sorts files that come one after the other like files that come together")
     func sortsOneByOne() async throws {
         let names: [String] = ["One", "Two"]
