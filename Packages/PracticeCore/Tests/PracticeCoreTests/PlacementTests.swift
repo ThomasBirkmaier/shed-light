@@ -209,6 +209,23 @@ struct PlacementTests {
         #expect(abs(placement.audioOffset - 0.1) < Self.tolerance)
     }
 
+    @Test(
+        "[SR-7c8327/AK-rmzc] forgets where a former recording had the strokes that the drummer placed anew",
+        arguments: [.unknown, AudioAlignment(offset: 3, isFound: true, isReliable: false)]
+    )
+    func placedAnew(second: AudioAlignment) {
+        let song = Self.placed(Self.fast.score, startingAt: 6, audioDuration: nil)
+        let doubted = song.with(edits: .unchanged, placement: SongPlacement(of: second, for: song))
+        let sure = AudioAlignment(offset: 7.5, isFound: true, isReliable: true)
+        let placements = [.bars(1), .milliseconds(20)].map { shift in
+            SongPlacement(of: sure, for: Self.fast.song, after: Self.moved(doubted, by: shift).placement)
+        }
+
+        #expect(placements.map(\.source) == [.measured, .byHand])
+        #expect(abs(placements[0].start - 7.5) < Self.tolerance)
+        #expect(abs(placements[1].start - 7.52) < Self.tolerance)
+    }
+
     @Test("[SR-7c8327/AK-kp7n] keeps the strokes at their second if a new file has another tempo")
     func otherTempo() {
         let song = Self.placed(Self.fast.score, startingAt: 6, audioDuration: nil)
