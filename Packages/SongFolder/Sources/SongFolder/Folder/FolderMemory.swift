@@ -181,8 +181,10 @@ public struct FolderMemory: Hashable, Sendable {
     ///   - song: The song.
     ///   - files: All files in the folder.
     public mutating func skip(_ song: UUID, in files: [FolderFile]) {
-        for file: FolderFile in files where entries[file.place]?.song == song {
+        for file: FolderFile in files where entries[file.place]?.song == song && !refuses(file) {
             entries[file.place]?.version = file.version
+            // The app could not read an earlier version, but it has not tried this one.
+            entries[file.place]?.isRefused = false
         }
     }
 

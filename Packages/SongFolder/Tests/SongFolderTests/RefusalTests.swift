@@ -1,5 +1,7 @@
 import Testing
 
+import struct Foundation.UUID
+
 @testable import SongFolder
 
 /// Checks what the app does with drum maps and with files that it cannot read.
@@ -140,6 +142,26 @@ struct RefusalTests {
 
         #expect(folder.plan.changes.isEmpty)
         #expect(folder.waiting == ["Song.mp3": .surplus, "Song.wav": .refused])
+    }
+
+    @Test("[SR-05a410/AK-q9mh] reads a good version that came before the song was deleted")
+    func readsGoodVersionOfDeletedSong() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Song.mid", "Song.mp3")
+        folder.sync()
+        let song: UUID = try #require(folder.library.keys.first)
+        try folder.write("Song.mp3")
+        folder.memory.refuse(try #require(folder.plan.changes.first), for: .band)
+        try folder.write("Song.mp3")
+        folder.deleteSongs(besides: [])
+        folder.skip(song)
+        #expect(folder.sync() == 0)
+        #expect(folder.waiting == ["Song.mid": .deleted, "Song.mp3": .deleted])
+
+        try folder.write("Song.mid")
+
+        #expect(folder.sync() == 1)
+        #expect(folder.songs == [["Song.mid", "Song.mp3", nil]])
     }
 
     @Test("[SR-7a013c/AK-nwjj] keeps the newest drum map while the list of files lacks it")
