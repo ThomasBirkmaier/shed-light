@@ -146,7 +146,7 @@ final class SongShelf {
     /// - Returns: The song, ready for practicing.
     /// - Throws: The reason why the app cannot read the files of the song.
     func open(_ id: LibrarySong.ID) async throws -> OpenedSong {
-        let changes: Int? = fileChanges[id]
+        let next: Song? = nextVersions[id]
         let files: SongFiles = try store.files(of: id)
         // The drums alone tell best where the strokes lie, and both recordings start at the same moment.
         if let recording: URL = files.drums ?? files.audio {
@@ -163,7 +163,7 @@ final class SongShelf {
         // The drummer can have changed the song in the meantime.
         let current: SongRecord = try self.record(of: id)
         // Until here, the song on the screen can have the files before, and what it saves has to move to the new ones.
-        let newVersion: Song? = fileChanges[id] == changes ? nextVersions.removeValue(forKey: id) : nil
+        let newVersion: Song? = nextVersions[id] == next ? nextVersions.removeValue(forKey: id) : nil
         return OpenedSong(song: song, record: current, files: files, newVersion: newVersion)
     }
 

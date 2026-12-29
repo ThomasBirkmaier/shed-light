@@ -135,4 +135,22 @@ struct UnsavedVersionTests {
         #expect(try shelf.record(of: song).placement == draft.reading?.song.placement)
         #expect(try await sectionBar() == Self.sectionBar)
     }
+
+    @Test("[SR-887067/AK-wqwt] keeps moved strokes after the files changed while the new version opened")
+    func keepsMovedStrokes() async throws {
+        let (draft, tray): (ImportDraft, ImportTray) = try await newVersion()
+        _ = try shelf.add(draft, drumMap: tray.drumMap)
+        let opening: Task<SongShelf.OpenedSong, any Error> = .init { try await shelf.open(song) }
+        await Task.yield()
+        // While the app reads the notes, the song loses the recording of its drums.
+        try shelf.removeDrumRecording(of: song)
+        let opened: SongShelf.OpenedSong = try await opening.value
+
+        var practice: PracticeSession = .init(song: opened.song, record: opened.record, settings: .standard)
+        _ = practice.handle(.moveStrokes(.beats(1)))
+        try shelf.save(practice, of: song)
+
+        #expect(try shelf.record(of: song).placement == practice.song.placement)
+        #expect(practice.song.placement != opened.song.placement)
+    }
 }
