@@ -207,11 +207,14 @@ struct NewFileLoopTests {
         #expect(new.song.sections.compactMap(\.name) == old.song.sections.compactMap(\.name))
     }
 
-    @Test("[SR-258566/AK-b4wg] keeps the loops at their bars if many strokes of the song are new")
-    func otherBeat() {
+    @Test(
+        "[SR-258566/AK-b4wg] keeps the loops at their bars if many strokes of the song are new",
+        arguments: [[], sketch.bars + sketch.bars]
+    )
+    func otherBeat(ending: [Sketch.Bar]) {
         let old = Self.released(Self.sketch.song(startingAt: 0))
         var sketch = Self.sketch
-        sketch.bars = sketch.bars.map { bar in bar == Sketch.groove ? Sketch.otherGroove : bar }
+        sketch.bars = sketch.bars.map { bar in bar == Sketch.groove ? Sketch.otherGroove : bar } + ending
         let new = Self.opened(old, with: sketch.song(startingAt: 0))
 
         #expect(new.marking?.bars == old.marking?.bars)

@@ -19,6 +19,10 @@ struct VersionMatch {
     private let old: Set<Stroke>
     private let new: Set<Stroke>
 
+    /// The starts in ticks of the bars with the first strokes of the former and of the new version.
+    private let oldStart: Int
+    private let newStart: Int
+
     /// The lengths in ticks by which the music comes later if the new version has more or fewer bars at its start, the
     /// smallest change first.
     private let barDelays: [Int]
@@ -30,10 +34,14 @@ struct VersionMatch {
     init(from last: Song, to song: Song) {
         old = Self.strokes(of: last)
         new = Self.strokes(of: song)
-        let oldStart: Int = Self.barLines(of: last).first ?? 0
-        let newStart: Int = Self.barLines(of: song).first ?? 0
-        let later: [Int] = Self.barLines(of: song).map { line in line - oldStart }
-        let earlier: [Int] = Self.barLines(of: last).map { line in newStart - line }
+        let oldLines: [Int] = Self.barLines(of: last)
+        let newLines: [Int] = Self.barLines(of: song)
+        let oldFirst: Int = oldLines.first ?? 0
+        let newFirst: Int = newLines.first ?? 0
+        oldStart = oldFirst
+        newStart = newFirst
+        let later: [Int] = newLines.map { line in line - oldFirst }
+        let earlier: [Int] = oldLines.map { line in newFirst - line }
         barDelays = (later + earlier).stablySorted(by: \.magnitude)
     }
 
@@ -60,7 +68,7 @@ struct VersionMatch {
             return best
         }
         let other: Int = mostCommon(of: barDelays)
-        return isSame(other) ? other : best
+        return isSameBehindStart(other) ? other : best
     }
 
     /// Returns the first of the lengths that bring the most strokes together.
@@ -72,6 +80,15 @@ struct VersionMatch {
     /// Tells whether the versions have the same music if it comes later by this length.
     private func isSame(_ delay: Int) -> Bool {
         Double(commonCount(delay)) >= Double(fewest) * Self.sameShare
+    }
+
+    /// Tells whether the versions differ only in the bars at their start if the music comes later by this length.
+    ///
+    /// The beat of a short version can come somewhere in a longer one by chance, so the rest must agree in both.
+    private func isSameBehindStart(_ delay: Int) -> Bool {
+        let oldCount: Int = old.count { stroke in stroke.ticks + delay >= newStart }
+        let newCount: Int = new.count { stroke in stroke.ticks - delay >= oldStart }
+        return Double(commonCount(delay)) >= Double(max(oldCount, newCount)) * Self.sameShare
     }
 
     /// Returns the number of strokes that both versions have if the music comes later by this length.
