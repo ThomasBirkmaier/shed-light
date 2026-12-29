@@ -32,7 +32,7 @@ public struct Row: Sendable {
 
     /// The beats of the row in the order of their time.
     var beats: [Beat] {
-        measures.flatMap(\.beats).filter { contains($0.start) }
+        measures.flatMap(\.beats).filter { $0.start < range.upperBound - Timing.tolerance }
     }
 
     /// Whether a line can join a hit at a time with others: the last hit of the row leads to the next row.
@@ -40,7 +40,7 @@ public struct Row: Sendable {
         contains(position) || measures.last?.contains(position) == true
     }
 
-    /// Whether a time belongs to the row and not only to its surroundings.
+    /// Whether a hit belongs to the row and not only to its surroundings.
     func contains(_ position: Double) -> Bool {
         Timing.isInside(position, of: range)
     }

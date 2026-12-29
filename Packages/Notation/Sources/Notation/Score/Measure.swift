@@ -72,8 +72,8 @@ public struct Measure: Equatable, Sendable {
         Timing.isInside(position, of: range)
     }
 
-    /// Whether a drummer feels a pulse at a time.
+    /// Whether a hit falls on a pulse that a drummer feels.
     func hasPulse(at position: Double) -> Bool {
-        pulses.contains { $0.isTogether(with: position) }
+        pulses.contains { Timing.place(of: $0) == Timing.place(of: position) }
     }
 }

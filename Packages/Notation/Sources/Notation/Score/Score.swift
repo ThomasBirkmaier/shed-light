@@ -64,8 +64,8 @@ public struct Score: Sendable {
 
     /// The hits in a stretch of time, in the order of their time.
     func notes(in range: Range<Double>) -> ArraySlice<Note> {
-        let first = notes.partitioningIndex { $0.position >= range.lowerBound - Timing.tolerance }
-        let last = notes.partitioningIndex { $0.position >= range.upperBound - Timing.tolerance }
-        return notes[min(first, last)..<last]
+        let ends = [range.lowerBound, range.upperBound].map(Timing.place)
+        let places = ends.map { end in notes.partitioningIndex { Timing.place(of: $0.position) >= end } }
+        return notes[min(places[0], places[1])..<places[1]]
     }
 }

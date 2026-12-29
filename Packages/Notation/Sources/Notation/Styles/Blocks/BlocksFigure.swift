@@ -99,7 +99,10 @@ struct BlocksFigure {
             return [Self(lane: lane, notes: members, step: step, kind: .pulse, isCarpet: false)]
         }
         return hits.map { hit in
-            let room = min(hit.step, longestSingle, end - hit.note.position)
+            let position = hit.note.position
+            // Such a hit is the first one of the next bar, only a little early.
+            let rest = Timing.isAtEnd(position, before: end) ? longestSingle : end - position
+            let room = min(hit.step, longestSingle, rest)
             return Self(lane: lane, notes: [hit.note], step: room, kind: .single, isCarpet: false)
         }
     }

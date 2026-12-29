@@ -86,10 +86,10 @@ struct GridBlocks {
         return block(in: place(of: note, length: length, growth: Metrics.growth), tint: Palette.hit)
     }
 
-    /// The end of the beat in which a time lies.
+    /// The end of the beat in which a hit lies, or of the next one for a hit that comes shortly before it.
     private func beatEnd(after position: Double) -> Double {
-        let beat = geometry.row.beats.last { beat in beat.start <= position + Timing.tolerance }
-        return beat?.end ?? geometry.row.range.upperBound
+        let ends = geometry.row.measures.lazy.flatMap(\.beats).map(\.end)
+        return ends.first { end in !Timing.isAtEnd(position, before: end) } ?? position + 1
     }
 
     /// The place of a block, which starts at the time of its hit.

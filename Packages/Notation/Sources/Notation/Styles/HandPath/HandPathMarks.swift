@@ -142,8 +142,9 @@ struct HandPathMarks {
             : quietSigns.cross(of: note, share: share, growth: growth, tint: tint)
     }
 
-    /// The number of the beat in which a time lies, counted from the start of the row.
+    /// The number of the beat to which a hit belongs, counted from the start of the row.
     private func beat(of position: Double) -> Int? {
-        geometry.row.beats.lastIndex { beat in beat.start <= position + Timing.tolerance }
+        let place = Timing.place(of: position)
+        return geometry.row.beats.lastIndex { beat in Timing.place(of: beat.start) <= place }
     }
 }

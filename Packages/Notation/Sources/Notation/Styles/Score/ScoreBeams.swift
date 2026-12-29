@@ -47,15 +47,14 @@ struct ScoreBeams {
     /// Splits hits into the groups that share a beam.
     private func groups(of notes: [Note]) -> [Group] {
         geometry.row.beats.flatMap { beat -> [Group] in
-            let whole = Group(notes.filter { beat.contains($0.position + Timing.tolerance) })
+            let whole = Group(notes.filter { beat.holds($0.position) })
             guard whole.moments.count > Metrics.longestBeam else {
                 return whole.notes.isEmpty ? [] : [whole]
             }
-            let middle = beat.start + beat.length / Double(Metrics.parts) - Timing.tolerance
-            let halves = [
-                whole.notes.filter { $0.position < middle }, whole.notes.filter { $0.position >= middle }
-            ]
-            return halves.filter { !$0.isEmpty }.map(Group.init)
+            let middle = Timing.place(of: beat.start + beat.length / Double(Metrics.parts))
+            let second = whole.notes.partitioningIndex { Timing.place(of: $0.position) >= middle }
+            let halves = [whole.notes[..<second], whole.notes[second...]]
+            return halves.filter { !$0.isEmpty }.map { half in Group(Array(half)) }
         }
     }
 
