@@ -115,8 +115,7 @@ final class AppModel {
         do {
             let new: Studio = try .init(engine: try await Studio.makeEngine(), settings: settings.sound)
             new.report = { [weak self] error in
-                self?.stay()
-                self?.practice?.stop()
+                self?.silence()
                 self?.problem = Problem(title: "The sound stopped", error: error)
             }
             new.songStarts = { [weak self] in self?.sync?.stop() }

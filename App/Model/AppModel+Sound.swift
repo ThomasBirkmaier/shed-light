@@ -107,7 +107,7 @@ extension AppModel {
     }
 
     /// Stops everything that sounds.
-    private func silence() {
+    func silence() {
         stay()
         practice?.stop()
         sync?.stop()
