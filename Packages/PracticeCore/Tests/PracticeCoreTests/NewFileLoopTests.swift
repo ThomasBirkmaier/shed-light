@@ -68,7 +68,8 @@ struct NewFileLoopTests {
         arguments: [
             (sketch.song(startingAt: 2), Sketch.pickedUpSections.song(startingAt: 0.5)),
             (Sketch.pickedUpSections.song(startingAt: 0.5), sketch.song(startingAt: 2)),
-            (sketch.song(startingAt: 20), Sketch.slowlyStartedSections.song(startingAt: 0))
+            (sketch.song(startingAt: 20), Sketch.slowlyStartedSections.song(startingAt: 0)),
+            (Sketch.slowlyStartedSections.song(startingAt: 0), sketch.song(startingAt: 20))
         ] as [(Song, Song)]
     )
     func otherStart(song: Song, later: Song) throws {

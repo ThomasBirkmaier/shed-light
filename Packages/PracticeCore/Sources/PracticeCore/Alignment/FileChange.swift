@@ -20,7 +20,7 @@ struct FileChange {
         self.song = song
         hadEmptyBars = last.placement.leadIn > 0
         let candidates: [Int] = [
-            Self(from: last.placement, to: song).delay,
+            Self.start(of: last, in: song) - last.placement.leadIn,
             song.placement.leadIn - last.placement.leadIn
         ]
         let new: Set<Position> = .init(song.notes.map(\.position))
@@ -31,27 +31,21 @@ struct FileChange {
         delay = matches[1] > matches[0] ? candidates[1] : candidates[0]
     }
 
-    /// Compares the place of the former file with the song of the new one.
-    init(from last: SongPlacement, to song: Song) {
-        self.song = song
-        delay = Self.ticks(at: last.start, in: song) - last.leadIn
-        hadEmptyBars = last.leadIn > 0
-    }
-
-    /// Returns the place in a song, counted in ticks, at which a former file started at a second of the recording.
+    /// Returns the place in a song, counted in ticks, at which the file of a former song started in the recording.
     ///
-    /// A file starts with a bar, and a new file that starts earlier has this bar as well, whatever tempo it has. Before
-    /// the new file, only the beats are sure, because a former file can have started with a shorter bar.
-    private static func ticks(at second: Double, in song: Song) -> Int {
+    /// A file starts with a bar, and a new file that starts earlier has this bar as well, whatever tempo it has. If the
+    /// new file starts later, only the former one tells the tempo before it. There, only the beats are sure, because
+    /// the former file can have started with a shorter bar.
+    private static func start(of last: Song, in song: Song) -> Int {
         let placement: SongPlacement = song.placement
-        guard second < placement.start else {
-            let place: Position = song.tempoMap.position(atSeconds: second - placement.audioOffset)
-            return song.nearestBarLine(to: place).ticks
+        guard last.placement.start < placement.start else {
+            let second: Double = last.placement.start - placement.audioOffset
+            return song.nearestBarLine(to: song.tempoMap.position(atSeconds: second)).ticks
         }
-        let bars: LeadIn = .init(of: song.file)
-        let beat: Int = bars.timeSignature.ticksPerBeat
-        let beats: Double = (placement.start - second) / bars.seconds(for: beat)
-        return placement.leadIn - Int(beats.rounded()) * beat
+        let place: Position = last.tempoMap.position(atSeconds: placement.start - last.placement.audioOffset)
+        let beat: Int = LeadIn(of: song.file).timeSignature.ticksPerBeat
+        let beats: Int = (place.ticks - last.placement.leadIn).nearestQuotient(dividedBy: beat)
+        return placement.leadIn - beats * beat
     }
 
     /// Returns the changes of the drummer in the song of the new file; those before the song are gone.
