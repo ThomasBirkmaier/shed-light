@@ -10,6 +10,11 @@ public struct PartName: Hashable, Sendable {
     private static let negations: Set<[String]> = [
         ["minus"], ["no"], ["ohne"], ["w", "o"], ["without"], ["wo"]
     ]
+    /// The words and the signs between two things that a recording does without, as in "Song without click & drums".
+    ///
+    /// The iPhone writes a colon for a slash in the name of a file.
+    private static let conjunctions: Set<String> = ["and", "oder", "or", "und"]
+    private static let conjunctionSigns: Set<Character> = ["&", "+", "/", ":"]
     /// The words that make a recording of everything out of the one after them, as in "Song with drums".
     private static let additions: Set<[String]> = [
         ["incl"], ["including"], ["inkl"], ["mit"], ["w"], ["with"]
@@ -36,6 +41,11 @@ public struct PartName: Hashable, Sendable {
         var found: RecordingPart?
         // A name can say more than one thing, as in "Song without click without drums".
         while let last: String = words.last?.lowercased() {
+            if let list: (count: Int, hasDrums: Bool) = Self.negatedList(at: words, in: name) {
+                found = found ?? (list.hasDrums ? .band : nil)
+                words.removeLast(list.count)
+                continue
+            }
             let negation: Int = Self.length(of: Self.negations, at: words.dropLast())
             let isNegated: Bool = negation > 0
             let addition: Int = Self.length(of: Self.additions, at: words.dropLast())
@@ -63,6 +73,50 @@ public struct PartName: Hashable, Sendable {
     /// Tells whether two names belong to the same song.
     public static func areOfSameSong(_ first: String, _ second: String) -> Bool {
         Self(first).songKey == Self(second).songKey
+    }
+
+    /// Finds several things at the end that a recording does without, as in "Song without click and drums".
+    ///
+    /// - Parameters:
+    ///   - words: The words of the name so far.
+    ///   - name: The name.
+    /// - Returns: The number of words from the negation on, and whether the drums are among the things; nothing
+    ///   without such a list.
+    private static func negatedList(at words: [Substring], in name: String) -> (count: Int, hasDrums: Bool)? {
+        guard var first: Substring = words.last, isMissingThing(first) else {
+            return nil
+        }
+        var hasDrums: Bool = drums.contains(first.lowercased())
+        var others: ArraySlice<Substring> = words.dropLast()
+        while let thing: Substring = thing(joinedTo: first, at: others, in: name) {
+            hasDrums = hasDrums || drums.contains(thing.lowercased())
+            others = others.prefix { word in word.startIndex < thing.startIndex }
+            first = thing
+        }
+        let negation: Int = length(of: negations, at: others)
+        let isList: Bool = first.startIndex != words.last?.startIndex
+        return isList && negation > 0 ? (words.count - others.count + negation, hasDrums) : nil
+    }
+
+    /// Finds the thing that a conjunction joins to the next one, as the click in "click and drums".
+    private static func thing(
+        joinedTo next: Substring,
+        at words: ArraySlice<Substring>,
+        in name: String
+    ) -> Substring? {
+        let hasWord: Bool = words.last.map { word in conjunctions.contains(word.lowercased()) } == true
+        guard let thing: Substring = words.dropLast(hasWord ? 1 : 0).last, isMissingThing(thing) else {
+            return nil
+        }
+        let signs: Substring = name[thing.endIndex..<next.startIndex]
+        // In "Song (no click) & drums", only the click is missing.
+        let isClosed: Bool = signs.contains { character in ")]".contains(character) }
+        return !isClosed && (hasWord || signs.contains(where: conjunctionSigns.contains)) ? thing : nil
+    }
+
+    /// Tells whether a word names something that a recording can do without.
+    private static func isMissingThing(_ word: Substring) -> Bool {
+        drums.contains(word.lowercased()) || click.contains(word.lowercased())
     }
 
     /// Returns the number of words at the end that are one of some phrases.

@@ -26,6 +26,8 @@ acceptance-criteria:
     text: Given a MIDI file with another name and three recordings with the name of one song, one of everything, one without the drums and one of the drums, when they come in as the only files, then the song gets the last two, and the recording of everything is left over.
   - key: s0w0
     text: Given "Song with drums" beside "Song.mid" and "Song Drums", when they come in together, then the first one is the song, and the song is called "Song".
+  - key: q4ht
+    text: Given "My Song Drums" and a recording whose name says several things that it does without, such as "My Song without click and drums" or "My Song no click/drums", when both come in with "My Song.mid", then the first one holds the drums, the second one is the song, and the song is called "My Song"; "My Song w/o click Drums" still holds the drums.
 verification-method: test
 derives-from:
   - { id: 0be16d21-160c-451c-b5ce-3fca846d363a, version: n2:e9f0d5b1c3a6c4bf, title: Practise a song from the own music program }
