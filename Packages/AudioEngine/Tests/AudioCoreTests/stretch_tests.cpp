@@ -514,6 +514,37 @@ TEST_CASE("[SR-e82f54/AK-cg3p] The first of two close strokes is heard only once
                         second_place - millisecond)) <= 0.1F * stroke_level);
 }
 
+TEST_CASE("[SR-80884b/AK-ypr0] A stroke right after the start of a pass is in time") {
+  /// A rate and how many milliseconds two strokes lie before and after the start of the round.
+  struct Case {
+    double rate;
+    std::int64_t before;
+    std::int64_t after;
+  };
+  const auto [rate, before, after] = GENERATE(Case{.rate = 0.75, .before = 18, .after = 6},
+                                              Case{.rate = 0.75, .before = 21, .after = 9},
+                                              Case{.rate = 1.2, .before = 32, .after = 14});
+  constexpr std::int64_t begin = 2 * quarter_frames;
+  constexpr std::uint32_t passes = 4;
+  Song song = song_in_frames();
+  add_named_stroke(song, begin - (before * millisecond));
+  add_named_stroke(song, begin + (after * millisecond));
+  Studio studio;
+  studio.set_levels(1.0, 0.0, 0.0);
+  studio.load(song);
+  studio.play(
+      {.ranges = {{.start = begin, .end = begin + quarter_frames}}, .rate = rate, .repeats = true});
+  const double length = static_cast<double>(quarter_frames) / rate;
+  studio.render(std::llround(passes * length));
+  for (std::uint32_t pass = 1; pass < passes; ++pass) {
+    const std::int64_t known = std::llround((pass + 0.5) * length);
+    CHECK(studio.position(known).round_count == pass + 1);
+    const std::int64_t place = frame_of(studio, begin + (after * millisecond), rate, known);
+    CHECK(peak_of(part_of(studio, place - millisecond, place + millisecond)) >=
+          0.8F * stroke_level);
+  }
+}
+
 TEST_CASE("[SR-e82f54/AK-kghg] Each stroke is heard from each start") {
   constexpr double rate = 1.4;
   constexpr std::int64_t first = 6000;

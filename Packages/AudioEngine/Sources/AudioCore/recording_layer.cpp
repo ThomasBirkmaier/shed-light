@@ -71,6 +71,10 @@ void RecordingLayer::render(const Recording& recording, const AttackMap& map, co
 auto RecordingLayer::speed_around(const AttackMap& map, const Clock& middle,
                                   const AttackMap::Place& place) const SHEDLIGHT_REALTIME
     -> double {
+  if (middle.frame < anchor_.frame) {
+    // Until its anchor, a fresh layer is an exact copy, whatever was hit shortly before.
+    return 1.0;
+  }
   double nearest = std::numeric_limits<double>::max();
   double speed = place.speed;
   const auto consider = [&](std::size_t attack) -> void {
@@ -86,7 +90,7 @@ auto RecordingLayer::speed_around(const AttackMap& map, const Clock& middle,
     nearest = std::abs(wanted);
     const bool is_at_own_speed = wanted <= map.lead(attack, middle.rate) + 1.0 &&
                                  -wanted <= map.hold(attack, middle.rate) + 1.0;
-    speed = is_at_own_speed || (is_anchor && wanted > 0.0) || std::abs(given) < close
+    speed = is_at_own_speed || std::abs(given) < close
                 ? 1.0
                 : std::clamp(given / wanted, slowest, fastest);
   };
