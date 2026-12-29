@@ -1,3 +1,4 @@
+import Foundation
 import PracticeCore
 import SongFolder
 import Testing
@@ -77,6 +78,30 @@ struct FolderKeeperTests {
 
         #expect(next.changes.isEmpty)
         #expect(cloud.songs.count == 1)
+    }
+
+    @Test("[SR-0cb152/AK-pdrt] takes a song once also if it could not save at first what it took")
+    func savesMemoryLater() async throws {
+        let file: URL = cloud.storedFile("folder.json")
+        // A folder in the place of the file lets no file be saved.
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        try cloud.writeSong("Song")
+        try await cloud.sync()
+        #expect(cloud.keeper.problem != nil)
+
+        try FileManager.default.removeItem(at: file)
+        try await cloud.sync()
+        #expect(cloud.keeper.problem == nil)
+        for ending: String in [".mid", ".wav"] {
+            try cloud.move("Song\(ending)", to: "Other\(ending)")
+        }
+        // The app starts again.
+        let intake: FolderIntake = try .init(for: cloud.shelf, store: cloud.store, stage: cloud.stage)
+        let keeper: FolderKeeper = .init(intake: intake)
+        await keeper.take(try await cloud.look())
+        await keeper.finish()
+
+        #expect(cloud.songs.map(\.title) == ["Other"])
     }
 
     @Test("[SR-6ca7dd/AK-j0t8] waits until the song has stopped")

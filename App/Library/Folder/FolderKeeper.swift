@@ -123,6 +123,7 @@ final class FolderKeeper {
         problem = nil
         // What the app found in an older look does not know the files that have come since.
         intake.matches = []
+        await attempt { try intake.saveUnsavedMemory() }
         await attempt { try await intake.follow(look) }
         await attempt { try await intake.followNames(in: look) }
         for map: FolderFile in intake.plan(for: look).drumMaps {

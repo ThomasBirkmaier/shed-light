@@ -12,6 +12,8 @@ final class FolderIntake {
     weak var stage: (any FolderStage)?
     /// What the library took.
     private(set) var memory: FolderMemory
+    /// Tells whether the store has all that the library took.
+    private var isMemorySaved: Bool = true
     /// What the app heard in the recordings whose names do not say which song they belong to.
     var heard: [Comparison: RecordingFacts] = [:]
     /// What the recordings of a song have in common if their names do not say what each one holds.
@@ -323,6 +325,17 @@ final class FolderIntake {
     /// Keeps what the library took, now and for the next start.
     func keep(_ changed: FolderMemory) throws {
         memory = changed
+        isMemorySaved = false
         try store.save(folderMemory: changed)
+        isMemorySaved = true
+    }
+
+    /// Saves what the library took if that failed before, such as on a full iPhone.
+    ///
+    /// Without it, the next start of the app would take the same files as new songs.
+    func saveUnsavedMemory() throws {
+        if !isMemorySaved {
+            try keep(memory)
+        }
     }
 }

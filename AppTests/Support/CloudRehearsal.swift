@@ -114,6 +114,9 @@ struct CloudRehearsal {
         try FileManager.default.removeItem(at: reader.root.appending(path: path))
     }
 
+    /// Returns the place at which the app keeps a file about the library.
+    func storedFile(_ name: String) -> URL { files.url.appending(path: "Store/\(name)") }
+
     /// Looks into the folder.
     func look() async throws -> FolderLook { try await reader.look() }
 
