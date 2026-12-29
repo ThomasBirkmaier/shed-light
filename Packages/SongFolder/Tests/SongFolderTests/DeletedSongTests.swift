@@ -75,4 +75,86 @@ struct DeletedSongTests {
 
         #expect(try songsOfNextVersion() == [moon])
     }
+
+    @Test("[SR-24dfa5/AK-czn1] gives a song its files back when the one that took them is deleted")
+    mutating func givesFilesBack() throws {
+        try rename("Old", to: nil)
+        try rename("Moon", to: "Old")
+        // The files count for the song that had these names before.
+        #expect(folder.follow().isEmpty)
+        #expect(folder.plan.changes.map(\.song) == [old])
+        folder.sync()
+
+        folder.deleteSongs(besides: [moon])
+        folder.skip(old)
+
+        #expect(try songsOfNextVersion() == [moon])
+    }
+
+    @Test("[SR-24dfa5/AK-czn1] gives a song its files back while the app reads them for the deleted one")
+    mutating func givesFilesBackWhileReading() throws {
+        try rename("Old", to: nil)
+        try rename("Moon", to: "Old")
+        #expect(folder.follow().isEmpty)
+        let change: SongChange = try #require(folder.plan.changes.first)
+        #expect(change.song == old)
+
+        folder.deleteSongs(besides: [moon])
+        folder.skip(old)
+        folder.skip(change, of: old)
+
+        #expect(try songsOfNextVersion() == [moon])
+    }
+
+    @Test("[SR-24dfa5/AK-krfd] does not give the files of a deleted song to one that has only some of them")
+    mutating func keepsSharedScore() throws {
+        try folder.copy("Old.mid", to: "Luna.mid")
+        try folder.write("Luna.mp3")
+        folder.sync()
+        let luna: UUID = try #require(folder.library.keys.first { song in song != old && song != moon })
+        try rename("Luna", to: nil)
+        #expect(folder.follow().isEmpty)
+
+        folder.deleteSongs(besides: [luna, moon])
+        folder.skip(old)
+
+        #expect(folder.follow().isEmpty)
+        #expect(folder.sync() == 0)
+        #expect(folder.waiting == ["Old.mid": .deleted, "Old.mp3": .deleted])
+        try folder.write("Old.mp3", "Old.mid")
+        #expect(folder.plan.changes.map(\.song).allSatisfy { song in song != luna })
+    }
+
+    @Test("[SR-24dfa5/AK-krfd] follows a copy of a deleted song to its new name")
+    mutating func followsCopy() throws {
+        for ending: String in Self.endings {
+            try folder.copy("Old\(ending)", to: "B/Old\(ending)")
+        }
+        folder.sync()
+        let copy: UUID = try #require(folder.library.keys.first { song in song != old && song != moon })
+        try rename("B/Old", to: "B/Luna")
+
+        folder.deleteSongs(besides: [copy, moon])
+        folder.skip(old)
+
+        #expect(folder.follow().isEmpty)
+        #expect(folder.sync() == 0)
+        try folder.write("B/Luna.mid", "B/Luna.mp3")
+        #expect(folder.plan.changes.map(\.song) == [copy])
+    }
+
+    @Test("[SR-05a410/AK-s98f] leaves a deleted song out beside a copy of its files that another song has")
+    mutating func leavesCopy() throws {
+        for ending: String in Self.endings {
+            try folder.copy("Old\(ending)", to: "Copy\(ending)")
+        }
+        folder.sync()
+
+        folder.deleteSongs(besides: Set(folder.library.keys).subtracting([old]))
+        folder.skip(old)
+
+        #expect(folder.follow().isEmpty)
+        #expect(folder.sync() == 0)
+        #expect(folder.waiting == ["Old.mid": .deleted, "Old.mp3": .deleted])
+    }
 }

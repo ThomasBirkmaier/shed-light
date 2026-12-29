@@ -115,9 +115,26 @@ public struct FolderMemory: Hashable, Sendable {
     /// Remembers which files of a change belonged to a song that the drummer has deleted in the meantime.
     ///
     /// What the drummer chose for this song can still become part of another one.
-    public mutating func skip(_ change: SongChange, of song: UUID) {
+    ///
+    /// - Parameters:
+    ///   - change: The files that the song does not get any more.
+    ///   - song: The song.
+    ///   - files: All files in the folder.
+    ///   - songs: The other songs of the library.
+    public mutating func skip(
+        _ change: SongChange,
+        of song: UUID,
+        in files: [FolderFile],
+        for songs: Set<UUID>
+    ) {
+        let lost: [FilePlace: Entry] = lostEntries(
+            of: song,
+            to: Array(change.files.values),
+            in: files,
+            for: songs
+        )
         for (part, file): (SongPart, FolderFile) in change.files where change.choices[part] == nil {
-            entries[file.place] = Entry(version: file.version, part: part, song: song)
+            entries[file.place] = lost[file.place] ?? Entry(version: file.version, part: part, song: song)
         }
     }
 
@@ -186,22 +203,19 @@ public struct FolderMemory: Hashable, Sendable {
 
     /// Remembers the versions of the files of a deleted song, so that only a later change brings the song back.
     ///
-    /// A file that moved to the place of one of these since the app followed the files last belongs to another song. It
-    /// stays new here, so that the app can still follow it.
-    ///
     /// - Parameters:
     ///   - song: The song.
     ///   - files: All files in the folder.
     ///   - songs: The other songs of the library.
     public mutating func skip(_ song: UUID, in files: [FolderFile], for songs: Set<UUID>) {
-        var followed: Self = self
-        _ = followed.follow(files, for: songs)
-        for file: FolderFile in files
-        where entries[file.place]?.song == song && followed.entries[file.place]?.song == song && !refuses(file) {
+        let own: [FolderFile] = files.filter { file in entries[file.place]?.song == song && !refuses(file) }
+        let lost: [FilePlace: Entry] = lostEntries(of: song, to: own, in: files, for: songs)
+        for file: FolderFile in own {
             entries[file.place]?.version = file.version
             // The app could not read an earlier version, but it has not tried this one.
             entries[file.place]?.isRefused = false
         }
+        entries.merge(lost) { _, open in open }
     }
 
     /// Leaves a deleted song out in the versions that its files have when the app sees them the next time.

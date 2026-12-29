@@ -94,7 +94,7 @@ final class FolderIntake {
         let parts: [SongPart] = .init(change.files.keys)
         try await look.withCopies(of: parts.compactMap { part in change.files[part] }) { copies in
             let files: [SongPart: URL] = .init(uniqueKeysWithValues: zip(parts, copies))
-            try await take(files, for: change, with: map, following: known)
+            try await take(files, for: change, of: look, with: map, following: known)
         }
     }
 
@@ -159,12 +159,14 @@ final class FolderIntake {
     /// - Parameters:
     ///   - files: The copies.
     ///   - change: The files in the folder.
+    ///   - look: The content of the folder.
     ///   - map: The drum map of the folder of a new song, or nothing for that of all songs.
     ///   - known: The decisions of the drummer that the change already follows.
     /// - Throws: `FolderError.changed` if the drummer has decided otherwise since, or the error of the system.
     private func take(
         _ files: [SongPart: URL],
         for change: SongChange,
+        of look: FolderLook,
         with map: DrumMap?,
         following known: [SongChange]
     ) async throws {
@@ -173,13 +175,13 @@ final class FolderIntake {
             return
         }
         guard let draft: ImportDraft = await draft(for: change, files: files) else {
-            try skip(change)
+            try skip(change, of: look)
             return
         }
         await draft.read(with: map ?? shelf.library.drumMap, by: RecordingEar())
         guard knowsSong(of: change) else {
             // The other files of the song went with it, so a failure says nothing about the new ones.
-            try skip(change)
+            try skip(change, of: look)
             return
         }
         if case .failed(let reason) = draft.state {
@@ -203,12 +205,12 @@ final class FolderIntake {
         let isNew: Bool = change.song == nil && draft.earlier == nil
         if isNew, importedSong(named: change.name, in: draft.album) != nil {
             // The drummer has added the song by hand in the meantime.
-            try await take(files, for: change, with: map, following: known)
+            try await take(files, for: change, of: look, with: map, following: known)
             return
         }
         let earlier: FolderMemory = memory
         guard let song: LibrarySong.ID = try add(draft, for: change, at: spot, after: title) else {
-            try skip(change)
+            try skip(change, of: look)
             return
         }
         try await follow(song, with: change, since: earlier)
@@ -302,10 +304,10 @@ final class FolderIntake {
     }
 
     /// Remembers the new files of a song that the drummer has deleted while the app read them.
-    private func skip(_ change: SongChange) throws {
+    private func skip(_ change: SongChange, of look: FolderLook) throws {
         if let song: LibrarySong.ID = change.song {
             var changed: FolderMemory = memory
-            changed.skip(change, of: song)
+            changed.skip(change, of: song, in: look.files, for: songIDs)
             try keep(changed)
         }
     }
