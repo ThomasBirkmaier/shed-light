@@ -56,7 +56,12 @@ class FingerView: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window == nil, !resting.isEmpty {
+        guard window == nil else {
+            return
+        }
+        // No frame comes any more. So a picture that still rolls would never let the song go on.
+        fingers.cancel()
+        if !resting.isEmpty {
             resting = []
         }
     }

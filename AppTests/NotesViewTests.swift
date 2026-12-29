@@ -53,6 +53,25 @@ struct NotesViewTests {
         }
     }
 
+    @Test("[SR-79280c/AK-ty5t] plays on when the view of notes that still roll leaves the screen")
+    func endsRollWithView() {
+        let table: PracticeTable = .init(.upright)
+        let view: FingerView = .init(fingers: table.notes)
+        view.handle = { gesture in table.model.handle(gesture) }
+        table.send(.togglePlayback)
+        let start: CGPoint = .init(x: 200, y: 200)
+        table.drag(table.notes, from: start, by: CGSize(width: -80, height: 0), for: 0.1, resting: 0)
+        let place: PracticeCore.Position = table.model.place
+        #expect(table.model.preview?.kind == .scrub)
+
+        view.didMoveToWindow()
+
+        #expect(table.model.preview == nil)
+        #expect(table.session.isPlaying)
+        #expect(table.model.place == place)
+        #expect(table.rehearsal.player.moment(at: table.rehearsal.clock.time).phase == .playing)
+    }
+
     /// Sends a key of a pedal to the screen.
     private func press(_ input: String) throws {
         let view: PedalView = .init()

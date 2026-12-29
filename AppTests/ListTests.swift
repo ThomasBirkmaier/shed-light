@@ -206,6 +206,17 @@ struct ListTests {
         #expect(app.practice?.session.position == place)
     }
 
+    @Test("[SR-79280c/AK-ty5t] keeps the place of notes that still move when the display goes dark")
+    func keepsPlaceInTheDark() async {
+        let place: Position = .init(sixteenths: 50)
+        app.practice?.handle(.scrub(place))
+
+        await app.followUnseen()
+
+        #expect(app.practice?.preview == nil)
+        #expect(app.practice?.session.position == place)
+    }
+
     @Test("[SR-085b4c/AK-w9rn] comes back to the same bars after the song got new files")
     func keepsPlaceInNewFiles() async throws {
         let bars: Int = 12
