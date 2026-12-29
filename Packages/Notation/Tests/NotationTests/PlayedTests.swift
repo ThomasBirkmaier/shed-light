@@ -140,4 +140,15 @@ struct PlayedTests {
         #expect(boxes.count == 4)
         #expect(zip(boxes, boxes.dropFirst()).allSatisfy { picture.areJoined($0, $1) })
     }
+
+    @Test(arguments: NotationStyle.allCases, [Drum.snare, .rightCrash])
+    func `[SR-4f42f3/AK-qsrx] lights a fast hit only until the next one`(
+        style: NotationStyle, drum: Drum
+    ) throws {
+        let row = try #require(Self.rows(of: drum, at: [4, 4.5, 5], style: style).first)
+        let picture = style.picture(of: row)
+
+        #expect(!picture.soundingHits(at: 4.2).isEmpty)
+        #expect(picture.soundingHits(at: 4.7).count == picture.soundingHits(at: 4.2).count)
+    }
 }

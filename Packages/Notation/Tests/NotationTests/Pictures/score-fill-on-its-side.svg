@@ -347,13 +347,11 @@
 <path d="M378.81 196.52A4.12 4.55 0 1 1 387.04 196.52A4.12 4.55 0 1 1 378.81 196.52Z" fill="#EA5C40" fill-opacity="1"/>
 </g>
 <g transform="translate(46.09 0)" opacity="1">
-<path d="M344 196.52A8.06 8.78 0 1 1 360.12 196.52A8.06 8.78 0 1 1 344 196.52Z" fill="#060606" fill-opacity="1"/>
 <path d="M349.15 196.52A8.06 8.78 0 1 1 365.26 196.52A8.06 8.78 0 1 1 349.15 196.52Z" fill="#060606" fill-opacity="1"/>
-<path d="M347 196.52A5.06 5.78 0 1 1 357.12 196.52A5.06 5.78 0 1 1 347 196.52Z" fill="#FFFFFF" fill-opacity="1"/>
 <path d="M352.15 196.52A5.06 5.78 0 1 1 362.26 196.52A5.06 5.78 0 1 1 352.15 196.52Z" fill="#FFFFFF" fill-opacity="1"/>
 </g>
-<clipPath id="clip352"><rect x="0" width="30.05" y="0" height="246"/></clipPath>
-<g transform="translate(375.3 0)" opacity="0.4" clip-path="url(#clip352)">
+<clipPath id="clip350"><rect x="0" width="30.05" y="0" height="246"/></clipPath>
+<g transform="translate(375.3 0)" opacity="0.4" clip-path="url(#clip350)">
 <path d="M64 234.1H94.86A0 0 0 0 1 94.86 234.1V238.1A0 0 0 0 1 94.86 238.1H64A0 0 0 0 1 64 238.1V234.1A0 0 0 0 1 64 234.1Z" fill="#6FABDB" fill-opacity="0.42"/>
 <path d="M105.15 234.1H136.02A0 0 0 0 1 136.02 234.1V238.1A0 0 0 0 1 136.02 238.1H105.15A0 0 0 0 1 105.15 238.1V234.1A0 0 0 0 1 105.15 234.1Z" fill="#6FABDB" fill-opacity="0.42"/>
 <path d="M146.3 234.1H177.17A0 0 0 0 1 177.17 234.1V238.1A0 0 0 0 1 177.17 238.1H146.3A0 0 0 0 1 146.3 238.1V234.1A0 0 0 0 1 146.3 234.1Z" fill="#6FABDB" fill-opacity="0.42"/>
@@ -415,8 +413,8 @@
 <path d="M368.52 236.1A4.12 4.55 0 1 1 376.75 236.1A4.12 4.55 0 1 1 368.52 236.1Z" fill="#6FABDB" fill-opacity="1"/>
 <path d="M378.81 236.1A4.12 4.55 0 1 1 387.04 236.1A4.12 4.55 0 1 1 378.81 236.1Z" fill="#6FABDB" fill-opacity="1"/>
 </g>
-<clipPath id="clip415"><rect x="30.05" width="420.88" y="0" height="246"/></clipPath>
-<g transform="translate(375.3 0)" opacity="1" clip-path="url(#clip415)">
+<clipPath id="clip413"><rect x="30.05" width="420.88" y="0" height="246"/></clipPath>
+<g transform="translate(375.3 0)" opacity="1" clip-path="url(#clip413)">
 <path d="M64 234.1H94.86A0 0 0 0 1 94.86 234.1V238.1A0 0 0 0 1 94.86 238.1H64A0 0 0 0 1 64 238.1V234.1A0 0 0 0 1 64 234.1Z" fill="#6FABDB" fill-opacity="0.42"/>
 <path d="M105.15 234.1H136.02A0 0 0 0 1 136.02 234.1V238.1A0 0 0 0 1 136.02 238.1H105.15A0 0 0 0 1 105.15 238.1V234.1A0 0 0 0 1 105.15 234.1Z" fill="#6FABDB" fill-opacity="0.42"/>
 <path d="M146.3 234.1H177.17A0 0 0 0 1 177.17 234.1V238.1A0 0 0 0 1 177.17 238.1H146.3A0 0 0 0 1 146.3 238.1V234.1A0 0 0 0 1 146.3 234.1Z" fill="#6FABDB" fill-opacity="0.42"/>
