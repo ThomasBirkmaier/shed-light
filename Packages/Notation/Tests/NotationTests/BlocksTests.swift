@@ -110,6 +110,18 @@ struct BlocksTests {
         #expect(zip(second, second.dropFirst()).allSatisfy { picture.areJoined($0, $1) })
     }
 
+    @Test("[SR-61f6a3/AK-r36j] parts a block at every quarter note in a bar of half notes")
+    func halfNotes() throws {
+        let hits: KeyValuePairs<Drum, String> = [.snare: "XXXXXXXXXXXXXXXX"]
+        let halves = Tab(beatCount: 2, beatLength: 8, isFill: false, lines: hits)
+
+        let picture = try #require(Self.pictures(halves).first)
+        let quarters = try #require(Self.pictures(.groove(hits)).first)
+
+        #expect(picture.hitBoxes.count == 16)
+        #expect(picture.hits() == quarters.hits())
+    }
+
     @Test("[SR-61f6a3/AK-qg3z] joins a triplet of eighth notes to one block")
     func triplet() throws {
         let picture = try #require(Self.pictures(.fill([.lowTom: "XXX---------"])).first)

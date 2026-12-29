@@ -2,6 +2,8 @@
 public struct Measure: Equatable, Sendable {
     /// The longest beat in sixteenth notes that a drummer counts in groups.
     private static let longestGroupedBeat: Double = 2
+    /// The longest time in sixteenth notes from one pulse to the next: a quarter note.
+    private static let longestPulse: Double = 4
     /// The number of short beats that form one pulse in a compound meter such as 6/8.
     private static let compoundGroup: Int = 3
     /// The number of short beats that form one pulse in every other meter.
@@ -42,7 +44,9 @@ public struct Measure: Equatable, Sendable {
         let isCompound = beatCount.isMultiple(of: Self.compoundGroup)
         let group = isCompound ? Self.compoundGroup : Self.simpleGroup
         let isGrouped = beatLength <= Self.longestGroupedBeat
-        return beats.filter { !isGrouped || ($0.number - 1).isMultiple(of: group) }.map(\.start)
+        return beats.filter { !isGrouped || ($0.number - 1).isMultiple(of: group) }.flatMap { beat in
+            stride(from: beat.start, to: beat.end - Timing.tolerance, by: Self.longestPulse)
+        }
     }
 
     /// Describes a bar.
