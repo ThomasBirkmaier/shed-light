@@ -50,9 +50,12 @@ let package = Package(
 for target in package.targets where target.name != "AudioCore" {
     target.swiftSettings = [
         .treatAllWarnings(as: .error),
-        // The compiler leaves this group off by default. The group PerformanceHints
+        // The compiler leaves these groups off by default. The group PerformanceHints
         // stays off: it flags every function that returns an array.
         .treatWarning("ExplicitSendable", as: .error),
+        .treatWarning("PreconcurrencyImport", as: .error),
+        .treatWarning("UnrecognizedStrictLanguageFeatures", as: .error),
+        .treatWarning("UseAnyAppleOSAvailability", as: .error),
         .strictMemorySafety(),
         .enableUpcomingFeature("ExistentialAny"),
         .enableUpcomingFeature("InternalImportsByDefault"),

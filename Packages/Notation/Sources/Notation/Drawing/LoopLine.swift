@@ -2,7 +2,7 @@
 ///
 /// It looks the same over the notes and over every other picture of the song. Its ends are what a finger takes to
 /// change the bars.
-public enum LoopLine {
+public enum LoopLine: Sendable {
     /// What the bars below a line do.
     public enum State: Sendable {
         /// They repeat now.
