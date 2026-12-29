@@ -54,6 +54,9 @@ assumed.
   `AppUITests/` the tests that use it, and `Configuration/` every build setting.
   The project file sets none of its own, so a setting has one place and can carry
   its reason.
+- `App/AppIcon.icon` is the icon of the app. Icon Composer opens it, and Xcode makes
+  every look of iOS from it. `Mark.imageset` shows the same drawing without its
+  ground, and `site/icons` shows it flat, so change all three together.
 - `scripts/build-app.sh` builds the app for the checks and for TestFlight. It
   fails on every warning, also on those that no build setting turns into an error.
 - `Packages/` holds everything that needs no iPhone, one Swift package for each

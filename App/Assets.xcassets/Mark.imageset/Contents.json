@@ -3,6 +3,16 @@
     {
       "filename" : "Mark.svg",
       "idiom" : "universal"
+    },
+    {
+      "appearances" : [
+        {
+          "appearance" : "luminosity",
+          "value" : "dark"
+        }
+      ],
+      "filename" : "Mark-dark.svg",
+      "idiom" : "universal"
     }
   ],
   "info" : {

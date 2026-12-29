@@ -1,5 +1,5 @@
 Copyright (c) 2026 Thomas Birkmaier.
 Licensed under the Apache License, Version 2.0 (Apache-2.0). The text of the license is in LICENSE.
 
-The name "ShedLight" and the icon of the app are not part of the license. The icon is in Artwork,
+The name "ShedLight" and the icon of the app are not part of the license. The icon is in App/AppIcon.icon,
 App/Assets.xcassets and site. An app made from this code needs a name and an icon of its own.
