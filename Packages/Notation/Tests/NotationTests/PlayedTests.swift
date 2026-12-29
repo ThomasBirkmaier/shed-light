@@ -86,4 +86,58 @@ struct PlayedTests {
         #expect(!picture.areJoined(boxes[2], boxes[3]))
         #expect(picture.areJoined(boxes[3], boxes[4]))
     }
+
+    @Test(arguments: NotationStyle.allCases, [0.1, 0.16, 0.25])
+    func `[SR-15d17d/AK-tgy1] draws the loud hit of a flam in full`(
+        style: NotationStyle, before: Double
+    ) {
+        let loud = Stroke(position: 4, drum: .snare, velocity: 100)
+        let soft = Stroke(position: 4 - before, drum: .snare, velocity: 45)
+        let boxes = [[loud], [soft, loud]].map { strokes in
+            Self.rows(of: strokes, visibility: .all, style: style).flatMap { row in
+                style.picture(of: row).hitBoxes(on: .snare)
+            }
+        }
+
+        #expect(boxes.map(\.count) == [1, 2])
+        // The soft hit is lower in every style.
+        #expect(boxes[1].max { $0.height < $1.height } == boxes[0].first)
+    }
+
+    @Test
+    func `[SR-15d17d/AK-tgy1] draws the loud hit of a flam in full in the small picture`() {
+        let widths = [[4, 12], [3.9, 4, 12]].map { positions in
+            let score = Score(strokes: positions.map { Stroke(position: $0, drum: .snare, velocity: 100) })
+            return Miniature(measures: Self.measures, score: score, fills: [])
+                .hits(ofBars: 0..<1, step: 2.5, height: 80)
+                .compactMap(\.bounds?.width)
+        }
+
+        #expect(widths.map(\.count) == [2, 3])
+        #expect(Set(widths.joined()).count == 1)
+    }
+
+    @Test
+    func `[SR-15d17d/AK-tgy1] draws a snare in full that a late kick follows in the style with a grid`() {
+        let snare = Stroke(position: 4, drum: .snare, velocity: 100)
+        let boxes = [4, 4.1].map { kick in
+            let strokes = [snare, Stroke(position: kick, drum: .kick, velocity: 100)]
+            return Self.rows(of: strokes, visibility: .all, style: .grid).flatMap { row in
+                NotationStyle.grid.picture(of: row).hitBoxes(on: .snare)
+            }
+        }
+
+        #expect(boxes[0].count == 1)
+        #expect(boxes[0] == boxes[1])
+    }
+
+    @Test
+    func `[SR-61f6a3/AK-f151] joins four sixteenth notes to one block if a flam starts them`() throws {
+        let row = try #require(Self.rows(of: .snare, at: [3.9, 4, 5, 6, 7]).first)
+        let picture = NotationStyle.blocks.picture(of: row)
+        let boxes = picture.hitBoxes(on: .snare).suffix(4)
+
+        #expect(boxes.count == 4)
+        #expect(zip(boxes, boxes.dropFirst()).allSatisfy { picture.areJoined($0, $1) })
+    }
 }

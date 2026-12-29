@@ -40,12 +40,7 @@ struct BlocksFigure {
     ///   - measures: The bars; no figure crosses the start of one.
     /// - Returns: The figures in the order of their time.
     static func figures(on lane: Lane, notes: [Note], measures: [Measure]) -> [Self] {
-        // Hits of one moment share the way to the next one, or they would leave each other no room.
-        let gaps = notes.indices.map { index in
-            let start = notes[index].moment.start
-            let next = notes[index...].first { $0.moment.start > start }
-            return (next?.moment.start ?? .infinity) - start
-        }
+        let gaps = notes.indices.map { gap(after: notes[$0], in: notes[$0...], on: lane) }
         var figures: [Self] = []
         var rest = zip(notes, gaps).map(SpacedNote.init)[...]
         while let first = rest.first {
@@ -66,10 +61,23 @@ struct BlocksFigure {
         return figures
     }
 
+    /// The time from a hit to the next one on its line in sixteenth notes; after the last hit it never ends.
+    ///
+    /// The second hit of a double one does not count, or it would leave the first one no room. A quiet line shows both
+    /// as signs of the same size, and on a drum the second one starts a block as if it stood alone.
+    private static func gap(after note: Note, in later: ArraySlice<Note>, on lane: Lane) -> Double {
+        if lane.isQuiet {
+            let next = later.first { $0.moment.start > note.moment.start }
+            return (next?.moment.start ?? .infinity) - note.moment.start
+        }
+        let next = later.first { $0.position - note.position >= Timing.doubleHit }
+        return (next?.position ?? .infinity) - note.position
+    }
+
     /// The number of hits at the start that follow each other in even steps, at least one.
     ///
     /// The last hit ends the chain, unless it starts the next figure: a faster one follows it, or the
-    /// next block begins with it on a pulse.
+    /// next block begins with it on a pulse. The hit after a grace note or at the end of a roll needs room of its own.
     private static func evenCount(of hits: ArraySlice<SpacedNote>, in measures: [Measure]) -> Int {
         guard let first = hits.first, first.step <= longestEvenStep else {
             return 1
@@ -79,7 +87,9 @@ struct BlocksFigure {
             return evenSteps
         }
         let isOnPulse = measures.contains { $0.hasPulse(at: last.note.position) }
-        let startsNext = last.step < first.step || (isOnPulse && last.step <= longestBlockStep)
+        let startsNext =
+            last.step < first.step || first.step < Timing.graceNote
+            || (isOnPulse && last.step <= longestBlockStep)
         return startsNext ? evenSteps : evenSteps + 1
     }
 

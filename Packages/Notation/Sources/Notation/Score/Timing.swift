@@ -4,6 +4,13 @@ enum Timing {
     ///
     /// Times that fall on triplets have no exact value, so a comparison without it could miss by a hair.
     static let tolerance: Double = 0.001
+    /// The time in sixteenth notes from which two hits on one line stand apart; a faster double hit is one moment.
+    ///
+    /// A drummer can play a roll in sixty-fourth notes. The two hits of a flam and those of two hands that mean the
+    /// same time follow each other faster.
+    static let doubleHit: Double = 0.24
+    /// The longest time in sixteenth notes between a grace note and the hit that it belongs to.
+    static let graceNote: Double = 0.26
     /// The length of a sixty-fourth note in sixteenth notes.
     private static let sixtyFourth: Double = 0.25
 

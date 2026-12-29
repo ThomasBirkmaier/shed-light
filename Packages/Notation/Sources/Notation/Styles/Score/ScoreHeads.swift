@@ -80,12 +80,11 @@ struct ScoreHeads {
     private func head(_ note: Note, growth: Double, tint: Tint) -> [Mark] {
         let isRing = note.loudness == .soft
         let share = note.loudness == .loud ? 1 : Loudness.medium.heightShare
-        let others = geometry.row.notes.filter { other in
-            (other.drum == .kick) == (note.drum == .kick) && (other.drum == .kick || other.drum.isSkin)
-                && !other.position.isTogether(with: note.position)
+        let way = geometry.row.way(from: note) { other in
+            note.drum == .kick ? other.drum == .kick : other.drum.isSkin
         }
-        let way = others.map { other in abs(other.position - note.position) }.min() ?? Metrics.farthest
-        let room = max(Metrics.narrowest, way * geometry.row.scale * Metrics.wayShare).half
+        let time = way ?? Metrics.farthest
+        let room = max(Metrics.narrowest, time * geometry.row.scale * Metrics.wayShare).half
         let width = min(reach(of: note) * share * Metrics.widthShare, room)
         // A head that has to be narrow gets smaller as a whole, so that it stays round.
         let height = min(reach(of: note) * share, width * Metrics.widthShare)

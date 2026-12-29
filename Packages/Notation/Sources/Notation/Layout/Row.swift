@@ -35,6 +35,28 @@ public struct Row: Sendable {
         measures.flatMap(\.beats).filter { $0.start < range.upperBound - Timing.tolerance }
     }
 
+    /// The time from a hit to the nearest other one that needs room beside it.
+    ///
+    /// The other hit of a flam needs none: it stands behind the loud one, which would otherwise look like the smallest
+    /// hit of the bar.
+    ///
+    /// - Parameters:
+    ///   - note: The hit.
+    ///   - sharesRoom: Whether another hit stands on the same place of the row as this one.
+    /// - Returns: The time in sixteenth notes, or nothing if no other hit needs room.
+    func way(from note: Note, among sharesRoom: (Note) -> Bool) -> Double? {
+        let middle = notes.partitioningIndex { $0.position >= note.position }
+        let before = notes[..<middle].last { other in
+            let isGraceNote = other.stroke.velocity < note.stroke.velocity
+            let least = isGraceNote ? Timing.graceNote : Timing.doubleHit
+            return note.position - other.position >= least && sharesRoom(other)
+        }
+        let after = notes[middle...].first { other in
+            other.position - note.position >= Timing.doubleHit && sharesRoom(other)
+        }
+        return [before, after].compactMap(\.self).map { abs($0.position - note.position) }.min()
+    }
+
     /// Whether a line can join a hit at a time with others: the last hit of the row leads to the next row.
     func isJoined(_ position: Double) -> Bool {
         contains(position) || measures.last?.contains(position) == true

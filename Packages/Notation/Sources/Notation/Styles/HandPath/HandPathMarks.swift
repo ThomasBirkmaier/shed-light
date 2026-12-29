@@ -83,11 +83,10 @@ struct HandPathMarks {
 
     /// The time from a hit to the nearest other one of the same hands or of the same foot, in sixteenth notes.
     func way(from note: Note) -> Double {
-        let others = geometry.row.notes.filter { other in
-            (other.drum == note.drum || (other.drum.isSkin && note.drum.isSkin))
-                && !other.position.isTogether(with: note.position)
+        let way = geometry.row.way(from: note) { other in
+            other.drum == note.drum || (other.drum.isSkin && note.drum.isSkin)
         }
-        return others.map { other in abs(other.position - note.position) }.min() ?? Metrics.farthest
+        return way ?? Metrics.farthest
     }
 
     /// The half width and the half height of the round mark for a hit on a drum with a skin.

@@ -52,13 +52,13 @@ struct GridBlocks {
     /// The metal is one voice, the drums and the foot are the other one.
     func length(of note: Note) -> Double {
         let isMetal = Self.isMetal(note.drum)
-        let next = geometry.row.notes.map { other -> Double in
-            let isLater = other.position > note.position && !other.position.isTogether(with: note.position)
-            // A second hit of the same moment would leave the first one no room.
-            let isNext = isLater && other.moment != note.moment
-            return isNext && Self.isMetal(other.drum) == isMetal ? other.position : .infinity
+        let notes = geometry.row.notes
+        let later = notes.partitioningIndex { $0.position >= note.position + Timing.doubleHit }
+        // A second hit of the same moment would leave the first one no room.
+        let next = notes[later...].first { other in
+            other.moment != note.moment && Self.isMetal(other.drum) == isMetal
         }
-        return min(next.min() ?? .infinity, beatEnd(after: note.position)) - note.position
+        return min(next?.position ?? .infinity, beatEnd(after: note.position)) - note.position
     }
 
     /// The block of a hit and, behind it, the time until the next one.
