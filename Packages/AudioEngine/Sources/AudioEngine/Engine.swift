@@ -6,9 +6,9 @@ internal import AudioCore
 /// Every function but `load` returns at once. All may be called from any thread but the audio
 /// callback, which only uses `renderer`.
 @safe
-public final class Engine: @unchecked Sendable {
+public final class Engine: Sendable {
     // The C interface guards the engine against calls from several threads.
-    private let core: OpaquePointer
+    nonisolated(unsafe) private let core: OpaquePointer
 
     /// For the audio callback.
     public var renderer: Renderer {
