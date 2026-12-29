@@ -215,6 +215,7 @@ final class EnginePlayer: Player {
             let start: PracticeCore.Position = rounds[firstNumber]?.start ?? lastPosition
             return Moment(phase: .starting, position: start, finishedRounds: 0, round: nil)
         }
+        // When the sound begins to take longer, the drummer can hear the round before the first counted one again.
         let start: UInt64 = firstCount ?? heard.roundCount
         firstCount = start
         rounds = rounds.filter { entry in entry.key >= heard.roundIdentifier }
@@ -223,7 +224,7 @@ final class EnginePlayer: Player {
         return Moment(
             phase: Self.phase(of: heard.state),
             position: lastPosition,
-            finishedRounds: Int(heard.roundCount - start) + (heard.state == .ended ? 1 : 0),
+            finishedRounds: Int(max(heard.roundCount, start) - start) + (heard.state == .ended ? 1 : 0),
             round: round
         )
     }
