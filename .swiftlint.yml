@@ -55,12 +55,39 @@ identifier_name:
 # By default it looks only into closures.
 redundant_self:
   only_in_closures: false
-# SwiftLint has no rule for a test that checks nothing and therefore always passes.
+# SwiftLint has no rule of its own for these. The sign (?x) lets a pattern go over
+# several lines, whose spaces do not count.
 custom_rules:
   test_without_expectation:
     name: Test Without Expectation
     message: Every test needs an expectation, or else it always passes
-    regex: '@Test\b(?:(?!\n(?: {4})?\}|#expect\b|#require\b)[\s\S])*\n(?: {4})?\}'
+    # The expectation must stand in code, not in a comment, and before the brace that
+    # closes this test.
+    regex: '(?m)^( *)@Test\b(?:(?!\n\1\}|^(?:(?!//)[^\n])*#(?:expect|require)\b)[\s\S])*\n\1\}'
     included:
       - AppTests/.*\.swift
       - Packages/.*/Tests/.*\.swift
+  exception_without_reason:
+    name: Exception Without Reason
+    message: Say why, behind the exception or in a comment on the line above
+    # A comment with three strokes describes the declaration and gives no reason.
+    regex: >-
+      (?mx) (?: \A | ^(?!\h*//(?!/))[^\n]*\n )
+      [^\n]* //\h(?:swiftlint:disable|swift-format-ignore)\S* (?:\h[A-Za-z_,]+)* \h*$
+  aborting_call:
+    name: Aborting Call
+    message: Pass the error on or go on without the value; the end of the app looks like a crash
+    regex: '\b(?:fatalError|precondition(?:Failure)?|assert(?:ionFailure)?|abort|exit)\('
+    match_kinds: [identifier]
+    included:
+      - App/.*\.swift
+      - Packages/.*/Sources/.*\.swift
+  unchecked_isolation:
+    name: Unchecked Isolation
+    message: Say in a comment on the line above why no two threads use it at once
+    # Lines that hold only an attribute may stand between the comment and the exception.
+    regex: >-
+      (?mx) (?: \A | ^(?!\h*(?://(?!/)|@\w+(?:\([^\n]*\))?\h*$))[^\n]*\n )
+      (?: \h*@\w+(?:\([^\n]*\))?\h*\n )*
+      (?:(?!//)[^\n])*
+      (?: @unchecked\h+Sendable | \bnonisolated\(unsafe\) | @preconcurrency\b | \bassumeIsolated\b )

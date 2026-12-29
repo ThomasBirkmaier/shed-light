@@ -19,9 +19,7 @@ final class PedalView: UIView {
 
     override var canBecomeFirstResponder: Bool { isActive }
 
-    /// The keys of the pedal.
-    ///
-    /// UIKit declares the property as an optional array.
+    // UIKit declares the keys, here those of the pedal, as an optional array.
     override var keyCommands: [UIKeyCommand]? { // swiftlint:disable:this discouraged_optional_collection
         [
             command(UIKeyCommand.inputLeftArrow, "Skip back"),
