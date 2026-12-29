@@ -55,6 +55,20 @@ struct MoveTests {
         #expect(table.session.position.sixteenths == end)
     }
 
+    @Test("[SR-79280c/AK-ty5t] keeps the place of notes that still move when another song opens")
+    func keepsPlaceAtStop() {
+        throwNotes(by: -80)
+        table.run(for: 0.1)
+        let reached: PracticeCore.Position = table.model.place
+        #expect(reached > .zero)
+
+        table.model.stop()
+
+        #expect(table.session.position == reached)
+        #expect(table.rehearsal.kept.session?.position == reached)
+        #expect(!table.session.isPlaying)
+    }
+
     @Test("[SR-79280c/AK-z1t9] stands still after a finger that rested")
     func standsAfterRest() {
         table.drag(table.notes, from: Self.place, by: CGSize(width: -80, height: 0), for: 0.1, resting: 0.3)

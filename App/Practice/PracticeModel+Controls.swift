@@ -18,12 +18,10 @@ extension PracticeModel {
         send(isAtEnd ? .startOver : .togglePlayback)
     }
 
-    /// Stops the song if it plays.
+    /// Stops the song if it plays, at the place to which a finger moved it.
     func stop() {
-        guard session.isPlaying else {
-            return
-        }
-        // A finger that has moved the song to its end stops it, and another toggle would start it again.
+        // A finger that has moved the song to its end stops it, and another toggle would start it again. If the song
+        // stands still, only this keeps its new place, because another song may come now.
         handle(.endScrub)
         if session.isPlaying {
             send(.togglePlayback)
