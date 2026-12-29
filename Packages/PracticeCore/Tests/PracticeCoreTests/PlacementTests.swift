@@ -59,6 +59,23 @@ struct PlacementTests {
     }
 
     @Test(
+        "[SR-7c8327/AK-c9jh] tells whether the empty bars still cover the recording before the MIDI file",
+        arguments: [(6, -1_700...400), (0, -5_000...400)] as [(Double, ClosedRange<Int>)]
+    )
+    func coveringBars(second: Double, fitting: ClosedRange<Int>) {
+        let song = Self.placed(Self.fast.score, startingAt: second, audioDuration: nil)
+        for milliseconds in [-1_800, -1_700, -10, 0, 10, 400, 600, 4_000] {
+            let moved = Self.moved(song, by: .milliseconds(milliseconds))
+            let again = Self.moved(moved, by: .bars(0))
+
+            #expect(moved.placement.leadIn == song.placement.leadIn)
+            #expect(moved.hasFittingEmptyBars == fitting.contains(milliseconds))
+            #expect(again.hasFittingEmptyBars)
+            #expect(abs(again.placement.start - moved.placement.start) < Self.tolerance)
+        }
+    }
+
+    @Test(
         "[SR-7c8327/AK-tm57] gives a short rest before a bar no bar",
         arguments: [90, 100, 110, 133, 150, 180]
     )

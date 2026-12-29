@@ -197,6 +197,13 @@ public struct SongPlacement: Hashable, Codable, Sendable {
         return placement
     }
 
+    /// Tells whether the empty bars cover the recording before the strokes of a file, up to a beat.
+    func hasFittingBars(for file: Score) -> Bool {
+        let bars: LeadIn = .init(of: file)
+        let beat: Double = bars.seconds(for: bars.timeSignature.ticksPerBeat)
+        return bars.length(before: start - beat) <= leadIn && leadIn <= bars.length(before: start + beat)
+    }
+
     /// Returns the placement before the drummer moved the strokes, or nothing if nobody did.
     func restored(in file: Score) -> Self? {
         origin.map { former in

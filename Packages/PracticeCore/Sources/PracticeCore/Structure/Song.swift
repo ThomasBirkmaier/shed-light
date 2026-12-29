@@ -47,6 +47,12 @@ public struct Song: Hashable, Sendable {
     /// The length of the song in seconds at its original tempo.
     public var duration: Double { tempoMap.seconds(at: end) }
 
+    /// Tells whether the empty bars cover the recording before the MIDI file, up to a beat.
+    ///
+    /// A long shift by milliseconds can bring the strokes to a place that needs other ones, and a shift by no bar gives
+    /// the song these.
+    public var hasFittingEmptyBars: Bool { placement.hasFittingBars(for: file) }
+
     /// Creates the song of a MIDI file at its place in the recording.
     ///
     /// The song ends with the bar that holds the last stroke or the end of the audio, whichever comes later.

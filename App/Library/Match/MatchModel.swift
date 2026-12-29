@@ -71,6 +71,8 @@ final class MatchModel {
 
         case .perform(.moveStrokes(.milliseconds(let shift))):
             wantedShift = shift
+            shiftSound()
+            fitEmptyBars()
             endShift()
 
         case .preview(.moveStrokes(.milliseconds(let shift)), _):
@@ -120,6 +122,15 @@ final class MatchModel {
         if wantedShift != heardShift {
             practice.send(.moveStrokes(.milliseconds(wantedShift - heardShift)))
             heardShift = wantedShift
+        }
+    }
+
+    /// Gives the song the empty bars that the notes need after a long way of the finger.
+    ///
+    /// This waits until the finger is gone, because the sound starts anew with other bars.
+    private func fitEmptyBars() {
+        if wantedShift != 0, !practice.session.song.hasFittingEmptyBars {
+            practice.send(.moveStrokes(.bars(0)))
         }
     }
 
