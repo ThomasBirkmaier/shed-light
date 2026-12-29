@@ -39,6 +39,8 @@ final class AppModel {
     }
     /// The song that the app is opening, or nothing if it is ready.
     private(set) var openingSong: LibrarySong.ID?
+    /// How often the app has begun to open a song.
+    private var openingCount: Int = 0
     /// The open song, for views that must not follow each change of the other settings.
     private(set) var openSong: LibrarySong.ID?
     /// The newest choice of a picture for each album and song, as long as the app reads the picture.
@@ -169,8 +171,11 @@ final class AppModel {
             return false
         }
         openingSong = id
+        openingCount += 1
+        let number: Int = openingCount
         defer {
-            if openingSong == id {
+            // A second tap on the same song opens it again, and then only the end of that one counts.
+            if openingCount == number {
                 openingSong = nil
             }
         }

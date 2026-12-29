@@ -111,6 +111,19 @@ struct ListTests {
         #expect(app.practice?.session.isPlaying == false)
     }
 
+    @Test("[SR-95bed6/AK-v2kd] shows until the end that a song gets ready that the drummer has tapped twice")
+    func showsSecondOpening() async throws {
+        let song: LibrarySong.ID = try #require(songs.last)
+        let first: Task<Void, Never> = .init { await app.pick(song, from: nil) }
+        let second: Task<Void, Never> = .init { await app.pick(song, from: nil) }
+        await first.value
+        #expect(app.openingSong == song || app.settings.openSong == song)
+
+        await second.value
+        #expect(app.openingSong == nil)
+        #expect(app.settings.openSong == song)
+    }
+
     @Test("[SR-95bed6/AK-c2sz] keeps the list of the open song if the song of a page does not open")
     func keepsListAfterFailure() async throws {
         let list: OpenList? = app.settings.openList
