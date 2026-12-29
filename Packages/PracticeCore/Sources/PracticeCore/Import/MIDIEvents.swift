@@ -40,12 +40,9 @@ struct MIDIEvents {
     /// The markers in the order of the file.
     private(set) var markers: [Marker] = []
 
-    /// Returns the name of a marker: UTF-8, or else the older encoding of the Mac.
-    ///
-    /// A marker that nobody named has an empty name.
-    private static func text(of bytes: [UInt8]) -> String {
-        let text: String =
-            String(bytes: bytes, encoding: .utf8) ?? String(bytes: bytes, encoding: .macOSRoman) ?? ""
+    /// Returns the name of a marker, which is empty if nobody named it.
+    private static func name(of bytes: [UInt8]) -> String {
+        let text: String = MIDIText.text(of: bytes)
         let name: String = text.trimmingCharacters(in: .whitespacesAndNewlines.union(.controlCharacters))
         return name == Self.unnamedMarker ? "" : name
     }
@@ -130,7 +127,7 @@ struct MIDIEvents {
         var content: ByteReader = try reader.part(count: try reader.length())
         switch kind {
         case Meta.marker:
-            let name: String = Self.text(of: try content.bytes(count: content.remaining))
+            let name: String = Self.name(of: try content.bytes(count: content.remaining))
             markers.append(Marker(position: position, name: name))
 
         case Meta.tempo:

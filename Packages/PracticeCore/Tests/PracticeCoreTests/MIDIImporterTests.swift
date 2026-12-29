@@ -160,6 +160,23 @@ struct MIDIImporterTests {
         #expect(score.notes.count == long.count)
     }
 
+    @Test(
+        "[SR-f0ccb0/AK-bnqz] reads the names of markers in the encodings that music programs use",
+        arguments: [
+            ([0xC3, 0x9C, 0x62, 0x65, 0x72], "Über"), ([0xDC, 0x62, 0x65, 0x72], "Über"),
+            ([0x86, 0x62, 0x65, 0x72], "Über"), ([0x52, 0x65, 0x66, 0x72, 0xE3, 0x6F], "Refrão"),
+            ([0x80, 0xFF, 0x41], "ÄˇA"), ([0x50, 0x72, 0xE9], "Pré"), ([0x50, 0x72, 0x8E], "Pré"),
+            ([0x44, 0x6F, 0x6E, 0xD5, 0x74], "Don’t"), ([0xD2, 0x41, 0xD3], "“A”"),
+            ([0xFE, 0xFF, 0x00, 0x41, 0x00, 0xDC], "AÜ"), ([0xFF, 0xFE, 0x41, 0x00, 0xDC, 0x00], "AÜ")
+        ] as [([UInt8], String)]
+    )
+    func markerName(bytes: [UInt8], name: String) throws {
+        let marker = MIDISketch.Event(tick: 0, bytes: [0xFF, 0x06, UInt8(bytes.count)] + bytes)
+        let names = try Self.score([marker, .note(36, at: 0)]).markers.map(\.name)
+
+        #expect(names == [name])
+    }
+
     @Test("[SR-1b0919/AK-jp0z] keeps the strongest of the same strokes")
     func repeatedStroke() throws {
         let score = try Self.score([
