@@ -5,6 +5,8 @@ Checks:
   # A test states its input and its expected result as plain numbers.
   - "-cppcoreguidelines-avoid-magic-numbers"
   - "-readability-magic-numbers"
+  # Contradicts the compiler warning about members that a designated initializer leaves out.
+  - "-readability-redundant-member-init"
 CheckOptions:
   # In C a comparison gives an int.
   readability-implicit-bool-conversion.AllowIntegerConditions: true

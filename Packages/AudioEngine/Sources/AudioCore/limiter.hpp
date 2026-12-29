@@ -3,7 +3,6 @@
 #ifndef SHEDLIGHT_LIMITER_HPP
 #define SHEDLIGHT_LIMITER_HPP
 
-#include <array>
 #include <cstddef>
 #include <span>
 #include <vector>

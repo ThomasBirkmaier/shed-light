@@ -4,7 +4,6 @@
 #define SHEDLIGHT_ATTACK_MAP_HPP
 
 #include <cstddef>
-#include <optional>
 #include <span>
 
 #include "realtime.hpp"
