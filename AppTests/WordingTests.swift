@@ -57,6 +57,29 @@ struct WordingTests {
         #expect(captions.prefix(5) == ["Intro", "2", "3", "4 Fill", "Verse"])
     }
 
+    @Test("[SR-f0ccb0/AK-t27n] gives each section a name of its own, also if a marker has a number already")
+    func namesSections() {
+        let markers: [String] = ["Verse", "Verse", "Verse 2", "Chorus"]
+        let bar: Int = TimeSignature.standard.ticksPerBar
+        let last: Position = .init(ticks: markers.count * bar)
+        let song: Song = .init(
+            file: Score(
+                notes: [DrumNote(position: last, instrument: .kick, velocity: 100)],
+                tempoChanges: [],
+                meterChanges: [],
+                markers: markers.enumerated().map { index, name in
+                    Marker(position: Position(ticks: index * bar), name: name)
+                },
+                source: .unknown
+            ),
+            placement: .unmeasured,
+            audioDuration: nil,
+            edits: .unchanged
+        )
+
+        #expect(song.sections.map(song.name) == ["Verse 1", "Verse 3", "Verse 2", "Chorus"])
+    }
+
     @Test("[SR-efe3d4/AK-mym0] shows a number of bars for as long as the finger changes it, and no longer")
     func hidesValue() {
         let model: BubbleModel = .init()
