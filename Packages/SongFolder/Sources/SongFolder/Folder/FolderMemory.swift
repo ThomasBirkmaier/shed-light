@@ -121,14 +121,15 @@ public struct FolderMemory: Hashable, Sendable {
 
     /// Remembers which files a song leaves to better ones, so that they go with it if the drummer deletes it.
     ///
-    /// A file that the song still uses stays as it is until the better one is in the library.
+    /// A file that the song still uses stays as it is until the better one is in the library. A file that a deleted
+    /// song used goes to the song that came back.
     ///
     /// - Parameter plan: The last comparison of the folder with the library.
     public mutating func remember(needlessFilesIn plan: FolderPlan) {
         for (song, offers): (UUID, [FileOffer]) in plan.needless {
             for offer: FileOffer in offers where offer.file.version != .unknown {
                 let place: FilePlace = offer.file.place
-                if entries[place].map(\.isReplaced) ?? true {
+                if entries[place].map({ entry in entry.isReplaced || entry.song != song }) ?? true {
                     entries[place] = Entry(
                         version: offer.file.version,
                         part: offer.part,

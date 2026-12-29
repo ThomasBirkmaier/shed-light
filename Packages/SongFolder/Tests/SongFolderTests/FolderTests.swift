@@ -239,6 +239,25 @@ struct FolderTests {
         #expect(folder.songs == [["Album/Song.mid", "Album/Song.mp3", nil]])
     }
 
+    @Test("[SR-05a410/AK-v9hz] names the deletion for a needless recording of a song that came back before")
+    func leavesNeedlessRecordingAgain() throws {
+        var folder: TestFolder = folder
+        for paths: [String] in [[], ["Album/Song wo Drums.mp3", "Album/Song.mp3"]] {
+            for path: String in paths {
+                try folder.write(path)
+            }
+            folder.sync()
+            #expect(folder.library.count == 1)
+            let song: UUID = try #require(folder.library.keys.first)
+            folder.deleteSongs(besides: [])
+            folder.skip(song)
+        }
+
+        #expect(folder.sync() == 0)
+        #expect(Set(folder.waiting.values) == [.deleted])
+        #expect(folder.plan.unplaced.isEmpty)
+    }
+
     @Test("[SR-05a410/AK-b2s4] takes a deleted song again if the drummer asks for it")
     func takesDeletedSong() throws {
         var folder: TestFolder = folder
