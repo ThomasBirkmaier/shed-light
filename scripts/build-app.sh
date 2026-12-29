@@ -86,8 +86,12 @@ case "$1" in
         xcrun simctl bootstatus "${simulator}" -b > "${folder}/start.log"
         # The tests of the app run inside of it. When those of the interface follow in
         # the same call, their first start of the app hangs now and then until it runs
-        # out of time, probably because Xcode still ends the app from before.
+        # out of time, probably because Xcode still ends the app from before. Even in a
+        # call of their own, they sometimes find a system that starts the app no more.
+        # So the simulator starts again in between.
         run_tests AppTests
+        xcrun simctl shutdown "${simulator}"
+        xcrun simctl bootstatus "${simulator}" -b >> "${folder}/start.log"
         run_tests AppUITests
         ;;
     analyze)
