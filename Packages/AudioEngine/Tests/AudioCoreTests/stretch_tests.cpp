@@ -501,6 +501,25 @@ TEST_CASE("[SR-cb4f4b/AK-qsqx] A stroke right after a change of the rate is in t
   CHECK(peak_of(part_of(studio, place - millisecond, place + millisecond)) >= 0.8F * stroke_level);
 }
 
+TEST_CASE("[SR-cb4f4b/AK-qsqx] A stroke right after a start keeps up with a change of the rate") {
+  using Rates = std::pair<double, double>;
+  constexpr std::int64_t begin = 2 * quarter_frames;
+  constexpr std::int64_t fade = 8 * millisecond;
+  const auto [before, after] = GENERATE(Rates{0.75, 0.5}, Rates{0.5, 0.75});
+  const std::int64_t stroke = begin + (GENERATE(6, 8) * millisecond);
+  Song song = song_in_frames();
+  add_named_stroke(song, stroke);
+  Studio studio;
+  play_from(studio, song, begin, before);
+  studio.render(fade);
+  studio.set_rate(after);
+  studio.render(quarter_frames);
+  const std::int64_t place = frame_of(studio, stroke, after);
+  const std::int64_t start = studio::find_louder(studio.sound().left, 0, 0.2F * stroke_level);
+  CHECK(std::abs(start - place) <= millisecond);
+  CHECK(peak_of(part_of(studio, place - millisecond, place + millisecond)) >= 0.8F * stroke_level);
+}
+
 TEST_CASE("[SR-e82f54/AK-q6d8] The second of two close strokes keeps its place") {
   constexpr double rate = 0.5;
   constexpr std::int64_t second = 2 * quarter_frames;
