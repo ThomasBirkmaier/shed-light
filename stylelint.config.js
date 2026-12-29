@@ -21,5 +21,9 @@ export default {
     'selector-max-compound-selectors': 3,
     'selector-max-id': 0,
     'selector-max-universal': 1,
+    // The rule for values above looks neither into a custom property nor into calc() or clamp().
+    'color-no-invalid-hex': true,
+    'function-no-unknown': true,
+    'unit-no-unknown': true,
   },
 };
