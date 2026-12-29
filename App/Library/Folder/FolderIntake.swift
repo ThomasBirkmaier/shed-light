@@ -107,6 +107,12 @@ final class FolderIntake {
             let spot: Spot? = await spot(for: draft, after: change)
             let title: String? = await recordedTitle(of: draft.replaced)
             await waitForPause()
+            while shelf.isOutdated(draft) {
+                // The drummer has replaced files of the song by hand in the meantime.
+                shelf.renew(draft)
+                await draft.read(with: map ?? shelf.library.drumMap, by: RecordingEar())
+                await waitForPause()
+            }
             guard let song: LibrarySong.ID = try add(draft, for: change, at: spot, after: title) else {
                 try skip(change)
                 return

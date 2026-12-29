@@ -18,7 +18,7 @@ final class ImportDraft: Identifiable {
     /// The MIDI file that the song had before the drummer chose any file for it.
     let origin: URL
     /// The song of the library that these files can be a new version of, or nothing if there is none.
-    let earlier: EarlierVersion?
+    private(set) var earlier: EarlierVersion?
     /// The title that the song gets.
     var title: String
     /// Tells whether the files take the place of those in the library, or become a song of their own.
@@ -124,6 +124,15 @@ final class ImportDraft: Identifiable {
         if files.midi == old.files.midi {
             unknownKeys = old.unknownKeys
         }
+    }
+
+    /// Takes note that the song in the library has got other files, so the app has to read all of them again.
+    ///
+    /// Everything else that the draft knows about the song stays, because it tells what the drummer changed here.
+    func follow(_ current: EarlierVersion) {
+        earlier?.files = current.files
+        earlier?.fileChanges = current.fileChanges
+        state = .reading
     }
 
     /// Returns the drum of each key in the song.

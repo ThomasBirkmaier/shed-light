@@ -131,6 +131,7 @@ final class SongShelf {
                 name: song.fileName,
                 title: song.title,
                 files: try? store.files(of: id),
+                fileChanges: fileChanges[id] ?? 0,
                 drumMap: record?.drumMap,
                 placement: record?.placement ?? .unmeasured
             )

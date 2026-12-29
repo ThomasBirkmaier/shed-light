@@ -20,6 +20,9 @@ final class TestStage: FolderStage {
         }
     }
 
+    /// Tells whether somebody waits for the end of the song.
+    var isAwaited: Bool { !waiting.isEmpty }
+
     /// Those who wait for the end of the song.
     private var waiting: [CheckedContinuation<Void, Never>] = []
 

@@ -10,7 +10,9 @@ struct EarlierVersion: Equatable {
     /// The title of the song.
     let title: String
     /// The files of the song, or nothing if the app cannot find them.
-    let files: SongFiles?
+    var files: SongFiles?
+    /// How often the files of the song had changed since the app started.
+    var fileChanges: Int
     /// The drum of each key in this song, or nothing if the song uses the drum map for all songs.
     let drumMap: DrumMap?
     /// The place of the MIDI file in the recording.
