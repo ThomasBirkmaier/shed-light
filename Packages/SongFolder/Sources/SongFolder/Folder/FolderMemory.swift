@@ -235,21 +235,23 @@ public struct FolderMemory: Hashable, Sendable {
 
     /// Finds the files that the drummer has renamed or put into another folder.
     ///
-    /// Such a file can have got the name of one that its song no longer uses.
+    /// Such a file can have got the name of one that its song no longer uses, or that belonged to a deleted song.
     ///
-    /// - Parameter files: All files in the folder.
+    /// - Parameters:
+    ///   - files: All files in the folder.
+    ///   - songs: The songs of the library.
     /// - Returns: The songs whose files now stand in the folder of another album.
-    public mutating func follow(_ files: [FolderFile]) -> [SongMove] {
+    public mutating func follow(_ files: [FolderFile], for songs: Set<UUID>) -> [SongMove] {
         for file: FolderFile in files where entries[file.place]?.version == .unknown {
             // The version was on its way when the drummer deleted the song.
             entries[file.place]?.version = file.version
         }
         let present: Set<FilePlace> = .init(files.map(\.place))
         let before: [UUID: Set<String?>] = albums(at: Set(entries.keys))
+        var moved: Set<UUID> = shift(files, for: songs)
         var unknown: [FolderFile] = files.filter { file in
-            entries[file.place].map { entry in entry.isReplaced && entry.version != file.version } ?? true
+            entries[file.place]?.version != file.version && isFree(file.place, for: songs)
         }
-        var moved: Set<UUID> = []
         for old: FilePlace in entries.keys.sorted(by: FilePlace.areInOrder) where !present.contains(old) {
             guard let entry: Entry = entries[old],
                 let index: Int = Self.index(of: entry, from: old, in: unknown),
@@ -270,6 +272,21 @@ public struct FolderMemory: Hashable, Sendable {
             }
             return SongMove(song: song, oldAlbums: old, newAlbum: album)
         }
+    }
+
+    /// Takes note of the files that got the places of each other.
+    ///
+    /// - Returns: The songs of these files.
+    private mutating func shift(_ files: [FolderFile], for songs: Set<UUID>) -> Set<UUID> {
+        let before: [FilePlace: Entry] = entries
+        let shifts: [FilePlace: FilePlace] = shifts(in: files, for: songs)
+        for old: FilePlace in shifts.keys {
+            entries[old] = nil
+        }
+        for (old, new): (FilePlace, FilePlace) in shifts {
+            entries[new] = before[old]
+        }
+        return Set(shifts.keys.compactMap { old in before[old]?.song })
     }
 
     /// Returns the albums that the files stand for which each song uses.

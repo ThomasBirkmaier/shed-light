@@ -42,7 +42,7 @@ extension FolderIntake {
         var expected: FolderMemory = memory
         var maps: [LibrarySong.ID: DrumMap] = [:]
         var recordedAlbums: [LibrarySong.ID: String] = [:]
-        for move: SongMove in expected.follow(look.files) {
+        for move: SongMove in expected.follow(look.files, for: songIDs) {
             maps[move.song] = try await drumMap(around: [move.newAlbum].compactMap(\.self), of: look)
             recordedAlbums[move.song] = await shelf.tags(of: move.song).album
         }
@@ -52,7 +52,7 @@ extension FolderIntake {
         // The drummer can have deleted a song in the meantime.
         var followed: FolderMemory = memory
         let moves: [LibrarySong.ID: SongMove] = .init(
-            uniqueKeysWithValues: followed.follow(look.files).map { move in (move.song, move) }
+            uniqueKeysWithValues: followed.follow(look.files, for: songIDs).map { move in (move.song, move) }
         )
         try shelf.change { library in
             Self.renameAlbums(in: &library, by: moves)

@@ -134,7 +134,9 @@ struct TestFolder {
     }
 
     /// Finds the files at new places, as the app does before each comparison.
-    mutating func follow() -> [SongMove] { memory.follow(Array(files.values)) }
+    mutating func follow() -> [SongMove] {
+        memory.follow(Array(files.values), for: Set(library.keys))
+    }
 
     /// Finds the files of a song with other names than the library knows, and returns their names.
     func filesWithOtherNames(of song: UUID, than names: FileNames) -> [SongPart: String] {

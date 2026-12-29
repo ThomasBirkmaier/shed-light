@@ -63,6 +63,87 @@ struct FolderMoveTests {
         #expect(folder.plan.changes.map { change in Array(change.files.keys) } == [[.score]])
     }
 
+    @Test("[SR-24dfa5/AK-dfb6] keeps the files of each song when names go on from one song to the next")
+    func followsShiftedNames() throws {
+        var album: TestFolder = .init()
+        // The recordings of one export have the same length and the same time.
+        let endings: [String] = [".mid", " wo Drums.wav", " Drums.wav"]
+        try album.write("Album/Take 1.mid", "Album/Take 1 wo Drums.wav")
+        try album.copy("Album/Take 1 wo Drums.wav", to: "Album/Take 1 Drums.wav")
+        album.sync()
+        let first: UUID = try #require(album.library.keys.first)
+        try album.write("Album/Take 2.mid", "Album/Take 2 wo Drums.wav")
+        try album.copy("Album/Take 2 wo Drums.wav", to: "Album/Take 2 Drums.wav")
+        album.sync()
+        let second: UUID = try #require(album.library.keys.first { song in song != first })
+        #expect(album.library.count == 2)
+
+        for ending: String in endings {
+            try album.move("Album/Take 2\(ending)", to: "Album/Take 3\(ending)")
+            try album.move("Album/Take 1\(ending)", to: "Album/Take 2\(ending)")
+        }
+
+        #expect(album.follow().isEmpty)
+        #expect(album.sync() == 0)
+        #expect(album.waiting.isEmpty)
+        try album.write("Album/Take 2.mid")
+        #expect(album.plan.changes.map(\.song) == [first])
+        try album.write("Album/Take 2.mid", "Album/Take 3.mid")
+        #expect(Set(album.plan.changes.map(\.song)) == [first, second])
+    }
+
+    @Test("[SR-24dfa5/AK-dfb6] keeps the files of two songs that swap their folders")
+    func followsSwappedFolders() throws {
+        var folder: TestFolder = folder
+        try folder.write("Other/Song.mid", "Other/Song.mp3")
+        folder.sync()
+        for name: String in ["Song.mid", "Song.mp3"] {
+            try folder.move("Album/\(name)", to: "Between/\(name)")
+            try folder.move("Other/\(name)", to: "Album/\(name)")
+            try folder.move("Between/\(name)", to: "Other/\(name)")
+        }
+
+        #expect(Set(folder.follow().map(\.newAlbum)) == ["Album", "Other"])
+        #expect(folder.sync() == 0)
+        #expect(folder.follow().isEmpty)
+    }
+
+    @Test("[SR-fbbd81/AK-v2h1] takes the new export for the song whose old files the drummer keeps aside")
+    func takesExportBesideOldFiles() throws {
+        var folder: TestFolder = folder
+        let song: UUID = try #require(folder.library.keys.first)
+        for ending: String in ["mid", "mp3"] {
+            try folder.move("Album/Song.\(ending)", to: "Album/Old.\(ending)")
+            try folder.write("Album/Song.\(ending)")
+        }
+
+        #expect(folder.follow().isEmpty)
+
+        let change: SongChange = try #require(folder.plan.changes.first { change in change.song == song })
+        #expect(Set(change.files.values.map(\.place.path)) == ["Album/Song.mid", "Album/Song.mp3"])
+    }
+
+    @Test("[SR-24dfa5/AK-fjq0] follows the files of a song to the place of one that is deleted")
+    func followsToPlaceOfDeletedSong() throws {
+        var folder: TestFolder = folder
+        let deleted: UUID = try #require(folder.library.keys.first)
+        folder.deleteSongs(besides: [])
+        folder.skip(deleted)
+        for name: String in ["Song.mid", "Song.mp3"] {
+            try folder.move("Album/\(name)", to: nil)
+            try folder.write("Other/\(name)")
+        }
+        #expect(folder.sync() == 1)
+        let song: UUID = try #require(folder.library.keys.first)
+
+        for name: String in ["Song.mid", "Song.mp3"] {
+            try folder.move("Other/\(name)", to: "Album/\(name)")
+        }
+
+        #expect(folder.follow() == [SongMove(song: song, oldAlbums: ["Other"], newAlbum: "Album")])
+        #expect(folder.sync() == 0)
+    }
+
     @Test("[SR-24dfa5/AK-qxf6] does not guess which of two equal files is the old one")
     func doesNotGuess() throws {
         var folder: TestFolder = folder

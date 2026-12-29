@@ -130,7 +130,7 @@ struct FolderTests {
         )
         var memory: FolderMemory = folder.memory
 
-        #expect(memory.follow([]).isEmpty)
+        #expect(memory.follow([], for: Set(folder.library.keys)).isEmpty)
         #expect(memory == folder.memory)
         for plan: FolderPlan in [empty, full] {
             #expect(plan.changes.isEmpty)

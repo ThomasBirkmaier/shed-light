@@ -23,6 +23,9 @@ final class FolderIntake {
     /// Tells whether the library knows the names that the files in the folder have now.
     var hasNames: Bool = false
 
+    /// The songs of the library.
+    var songIDs: Set<LibrarySong.ID> { Set(shelf.library.songs.map(\.id)) }
+
     /// Gets ready for a folder.
     ///
     /// - Parameters:
@@ -63,11 +66,11 @@ final class FolderIntake {
     /// Says what the library should take now.
     func plan(for look: FolderLook) -> FolderPlan {
         var followed: FolderMemory = memory
-        _ = followed.follow(look.files)
+        _ = followed.follow(look.files, for: songIDs)
         return FolderPlan(
             look.files,
             memory: followed,
-            songs: Set(shelf.library.songs.map(\.id)),
+            songs: songIDs,
             decisions: decisions,
             matches: matches
         )
@@ -139,7 +142,7 @@ final class FolderIntake {
     /// - Throws: The error of a store that is full.
     func leaveNeedlessFiles(in plan: FolderPlan, of look: FolderLook) throws {
         var changed: FolderMemory = memory
-        _ = changed.follow(look.files)
+        _ = changed.follow(look.files, for: songIDs)
         guard changed == memory else {
             return
         }
@@ -152,7 +155,7 @@ final class FolderIntake {
     /// Forgets the files of all songs that are not in the library, so that they come in again.
     func forgetMissingSongs() throws {
         var changed: FolderMemory = memory
-        changed.forgetFiles(besidesThoseOf: Set(shelf.library.songs.map(\.id)))
+        changed.forgetFiles(besidesThoseOf: songIDs)
         try keep(changed)
     }
 
