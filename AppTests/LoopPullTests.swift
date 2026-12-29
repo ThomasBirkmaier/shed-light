@@ -115,6 +115,28 @@ struct LoopPullTests {
         #expect(pull.view.contains(12))
     }
 
+    @Test("[SR-341591/AK-c3xm] makes room for the whole song, wherever the view of the notes begins")
+    func showsWholeSong() {
+        for step: Int in 1...100 {
+            // The notes begin a little before the first bar, at a place that no number of bits holds exactly.
+            let start: Double = Double(step) * -0.0731
+            let track: LoopTrack = .init(
+                lines: (0...40).map { line in Double(line) },
+                limits: start..<40,
+                width: Self.width
+            )
+            let view: LoopTrack.View? = track.view(
+                from: LoopTrack.View(start..<start + 10, ofWidth: Self.width),
+                showing: 40,
+                around: 0,
+                inside: 8,
+                room: 12
+            )
+            #expect(abs((view?.start ?? 0) - start) < 0.001)
+            #expect(abs((view?.x(of: 40) ?? 0) - Self.width) < 8.001)
+        }
+    }
+
     @Test("[SR-2fc49c/AK-hvdy] marks the bars from the first one to the one under the finger")
     func marksNewBars() {
         var pull: LoopPull = pull(LoopPull.Start(bars: 13..<14, side: nil), fingerAt: 140)
