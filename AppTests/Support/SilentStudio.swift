@@ -108,6 +108,16 @@ final class SilentStudio {
         }
     }
 
+    /// Lets time pass in which the device asks for no sound, while the screen follows the song.
+    ///
+    /// - Parameters:
+    ///   - duration: The time in seconds.
+    ///   - model: What the screens show.
+    func pause(for duration: TimeInterval, following model: PracticeModel) {
+        time += duration
+        _ = model.follow(at: time)
+    }
+
     /// Makes the next samples.
     func advance() {
         isTaken = true

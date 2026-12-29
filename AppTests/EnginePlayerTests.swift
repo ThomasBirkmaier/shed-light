@@ -174,6 +174,22 @@ struct EnginePlayerTests {
         }
     }
 
+    @Test("[SR-6f2657/AK-qfj3] stands still while the device takes no sound")
+    func waitsForDevice() throws {
+        let model: PracticeModel = try studio.open(song)
+        model.send(.togglePlayback)
+        waitForSound(of: model)
+        studio.run(for: 1, following: model)
+        let start: Double = song.tempoMap.seconds(at: try studio.moment().position)
+
+        studio.pause(for: 1, following: model)
+        let first: PracticeCore.Position = try studio.moment().position
+        studio.pause(for: 3, following: model)
+
+        #expect(try studio.moment().position == first)
+        #expect(song.tempoMap.seconds(at: first) - start < studio.delay + 0.21)
+    }
+
     @Test("goes on after rounds that passed unseen")
     func goesOnAfterUnseenRounds() throws {
         let model: PracticeModel = try openLoop()
