@@ -68,6 +68,24 @@ public struct FolderMemory: Hashable, Sendable {
             }
     }
 
+    /// Tells whether a file is the other recording of the same export: its name says another part than the old one,
+    /// and that of an equal file beside it says the same.
+    ///
+    /// The app cannot always follow the right one, such as when it stands at the place of a file of another song.
+    private static func isTwin(
+        _ file: FolderFile,
+        of entry: Entry,
+        from old: FilePlace,
+        in files: [FolderFile]
+    ) -> Bool {
+        let part: RecordingPart? = PartName(old.name).part
+        return PartName(file.place.name).part != part
+            && files.contains { other in
+                other.version == entry.version && other.kind == entry.kind
+                    && other.place.folders == file.place.folders && PartName(other.place.name).part == part
+            }
+    }
+
     /// Tells whether a file is a drum map that comes from another folder to the top, where it holds for all songs.
     ///
     /// The library has it only for the songs of the other folder, so it has to take it again.
@@ -289,6 +307,7 @@ public struct FolderMemory: Hashable, Sendable {
         for old: FilePlace in entries.keys.sorted(by: FilePlace.areInOrder) where !present.contains(old) {
             guard let entry: Entry = entries[old], entry.version != .unknown,
                 let index: Int = Self.index(of: entry, from: old, in: unknown),
+                !Self.isTwin(unknown[index], of: entry, from: old, in: files),
                 !Self.holdsForMoreSongs(entry, from: old, at: unknown[index].place)
             else {
                 continue

@@ -143,6 +143,31 @@ struct DeletedSongTests {
         #expect(folder.plan.changes.map(\.song) == [copy])
     }
 
+    @Test("[SR-24dfa5/AK-sp15] does not mix up two recordings at the places of a deleted song")
+    func keepsParts() throws {
+        var album: TestFolder = .init()
+        try album.write("Old.mid", "Old wo Drums.mp3", "Old Drums.mp3")
+        album.sync()
+        let first: UUID = try #require(album.library.keys.first)
+        try album.write("Moon.mid", "Moon.mp3")
+        try album.copy("Moon.mp3", to: "Moon Drums.mp3")
+        album.sync()
+
+        for ending: String in [".mid", " wo Drums.mp3", " Drums.mp3"] {
+            try album.move("Old\(ending)", to: nil)
+        }
+        for ending: String in [".mid", ".mp3", " Drums.mp3"] {
+            try album.move("Moon\(ending)", to: "Old\(ending)")
+        }
+        #expect(album.follow().isEmpty)
+        album.sync()
+        album.deleteSongs(besides: Set(album.library.keys).subtracting([first]))
+        album.skip(first)
+
+        try album.write("Old.mp3")
+        #expect(album.plan.changes.map { change in Array(change.files.keys) } == [[.band]])
+    }
+
     @Test("[SR-05a410/AK-s98f] leaves a deleted song out beside a copy of its files that another song has")
     mutating func leavesCopy() throws {
         for ending: String in Self.endings {
