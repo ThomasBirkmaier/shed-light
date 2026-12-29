@@ -16,8 +16,6 @@ struct BlocksFigure {
     private static let longestEvenStep: Double = 2.01
     /// The time in sixteenth notes for which a single hit asks at most.
     private static let longestSingle: Double = 4
-    /// The number of even kicks that a drummer still reads one by one.
-    private static let longestReadChain: Int = 8
     /// The smallest number of hits that make a pulse.
     private static let shortestPulse: Int = 3
 
@@ -46,7 +44,10 @@ struct BlocksFigure {
         while let first = rest.first {
             let chain = rest.prefix(evenCount(of: rest, in: measures))
             rest = rest.dropFirst(chain.count)
-            let isLong = chain.count > longestReadChain || first.note.isCarpet
+            // The first hit can also be the last one of a long chain, so the next one decides.
+            let isLong =
+                chain.count > Score.longestReadChain || first.note.isCarpet
+                || chain.dropFirst().first?.note.isInLongChain == true
             for measure in measures {
                 let members = chain.filter { measure.contains($0.note.position) }
                 figures += split(

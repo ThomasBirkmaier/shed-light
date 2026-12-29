@@ -183,4 +183,20 @@ struct BlocksTests {
 
         #expect(picture.soundingHits(at: justAfter).isEmpty)
     }
+
+    @Test
+    func `[SR-d8d41f/AK-pbq8] gives each kick of a long triplet the same color in every row`() {
+        let kicks = (0..<36).map { Stroke(position: 44 + Double($0) * 4 / 3, drum: .kick, velocity: 100) }
+        let song = NotedSong(
+            measures: TabSong(Array(repeating: .groove([:]), count: 6)).measures,
+            fills: [],
+            score: Score(strokes: kicks)
+        )
+        // At this scale, the first three kicks stand at the end of a row.
+        let rows = StageLayout(song: song, visibility: .all, stage: Self.stage, style: .blocks, scale: 7).rows
+        let pictures = rows.map(NotationStyle.blocks.picture)
+
+        #expect(rows.map(\.ownNotes.count) == [3, 33])
+        #expect(pictures.allSatisfy { $0.hitBoxes(on: .kick).isEmpty })
+    }
 }

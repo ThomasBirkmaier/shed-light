@@ -4,6 +4,8 @@ public struct Score: Sendable {
     private static let carpetLength: Int = 8
     /// The longest step in sixteenth notes between two kicks of a carpet.
     private static let carpetStep: Double = 1.01
+    /// The number of even kicks that a drummer still reads one by one in the blocks.
+    static let longestReadChain: Int = 8
     /// The largest difference in sixteenth notes between two steps that count as equal.
     static let evenness: Double = 0.05
 
@@ -16,11 +18,16 @@ public struct Score: Sendable {
     public init(strokes: [Stroke]) {
         let sorted = strokes.sorted { ($0.position, $0.drum.rawValue) < ($1.position, $1.drum.rawValue) }
         let shown = Self.withoutCovered(sorted)
-        let carpet = Self.carpetPositions(in: shown)
+        let chains = shown.filter { $0.drum == .kick }.map(\.position).evenChains(within: Self.evenness)
+        let carpet = Self.positions(in: chains, ofAtLeast: Self.carpetLength, upTo: Self.carpetStep)
+        let long = Self.positions(
+            in: chains, ofAtLeast: Self.longestReadChain + 1, upTo: BlocksFigure.longestBlockStep
+        )
         notes = zip(shown, LineMoment.moments(of: shown)).map { stroke, moment in
             Note(
                 stroke: stroke,
                 isCarpet: stroke.drum == .kick && carpet.contains(stroke.position),
+                isInLongChain: stroke.drum == .kick && long.contains(stroke.position),
                 moment: moment
             )
         }
@@ -51,15 +58,15 @@ public struct Score: Sendable {
         }
     }
 
-    /// The times of all kicks that belong to a long and even chain.
-    private static func carpetPositions(in strokes: [Stroke]) -> Set<Double> {
-        let kicks = strokes.filter { $0.drum == .kick }.map(\.position)
-        var carpet: Set<Double> = []
-        for chain in kicks.evenChains(within: evenness)
-        where chain.step <= carpetStep && chain.positions.count >= carpetLength {
-            carpet.formUnion(chain.positions)
+    /// The times of all hits in the chains with at least a number of hits and at most a step.
+    private static func positions(
+        in chains: [EvenChain], ofAtLeast count: Int, upTo step: Double
+    ) -> Set<Double> {
+        var positions: Set<Double> = []
+        for chain in chains where chain.step <= step && chain.positions.count >= count {
+            positions.formUnion(chain.positions)
         }
-        return carpet
+        return positions
     }
 
     /// The hits in a stretch of time, in the order of their time.
