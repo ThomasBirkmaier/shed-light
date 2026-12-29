@@ -93,6 +93,21 @@ struct ChoiceTests {
         #expect(folder.waiting == ["Idea.mp3": .older, "Song.mp3": .older, "Song.wav": .older])
     }
 
+    @Test("[SR-9930eb/AK-xzh9] keeps a choice against a file with the same name and a time in the future")
+    mutating func keepsChoiceAgainstWrongClock() throws {
+        try folder.write("Song.wav")
+        try folder.writeAhead("Song.mp3")
+        folder.sync()
+        #expect(folder.songs == [["Song.mid", "Song.mp3", nil]])
+
+        folder.decide(SongChange([.band: try #require(folder.plan.choosable.first)], for: song))
+        #expect(folder.sync() == 1)
+
+        #expect(folder.sync() == 0)
+        #expect(folder.songs == [["Song.mid", "Song.wav", nil]])
+        #expect(folder.waiting == ["Song.mp3": .surplus])
+    }
+
     @Test("[SR-9930eb/AK-qgys] takes a new file with the name of the song, also if a newer one never arrives")
     mutating func takesExportThatArrives() throws {
         try folder.write("Idea.mp3")

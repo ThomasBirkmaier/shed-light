@@ -55,6 +55,13 @@ struct TestFolder {
         }
     }
 
+    /// Writes a file with new content on a computer whose clock is a day ahead.
+    mutating func writeAhead(_ path: String) throws {
+        let day: Double = 86_400
+        let version: FileVersion = .init(size: 1, changed: Date(timeIntervalSince1970: second + day))
+        try put(path, version: version, isHere: true)
+    }
+
     /// Writes a file with new content that the iPhone knows, but has not fetched yet.
     mutating func announce(_ path: String) throws {
         second += 1

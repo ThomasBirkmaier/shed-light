@@ -73,12 +73,15 @@ extension FolderMemory {
     /// Tells whether a song left a file because somebody chose another one for its part.
     ///
     /// A music program exports all files of a song again, in any order. So a new version of such a file says nothing.
+    /// The version that the song left stays out in any case: its time can be later than that of the choice only because
+    /// the clock of the computer was wrong.
     func isOutdone(_ file: FolderFile, for part: SongPart, in song: UUID) -> Bool {
         let chosen: [FilePlace] = files(of: song)
             .filter { _, entry in entry.part == part && entry.choice != nil && !entry.isReplaced }
             .filter { _, entry in entry.lastReadSecond != nil }
             .map(\.key)
-        return !chosen.isEmpty && !chosen.contains(where: file.place.isNamesake) && isLeft(file, in: song)
+        let isLeftForChoice: Bool = !chosen.contains(where: file.place.isNamesake) && isLeft(file, in: song)
+        return !chosen.isEmpty && (isLeftForChoice || hasLeft(file, for: part, in: song))
     }
 
     /// Tells whether a song left exactly this version of a file for another one that counts more for this part.
