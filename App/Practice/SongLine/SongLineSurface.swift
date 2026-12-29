@@ -73,7 +73,7 @@ final class SongLineSurface: RollingSurface {
         self.scene = scene
         forgetScrub(unless: scene.isScrubbed)
         camera?.left = -screen.lowerBound
-        camera?.follow(scene, after: hasMotion ? time : nil)
+        camera?.follow(scene, after: time, hasMotion: hasMotion)
         if case .rests(var touch) = finger {
             touch.wait(for: time)
             finger = .rests(touch)

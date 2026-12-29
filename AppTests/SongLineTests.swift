@@ -177,9 +177,12 @@ struct SongLineTests {
         #expect(small.session.stage == .song)
     }
 
-    @Test("[SR-77b337/AK-km1z] only looks at another part of the song while a loop repeats")
-    func looksAround() {
+    @Test(
+        "[SR-77b337/AK-km1z] only looks at another part of the song while a loop repeats",
+        arguments: [true, false])
+    func looksAround(hasMotion: Bool) {
         let small: PracticeTable = .init(.small)
+        small.hasMotion = hasMotion
         small.send(.loopBars(4..<6))
         let session: PracticeSession = small.session
         let start: Double = small.lineCamera.motion.start

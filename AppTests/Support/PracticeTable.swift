@@ -72,6 +72,8 @@ final class PracticeTable {
     let notes: NotesSurface = .init()
     /// The line of the song.
     let line: SongLineSurface = .init()
+    /// Tells whether the pictures glide to another place.
+    var hasMotion: Bool = true
     /// How often a finger made the drummer feel something.
     private(set) var tickCount: Int = 0
 
@@ -256,7 +258,7 @@ final class PracticeTable {
     private func showFrame() {
         let time: TimeInterval = rehearsal.clock.time
         let moment: StageMoment = model.follow(at: time)
-        notes.follow(moment.scene, after: Self.frame, hasMotion: true)
+        notes.follow(moment.scene, after: Self.frame, hasMotion: hasMotion)
         model.showed(
             StageReport(
                 camera: camera,
@@ -267,6 +269,6 @@ final class PracticeTable {
             )
         )
         line.session = model.shown
-        line.follow(model.lineScene, after: Self.frame, hasMotion: true)
+        line.follow(model.lineScene, after: Self.frame, hasMotion: hasMotion)
     }
 }
