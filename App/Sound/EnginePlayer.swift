@@ -38,6 +38,8 @@ final class EnginePlayer: Player {
     private var firstCount: UInt64?
     /// Tells whether the first round goes on where the one before it was, so that the drummer hears no new start.
     private var isMoved: Bool = false
+    /// The number of the round that the engine played when it was told to go on with the first one.
+    private var formerNumber: UInt64?
     /// What the click counts.
     private var click: ClickTrack = .init(meters: [])
     /// The last place that the drummer heard.
@@ -102,6 +104,7 @@ final class EnginePlayer: Player {
         // again instead of a silence.
         let moved: AudioEngine.Round = numbered(round, repeats: next != nil)
         begin(with: moved.identifier, isMoved: true)
+        formerNumber = rendered.roundIdentifier
         attempt { try engine.move(to: moved) }
     }
 
@@ -184,11 +187,13 @@ final class EnginePlayer: Player {
             if isMoved, rounds[heard.roundIdentifier] != nil {
                 // Until the sound of the new round arrives, the drummer still hears the one before.
                 lastPosition = Position(ticks: Int(heard.tick))
+                // If the one before ended first, the engine has dropped the new one, which ends there as well.
+                let isOver: Bool = heard.state == .ended && heard.roundIdentifier == formerNumber
                 return Moment(
                     phase: Self.phase(of: heard.state),
                     position: lastPosition,
-                    finishedRounds: 0,
-                    round: nil
+                    finishedRounds: isOver ? 1 : 0,
+                    round: isOver ? rounds[firstNumber] : nil
                 )
             }
             let start: PracticeCore.Position = rounds[firstNumber]?.start ?? .zero

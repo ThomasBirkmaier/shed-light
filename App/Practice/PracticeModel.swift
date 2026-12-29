@@ -351,13 +351,13 @@ final class PracticeModel {
             songEnded()
             return true
         }
-        if let round: Round = moment.round, round != session.round {
-            if round.ranges == session.round.ranges {
-                player?.update(session.round)
-            } else {
-                player?.play(session.round)
-                knownRounds = 0
-            }
+        let round: Round = moment.round ?? session.round
+        // The sound can also be over because the player learned too late what follows.
+        if moment.phase == .stopped || round.ranges != session.round.ranges {
+            player?.play(session.round)
+            knownRounds = 0
+        } else if round != session.round {
+            player?.update(session.round)
         }
         player?.setNextRound(session.nextRound)
         return knownRounds == 0
