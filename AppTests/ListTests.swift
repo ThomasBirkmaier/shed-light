@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import PracticeCore
 import SongFolder
@@ -172,6 +173,19 @@ struct ListTests {
         #expect(app.practice === ended)
         #expect(ended.session.isPlaying)
         ended.stop()
+    }
+
+    @Test("[SR-95bed6/AK-jt7q] stays with a song in which a finger still marks bars at its end")
+    func staysWhileMarking() async throws {
+        let ended: PracticeModel = try #require(app.practice)
+        ended.handle(.preview(.loopBars(2..<4), finger: .zero))
+
+        ended.songEnded()
+        try await settle()
+
+        #expect(app.practice === ended)
+        #expect(ended.shown.loopBars == 2..<4)
+        #expect(!ended.session.isPlaying)
     }
 
     @Test("[SR-95bed6/AK-jt7q] starts no song after something else took the sound")

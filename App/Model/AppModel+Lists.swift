@@ -2,9 +2,12 @@ import PracticeCore
 
 /// How one song follows the other.
 extension AppModel {
-    /// Tells whether the drummer has left the song alone since it was over.
+    /// Tells whether the drummer has left the song alone since it was over, also without a finger that marks bars.
     private var isUntouched: Bool {
-        practice.map { practice in !practice.session.isPlaying && practice.session.stage == .song } ?? true
+        guard let practice: PracticeModel else {
+            return true
+        }
+        return !practice.session.isPlaying && practice.session.stage == .song && practice.preview == nil
     }
 
     /// Chooses what follows the end of a song.
