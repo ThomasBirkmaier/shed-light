@@ -76,7 +76,7 @@ struct TestFolder {
 
     /// Remembers all files of a deleted song as they are now.
     mutating func skip(_ song: UUID) {
-        memory.skip(song, in: Array(files.values))
+        memory.skip(song, in: Array(files.values), for: Set(library.keys))
     }
 
     /// Puts a version of a file into the folder.

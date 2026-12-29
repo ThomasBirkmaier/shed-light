@@ -186,11 +186,18 @@ public struct FolderMemory: Hashable, Sendable {
 
     /// Remembers the versions of the files of a deleted song, so that only a later change brings the song back.
     ///
+    /// A file that moved to the place of one of these since the app followed the files last belongs to another song. It
+    /// stays new here, so that the app can still follow it.
+    ///
     /// - Parameters:
     ///   - song: The song.
     ///   - files: All files in the folder.
-    public mutating func skip(_ song: UUID, in files: [FolderFile]) {
-        for file: FolderFile in files where entries[file.place]?.song == song && !refuses(file) {
+    ///   - songs: The other songs of the library.
+    public mutating func skip(_ song: UUID, in files: [FolderFile], for songs: Set<UUID>) {
+        var followed: Self = self
+        _ = followed.follow(files, for: songs)
+        for file: FolderFile in files
+        where entries[file.place]?.song == song && followed.entries[file.place]?.song == song && !refuses(file) {
             entries[file.place]?.version = file.version
             // The app could not read an earlier version, but it has not tried this one.
             entries[file.place]?.isRefused = false
@@ -257,10 +264,6 @@ public struct FolderMemory: Hashable, Sendable {
     ///   - songs: The songs of the library.
     /// - Returns: The songs around whose files the folders or their drum maps are others now.
     public mutating func follow(_ files: [FolderFile], for songs: Set<UUID>) -> [SongMove] {
-        for file: FolderFile in files where entries[file.place]?.version == .unknown {
-            // The version was on its way when the drummer deleted the song.
-            entries[file.place]?.version = file.version
-        }
         let present: Set<FilePlace> = .init(files.map(\.place))
         let before: [UUID: [FilePlace]] = usedPlaces(among: Set(entries.keys))
         var moved: Set<UUID> = shift(files, for: songs)
@@ -284,6 +287,10 @@ public struct FolderMemory: Hashable, Sendable {
             } else if new.folders != old.folders {
                 mapFolders.append(new.folders)
             }
+        }
+        for file: FolderFile in files where entries[file.place]?.version == .unknown {
+            // The version was on its way when the drummer deleted the song, or the app had not seen the folder yet.
+            entries[file.place]?.version = file.version
         }
         return moves(of: moved, from: before, to: usedPlaces(among: present), besideMapsIn: mapFolders)
     }

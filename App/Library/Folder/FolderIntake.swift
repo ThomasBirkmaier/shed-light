@@ -107,7 +107,7 @@ final class FolderIntake {
     func leaveOut(_ song: LibrarySong.ID, in look: FolderLook?) throws {
         var changed: FolderMemory = memory
         if let look: FolderLook {
-            changed.skip(song, in: look.files)
+            changed.skip(song, in: look.files, for: songIDs)
         } else {
             changed.skip(song)
         }
