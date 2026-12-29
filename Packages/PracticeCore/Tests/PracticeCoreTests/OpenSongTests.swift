@@ -77,4 +77,14 @@ struct OpenSongTests {
         #expect(opened.position == opened.loop.lowerBound)
         #expect(opened.after(.releaseLoop, .togglePlayback).position == opened.position)
     }
+
+    @Test("[SR-085b4c/AK-knf3] opens a whole song at its end if it no longer has the place")
+    func shorterWholeSong() {
+        let left = Self.new.after(.goTo(Self.sketch.start(ofBar: 21)))
+        let shorter = Sketch(bars: Sketch.phrase).song
+        let opened = PracticeSession(song: shorter, record: left.record, settings: .standard)
+
+        #expect(opened.position == shorter.end)
+        #expect(opened.after(.togglePlayback).position == .zero)
+    }
 }

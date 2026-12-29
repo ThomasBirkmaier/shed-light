@@ -1,5 +1,8 @@
 import Testing
 
+import class Foundation.JSONDecoder
+import class Foundation.JSONEncoder
+
 @testable import PracticeCore
 
 /// Checks the tempo in quarter notes per minute and how it holds for the whole song.
@@ -98,5 +101,17 @@ struct TempoTests {
         #expect(new.after(.toggleTempo, .toggleTempo).tempoRatio == 1)
         #expect(chosen.after(.toggleTempo).tempoRatio == 1)
         #expect(chosen.after(.toggleTempo, .toggleTempo) == chosen)
+    }
+
+    @Test(
+        "[SR-4198c2/AK-brhq] never plays at a tempo that the app could not open again",
+        arguments: [97, 98, 101, 103, 112],
+        [Int.min, .max])
+    func storedLimits(tempo: Int, chosen: Int) throws {
+        // Here, 30 or 120 percent are no whole number, and the nearest one can lie beyond.
+        let session = Self.playing([0: tempo]).after(.setTempo(beatsPerMinute: chosen))
+        let stored = try JSONEncoder().encode(session.record)
+
+        #expect(try JSONDecoder().decode(SongRecord.self, from: stored) == session.record)
     }
 }

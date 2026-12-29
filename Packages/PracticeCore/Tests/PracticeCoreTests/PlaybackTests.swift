@@ -91,11 +91,15 @@ struct PlaybackTests {
         #expect(next?.countInBeats == 0)
     }
 
-    @Test("[SR-c1ab85/AK-dbdg] stops at the end of the whole song, but repeats a part of it")
-    func over() {
+    @Test(
+        "[SR-c1ab85/AK-dbdg] stops at the end of the whole song, but repeats a part of it",
+        arguments: [Repetition.off, .list])
+    func over(repetition: Repetition) {
+        let settings = PracticeSettings.changed { settings in settings.repetition = repetition }
         let choices: [PracticeAction] = [.goTo(.zero), .loopBars(2..<4), .selectSection(1)]
         for choice in choices {
-            var session = PracticeSession.new(Self.sketch.song).after(.togglePlayback, choice)
+            var session = PracticeSession.new(Self.sketch.song, settings: settings)
+                .after(.togglePlayback, choice)
             let next = session.nextRound
             let effect = session.handle(.finishRound)
             let isWhole = session.stage == .song
@@ -121,5 +125,14 @@ struct PlaybackTests {
         #expect(atEnd.position == .zero)
         #expect(atEnd.sectionIndex == 0)
         #expect(atEnd.round.start == .zero)
+    }
+
+    @Test("[SR-c1ab85/AK-xqvf] starts at the start if the drummer went to a place behind the end")
+    func behindEnd() {
+        let end = Self.sketch.song.end
+        let waiting = PracticeSession.new(Self.sketch.song).after(.goTo(end.advanced(by: 100)))
+
+        #expect(waiting.position == end)
+        #expect(waiting.after(.togglePlayback).position == .zero)
     }
 }

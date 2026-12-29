@@ -76,4 +76,16 @@ struct SongEditsTests {
         #expect(new.sections.map(\.name) == ["Verse", "Quiet", "Chorus"])
         #expect(new.sections.map(\.bars) == old.song.sections.map(\.bars))
     }
+
+    @Test("[SR-6e1a25/AK-k38g] removes a start that the drummer added, and adds it again")
+    func ownMarker() {
+        let place = Self.sketch.start(ofBar: 4)
+        let removed = PracticeSession.new(Self.sketch.song)
+            .after(.addSectionStart(place, name: "Quiet"), .removeSectionStart(1))
+        let again = removed.after(.addSectionStart(place, name: "Loud"))
+
+        #expect(removed.song.sections == Self.sketch.song.sections)
+        #expect(again.song.sections.map(\.name).prefix(2) == ["Verse", "Loud"])
+        #expect(again.song.sections.map(\.bars) == [0..<4, 4..<8, 8..<16, 16..<24])
+    }
 }

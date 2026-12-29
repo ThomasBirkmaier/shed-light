@@ -220,4 +220,15 @@ struct NewFileLoopTests {
         #expect(new.marking?.bars == old.marking?.bars)
         #expect(new.position == old.position)
     }
+
+    @Test("[SR-258566/AK-ns97] keeps the part of a loop that a later start of the song leaves")
+    func cutLoop() {
+        let old = PracticeSession.placed(Self.sketch.song(startingAt: -10)).after(.loopBars(4..<9))
+        var shorter = Self.sketch
+        shorter.bars.removeFirst(6)
+        let new = Self.opened(old, with: shorter.song(startingAt: 2))
+
+        // Bar 9 is the third one now, behind an empty bar.
+        #expect(new.loopBars == 0..<4)
+    }
 }

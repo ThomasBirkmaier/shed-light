@@ -18,6 +18,8 @@ acceptance-criteria:
     text: Given two sections whose bars share exactly 75 percent of their strokes on kick and snare, when the app opens the song, then they have the letters A and B.
   - key: ydmq
     text: Given a section with only a hi-hat and one with only toms, when the app opens the song, then they have the letters A and B.
+  - key: vd7f
+    text: Given two sections with the same snare whose bars share 9 of 11 strokes on the kick, when the app opens the song, then both have the letter A.
 verification-method: test
 derives-from:
   - { id: 3c4100fc-0b90-48a7-950b-15b0b9aa92c6, version: n2:1b8796b88b792ead, title: Find the hard places of a song }
