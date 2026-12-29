@@ -34,6 +34,22 @@ extension ChosenSong {
         return song
     }
 
+    /// Returns the recordings of the song after new ones came, where a new version of a file keeps its part.
+    ///
+    /// - Parameter new: The parts that the new recordings have by their sound and their names.
+    /// - Returns: The recordings of the band and of the drums.
+    func recordings(after new: RecordingPair) -> (band: URL?, drums: URL?) {
+        let hasDrumsAsBand: Bool = new.band.map { file in file.url == recordings[.drums] } == true
+        let hasBandAsDrums: Bool = new.drums.map { file in file.url == recordings[.band] } == true
+        guard hasDrumsAsBand || hasBandAsDrums else {
+            return (new.band?.url ?? recordings[.band], new.drums?.url ?? recordings[.drums])
+        }
+        // The other recording gets the other part, unless its name or its sound says that it does not hold it.
+        let band: ImportFile? = hasBandAsDrums || new.drums?.part == nil ? new.drums : nil
+        let drums: ImportFile? = hasDrumsAsBand || new.band?.part == nil ? new.band : nil
+        return (band?.url ?? recordings[.band], drums?.url ?? recordings[.drums])
+    }
+
     /// Returns the files of the song, where only its name lets another file take a place that is still empty.
     ///
     /// - Parameters:
