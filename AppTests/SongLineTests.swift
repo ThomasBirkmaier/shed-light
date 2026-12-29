@@ -177,9 +177,12 @@ struct SongLineTests {
         #expect(small.session.stage == .song)
     }
 
-    @Test("[SR-77b337/AK-km1z] only looks at another part of the song while a loop repeats")
-    func looksAround() {
+    @Test(
+        "[SR-77b337/AK-km1z] only looks at another part of the song while a loop repeats",
+        arguments: [true, false])
+    func looksAround(hasMotion: Bool) {
         let small: PracticeTable = .init(.small)
+        small.hasMotion = hasMotion
         small.send(.loopBars(4..<6))
         let session: PracticeSession = small.session
         let start: Double = small.lineCamera.motion.start
@@ -193,17 +196,33 @@ struct SongLineTests {
         #expect(abs(small.lineCamera.motion.start - start) < 0.1)
     }
 
-    @Test("[SR-77b337/AK-d3vh] shows another loop at once after a look at another part of the song")
-    func followsNewLoop() {
+    @Test(
+        "[SR-77b337/AK-d3vh] shows another loop at once after a look, also while the picture still rolls",
+        arguments: [0.1, 0])
+    func followsNewLoop(rest: Double) {
         let small: PracticeTable = .init(.small)
         small.send(.loopBars(4..<6))
-        small.drag(small.line, from: Self.middle, by: CGSize(width: -200, height: 0), for: 0.3, resting: 0.1)
+        small.drag(small.line, from: Self.middle, by: CGSize(width: -200, height: 0), for: 0.3, resting: rest)
 
         small.send(.loopBars(0..<2))
         small.run(for: 1)
 
         #expect(small.lineCamera.visible.contains(small.session.loop.sixteenths.lowerBound))
         #expect(small.lineCamera.visible.contains(small.session.loop.sixteenths.upperBound))
+    }
+
+    @Test("[SR-2fc49c/AK-s39d] plays on at its place if a loop goes while the picture still rolls")
+    func endsRollWithLoop() {
+        let small: PracticeTable = .init(.small)
+        small.send(.togglePlayback, .loopBars(4..<6))
+        small.drag(small.line, from: Self.middle, by: CGSize(width: -100, height: 0), for: 0.1, resting: 0)
+        let place: Double = small.model.place.sixteenths
+
+        small.model.send(.releaseLoop)
+        small.run(for: 0.1)
+
+        #expect(!small.model.lineScene.isScrubbed)
+        #expect((place...place + 2).contains(small.model.place.sixteenths))
     }
 
     @Test("[SR-c9317b/AK-ksh6] flows below the stick, which stands at the same place as in the notes")

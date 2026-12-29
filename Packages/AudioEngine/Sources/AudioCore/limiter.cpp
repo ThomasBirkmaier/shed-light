@@ -14,17 +14,17 @@ namespace {
 constexpr double window_seconds = 0.0015;
 constexpr double release_seconds = 0.08;
 /// Above this gain, the rest of the way to 1 is inaudible.
-constexpr float almost_unity = 0.9999F;
+constexpr double almost_unity = 0.9999;
 
 }  // namespace
 
 Limiter::Limiter(double sample_rate)
     : window_{static_cast<std::size_t>(std::ceil(window_seconds * sample_rate))},
-      release_{static_cast<float>(1.0 - std::exp(-1.0 / (release_seconds * sample_rate)))},
+      release_{1.0 - std::exp(-1.0 / (release_seconds * sample_rate))},
       left_(window_, 0.0F),
       right_(window_, 0.0F),
       candidates_(window_ + 1),
-      held_gains_(window_, 1.0F),
+      held_gains_(window_, 1.0),
       held_sum_{static_cast<double>(window_)},
       frames_at_unity_{window_} {}
 
@@ -43,12 +43,12 @@ auto Limiter::smallest_in_window(float gain) SHEDLIGHT_REALTIME -> float {
 }
 
 auto Limiter::smooth(float gain) SHEDLIGHT_REALTIME -> float {
-  const float recovered = held_gain_ + ((1.0F - held_gain_) * release_);
-  held_gain_ = std::min(gain, recovered > almost_unity ? 1.0F : recovered);
-  float& oldest = held_gains_[frame_ % window_];
-  held_sum_ += static_cast<double>(held_gain_) - static_cast<double>(oldest);
+  const double recovered = held_gain_ + ((1.0 - held_gain_) * release_);
+  held_gain_ = std::min(static_cast<double>(gain), recovered > almost_unity ? 1.0 : recovered);
+  double& oldest = held_gains_[frame_ % window_];
+  held_sum_ += held_gain_ - oldest;
   oldest = held_gain_;
-  frames_at_unity_ = held_gain_ < 1.0F ? 0 : frames_at_unity_ + 1;
+  frames_at_unity_ = held_gain_ < 1.0 ? 0 : frames_at_unity_ + 1;
   if (frames_at_unity_ >= window_) {
     // Clears what rounding left in the sum, so that quiet samples stay unchanged.
     held_sum_ = static_cast<double>(window_);

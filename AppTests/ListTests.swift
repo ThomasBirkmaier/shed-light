@@ -1,5 +1,7 @@
+import CoreGraphics
 import Foundation
 import PracticeCore
+import SongFolder
 import Testing
 
 @testable import ShedLight
@@ -109,6 +111,25 @@ struct ListTests {
         #expect(app.practice?.session.isPlaying == false)
     }
 
+    @Test("[SR-95bed6/AK-c2sz] keeps the list of the open song if the song of a page does not open")
+    func keepsListAfterFailure() async throws {
+        let list: OpenList? = app.settings.openList
+        let other: LibrarySong.ID = try #require(songs.last)
+        let score: URL = try #require(try app.shelf?.files(of: other).midi)
+        let content: Data = try .init(contentsOf: score)
+        try Data([1]).write(to: score)
+
+        await app.openBehindLibrary(other)
+        #expect(app.problem != nil)
+        #expect(app.settings.openSong == songs.first)
+        #expect(app.settings.openList == list)
+
+        try content.write(to: score)
+        await app.openBehindLibrary(other)
+        #expect(app.settings.openSong == other)
+        #expect(app.settings.openList == nil)
+    }
+
     @Test("[SR-95bed6/AK-v2kd] does not cover a page that the drummer opens while a song gets ready")
     func keepsNewPage() async throws {
         let song: LibrarySong.ID = try #require(songs.last)
@@ -154,6 +175,19 @@ struct ListTests {
         ended.stop()
     }
 
+    @Test("[SR-95bed6/AK-jt7q] stays with a song in which a finger still marks bars at its end")
+    func staysWhileMarking() async throws {
+        let ended: PracticeModel = try #require(app.practice)
+        ended.handle(.preview(.loopBars(2..<4), finger: .zero))
+
+        ended.songEnded()
+        try await settle()
+
+        #expect(app.practice === ended)
+        #expect(ended.shown.loopBars == 2..<4)
+        #expect(!ended.session.isPlaying)
+    }
+
     @Test("[SR-95bed6/AK-jt7q] starts no song after something else took the sound")
     func staysSilent() async throws {
         app.practice?.songEnded()
@@ -183,6 +217,17 @@ struct ListTests {
         #expect(left.position == place)
         #expect(app.practice?.session.stage == .marking)
         #expect(app.practice?.session.loopBars == left.loopBars)
+        #expect(app.practice?.session.position == place)
+    }
+
+    @Test("[SR-79280c/AK-ty5t] keeps the place of notes that still move when the display goes dark")
+    func keepsPlaceInTheDark() async {
+        let place: Position = .init(sixteenths: 50)
+        app.practice?.handle(.scrub(place))
+
+        await app.followUnseen()
+
+        #expect(app.practice?.preview == nil)
         #expect(app.practice?.session.position == place)
     }
 

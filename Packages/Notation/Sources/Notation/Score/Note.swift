@@ -4,6 +4,10 @@ struct Note: Equatable {
     let stroke: Stroke
     /// Whether the hit is part of a long and even chain of kicks, which a drummer does not read hit by hit.
     let isCarpet: Bool
+    /// Whether the hit is part of a chain of kicks that the blocks show in the calm color.
+    ///
+    /// A row knows only a part of a chain that goes on in the next row, so the song decides.
+    let isInLongChain: Bool
     /// What is hit at the same moment on the same line, and how far away the line is hit before and after it.
     let moment: LineMoment
 

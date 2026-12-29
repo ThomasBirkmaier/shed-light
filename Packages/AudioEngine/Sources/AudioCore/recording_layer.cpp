@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <numeric>
 #include <optional>
 #include <span>
 
@@ -40,6 +41,11 @@ void RecordingLayer::end_at(const AttackMap& map, std::optional<std::size_t> att
   last_attack_ = attack;
   if (attack.has_value()) {
     end_ = map.attacks()[*attack] - map.lead(*attack, rate);
+    // Turned around at the end as well, the attack before would sound a second time if a block
+    // still reached it.
+    const bool is_close = *attack > 0 && end_ - map.attacks()[*attack - 1] < reach();
+    turn_ = is_close ? std::midpoint(map.attacks()[*attack - 1], end_)
+                     : -std::numeric_limits<double>::infinity();
   }
 }
 
@@ -65,7 +71,10 @@ void RecordingLayer::render(const Recording& recording, const AttackMap& map, co
 auto RecordingLayer::speed_around(const AttackMap& map, const Clock& middle,
                                   const AttackMap::Place& place) const SHEDLIGHT_REALTIME
     -> double {
-  const double reach = static_cast<double>(stretcher_.length() - stretcher_.interval()) / 2.0;
+  if (middle.frame < anchor_.frame) {
+    // Until its anchor, a fresh layer is an exact copy, whatever was hit shortly before.
+    return 1.0;
+  }
   double nearest = std::numeric_limits<double>::max();
   double speed = place.speed;
   const auto consider = [&](std::size_t attack) -> void {
@@ -75,13 +84,13 @@ auto RecordingLayer::speed_around(const AttackMap& map, const Clock& middle,
     const double wanted =
         is_anchor ? anchor_.frame - middle.frame : (position - middle.even) / middle.rate;
     const double given = position - place.position;
-    if (last_attack_ == attack || std::abs(given) > reach || std::abs(wanted) >= nearest) {
+    if (last_attack_ == attack || std::abs(given) > reach() || std::abs(wanted) >= nearest) {
       return;
     }
     nearest = std::abs(wanted);
     const bool is_at_own_speed = wanted <= map.lead(attack, middle.rate) + 1.0 &&
                                  -wanted <= map.hold(attack, middle.rate) + 1.0;
-    speed = is_at_own_speed || (is_anchor && wanted > 0.0) || std::abs(given) < close
+    speed = is_at_own_speed || std::abs(given) < close
                 ? 1.0
                 : std::clamp(given / wanted, slowest, fastest);
   };
@@ -117,8 +126,13 @@ void RecordingLayer::mirror(double first) SHEDLIGHT_REALTIME {
   }
   const auto length = static_cast<std::int64_t>(left_.size());
   const auto end = static_cast<std::int64_t>(std::round(end_ - first));
+  // The sound goes back and forth over so many frames.
+  const auto span =
+      std::max<std::int64_t>(std::llround(std::min(end_ - turn_, static_cast<double>(length))), 1);
   for (std::int64_t index = std::max<std::int64_t>(end + 1, 0); index < length; ++index) {
-    const auto source = static_cast<std::size_t>(std::max<std::int64_t>((2 * end) - index, 0));
+    const std::int64_t way = (index - end) % (2 * span);
+    const std::int64_t back = std::min(way, (2 * span) - way);
+    const auto source = static_cast<std::size_t>(std::max<std::int64_t>(end - back, 0));
     left_[static_cast<std::size_t>(index)] = left_[source];
     right_[static_cast<std::size_t>(index)] = right_[source];
   }

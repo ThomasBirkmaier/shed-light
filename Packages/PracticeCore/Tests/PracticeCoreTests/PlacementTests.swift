@@ -59,6 +59,23 @@ struct PlacementTests {
     }
 
     @Test(
+        "[SR-7c8327/AK-c9jh] tells whether the empty bars still cover the recording before the MIDI file",
+        arguments: [(6, -1_700...400), (0, -5_000...400)] as [(Double, ClosedRange<Int>)]
+    )
+    func coveringBars(second: Double, fitting: ClosedRange<Int>) {
+        let song = Self.placed(Self.fast.score, startingAt: second, audioDuration: nil)
+        for milliseconds in [-1_800, -1_700, -10, 0, 10, 400, 600, 4_000] {
+            let moved = Self.moved(song, by: .milliseconds(milliseconds))
+            let again = Self.moved(moved, by: .bars(0))
+
+            #expect(moved.placement.leadIn == song.placement.leadIn)
+            #expect(moved.hasFittingEmptyBars == fitting.contains(milliseconds))
+            #expect(again.hasFittingEmptyBars)
+            #expect(abs(again.placement.start - moved.placement.start) < Self.tolerance)
+        }
+    }
+
+    @Test(
         "[SR-7c8327/AK-tm57] gives a short rest before a bar no bar",
         arguments: [90, 100, 110, 133, 150, 180]
     )
@@ -207,6 +224,23 @@ struct PlacementTests {
         #expect(placement.source == .measured)
         #expect(placement.leadIn == moved.placement.leadIn)
         #expect(abs(placement.audioOffset - 0.1) < Self.tolerance)
+    }
+
+    @Test(
+        "[SR-7c8327/AK-rmzc] forgets where a former recording had the strokes that the drummer placed anew",
+        arguments: [.unknown, AudioAlignment(offset: 3, isFound: true, isReliable: false)]
+    )
+    func placedAnew(second: AudioAlignment) {
+        let song = Self.placed(Self.fast.score, startingAt: 6, audioDuration: nil)
+        let doubted = song.with(edits: .unchanged, placement: SongPlacement(of: second, for: song))
+        let sure = AudioAlignment(offset: 7.5, isFound: true, isReliable: true)
+        let placements = [.bars(1), .milliseconds(20)].map { shift in
+            SongPlacement(of: sure, for: Self.fast.song, after: Self.moved(doubted, by: shift).placement)
+        }
+
+        #expect(placements.map(\.source) == [.measured, .byHand])
+        #expect(abs(placements[0].start - 7.5) < Self.tolerance)
+        #expect(abs(placements[1].start - 7.52) < Self.tolerance)
     }
 
     @Test("[SR-7c8327/AK-kp7n] keeps the strokes at their second if a new file has another tempo")

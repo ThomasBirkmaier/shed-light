@@ -19,4 +19,9 @@ struct Beat: Equatable {
     func contains(_ position: Double) -> Bool {
         position >= start && position < end
     }
+
+    /// Whether a hit belongs to the beat, which a drummer often strikes a little early.
+    func holds(_ position: Double) -> Bool {
+        Timing.isInside(position, of: start..<end)
+    }
 }

@@ -46,7 +46,7 @@ struct ScorePicture: LanePicture {
         geometry = RowGeometry(row: row, margin: Self.margin)
         ground = RowGround(geometry: geometry, beats: row.beats, division: .lines)
         heads = ScoreHeads(geometry: geometry)
-        beams = ScoreBeams(geometry: geometry)
+        beams = ScoreBeams(geometry: geometry, heads: heads)
     }
 
     func ground(during beat: Int?) -> [Mark] {
@@ -54,7 +54,9 @@ struct ScorePicture: LanePicture {
     }
 
     func soundingHits(at position: Double) -> [Mark] {
-        let sounding = geometry.row.ownNotes.filter { note in note.sounds(for: 1, at: position) }
+        let sounding = geometry.row.ownNotes.filter { note in
+            note.sounds(for: min(1, note.moment.wayOn), at: position)
+        }
         // Layer by layer, so that the ring of a head does not cover another one that sounds at the same time.
         return sounding.flatMap { heads.marks(of: $0, growth: Metrics.ring, tint: Palette.stage) }
             + sounding.flatMap { heads.marks(of: $0, growth: Metrics.growth, tint: Palette.hit) }

@@ -7,6 +7,8 @@ final class FileStore: AppStore, FolderStore, SongStore {
     /// The names of the files.
     private enum FileName {
         static let settings: String = "settings.json"
+        /// The start of the names of settings that some version of the app could not read.
+        static let unreadableSettings: String = "settings-unreadable"
         static let demo: String = "demo.json"
         static let library: String = "library.json"
         /// What the library took from the folder in iCloud Drive.
@@ -32,6 +34,8 @@ final class FileStore: AppStore, FolderStore, SongStore {
     private let encoder: JSONEncoder = .init()
     /// Reads a value.
     private let decoder: JSONDecoder = .init()
+    /// Tells whether the stored settings hold something that this version of the app cannot read.
+    private var hasUnreadableSettings: Bool = false
 
     /// Uses a folder, which need not exist yet.
     init(folder: URL) {
@@ -40,11 +44,42 @@ final class FileStore: AppStore, FolderStore, SongStore {
     }
 
     func settings() throws -> AppSettings? {
-        try read(AppSettings.self, from: folder.appending(path: FileName.settings))
+        let file: URL = folder.appending(path: FileName.settings)
+        do {
+            return try read(AppSettings.self, from: file)
+        } catch {
+            hasUnreadableSettings = true
+            let patient: JSONDecoder = .init()
+            if let key: CodingUserInfoKey = PracticeSettings.skipsUnreadable {
+                patient.userInfo[key] = true
+            }
+            return try patient.decode(AppSettings.self, from: Data(contentsOf: file))
+        }
     }
 
     func save(settings: AppSettings) throws {
-        try write(settings, to: folder.appending(path: FileName.settings))
+        let file: URL = folder.appending(path: FileName.settings)
+        if hasUnreadableSettings {
+            // A newer version of the app can perhaps read what this one is about to replace.
+            try keepCopy(ofSettings: file)
+            hasUnreadableSettings = false
+        }
+        try write(settings, to: file)
+    }
+
+    /// Copies the settings to a place that no other file has.
+    private func keepCopy(ofSettings file: URL) throws {
+        let manager: FileManager = .default
+        guard manager.fileExists(atPath: file.path(percentEncoded: false)) else {
+            return
+        }
+        var number: Int = 1
+        var copy: URL
+        repeat {
+            copy = folder.appending(path: "\(FileName.unreadableSettings)-\(number).json")
+            number += 1
+        } while manager.fileExists(atPath: copy.path(percentEncoded: false))
+        try manager.copyItem(at: file, to: copy)
     }
 
     func demoRecord() throws -> SongRecord? {
@@ -92,54 +127,63 @@ final class FileStore: AppStore, FolderStore, SongStore {
         return files
     }
 
-    func take(_ files: SongFiles, for song: LibrarySong.ID) throws {
+    func take(_ files: SongFiles, with record: SongRecord, for song: LibrarySong.ID) throws {
         let manager: FileManager = .default
         let place: URL = folder(of: song)
-        try manager.createDirectory(at: place, withIntermediateDirectories: true)
-        let midi: URL = place.appending(path: FileName.midi)
-        var names: [SongPart: String] = try names(in: place)
+        let isKnown: Bool = manager.fileExists(atPath: place.path(percentEncoded: false))
+        // All files change at once, because a new MIDI file does not fit the old record and the old recording. So the
+        // song has either all of the old files or all of the new ones, also if the app ends in between.
+        let next: URL = nextFolder(of: song)
+        try? manager.removeItem(at: next)
+        defer { try? manager.removeItem(at: next) }
+        if isKnown {
+            try manager.copyItem(at: place, to: next)
+        } else {
+            try manager.createDirectory(at: next, withIntermediateDirectories: true)
+        }
+        var names: [SongPart: String] = try names(in: next)
         // A new recording alone comes with the MIDI file that is here already.
-        if files.midi != midi {
-            try put(files.midi, at: midi, insteadOf: midi)
+        if files.midi != place.appending(path: FileName.midi) {
+            try put(files.midi, as: FileName.midi, in: next)
             names[.score] = files.midi.lastPathComponent
         }
         if let audio: URL = files.audio {
-            try putRecording(audio, named: FileName.audio, in: place)
+            try putRecording(audio, named: FileName.audio, in: next)
             names[.band] = audio.lastPathComponent
         }
         if let drums: URL = files.drums {
-            try putRecording(drums, named: FileName.drums, in: place)
+            try putRecording(drums, named: FileName.drums, in: next)
             names[.drums] = drums.lastPathComponent
         }
-        try write(names, to: place.appending(path: FileName.names))
+        try write(names, to: next.appending(path: FileName.names))
+        try write(record, to: next.appending(path: FileName.record))
+        if isKnown {
+            _ = try manager.replaceItemAt(place, withItemAt: next)
+        } else {
+            try manager.moveItem(at: next, to: place)
+        }
     }
 
     func save(_ names: FileNames, of song: LibrarySong.ID) throws {
         try write(names.byPart, to: folder(of: song).appending(path: FileName.names))
     }
 
-    /// Copies a recording into the folder of a song, where it takes the place of the old one.
+    /// Copies a recording into the next folder of a song, where it takes the place of the old one.
     private func putRecording(_ file: URL, named name: String, in folder: URL) throws {
-        let target: URL = folder.appending(path: "\(name).\(file.pathExtension)")
-        try put(file, at: target, insteadOf: try recording(name, in: folder))
+        if let old: URL = try recording(name, in: folder) {
+            try FileManager.default.removeItem(at: old)
+        }
+        try put(file, as: "\(name).\(file.pathExtension)", in: folder)
     }
 
-    /// Copies a file into the store, where it takes the place of the old one in a single step.
-    ///
-    /// So the song has one of the two at any time, also if the room is not enough or the app ends in between.
-    private func put(_ file: URL, at place: URL, insteadOf old: URL?) throws {
+    /// Copies a file into the next folder of a song, where it takes the place of one with the same name.
+    private func put(_ file: URL, as name: String, in folder: URL) throws {
         let manager: FileManager = .default
-        let copy: URL = place.deletingLastPathComponent().appending(path: UUID().uuidString)
-        defer { try? manager.removeItem(at: copy) }
-        try manager.copyItem(at: file, to: copy)
+        let place: URL = folder.appending(path: name)
         if manager.fileExists(atPath: place.path(percentEncoded: false)) {
-            _ = try manager.replaceItemAt(place, withItemAt: copy)
-        } else {
-            try manager.moveItem(at: copy, to: place)
+            try manager.removeItem(at: place)
         }
-        if let old: URL, old.lastPathComponent != place.lastPathComponent {
-            try manager.removeItem(at: old)
-        }
+        try manager.copyItem(at: file, to: place)
     }
 
     func removeDrums(of song: LibrarySong.ID) throws {
@@ -177,14 +221,24 @@ final class FileStore: AppStore, FolderStore, SongStore {
     }
 
     func remove(_ song: LibrarySong.ID) throws {
+        try? FileManager.default.removeItem(at: nextFolder(of: song))
         try FileManager.default.removeItem(at: folder(of: song))
     }
 
     /// Returns the folder of a song.
-    private func folder(of song: LibrarySong.ID) -> URL {
+    private func folder(of song: LibrarySong.ID) -> URL { songFolder(song.uuidString) }
+
+    /// Returns the folder in which the next version of a song gets ready.
+    ///
+    /// It lies beside that of the song, so that the two can change places in one step. If the app ends in between,
+    /// the next version finds it by its name and starts anew.
+    private func nextFolder(of song: LibrarySong.ID) -> URL { songFolder("\(song.uuidString).next") }
+
+    /// Returns a folder beside those of the songs.
+    private func songFolder(_ name: String) -> URL {
         folder
             .appending(path: FileName.songs, directoryHint: .isDirectory)
-            .appending(path: song.uuidString, directoryHint: .isDirectory)
+            .appending(path: name, directoryHint: .isDirectory)
     }
 
     /// Reads the names that the files of a song have outside of the store.

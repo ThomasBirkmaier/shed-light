@@ -96,6 +96,8 @@ extension AppModel {
 
     /// Goes on with the rounds of a song that plays while no screen follows it, because the display is dark.
     func followUnseen() async {
+        // Notes that still roll stand from now on, and the song goes on at the place that they have reached.
+        practice?.handle(.endScrub)
         while !Task.isCancelled, let practice: PracticeModel, practice.session.isPlaying || isGoingOn {
             _ = practice.follow(at: CACurrentMediaTime())
             try? await Task.sleep(for: Self.unseenInterval)
@@ -107,7 +109,7 @@ extension AppModel {
     }
 
     /// Stops everything that sounds.
-    private func silence() {
+    func silence() {
         stay()
         practice?.stop()
         sync?.stop()

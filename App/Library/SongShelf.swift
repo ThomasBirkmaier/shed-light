@@ -14,6 +14,8 @@ final class SongShelf {
         let record: SongRecord
         /// The files of the song, with the recordings that the app still has to read.
         let files: SongFiles
+        /// The song of new files that it shows for the first time, or nothing if it had the same files before.
+        let newVersion: Song?
     }
 
     /// The list of all songs, albums and performances.
@@ -86,10 +88,11 @@ final class SongShelf {
         if changed.artist(ofSong: id) == nil {
             changed.setArtist(draft.tags?.artist, ofSong: id)
         }
+        try store.take(draft.files, with: record, for: id)
+        fileChanges[id, default: 0] += 1
+        // If the app cannot save the list, the song has its new files all the same, and the open one the old ones.
+        nextVersions[id] = new
         do {
-            try store.take(draft.files, for: id)
-            fileChanges[id, default: 0] += 1
-            try store.save(record, of: id)
             try keep(changed)
         } catch {
             if earlier == nil {
@@ -98,7 +101,6 @@ final class SongShelf {
             }
             throw error
         }
-        nextVersions[id] = new
         return id
     }
 
@@ -129,6 +131,7 @@ final class SongShelf {
                 name: song.fileName,
                 title: song.title,
                 files: try? store.files(of: id),
+                fileChanges: fileChanges[id] ?? 0,
                 drumMap: record?.drumMap,
                 placement: record?.placement ?? .unmeasured
             )
@@ -143,8 +146,8 @@ final class SongShelf {
     /// - Returns: The song, ready for practicing.
     /// - Throws: The reason why the app cannot read the files of the song.
     func open(_ id: LibrarySong.ID) async throws -> OpenedSong {
+        let next: Song? = nextVersions[id]
         let files: SongFiles = try store.files(of: id)
-        nextVersions[id] = nil
         // The drums alone tell best where the strokes lie, and both recordings start at the same moment.
         if let recording: URL = files.drums ?? files.audio {
             try await place(id, in: recording)
@@ -158,7 +161,15 @@ final class SongShelf {
         )
         try keepSummary(of: song, for: id)
         // The drummer can have changed the song in the meantime.
-        return OpenedSong(song: song, record: try self.record(of: id), files: files)
+        let current: SongRecord = try self.record(of: id)
+        // Until here, the song on the screen can have the files before, and what it saves has to move to the new ones.
+        let newVersion: Song? = nextVersions[id] == next ? nextVersions.removeValue(forKey: id) : nil
+        return OpenedSong(song: song, record: current, files: files, newVersion: newVersion)
+    }
+
+    /// Takes note that an opened song does not come on the screen, so the one there can still have the files before.
+    func leave(_ opened: OpenedSong, of id: LibrarySong.ID) {
+        nextVersions[id] = nextVersions[id] ?? opened.newVersion
     }
 
     /// Keeps the changes and the progress in a song.
@@ -248,25 +259,6 @@ final class SongShelf {
         var record: SongRecord = try record(of: id)
         record.drumMap = map
         try store.save(record, of: id)
-    }
-
-    /// Counts the strokes on each key in the MIDI file of a song.
-    func strokes(of id: LibrarySong.ID) async throws -> [UInt8: Int] {
-        let song: Song = try await SongReader.read(
-            try store.files(of: id).midi,
-            duration: nil,
-            drumMap: try record(of: id).drumMap ?? library.drumMap,
-            record: .new
-        )
-        return song.score.source.keys
-    }
-
-    /// Draws the cover of a song from its notes.
-    func cover(of id: LibrarySong.ID) async throws -> SongCover {
-        try await SongReader.cover(
-            of: try store.files(of: id).midi,
-            drumMap: try record(of: id).drumMap ?? library.drumMap
-        )
     }
 
     /// Reads a picture that the drummer gave to an album or a song.

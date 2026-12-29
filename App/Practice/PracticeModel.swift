@@ -124,6 +124,10 @@ final class PracticeModel {
             startCount += 1
             news = nil
         }
+        if let preview: Preview {
+            // Another finger still marks bars, and the screen shows the change below them too.
+            self.preview = Preview(of: preview.action, as: preview.kind, in: session)
+        }
         showSong()
         if session.record != old.record || session.settings != old.settings {
             save(session)
@@ -305,14 +309,14 @@ final class PracticeModel {
         if kind != .scrub {
             endScrub()
         }
-        var next: PracticeSession = session
-        _ = next.handle(action)
-        preview = Preview(session: next, kind: kind)
+        preview = Preview(of: action, as: kind, in: session)
     }
 
     /// Moves through the song with a finger; the song is silent meanwhile.
     private func scrub(to place: PracticeCore.Position) {
         if session.isPlaying, preview?.kind != .scrub {
+            // Right after a count-in, the session does not know yet that the song itself plays.
+            _ = heardPosition.map { place in session.handle(.reach(place)) }
             player?.stop()
         }
         show(.goTo(place), as: .scrub)
@@ -351,13 +355,13 @@ final class PracticeModel {
             songEnded()
             return true
         }
-        if let round: Round = moment.round, round != session.round {
-            if round.ranges == session.round.ranges {
-                player?.update(session.round)
-            } else {
-                player?.play(session.round)
-                knownRounds = 0
-            }
+        let round: Round = moment.round ?? session.round
+        // The sound can also be over because the player learned too late what follows.
+        if moment.phase == .stopped || round.ranges != session.round.ranges {
+            player?.play(session.round)
+            knownRounds = 0
+        } else if round != session.round {
+            player?.update(session.round)
         }
         player?.setNextRound(session.nextRound)
         return knownRounds == 0

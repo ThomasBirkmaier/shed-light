@@ -23,6 +23,9 @@ public struct SongPlacement: Hashable, Codable, Sendable {
     /// The difference in seconds between two comparisons that found the same place.
     private static let measuringError: Double = 0.01
 
+    /// The largest shift by hand in seconds that corrects the sound of a place instead of choosing another one.
+    private static let largestCorrection: Double = 0.1
+
     /// The difference in seconds that calculating can bring.
     private static let roundingError: Double = 1e-6
 
@@ -53,6 +56,16 @@ public struct SongPlacement: Hashable, Codable, Sendable {
 
     /// Tells whether the drummer or a comparison placed the strokes, so that they have a known place in the recording.
     var isKnown: Bool { measuredStart != nil || source == .byHand || source == .unsure }
+
+    /// Tells whether the drummer looked for the strokes in a recording in which no sure comparison had found them.
+    ///
+    /// The last measured place then belongs to a former recording or MIDI file. After a small shift, it still counts,
+    /// because the drummer took it as right.
+    private var isPlacedAnew: Bool {
+        origin.map { former in
+            former.source != .measured && abs(start - former.start) > Self.largestCorrection
+        } ?? false
+    }
 
     /// Reads a placement and refuses one that no song can have.
     public init(from decoder: any Decoder) throws {
@@ -107,7 +120,8 @@ public struct SongPlacement: Hashable, Codable, Sendable {
     /// Creates the placement that follows from the comparison of a recording with a song.
     ///
     /// The strokes stay where they are if the comparison did not find them, or if it is not sure and their place was
-    /// sure before. If the drummer moved them, they keep their distance to the place that a sure comparison finds.
+    /// sure before. If the drummer moved them, they keep their distance to the place that a sure comparison finds,
+    /// unless the drummer had to look for their place because a comparison had not found it.
     ///
     /// - Parameters:
     ///   - alignment: The result of the comparison.
@@ -124,7 +138,7 @@ public struct SongPlacement: Hashable, Codable, Sendable {
             self = last.fitting(song.file, source: isByHand ? .byHand : doubt)
             return
         }
-        guard isByHand, let lastFound: Double = last.measuredStart else {
+        guard isByHand, !last.isPlacedAnew, let lastFound: Double = last.measuredStart else {
             self.init(
                 startOfStrokes: found,
                 in: song.file,
@@ -181,6 +195,13 @@ public struct SongPlacement: Hashable, Codable, Sendable {
             ) : .init(startOfStrokes: start, in: file, source: source, measuredStart: measuredStart)
         placement.origin = source == .byHand ? origin : nil
         return placement
+    }
+
+    /// Tells whether the empty bars cover the recording before the strokes of a file, up to a beat.
+    func hasFittingBars(for file: Score) -> Bool {
+        let bars: LeadIn = .init(of: file)
+        let beat: Double = bars.seconds(for: bars.timeSignature.ticksPerBeat)
+        return bars.length(before: start - beat) <= leadIn && leadIn <= bars.length(before: start + beat)
     }
 
     /// Returns the placement before the drummer moved the strokes, or nothing if nobody did.

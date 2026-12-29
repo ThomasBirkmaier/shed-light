@@ -15,6 +15,8 @@ struct ChosenSong {
     private(set) var recordings: [RecordingPart: URL]
     /// The recordings that the drummer does not want in this song.
     private(set) var refused: Set<URL>
+    /// The recordings that the song had after the last choice, so that the drummer knows their parts.
+    private(set) var confirmed: Set<URL>
 
     /// All files of the song.
     var files: Set<URL> { Set(recordings.values).union([score]) }
@@ -25,11 +27,12 @@ struct ChosenSong {
     ///   - origin: The MIDI file that the song had before the first choice.
     ///   - earlier: The song of the library that gets the files, or nothing if they are a new song.
     ///   - files: The files.
-    ///   - refused: The recordings that the drummer does not want in this song.
-    init(origin: URL, earlier: EarlierVersion?, files: SongFiles, refused: Set<URL>) {
+    ///   - known: The song after the last choice, or nothing without any.
+    init(origin: URL, earlier: EarlierVersion?, files: SongFiles, after known: Self?) {
         self.origin = origin
         self.earlier = earlier
-        self.refused = refused
+        refused = known?.refused ?? []
+        confirmed = known?.confirmed ?? []
         album = files.album
         score = files.midi
         recordings = [:]
@@ -53,6 +56,7 @@ struct ChosenSong {
         }
         recordings[part] = recording
         refused = refused.union(offered).subtracting(files)
+        confirmed = Set(recordings.values)
     }
 
     /// Takes a new version of a file for the one before, also if the drummer does not want it.
@@ -61,6 +65,9 @@ struct ChosenSong {
         recordings = recordings.mapValues { file in file == old ? new : file }
         if refused.remove(old) != nil {
             refused.insert(new)
+        }
+        if confirmed.remove(old) != nil {
+            confirmed.insert(new)
         }
     }
 

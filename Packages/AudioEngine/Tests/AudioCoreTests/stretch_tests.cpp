@@ -7,6 +7,7 @@
 #include <functional>
 #include <limits>
 #include <numbers>
+#include <numeric>
 #include <span>
 #include <utility>
 #include <vector>
@@ -298,6 +299,26 @@ TEST_CASE(
   }
 }
 
+TEST_CASE("[SR-e82f54/AK-rrrq] A stroke far from its note is in time") {
+  constexpr double rate = 0.3;
+  constexpr std::int64_t before = 20 * millisecond;
+  // In frames, 15.5 and 16.5 ms late and 16 ms early.
+  const std::int64_t late = GENERATE(744, 792, -768);
+  std::vector<float> band(static_cast<std::size_t>(frames), 0.0F);
+  for (std::int64_t beat = 1; beat < beats; ++beat) {
+    add_stroke(band, (beat * quarter_frames) + late, stroke_level);
+  }
+  Studio studio;
+  play(studio, band, rate, notes_each(quarter));
+  studio.render(std::llround(static_cast<double>(frames - quarter_frames) / rate));
+  for (std::int64_t beat = 1; beat < beats - 1; ++beat) {
+    const std::int64_t place = frame_of(studio, (beat * quarter_frames) + late, rate);
+    const std::int64_t start =
+        studio::find_louder(studio.sound().left, place - before, 0.2F * stroke_level);
+    CHECK(std::abs(start - place) <= millisecond);
+  }
+}
+
 TEST_CASE("[SR-e82f54/AK-css8] A loud note right before a soft stroke keeps its start") {
   constexpr double rate = 0.5;
   constexpr float soft_level = 0.02F;
@@ -480,6 +501,25 @@ TEST_CASE("[SR-cb4f4b/AK-qsqx] A stroke right after a change of the rate is in t
   CHECK(peak_of(part_of(studio, place - millisecond, place + millisecond)) >= 0.8F * stroke_level);
 }
 
+TEST_CASE("[SR-cb4f4b/AK-qsqx] A stroke right after a start keeps up with a change of the rate") {
+  using Rates = std::pair<double, double>;
+  constexpr std::int64_t begin = 2 * quarter_frames;
+  constexpr std::int64_t fade = 8 * millisecond;
+  const auto [before, after] = GENERATE(Rates{0.75, 0.5}, Rates{0.5, 0.75});
+  const std::int64_t stroke = begin + (GENERATE(6, 8) * millisecond);
+  Song song = song_in_frames();
+  add_named_stroke(song, stroke);
+  Studio studio;
+  play_from(studio, song, begin, before);
+  studio.render(fade);
+  studio.set_rate(after);
+  studio.render(quarter_frames);
+  const std::int64_t place = frame_of(studio, stroke, after);
+  const std::int64_t start = studio::find_louder(studio.sound().left, 0, 0.2F * stroke_level);
+  CHECK(std::abs(start - place) <= millisecond);
+  CHECK(peak_of(part_of(studio, place - millisecond, place + millisecond)) >= 0.8F * stroke_level);
+}
+
 TEST_CASE("[SR-e82f54/AK-q6d8] The second of two close strokes keeps its place") {
   constexpr double rate = 0.5;
   constexpr std::int64_t second = 2 * quarter_frames;
@@ -494,6 +534,97 @@ TEST_CASE("[SR-e82f54/AK-q6d8] The second of two close strokes keeps its place")
   for (const std::int64_t start : {second - gap, second}) {
     CHECK(unlikeness(studio, frame_of(studio, start, rate), recorded) <= 0.06F * stroke_level);
   }
+}
+
+TEST_CASE("[SR-e82f54/AK-cg3p] The first of two close strokes is heard only once") {
+  const double rate = GENERATE(0.4, 0.5);
+  constexpr std::int64_t second = 2 * quarter_frames;
+  const std::int64_t gap = GENERATE(20, 25, 30, 35) * millisecond;
+  Song song = song_in_frames();
+  add_named_stroke(song, second - gap);
+  add_named_stroke(song, second);
+  Studio studio;
+  play_from(studio, song, 0, rate);
+  studio.render(6 * quarter_frames);
+  const std::int64_t first_place = frame_of(studio, second - gap, rate);
+  const std::int64_t second_place = frame_of(studio, second, rate);
+  // The first stroke itself fades within the first half of the time between them.
+  CHECK(peak_of(part_of(studio, std::midpoint(first_place, second_place),
+                        second_place - millisecond)) <= 0.1F * stroke_level);
+}
+
+TEST_CASE("[SR-80884b/AK-ypr0] A stroke right after the start of a pass is in time") {
+  /// A rate and how many milliseconds two strokes lie before and after the start of the round.
+  struct Case {
+    double rate;
+    std::int64_t before;
+    std::int64_t after;
+  };
+  const auto [rate, before, after] = GENERATE(Case{.rate = 0.75, .before = 18, .after = 6},
+                                              Case{.rate = 0.75, .before = 21, .after = 9},
+                                              Case{.rate = 1.2, .before = 32, .after = 14});
+  constexpr std::int64_t begin = 2 * quarter_frames;
+  constexpr std::uint32_t passes = 4;
+  Song song = song_in_frames();
+  add_named_stroke(song, begin - (before * millisecond));
+  add_named_stroke(song, begin + (after * millisecond));
+  Studio studio;
+  studio.set_levels(1.0, 0.0, 0.0);
+  studio.load(song);
+  studio.play(
+      {.ranges = {{.start = begin, .end = begin + quarter_frames}}, .rate = rate, .repeats = true});
+  const double length = static_cast<double>(quarter_frames) / rate;
+  studio.render(std::llround(passes * length));
+  for (std::uint32_t pass = 1; pass < passes; ++pass) {
+    const std::int64_t known = std::llround((pass + 0.5) * length);
+    CHECK(studio.position(known).round_count == pass + 1);
+    const std::int64_t place = frame_of(studio, begin + (after * millisecond), rate, known);
+    CHECK(peak_of(part_of(studio, place - millisecond, place + millisecond)) >=
+          0.8F * stroke_level);
+  }
+}
+
+TEST_CASE("[SR-e82f54/AK-f7b0] Both strokes of a tight flam are in time") {
+  constexpr double rate = 0.5;
+  constexpr std::int64_t second = 2 * quarter_frames;
+  const std::int64_t gap = GENERATE(11, 13, 15) * millisecond;
+  const float grace_level = GENERATE(0.5F, 0.8F) * stroke_level;
+  Song song = song_in_frames();
+  for (const auto& [start, level] :
+       {std::pair{second - gap, grace_level}, std::pair{second, stroke_level}}) {
+    add_stroke(song.band_left, start, level, 10 * millisecond);
+    song.strokes.push_back(start);
+  }
+  song.band_right = song.band_left;
+  Studio studio;
+  play_from(studio, song, 0, rate);
+  studio.render(6 * quarter_frames);
+  const std::int64_t first_place = frame_of(studio, second - gap, rate);
+  const std::int64_t second_place = frame_of(studio, second, rate);
+  CHECK(std::abs(studio::find_louder(studio.sound().left, 0, 0.2F * stroke_level) - first_place) <=
+        millisecond);
+  CHECK(peak_of(part_of(studio, second_place - (5 * millisecond), second_place - millisecond)) <=
+        0.5F * stroke_level);
+  CHECK(peak_of(part_of(studio, second_place - millisecond, second_place + millisecond)) >=
+        0.8F * stroke_level);
+}
+
+TEST_CASE("[SR-e82f54/AK-ztvv] A stroke right after a tight flam is in time") {
+  const double rate = GENERATE(0.75, 0.9);
+  constexpr std::int64_t second = 2 * quarter_frames;
+  constexpr std::int64_t first = second - (13 * millisecond);
+  const std::int64_t third = second + (GENERATE(30, 40) * millisecond);
+  Song song = song_in_frames();
+  add_stroke(song.band_left, first, 0.5F * stroke_level, 10 * millisecond);
+  add_stroke(song.band_right, first, 0.5F * stroke_level, 10 * millisecond);
+  song.strokes.push_back(first);
+  add_named_stroke(song, second);
+  add_named_stroke(song, third);
+  Studio studio;
+  play_from(studio, song, 0, rate);
+  studio.render(6 * quarter_frames);
+  const std::int64_t place = frame_of(studio, third, rate);
+  CHECK(peak_of(part_of(studio, place - millisecond, place + millisecond)) >= 0.8F * stroke_level);
 }
 
 TEST_CASE("[SR-e82f54/AK-kghg] Each stroke is heard from each start") {

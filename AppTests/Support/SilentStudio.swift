@@ -14,7 +14,7 @@ final class SilentStudio {
     /// Makes the sound.
     private let engine: Engine
     /// How long the sound needs to the ear, in seconds.
-    private let delay: TimeInterval
+    var delay: TimeInterval
     /// The errors that the players reported.
     private(set) var errors: [any Error] = []
     /// How much louder the recordings play, in decibels.
@@ -23,8 +23,12 @@ final class SilentStudio {
     private(set) var time: TimeInterval = 100
     /// Plays the song that is open, or nothing before the first one.
     private var player: EnginePlayer?
+    /// Tells whether a device has asked for sound.
+    private var isTaken: Bool = false
     /// The largest sample so far.
     private(set) var peak: Float = 0
+    /// The end of the last samples that were not silent.
+    private(set) var lastSound: TimeInterval = 0
 
     /// The song that the player gave the engine in the place of the open one, or nothing if it did not.
     var replacement: PracticeCore.Song? { player?.replacement }
@@ -48,8 +52,13 @@ final class SilentStudio {
             wakeOutput: {
                 // The test asks for the sound itself.
             },
-            delay: { [delay] in delay },
+            delay: { [weak self] in self?.delay ?? 0 },
             changeGain: { [weak self] gain in self?.gain = gain },
+            settle: { [weak self] length in
+                if self?.isTaken == false {
+                    self?.render(length)
+                }
+            },
             report: { [weak self] error in self?.errors.append(error) }
         )
         player = next
@@ -60,14 +69,16 @@ final class SilentStudio {
 
     /// Creates a steady click in place of the open song.
     ///
-    /// - Parameter songBeatDuration: Tells how long the first beat of the open song lasts, in seconds.
+    /// - Parameter song: Tells which song is open.
     /// - Returns: The click.
-    func makeMetronome(songBeatDuration: @escaping () -> TimeInterval) -> EngineMetronome {
+    func makeMetronome(of song: @escaping () -> PracticeCore.Song) -> EngineMetronome {
         EngineMetronome(
             engine: engine,
             ticksPerBeat: PracticeCore.Position.ticksPerQuarter,
-            songBeatDuration: songBeatDuration,
-            latency: { [delay] in delay },
+            songDuration: { beatCount in
+                song().tempoMap.seconds(at: Position(ticks: beatCount * Position.ticksPerQuarter))
+            },
+            latency: { [weak self] in self?.delay ?? 0 },
             prepare: { _ in
                 // The click may sound like that of the song.
             }
@@ -97,9 +108,26 @@ final class SilentStudio {
         }
     }
 
+    /// Lets time pass in which the device asks for no sound, while the screen follows the song.
+    ///
+    /// - Parameters:
+    ///   - duration: The time in seconds.
+    ///   - model: What the screens show.
+    func pause(for duration: TimeInterval, following model: PracticeModel) {
+        time += duration
+        _ = model.follow(at: time)
+    }
+
     /// Makes the next samples.
     func advance() {
-        var left: [Float] = .init(repeating: 0, count: Self.blockLength)
+        isTaken = true
+        render(Self.blockLength)
+        time += Double(Self.blockLength) / Recording.sampleRate
+    }
+
+    /// Lets the engine make a number of samples at the present time.
+    private func render(_ length: Int) {
+        var left: [Float] = .init(repeating: 0, count: length)
         var right: [Float] = left
         left.withUnsafeMutableBufferPointer { left in
             right.withUnsafeMutableBufferPointer { right in
@@ -111,12 +139,15 @@ final class SilentStudio {
                 unsafe engine.renderer.render(
                     left: first,
                     right: second,
-                    frameCount: UInt32(Self.blockLength),
+                    frameCount: UInt32(length),
                     hostTime: AVAudioTime.hostTime(forSeconds: time)
                 )
             }
         }
-        peak = max(peak, left.max() ?? 0, right.max() ?? 0)
-        time += Double(Self.blockLength) / Recording.sampleRate
+        let loudest: Float = max(left.max() ?? 0, right.max() ?? 0)
+        peak = max(peak, loudest)
+        if loudest > 0 {
+            lastSound = time + Double(length) / Recording.sampleRate
+        }
     }
 }

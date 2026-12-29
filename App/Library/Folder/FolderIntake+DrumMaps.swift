@@ -58,7 +58,7 @@ extension FolderIntake {
     ///
     /// - Throws: `FolderError.changed` if the drum map is not on the iPhone yet, or the error of the system.
     func drumMap(around folders: [String], of look: FolderLook) async throws -> DrumMap? {
-        guard let map: FolderFile = look.drumMap(around: folders) else {
+        guard let map: FolderFile = look.drumMap(around: folders, for: memory) else {
             return nil
         }
         guard map.isHere else {

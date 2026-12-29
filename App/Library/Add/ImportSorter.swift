@@ -58,12 +58,14 @@ struct ImportSorter {
         if let score: URL, !pile.files.isEmpty {
             let members: [ImportFile] = hearing.members(of: score, among: recordings, own: recordings)
             let pair: RecordingPair = .init(members)
+            let places: (band: URL?, drums: URL?) =
+                known?.recordings(after: pair) ?? (pair.band?.url, pair.drums?.url)
             let files: SongFiles = .init(
                 name: song.title,
                 album: nil,
                 midi: score,
-                audio: pair.band?.url ?? known?.recordings[.band],
-                drums: pair.drums?.url ?? known?.recordings[.drums]
+                audio: places.band,
+                drums: places.drums
             )
             drafts = [ImportDraft(files: files, earlier: song, origin: known?.origin ?? score)]
         }

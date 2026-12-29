@@ -14,6 +14,8 @@ acceptance-criteria:
     text: Given an imported song in an album, when files with its name come at the top of the folder and their recording does not name this album, then the library gets a second song.
   - key: cz9g
     text: Given an imported song in an album, when files with its name come at the top of the folder and their recording names this album, then the song gets these files and keeps its loops.
+  - key: fjr5
+    text: Given a new song in the folder that waits for the end of a playing song, when the drummer imports the same files by hand before it comes in, then the library has this song once, with the files of the folder.
 verification-method: test
 derives-from:
   - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }

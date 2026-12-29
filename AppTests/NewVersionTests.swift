@@ -87,6 +87,20 @@ struct NewVersionTests {
         #expect(tray.leftovers.isEmpty)
     }
 
+    @Test("[SR-6c4176/AK-vg2w] keeps the recording of a song if the new one holds no sound")
+    func refusesEmptyRecording() async throws {
+        let tray: ImportTray = folder.tray(for: shelf)
+        // One byte is only half a sample.
+        await tray.add([try folder.write(WAVFile.bytes(of: []) + [0], to: "New/Song.wav")])
+
+        guard case .failed(let reason) = try #require(tray.drafts.first).state else {
+            Issue.record("The app took a recording without sound.")
+            return
+        }
+        #expect(!reason.isEmpty)
+        #expect(tray.ready.isEmpty)
+    }
+
     @Test("[SR-887067/AK-qjr4] finds the song of an audio file that comes alone")
     func findsSongOfRecording() async throws {
         let delay: Double = 0.05
@@ -220,8 +234,8 @@ struct NewVersionTests {
             drums: nil
         )
 
-        try store.take(new, for: song)
-        try store.take(new, for: song)
+        try store.take(new, with: record, for: song)
+        try store.take(new, with: record, for: song)
 
         let kept: SongFiles = try store.files(of: song)
         #expect(try Data(contentsOf: kept.midi) == Data(contentsOf: new.midi))

@@ -146,6 +146,22 @@ struct ZoomTests {
         #expect(!table.session.isPlaying)
     }
 
+    @Test("[SR-d42de5/AK-yn7r] keeps the size when a third finger comes and one of the first two leaves")
+    func changesFingers() {
+        let notes: NotesSurface = table.notes
+        for (finger, x): (Int, Double) in [(1, 200), (2, 260), (3, 400)] {
+            notes.begin(finger, at: CGPoint(x: x, y: 200), time: 0)
+        }
+        let scale: Double = table.camera.scale
+
+        notes.end(2, time: 0)
+        notes.move(3, to: CGPoint(x: 400, y: 200), time: 0)
+        #expect(abs(table.camera.scale / scale - 1) < 0.001)
+
+        notes.move(3, to: CGPoint(x: 500, y: 200), time: 0)
+        #expect(abs(table.camera.scale / scale - 1.5) < 0.001)
+    }
+
     @Test("[SR-d42de5/AK-pw4c] returns to its start if the finger does", arguments: [1, 9, 42])
     func returnsToStart(bar: Int) {
         table.send(.goTo(table.song.practiceBars[bar].range.lowerBound))

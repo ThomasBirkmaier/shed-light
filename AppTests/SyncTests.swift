@@ -1,3 +1,4 @@
+import AudioEngine
 import Foundation
 import Testing
 
@@ -108,6 +109,18 @@ struct SyncTests {
 
         #expect(measurement.model.delay == delay)
         #expect(measurement.model.tapCount == 0)
+    }
+
+    @Test(
+        "[SR-00f6b0/AK-jzgs] clicks also for a drummer who hears no click in the song",
+        arguments: [SoundLevel(value: 0), SoundLevel(value: 0.4, isMuted: true)]
+    )
+    func clicksAlways(click: SoundLevel) {
+        let levels: Levels = SoundSettings(click: click).measurementLevels
+
+        #expect(levels.click > 0)
+        #expect(levels.band == 0)
+        #expect(levels.drums == 0)
     }
 
     @Test("[SR-b25995/AK-dd2h] adds nothing for a device that was never measured")

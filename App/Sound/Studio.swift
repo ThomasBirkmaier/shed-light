@@ -11,10 +11,8 @@ final class Studio {
         .airPlay, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE
     ]
 
-    /// The number of samples in which the engine takes a song, because it fades out the one before.
-    private static let songLength: Int = 1_024
-    /// The number of samples in which the engine takes a setting, too few to miss them at the start of a round.
-    private static let settingLength: Int = 64
+    /// The time after which a running device has long taken a new song and faded out the one before.
+    private static let changeDuration: Duration = .seconds(1)
 
     /// The device that the system plays on.
     static var currentDevice: OutputDevice? {
@@ -81,7 +79,7 @@ final class Studio {
         device = Self.currentDevice
         let click: ClickGrid = loadedSong.clickGrid(announcing: PracticeSettings.standard.announcement)
         try engine.load(EngineTranslation.song(loadedSong, click: click), recordings: .silence)
-        output.settle(length: Self.songLength)
+        output.settle(length: EnginePlayer.songLength)
         apply(settings)
     }
 
@@ -113,19 +111,36 @@ final class Studio {
         let song: AudioEngine.Song = EngineTranslation.song(session.song, click: click)
         try await Self.load(song, recordings: recordings, into: engine)
         loadedSong = session.song
+        // The commands below release what the engine gives back here.
+        output.settle(length: EnginePlayer.songLength)
         setGain(session.gainDecibels)
         let next: EnginePlayer = .init(
             engine: engine,
             wakeOutput: { [weak self] in self?.expectSong() },
             delay: { [weak self] in self?.delay ?? 0 },
             changeGain: { [weak self] gain in self?.setGain(gain) },
+            settle: { [weak self] length in self?.output.settle(length: length) },
             report: { [weak self] error in self?.report(error) }
         )
         next.setClick(click)
         next.setOffbeats(settings.between)
         player = next
-        output.settle(length: Self.songLength)
+        output.settle(length: EnginePlayer.songLength)
+        releaseFormerSong()
         return next
+    }
+
+    /// Lets the engine release the recordings of the song before as soon as a running device no longer plays them.
+    ///
+    /// The engine does so with the next command, which can be far away if the drummer only looks at the new song.
+    private func releaseFormerSong() {
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.changeDuration)
+            // The same sound again changes nothing that the drummer hears.
+            if let self {
+                try? engine.setClickSound(settings.firstBeat.sound, for: .first)
+            }
+        }
     }
 
     /// Changes how much louder the recordings of the open song play, in decibels.
@@ -136,7 +151,7 @@ final class Studio {
         } catch {
             report(error)
         }
-        output.settle(length: Self.settingLength)
+        output.settle(length: EnginePlayer.settingLength)
     }
 
     /// Changes how loud everything is and what the click sounds like.
@@ -150,7 +165,7 @@ final class Studio {
         } catch {
             report(error)
         }
-        output.settle(length: Self.settingLength)
+        output.settle(length: EnginePlayer.settingLength)
     }
 
     /// Lets the drummer hear a click once.
@@ -165,11 +180,13 @@ final class Studio {
 
     /// Returns a steady click that takes the place of an open song.
     func makeMetronome() -> EngineMetronome {
-        let beat: PracticeCore.Position = .init(ticks: PracticeCore.Position.ticksPerQuarter)
+        let beat: Int = PracticeCore.Position.ticksPerQuarter
         return EngineMetronome(
             engine: engine,
-            ticksPerBeat: beat.ticks,
-            songBeatDuration: { [weak self] in self?.heldSong.tempoMap.seconds(at: beat) ?? 0 },
+            ticksPerBeat: beat,
+            songDuration: { [weak self] beatCount in
+                self?.heldSong.tempoMap.seconds(at: PracticeCore.Position(ticks: beatCount * beat)) ?? 0
+            },
             latency: { [weak self] in self?.output.latency ?? 0 },
             prepare: { [weak self] isStarting in try self?.prepareMetronome(isStarting: isStarting) }
         )
@@ -185,7 +202,7 @@ final class Studio {
         let common: TimeSignature = .standard
         let quarters: Meter = .init(tick: 0, numerator: common.beats, denominator: common.noteValue)
         wake()
-        try engine.setLevels(Levels(band: 0, drums: 0, click: settings.click.value))
+        try engine.setLevels(settings.measurementLevels)
         try engine.setClickTrack(ClickTrack(meters: [quarters]))
     }
 
@@ -201,12 +218,14 @@ final class Studio {
         guard !output.isRunning else {
             return
         }
+        // Only the last attempt can be given up later, so no other one may be left.
+        waking?.cancel()
         let starting: SoundOutput = output
         waking = Task { [weak self] in
             do {
                 try await starting.start()
             } catch is CancellationError {
-                // The app went to the background and needs no sound any more.
+                // The app needs no sound any more, or a newer attempt gets it.
             } catch {
                 self?.report(error)
             }

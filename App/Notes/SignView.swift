@@ -13,6 +13,8 @@ final class SignView: UIView {
         static let startOpacity: Double = 0.075
         /// The size of the number and how much of the color of the text it has, from 0 to 1.
         static let numberSize: CGFloat = 3.2
+        /// The width for the number as a multiple of its size: a count-in can have beats with two digits.
+        static let numberWidth: CGFloat = 2
         static let numberOpacity: Double = 0.16
     }
 
@@ -88,7 +90,7 @@ final class SignView: UIView {
         start.position = place.center
         let numberSize: CGFloat = Metrics.numberSize * size
         number.font = .monospacedDigitSystemFont(ofSize: numberSize, weight: .semibold)
-        number.bounds.size = CGSize(width: numberSize, height: numberSize)
+        number.bounds.size = CGSize(width: numberSize * Metrics.numberWidth, height: numberSize)
         number.center = place.center
     }
 }

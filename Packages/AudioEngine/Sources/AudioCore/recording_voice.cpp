@@ -117,10 +117,17 @@ auto RecordingVoice::until_attack(double position, double rate) const SHEDLIGHT_
 }
 
 auto RecordingVoice::stays_in_time(double position, double rate) const SHEDLIGHT_REALTIME -> bool {
+  const auto moves = [&](const RecordingLayer::Anchor& anchor) -> bool {
+    return std::abs(anchor.frame - frame_ - ((anchor.position - position) / rate)) >
+           most_shift_seconds * sample_rate_;
+  };
+  // Right after a start, the attack of the layer that sounds can still lie ahead.
+  const RecordingLayer::Anchor& present = layers_[current_].anchor();
+  if (present.frame > frame_ && moves(present)) {
+    return false;
+  }
   for (std::size_t index = 0; index < change_count_; ++index) {
-    const RecordingLayer::Anchor& anchor = layers_[changes_[index].layer].anchor();
-    if (std::abs(anchor.frame - frame_ - ((anchor.position - position) / rate)) >
-        most_shift_seconds * sample_rate_) {
+    if (moves(layers_[changes_[index].layer].anchor())) {
       return false;
     }
   }

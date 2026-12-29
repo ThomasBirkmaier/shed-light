@@ -33,7 +33,9 @@ final class ImportTray {
     /// The recordings that the app should still compare with each other.
     @ObservationIgnored private var questions: [SoundQuestion] = []
     /// Listens to the recordings.
-    @ObservationIgnored private let ear: RecordingEar = .init()
+    @ObservationIgnored private var ear: RecordingEar = .init()
+    /// How often the files of each song in the library had changed when the ear was new.
+    @ObservationIgnored private var heardChanges: [LibrarySong.ID: Int]
     /// The drums that the drummer gave to keys here, or nothing for a key without a drum.
     private var assignments: [UInt8: DrumInstrument?] = [:]
     /// The work on the files.
@@ -58,6 +60,8 @@ final class ImportTray {
     var unknownKeys: [UInt8: Int] {
         drafts.reduce(into: [:]) { keys, draft in keys.merge(draft.unknownKeys, uniquingKeysWith: +) }
     }
+    /// Tells whether the library got other files for a song that is ready, so that the app has to read it again.
+    var isOutdated: Bool { ready.contains(where: shelf.isOutdated) }
     /// Tells whether the app still works on files, so that something can change.
     var isBusy: Bool { jobs.isBusy }
 
@@ -89,6 +93,7 @@ final class ImportTray {
         drumMapChanged: @escaping () async -> Void
     ) {
         self.shelf = shelf
+        heardChanges = shelf.fileChanges
         replacedSong = song.flatMap(shelf.earlierVersion)
         self.folder = folder
         self.drumMapChanged = drumMapChanged
@@ -186,6 +191,16 @@ final class ImportTray {
         }
     }
 
+    /// Reads the songs again after the library got other files for some of them.
+    func update() async {
+        await jobs.run { [self] in
+            for draft: ImportDraft in ready where shelf.isOutdated(draft) {
+                shelf.renew(draft)
+            }
+            await read()
+        }
+    }
+
     /// Lets the files of a song take the place of those in the library, or makes a song of their own of them.
     func setReplacesEarlier(_ replacesEarlier: Bool, for draft: ImportDraft) async {
         draft.replacesEarlier = replacesEarlier
@@ -209,7 +224,7 @@ final class ImportTray {
             origin: draft.origin,
             earlier: draft.earlier,
             files: draft.files,
-            refused: known?.refused ?? []
+            after: known
         )
     }
 
@@ -274,6 +289,11 @@ final class ImportTray {
 
     /// Reads all songs one after the other, because each recording needs much memory.
     private func read() async {
+        if heardChanges != shelf.fileChanges {
+            // A recording in the library can sound different now, although it is at the same place.
+            heardChanges = shelf.fileChanges
+            ear = RecordingEar()
+        }
         // An answer can show which files belong together, so that there are other questions.
         while let question: SoundQuestion = questions.first {
             let song: ImportDraft? = drafts.first { draft in draft.files.midi == question.score }

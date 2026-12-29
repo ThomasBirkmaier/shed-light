@@ -14,6 +14,11 @@ struct MatchTests {
     /// The place of the notes in the recording.
     private var placement: SongPlacement { table.session.song.placement }
 
+    /// The length of the empty bars before the notes in seconds.
+    private var emptySeconds: Double {
+        table.session.song.tempoMap.seconds(at: Position(ticks: placement.leadIn))
+    }
+
     /// Goes to the start of a bar, counted from 1.
     private func goTo(bar number: Int) {
         table.rehearsal.model.send(.goTo(table.session.song.practiceBars[number - 1].range.lowerBound))
@@ -70,6 +75,27 @@ struct MatchTests {
         #expect(abs(table.rehearsal.player.offset) < 1e-4)
         #expect(table.rehearsal.player.startCount == 1)
         // Nobody has checked the place.
+        #expect(placement.source == .unmeasured)
+    }
+
+    @Test(
+        "[SR-c557c6/AK-w3gz] is as unsure of the place as before when the finger ends where it began",
+        arguments: [0, 0.2], [true, false]
+    )
+    func keepsDoubt(wait: Double, isCancelled: Bool) {
+        goTo(bar: 9)
+        table.match.handle(.tap(time: 0))
+        table.run(for: 1)
+        table.match.handle(.preview(.moveStrokes(.milliseconds(-200)), finger: .zero))
+        table.run(for: 0.2)
+        #expect(placement.source == .byHand)
+
+        table.match.handle(.preview(.moveStrokes(.milliseconds(0)), finger: .zero))
+        table.run(for: wait)
+        table.match.handle(isCancelled ? .cancel : .perform(.moveStrokes(.milliseconds(0))))
+        table.run(for: 0.1)
+
+        #expect(abs(table.rehearsal.player.offset) < 1e-4)
         #expect(placement.source == .unmeasured)
     }
 
@@ -161,6 +187,47 @@ struct MatchTests {
         #expect(table.session.stage == .song)
         #expect(table.session.isPlaying)
         #expect(abs(table.rehearsal.model.place.sixteenths - place.sixteenths) < 4)
+    }
+
+    @Test("[SR-c557c6/AK-qdkk] gives the song other empty bars after a long way of the finger")
+    func shiftsFar() {
+        table.surface.camera.scale = MatchCamera.scales.lowerBound
+        let byBars: MatchTable = .init()
+        byBars.match.shift(by: .bars(4))
+        let bars: SongPlacement = byBars.session.song.placement
+        let seconds: Double = byBars.session.song.tempoMap.seconds(at: Position(ticks: bars.leadIn))
+        goTo(bar: 9)
+        let second: Double = table.second
+
+        let way: Double = seconds * table.surface.camera.scale
+        table.drag(from: MatchTable.onNotes, by: CGSize(width: way, height: 0))
+        #expect(placement.leadIn == bars.leadIn)
+        #expect(abs(placement.audioOffset) < 0.001)
+        #expect(abs(table.second - second) < 0.001)
+        #expect(table.match.words?.offer == .undo)
+
+        table.drag(from: MatchTable.onNotes, by: CGSize(width: -way, height: 0))
+        #expect(placement.leadIn == 0)
+        #expect(abs(placement.audioOffset) < 0.001)
+    }
+
+    @Test("[SR-c557c6/AK-qdkk] lets a song that plays go on at the same beat after a long way of the finger")
+    func shiftsFarWhilePlaying() {
+        goTo(bar: 9)
+        table.match.handle(.tap(time: 0))
+        table.run(for: 1)
+        table.surface.camera.scale = MatchCamera.scales.lowerBound
+
+        table.press(at: MatchTable.onNotes, by: CGSize(width: 64, height: 0))
+        #expect(placement.leadIn == 0)
+        #expect(table.rehearsal.player.startCount == 1)
+        let beat: Double = table.surface.camera.scene.place - emptySeconds
+        table.lift()
+
+        #expect(placement.leadIn > 0)
+        #expect(table.session.isPlaying)
+        #expect(table.rehearsal.player.offset == placement.audioOffset)
+        #expect(abs(table.surface.camera.scene.place - emptySeconds - beat) < 0.05)
     }
 
     @Test("[SR-c557c6/AK-t7qs] goes on at the same beat after a shift by a bar")

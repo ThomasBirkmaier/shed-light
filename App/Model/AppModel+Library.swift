@@ -98,6 +98,14 @@ extension AppModel {
         guard let shelf: SongShelf, let tray: ImportTray else {
             return
         }
+        while tray.isOutdated {
+            // The folder in iCloud Drive has brought new files of a song that waits here.
+            await tray.update()
+        }
+        guard self.tray === tray, !tray.ready.isEmpty else {
+            // The drummer went back in the meantime, or the tray says why the app cannot use the files.
+            return
+        }
         var retired: PracticeModel?
         do {
             var new: [LibrarySong.ID] = []

@@ -99,6 +99,26 @@ struct StrokeShiftTests {
         #expect(earlier.after(.toggleLoop(.zero)).stage == .song)
     }
 
+    @Test(
+        "[SR-ce4c4b/AK-mpf6] keeps a section that loses only its empty bars",
+        arguments: [[], [.releaseLoop]] as [[PracticeAction]]
+    )
+    func firstSection(actions: [PracticeAction]) {
+        var sketch = Self.sketch
+        sketch.markers[0] = nil
+        let song = sketch.song
+        let session = actions.reduce(PracticeSession.new(song).after(.selectSection(0))) { session, action in
+            session.after(action)
+        }
+        let later = session.after(.moveStrokes(.bars(1)))
+        var record = later.record
+        record.move(with: song)
+
+        #expect(session.after(.toggleLoop(.zero)).loopBars != session.loopBars)
+        #expect(later.after(.moveStrokes(.bars(-1))).record.loops == session.record.loops)
+        #expect(record.loops == session.record.loops)
+    }
+
     @Test("[SR-ce4c4b/AK-srd5] goes on at the same second of the recording in the empty bars")
     func introGoesOn() {
         let place = Self.sketch.start(ofBar: 2).advanced(by: 100)

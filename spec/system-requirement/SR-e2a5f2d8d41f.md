@@ -26,6 +26,8 @@ acceptance-criteria:
     text: Given a fill whose last hit leads to a hit in the next bar, when both bars are in view, then the way of the hands goes over the bar line.
   - key: c5rj
     text: Given bars that become narrower, when the numbers of their beats have no room any more, then the numbers go.
+  - key: pbq8
+    text: Given an even chain of 36 kicks in triplets of eighth notes, when it is drawn in the style with blocks in any size of the notes, then all of its kicks have the same color.
 verification-method: test
 derives-from:
   - { id: 037ab4b0-f1e0-4dc9-8c20-0a4c04d0b30f, version: n2:9d845e9ec90efab5, title: See at a glance what to play }

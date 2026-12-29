@@ -220,6 +220,17 @@ struct ImportTests {
         #expect(shelf.library.songs(inAlbumNamed: "My Album").map(\.title) == ["Song 1", "Song 2"])
     }
 
+    @Test(
+        "[SR-046978/AK-hs67] reads the track that an M4A file stores",
+        arguments: [
+            ([0, 0, 0, 2, 0, 12, 0, 0], 2), ([0, 0, 1, 2, 0, 0, 0, 0], 258), ([0, 0, 0, 0, 0, 12, 0, 0], nil)
+        ]
+    )
+    func readsStoredTrack(bytes: [UInt8], track: Int?) {
+        #expect(SongTags.track(in: Data(bytes)) == track)
+        #expect(SongTags.track(in: Data(bytes.dropFirst(4))) == nil)
+    }
+
     @Test("[SR-046978/AK-t1qy] keeps the title that the drummer entered and the album of a folder")
     func keepsOwnTitle() async throws {
         let sound: [UInt8] = MP3File.bytes(title: "Song", album: "Tags", track: "1")
@@ -235,6 +246,21 @@ struct ImportTests {
 
         #expect(tray.drafts.map(\.title).contains("Mine"))
         #expect(draft.album == "Folder")
+    }
+
+    @Test(
+        "[SR-046978/AK-x76r] keeps the title that the drummer entered when all files come again",
+        arguments: [["Song.mid"], ["Song.mid", "Song.wav"]]
+    )
+    func keepsTitleOfNewFiles(names: [String]) async throws {
+        _ = try folder.writeSong("Song", lateBy: 0)
+        let files: [URL] = names.map { name in folder.url.appending(path: name) }
+        await tray.add(files + [try folder.write(MIDIFile.bytes(bars: 2, keys: []), to: "Song 2.mid")])
+        try #require(tray.drafts.first).title = "Mine"
+
+        await tray.add(files)
+
+        #expect(tray.drafts.map(\.title) == ["Mine", "Song 2"])
     }
 
     @Test("[SR-046978/AK-mn0c] puts a song from the folder at the place of its track")

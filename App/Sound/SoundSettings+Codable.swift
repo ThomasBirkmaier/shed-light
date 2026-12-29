@@ -1,3 +1,5 @@
+import PracticeCore
+
 extension SoundSettings: Codable {
     /// The names under which the settings are stored.
     private enum CodingKeys: String, CodingKey {
@@ -13,13 +15,12 @@ extension SoundSettings: Codable {
     /// Reads stored settings; one that an older version of the app did not know keeps its standard value.
     init(from decoder: any Decoder) throws {
         self.init()
-        let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
-        band.value = try container.decodeIfPresent(Double.self, forKey: .band) ?? band.value
-        drums.value = try container.decodeIfPresent(Double.self, forKey: .drums) ?? drums.value
-        click.value = try container.decodeIfPresent(Double.self, forKey: .click) ?? click.value
-        firstBeat = try container.decodeIfPresent(ClickVoice.self, forKey: .firstBeat) ?? firstBeat
-        otherBeats = try container.decodeIfPresent(ClickVoice.self, forKey: .otherBeats) ?? otherBeats
-        offbeats = try container.decodeIfPresent(OffbeatClick.self, forKey: .offbeats) ?? offbeats
+        band.value = try decoder.setting(CodingKeys.band, or: band.value)
+        drums.value = try decoder.setting(CodingKeys.drums, or: drums.value)
+        click.value = try decoder.setting(CodingKeys.click, or: click.value)
+        firstBeat = try decoder.setting(CodingKeys.firstBeat, or: firstBeat)
+        otherBeats = try decoder.setting(CodingKeys.otherBeats, or: otherBeats)
+        offbeats = try decoder.setting(CodingKeys.offbeats, or: offbeats)
     }
 
     /// Stores the settings; what is muted sounds again the next time.

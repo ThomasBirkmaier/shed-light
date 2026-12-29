@@ -18,12 +18,15 @@ final class ImportDraft: Identifiable {
     /// The MIDI file that the song had before the drummer chose any file for it.
     let origin: URL
     /// The song of the library that these files can be a new version of, or nothing if there is none.
-    let earlier: EarlierVersion?
+    private(set) var earlier: EarlierVersion?
     /// The title that the song gets.
     var title: String
     /// Tells whether the files take the place of those in the library, or become a song of their own.
     var replacesEarlier: Bool {
         didSet {
+            if title == automaticTitle(replacing: oldValue) {
+                title = automaticTitle(replacing: replacesEarlier)
+            }
             // The song can have another drum map now, which knows other keys.
             unknownKeys = [:]
         }
@@ -44,7 +47,10 @@ final class ImportDraft: Identifiable {
     var hasDrumsTwice: Bool { comparison.map { shared in shared != .different } ?? false }
 
     /// Tells whether the title is neither that of the files nor that of the song in the library.
-    private var hasEnteredTitle: Bool { title != earlier?.title ?? tags?.title ?? files.name }
+    private var hasEnteredTitle: Bool { title != automaticTitle(replacing: replacesEarlier) }
+
+    /// The MIDI file with the folder that it came in.
+    private var score: ImportFile { ImportFile(url: files.midi, kind: .midi, album: files.album) }
 
     /// The song whose place the files take, or nothing if they become a song of their own.
     var replaced: EarlierVersion? { replacesEarlier ? earlier : nil }
@@ -109,14 +115,18 @@ final class ImportDraft: Identifiable {
         drafts.first(where: isVersionOfSameSong)
             ?? drafts.first { draft in draft.origin == origin }
             ?? drafts.first { draft in !Set(draft.files.recordings).isDisjoint(with: files.recordings) }
+            // All files of the song can have come again. In the library, all MIDI files have the same name.
+            ?? drafts.first { draft in !keepsScore && draft.score.isEarlierVersion(of: score) }
     }
 
     /// Takes what the drummer has entered for a draft of the same song with other files.
     func takeEntries(of old: ImportDraft) {
         if isVersionOfSameSong(as: old) {
-            title = old.title
             // Without a MIDI file of its own, it cannot become another song.
             replacesEarlier = old.replacesEarlier || keepsScore
+            if old.hasEnteredTitle {
+                title = old.title
+            }
             ownDrumMap = old.ownDrumMap
         } else if earlier == nil, old.hasEnteredTitle {
             title = old.title
@@ -124,6 +134,26 @@ final class ImportDraft: Identifiable {
         if files.midi == old.files.midi {
             unknownKeys = old.unknownKeys
         }
+    }
+
+    /// Returns the title that the song has if the drummer enters none.
+    ///
+    /// A song of its own does not get the title of the one in the library.
+    private func automaticTitle(replacing replacesEarlier: Bool) -> String {
+        if replacesEarlier, let earlier: EarlierVersion {
+            return earlier.title
+        }
+        let name: String? = tags?.title
+        return name == earlier?.title ? files.name : name ?? files.name
+    }
+
+    /// Takes note that the song in the library has got other files, so the app has to read all of them again.
+    ///
+    /// Everything else that the draft knows about the song stays, because it tells what the drummer changed here.
+    func follow(_ current: EarlierVersion) {
+        earlier?.files = current.files
+        earlier?.fileChanges = current.fileChanges
+        state = .reading
     }
 
     /// Returns the drum of each key in the song.
@@ -188,9 +218,10 @@ final class ImportDraft: Identifiable {
             return
         }
         let read: SongTags = await .read(from: file)
+        let hadEnteredTitle: Bool = hasEnteredTitle
         tags = read
-        if earlier == nil, title == files.name, let name: String = read.title {
-            title = name
+        if !hadEnteredTitle {
+            title = automaticTitle(replacing: replacesEarlier)
         }
     }
 }

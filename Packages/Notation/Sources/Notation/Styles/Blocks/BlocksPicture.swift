@@ -42,10 +42,11 @@ struct BlocksPicture: LanePicture {
     }
 
     func soundingHits(at position: Double) -> [Mark] {
-        hands.figures.flatMap { soundingMarks(of: $0, at: position) }
-            + hands.cymbals.filter { $0.sounds(for: 1, at: position) }.map { cymbal in
-                hands.soundingCymbal(cymbal, growth: Metrics.cymbalGrowth)
-            }
+        let cymbals = hands.cymbals.filter { cymbal in
+            cymbal.sounds(for: min(1, cymbal.moment.wayOn), at: position)
+        }
+        return hands.figures.flatMap { soundingMarks(of: $0, at: position) }
+            + cymbals.map { hands.soundingCymbal($0, growth: Metrics.cymbalGrowth) }
     }
 
     /// The marks of a figure that sound at a time, white and a little larger.

@@ -6,6 +6,9 @@ public struct MIDIImporter: Sendable {
     /// The keys that a part must use at least once to count as drums away from the channel for drums.
     private static let coreLanes: Set<DrumLane> = [.crashLeft, .crashRight, .hiHat, .kick, .ride, .snare]
 
+    /// The cymbals, which can have a part of their own beside a whole drum kit.
+    private static let cymbals: Set<DrumLane> = [.china, .crashLeft, .crashRight, .hiHat, .ride, .splash]
+
     /// The share of strokes with an instrument that a part must exceed to count as drums away from that channel.
     private static let minimumKnownShare: Double = 0.9
 
@@ -17,10 +20,16 @@ public struct MIDIImporter: Sendable {
         self.drumMap = drumMap
     }
 
+    /// Tells whether a drummer could play an ordinary beat on these drums.
+    private static func isWholeKit(_ drums: Set<DrumLane>) -> Bool {
+        drums.isSuperset(of: [.kick, .snare]) && !drums.isDisjoint(with: [.hiHat, .ride])
+    }
+
     /// Reads the bytes of a MIDI file.
     ///
-    /// The strokes come from every part on the channel for drums. Without one, they come from the parts that look
-    /// like drums, and without those from the part with the most notes.
+    /// The strokes come from every part on the channel for drums. Without one, they come from the parts that look like
+    /// drums, and without those from the part with the most notes. A bass or a guitar can use the keys of the drums,
+    /// so only cymbals join a part that holds a whole drum kit already.
     public func score(from bytes: [UInt8]) throws(MIDIImportError) -> Score {
         let events: MIDIEvents = try MIDIFile(bytes).events
         let parts: [MIDIPart: [MIDIStroke]] = .init(grouping: events.strokes, by: \.part)
@@ -59,9 +68,25 @@ public struct MIDIImporter: Sendable {
         guard onDrumChannel.isEmpty else {
             return onDrumChannel
         }
-        let alike: Set<MIDIPart> = .init(parts.filter { part in looksLikeDrums(part.value) }.keys)
+        let known: [MIDIPart: Set<DrumLane>] = parts.mapValues(drums)
+            .filter { part in !part.value.isEmpty }
+        let alike: [MIDIPart: Set<DrumLane>] = known.filter { part in
+            !Self.coreLanes.isDisjoint(with: part.value)
+        }
+        let kits: [MIDIPart: Set<DrumLane>] = alike.filter { part in Self.isWholeKit(part.value) }
+        guard kits.isEmpty else {
+            let onlyCymbals: [MIDIPart: Set<DrumLane>] = known.filter { part in
+                part.value.isSubset(of: Self.cymbals)
+            }
+            return Set(kits.keys).union(onlyCymbals.keys)
+        }
         guard alike.isEmpty else {
-            return alike
+            let joined: Set<DrumLane> = Set(alike.values.joined())
+            // If the drums of a kit have a part each, so can the toms and the china.
+            let others: [MIDIPart: Set<DrumLane>] = known.filter { part in
+                Self.isWholeKit(joined) && joined.isDisjoint(with: part.value)
+            }
+            return Set(alike.keys).union(others.keys)
         }
         let largest: MIDIPart? = parts.keys
             .sorted { first, second in (first.track, first.channel) < (second.track, second.channel) }
@@ -69,10 +94,9 @@ public struct MIDIImporter: Sendable {
         return Set([largest].compactMap(\.self))
     }
 
-    /// Tells whether nearly all strokes have an instrument and some belong to the core of a drum kit.
-    private func looksLikeDrums(_ strokes: [MIDIStroke]) -> Bool {
+    /// Returns the drums of a part, or none if too many of its strokes have no instrument.
+    private func drums(of strokes: [MIDIStroke]) -> Set<DrumLane> {
         let lanes: [DrumLane] = strokes.compactMap { stroke in drumMap.instruments[stroke.key]?.lane }
-        return Double(lanes.count) > Double(strokes.count) * Self.minimumKnownShare
-            && !Self.coreLanes.isDisjoint(with: lanes)
+        return Double(lanes.count) > Double(strokes.count) * Self.minimumKnownShare ? Set(lanes) : []
     }
 }

@@ -130,7 +130,7 @@ struct FolderTests {
         )
         var memory: FolderMemory = folder.memory
 
-        #expect(memory.follow([]).isEmpty)
+        #expect(memory.follow([], for: Set(folder.library.keys)).isEmpty)
         #expect(memory == folder.memory)
         for plan: FolderPlan in [empty, full] {
             #expect(plan.changes.isEmpty)
@@ -151,6 +151,30 @@ struct FolderTests {
 
         full.memory = other.memory
         #expect(full.sync() == 0)
+    }
+
+    @Test("[SR-7a013c/AK-jhrb] keeps the recording without drums while the list lacks it")
+    func keepsMissingNamedRecording() throws {
+        var other: TestFolder = .init()
+        try other.write("Song.mid", "Song wo Drums.mp3", "Song.mp3")
+        other.sync()
+        #expect(other.sync() == 0)
+        let full: TestFolder = other
+
+        try other.move("Song wo Drums.mp3", to: nil)
+        #expect(other.sync() == 0)
+        #expect(other.waiting == ["Song.mp3": .older])
+
+        // The full list plans nothing either.
+        var again: TestFolder = full
+        again.memory = other.memory
+        #expect(again.sync() == 0)
+        #expect(again.waiting == ["Song.mp3": .surplus])
+
+        // A new export of the other recording counts, because the drummer has made it since.
+        try other.write("Song.mp3")
+        #expect(other.sync() == 1)
+        #expect(other.songs == [["Song.mid", "Song.mp3", nil]])
     }
 
     @Test("[SR-7a013c/AK-dykj] returns to the named recording that was missing for a while")
@@ -205,6 +229,38 @@ struct FolderTests {
         #expect(folder.sync() == 0)
     }
 
+    @Test("[SR-05a410/AK-qwk6] leaves a song out that the drummer deleted before the app saw the folder")
+    func leavesSongWithoutLook() throws {
+        var folder: TestFolder = folder
+        let song: UUID = try #require(folder.library.keys.first)
+        let other: TestFolder = folder
+        try folder.write("Album/Song.mid")
+        folder.deleteSongs(besides: [])
+        folder.memory.skip(song)
+
+        // The first list of the files can be incomplete.
+        #expect(folder.memory.follow([], for: []).isEmpty)
+        _ = folder.follow()
+        #expect(folder.sync() == 0)
+        #expect(folder.waiting == ["Album/Song.mid": .deleted, "Album/Song.mp3": .deleted])
+
+        // Files that are gone by then never stand for new ones whose version is still on its way.
+        var empty: TestFolder = other
+        empty.deleteSongs(besides: [])
+        empty.memory.skip(song)
+        for name: String in ["Song.mid", "Song.mp3"] {
+            try empty.move("Album/\(name)", to: nil)
+        }
+        try empty.lose("Album/Next.mid")
+        #expect(empty.follow().isEmpty)
+        try empty.write("Album/Next.mid", "Album/Next.mp3")
+        #expect(empty.follow().isEmpty)
+        #expect(empty.sync() == 1)
+
+        try folder.write("Album/Song.mid")
+        #expect(folder.sync() == 1)
+    }
+
     @Test("[SR-05a410/AK-q9mh] takes all files of a deleted song after one has changed")
     func takesChangedDeletedSong() throws {
         var folder: TestFolder = folder
@@ -213,6 +269,25 @@ struct FolderTests {
 
         #expect(folder.sync() == 1)
         #expect(folder.songs == [["Album/Song.mid", "Album/Song.mp3", nil]])
+    }
+
+    @Test("[SR-05a410/AK-v9hz] names the deletion for a needless recording of a song that came back before")
+    func leavesNeedlessRecordingAgain() throws {
+        var folder: TestFolder = folder
+        for paths: [String] in [[], ["Album/Song wo Drums.mp3", "Album/Song.mp3"]] {
+            for path: String in paths {
+                try folder.write(path)
+            }
+            folder.sync()
+            #expect(folder.library.count == 1)
+            let song: UUID = try #require(folder.library.keys.first)
+            folder.deleteSongs(besides: [])
+            folder.skip(song)
+        }
+
+        #expect(folder.sync() == 0)
+        #expect(Set(folder.waiting.values) == [.deleted])
+        #expect(folder.plan.unplaced.isEmpty)
     }
 
     @Test("[SR-05a410/AK-b2s4] takes a deleted song again if the drummer asks for it")

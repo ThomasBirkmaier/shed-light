@@ -18,6 +18,8 @@ acceptance-criteria:
     text: Given a recording of a steady tone and a round that holds whole periods of it, when the round repeats at its own tempo, then the tone goes on into the next pass as if there were no new pass, within 1 percent of its level.
   - key: dzv2
     text: Given a recording of a steady tone and a round that repeats, when the tempo changes or the recording moves within the 25 ms before a new pass, then no two samples in a row are further apart than twice as far as in the tone.
+  - key: ypr0
+    text: Given a recording with two short strokes 24 to 46 ms apart and a round that repeats and starts between them, 6 to 14 ms before the second one, when it plays at 0.75 or 1.2 times its tempo, then in each later pass the second stroke sounds within 1 ms of its place with at least 80 % of its level.
 verification-method: test
 refines:
   - { id: d12dbb72-d0ee-4ba0-8959-125b4668b12f, version: n2:073b44a1475adb3b, title: Repeat a passage without a break }

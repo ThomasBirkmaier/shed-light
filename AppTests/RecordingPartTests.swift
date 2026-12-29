@@ -1,4 +1,5 @@
 import Foundation
+import PracticeCore
 import SongFolder
 import Testing
 
@@ -51,6 +52,23 @@ struct RecordingPartTests {
 
         #expect(try parts == ["Two.wav", "One.wav"])
         #expect(tray.drafts.first?.hasDrumsTwice == false)
+    }
+
+    @Test("[SR-175d1b/AK-k9ty] hears the drums of a song in the library, also after they came alone")
+    func hearsDrumsForLibrary() async throws {
+        let shelf: SongShelf = try .init(store: FileStore(folder: folder.url.appending(path: "Other")))
+        let old: ImportTray = folder.tray(for: shelf)
+        await old.add([files.score])
+        _ = try shelf.add(try #require(old.ready.first), drumMap: old.drumMap)
+        let song: ImportTray = folder.tray(for: shelf, replacing: shelf.library.songs.first?.id)
+        await song.add([files.drums])
+
+        for new: [URL] in [[files.drums, files.band], [files.drums]] {
+            await song.add(new)
+
+            let recordings: [URL] = try #require(song.drafts.first).files.recordings
+            #expect(recordings.map(\.lastPathComponent) == ["Two.wav", "One.wav"])
+        }
     }
 
     @Test("[SR-175d1b/AK-r3sm] [SR-175d1b/AK-bt2x] says that the song has its drums in it, too")

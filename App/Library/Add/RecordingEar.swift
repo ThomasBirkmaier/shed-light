@@ -61,9 +61,15 @@ final class RecordingEar {
     }
 
     /// Reads a recording and remembers what is in it.
+    ///
+    /// - Throws: `SoundError.emptyRecording` if the file holds no sound, or `SoundError.unreadableRecording`.
     private func hear(_ file: URL) async throws -> (analysis: RecordingAnalysis, print: SoundPrint) {
         let heard: (analysis: RecordingAnalysis, print: SoundPrint) =
             try await RecordingAnalysis.listen(to: file)
+        guard heard.analysis.duration > 0 else {
+            // A song with such a recording stays silent, so the drummer has to know it before it counts.
+            throw SoundError.emptyRecording
+        }
         analyses[file] = heard.analysis
         prints = prints.suffix(Self.capacity - 1) + [(file, heard.print)]
         return heard

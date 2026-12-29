@@ -20,6 +20,12 @@ acceptance-criteria:
     text: Given a measurement that runs, when another device with a delay of 40 milliseconds takes the sound, then the delay is 40 milliseconds until the drummer has tapped again.
   - key: w34t
     text: Given a song whose sound is not ready or whose notes the drummer has moved, when the drummer starts the measurement, then the click sounds, and the delay is right even if the click has the tempo of another song.
+  - key: ssrq
+    text: Given a song whose tempo changes within its first beat, or after the first or the second one, when the drummer starts the measurement, then all clicks follow each other at the same distance, and the delay is right.
+  - key: jzgs
+    text: Given a click that the drummer has muted or turned down to nothing, when the drummer starts the measurement, then the click sounds, and the band and the drums do not.
+  - key: wwrv
+    text: Given a measurement that has just started, when the system refuses the app its sound, then the app tells so, and the measurement waits for another start.
 verification-method: test
 derives-from:
   - { id: 465ff21b-18dd-4203-96b0-7f269d4065c5, version: n2:2013631c139a6fba, title: See what sounds }

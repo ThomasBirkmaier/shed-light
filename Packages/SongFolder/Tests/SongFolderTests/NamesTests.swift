@@ -69,6 +69,44 @@ struct NamesTests {
         #expect(folder.waiting.isEmpty)
     }
 
+    @Test("[SR-fbbd81/AK-swf3] does not take the first file of the next song for the last one")
+    func leavesFirstFileOfNextSong() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Two.mid", "Two.mp3")
+        folder.sync()
+        try folder.move("Two.mid", to: "Idea.mid")
+        _ = folder.follow()
+        try folder.write("Two.mid")
+        folder.sync()
+        #expect(folder.sync() == 0)
+
+        try folder.write("Idea.mid")
+        #expect(folder.sync() == 0)
+        #expect(folder.songs == [["Two.mid", "Two.mp3", nil]])
+        #expect(folder.waiting == ["Idea.mid": .noRecording])
+
+        try folder.write("Idea.mp3")
+        folder.sync()
+
+        #expect(folder.songs == [["Idea.mid", "Idea.mp3", nil], ["Two.mid", "Two.mp3", nil]])
+        #expect(folder.sync() == 0)
+    }
+
+    @Test("[SR-fbbd81] takes a new version of drums that a song left if their name says only the part")
+    func takesNamelessDrumsAgain() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Song.mid", "Song.mp3", "Drums.mp3")
+        folder.sync()
+        try folder.write("Song Drums.mp3")
+        folder.sync()
+        #expect(folder.waiting == ["Drums.mp3": .surplus])
+
+        try folder.write("Drums.mp3")
+
+        #expect(folder.sync() == 1)
+        #expect(folder.songs == [["Song.mid", "Song.mp3", "Drums.mp3"]])
+    }
+
     @Test("[SR-fbbd81/AK-k9t9] gives a recording that a song has left to the song with its name")
     func freesDrums() throws {
         var folder: TestFolder = .init()

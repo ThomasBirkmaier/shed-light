@@ -15,6 +15,9 @@ extension SoundSettings {
         }
     }
 
+    /// The loudness of the steady click of a measurement, which sounds alone and also if the drummer hears no click.
+    var measurementLevels: Levels { Levels(band: 0, drums: 0, click: audible.click.value) }
+
     /// Returns the loudness of everything in the terms of the engine.
     ///
     /// - Parameter songGain: How much louder the recordings of the open song play, in decibels.

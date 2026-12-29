@@ -70,6 +70,10 @@ class RecordingLayer {
  private:
   void place_block(const Recording& recording, const AttackMap& map,
                    const Clock& clock) SHEDLIGHT_REALTIME;
+  /// How far from its middle a block still lets a sound be heard, in frames.
+  [[nodiscard]] auto reach() const SHEDLIGHT_REALTIME -> double {
+    return static_cast<double>(stretcher_.length() - stretcher_.interval()) / 2.0;
+  }
   /// The speed with which an attack within the block falls on its frame.
   [[nodiscard]] auto speed_around(const AttackMap& map, const Clock& middle,
                                   const AttackMap::Place& place) const SHEDLIGHT_REALTIME -> double;
@@ -82,6 +86,8 @@ class RecordingLayer {
   Anchor anchor_{.position = 0.0, .frame = 0.0, .hold = 0.0};
   std::optional<std::size_t> last_attack_;
   double end_{0.0};
+  /// Where the sound that is turned around at the end turns again.
+  double turn_{0.0};
   std::size_t until_block_{0};
 };
 

@@ -35,7 +35,11 @@ struct ImportRound {
         }
         let taken: Set<URL> = choices.reduce(into: []) { files, song in files.formUnion(song.files) }
         songs = pairing.songs.filter { song in !taken.contains(song.midi) }
-            .map { song in song.without(taken) }
+        let used: Set<URL> = taken.union(songs.flatMap(\.recordings))
+        let unused: [ImportFile] = pile.files.filter { file in
+            file.kind == .audio && !used.contains(file.url)
+        }
+        songs = songs.map { song in song.without(taken, among: unused) }
         let placed: Set<URL> = taken.union(songs.flatMap(\.recordings))
         leftovers = pile.files.filter { file in file.kind == .audio && !placed.contains(file.url) }
         // A recording with the name of a song in the library is a new version of its recording.

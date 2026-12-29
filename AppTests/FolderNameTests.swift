@@ -40,6 +40,29 @@ struct FolderNameTests {
         #expect(try cloud.shelf.record(of: song).edits.addedMarkers.count == 1)
     }
 
+    @Test("[SR-24dfa5/AK-dfb6] keeps the section of each song when names go on from one song to the next")
+    func followsShiftedNames() async throws {
+        let newBars: Int = 12
+        try cloud.writeSong("Take 1")
+        try cloud.writeScore("Take 2.mid", bars: newBars, keys: [])
+        try cloud.write(WAVFile.bytes(clicks: [1], duration: 14), to: "Take 2.wav")
+        try await cloud.sync()
+        let song: LibrarySong.ID = try #require(cloud.songs.first { song in song.title == "Take 2" }?.id)
+        let opened: SongShelf.OpenedSong = try await cloud.shelf.open(song)
+        var session: PracticeSession = .init(song: opened.song, record: opened.record, settings: .standard)
+        _ = session.handle(.addSectionStart(opened.song.practiceBars[2].range.lowerBound, name: "Break"))
+        try cloud.shelf.save(session, of: song)
+
+        try rename("Take 2", to: "Take 3", Self.endings)
+        try rename("Take 1", to: "Take 2", Self.endings)
+        try await cloud.sync()
+
+        #expect(Set(cloud.songs.map(\.title)) == ["Take 2", "Take 3"])
+        #expect(cloud.shelf.library.song(song)?.title == "Take 3")
+        #expect(try cloud.shelf.record(of: song).edits.addedMarkers.count == 1)
+        #expect(try await cloud.shelf.open(song).song.practiceBars.count == newBars)
+    }
+
     @Test("[SR-24dfa5/AK-m58w] keeps the title until the last file has another name")
     func waitsForLastName() async throws {
         try cloud.writeSong("Live/Moon")

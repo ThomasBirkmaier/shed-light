@@ -133,6 +133,64 @@ struct ImportChoiceTests {
         #expect(tray.leftovers.map(\.name) == ["One Drums"])
     }
 
+    @Test(
+        "[SR-97ab35/AK-gz7s] leaves the band of a song in the library when a new version of its new drums comes",
+        arguments: [[], ["Rest"]]
+    )
+    func keepsPartInLibrary(others: [String]) async throws {
+        let song: ImportTray = desk.folder.tray(for: shelf, replacing: shelf.library.songs.first?.id)
+        await song.add(try desk.record("Kit", clicks: 4), as: .drums, for: nil)
+
+        let files: [URL] = try (["Kit"] + others).enumerated().map { index, name in
+            try desk.record(name, clicks: 5 + index)
+        }
+        await song.add(files)
+
+        let new: SongFiles = try #require(song.drafts.first).files
+        #expect(new.audio?.lastPathComponent == others.first.map { name in "\(name).wav" })
+        #expect(new.drums?.lastPathComponent == "Kit.wav")
+    }
+
+    @Test(
+        "[SR-632eae/AK-q4ht] knows the song by its name after a recording that came alone",
+        arguments: [["Kit", "Alpha no drums"], ["Alpha no drums", "Kit"]]
+    )
+    func followsNameWithoutChoice(names: [String]) async throws {
+        let song: ImportTray = desk.folder.tray(for: shelf, replacing: shelf.library.songs.first?.id)
+        await song.add([try desk.record("Kit", clicks: 4)])
+
+        let files: [URL] = try names.enumerated().map { index, name in
+            try desk.record(name, clicks: 5 + index)
+        }
+        await song.add(files)
+
+        let new: SongFiles = try #require(song.drafts.first).files
+        #expect(new.recordings.map(\.lastPathComponent) == ["Alpha no drums.wav", "Kit.wav"])
+    }
+
+    @Test("[SR-97ab35/AK-gz7s] keeps a recording as the song although its name says that it holds the drums")
+    func keepsBandWithNameOfDrums() async throws {
+        let song: ImportTray = desk.folder.tray(for: shelf, replacing: shelf.library.songs.first?.id)
+        await song.add(try desk.record("Alpha Drums", clicks: 4), as: .band, for: nil)
+
+        await song.add([try desk.record("Alpha Drums", clicks: 5)])
+
+        let files: SongFiles = try #require(song.drafts.first).files
+        #expect(files.audio?.lastPathComponent == "Alpha Drums.wav")
+        #expect(files.drums == nil)
+    }
+
+    @Test("[SR-046978/AK-x76r] gives the title of a song to no other one with its earlier MIDI file")
+    func keepsTitleApart() async throws {
+        await tray.add([try desk.score("Song"), try desk.record("Song", clicks: 4)])
+        try #require(tray.drafts.first).title = "Ember"
+        await tray.add(try desk.score("Fixed"), as: .score, for: tray.drafts.first)
+
+        await tray.add([try desk.score("Song")])
+
+        #expect(tray.drafts.map(\.title) == ["Ember", "Song"])
+    }
+
     @Test("[SR-175d1b/AK-v2t0] sorts files that come one after the other like files that come together")
     func sortsOneByOne() async throws {
         let names: [String] = ["One", "Two"]

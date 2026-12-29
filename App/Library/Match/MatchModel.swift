@@ -71,6 +71,8 @@ final class MatchModel {
 
         case .perform(.moveStrokes(.milliseconds(let shift))):
             wantedShift = shift
+            shiftSound()
+            fitEmptyBars()
             endShift()
 
         case .preview(.moveStrokes(.milliseconds(let shift)), _):
@@ -123,19 +125,28 @@ final class MatchModel {
         }
     }
 
+    /// Gives the song the empty bars that the notes need after a long way of the finger.
+    ///
+    /// This waits until the finger is gone, because the sound starts anew with other bars.
+    private func fitEmptyBars() {
+        if wantedShift != 0, !practice.session.song.hasFittingEmptyBars {
+            practice.send(.moveStrokes(.bars(0)))
+        }
+    }
+
     /// Lets the notes lie as if the finger had never moved them, because the system took it away.
     private func takeBackShift() {
-        if heardShift != 0, let sourceBefore: PlacementSource, sourceBefore != .byHand {
-            // A shift back would count as a place that the drummer has checked.
-            practice.send(.restoreStrokes)
-            heardShift = 0
-        }
         wantedShift = 0
         endShift()
     }
 
-    /// Keeps the shift of a finger that is gone.
+    /// Keeps the shift of a finger that is gone, or the doubt about the place if the finger ends where it began.
     private func endShift() {
+        if wantedShift == 0, let sourceBefore: PlacementSource, sourceBefore != placement.source {
+            // Each shift of the sound counts as a place that the drummer has checked, also the one back.
+            practice.send(.restoreStrokes)
+            heardShift = 0
+        }
         shiftSound()
         if let heldSecond: Double {
             let place: Double = max(0, heldSecond - placement.audioOffset)

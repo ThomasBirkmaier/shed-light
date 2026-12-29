@@ -94,6 +94,24 @@ struct FolderAlbumTests {
         #expect(cloud.albums == ["Live": ["Song"], "Other": ["Neighbor"]])
     }
 
+    @Test("[SR-24dfa5/AK-w5h1] follows a song of which one file moves and the other one is exported anew")
+    func followsFileAndExport() async throws {
+        try cloud.writeSong("Live/Song")
+        try await cloud.sync()
+        let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
+        try cloud.writeSong("Studio/Neighbor")
+        try cloud.move("Live/Song.mid", to: "Studio/Song.mid")
+        try await cloud.sync()
+        #expect(cloud.albums == ["Live": ["Song"], "Studio": ["Neighbor"]])
+
+        try cloud.export(WAVFile.bytes(clicks: [1], duration: 16), to: "Studio/Song.wav")
+        try await cloud.sync()
+
+        #expect(cloud.albums == ["Studio": ["Neighbor", "Song"]])
+        #expect(cloud.shelf.library.song(song)?.title == "Song")
+        #expect(cloud.keeper.waiting.count == 1)
+    }
+
     @Test("[SR-24dfa5/AK-a7rt] keeps the artist of an album whose folder gets another name")
     func keepsArtist() async throws {
         try cloud.writeSong("Live/Guest")

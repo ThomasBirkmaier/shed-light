@@ -100,7 +100,9 @@ struct LoopTrack {
     /// Returns a view that does not go beyond the limits.
     private func kept(_ view: View) -> View {
         let length: Double = min(width / view.scale, limits.length)
-        let start: Double = view.start.clamped(to: limits.lowerBound...limits.upperBound - length)
+        // For the whole song, rounding can put this place before the lower limit, and a range must not run backwards.
+        let last: Double = max(limits.lowerBound, limits.upperBound - length)
+        let start: Double = view.start.clamped(to: limits.lowerBound...last)
         return View(start: start, scale: width / length)
     }
 }

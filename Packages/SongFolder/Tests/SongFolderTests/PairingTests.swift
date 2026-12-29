@@ -57,6 +57,31 @@ struct PairingTests {
         #expect(Self.file("\(name).wav").songTitle == title)
     }
 
+    @Test(
+        "[SR-632eae/AK-q4ht] knows the song by several things that it does without",
+        arguments: [
+            "without click and drums", "without click & drums", "(w:o Click + Drums)", "ohne Klick und Drums",
+            "no drums or click", "no click/drums"
+        ]
+    )
+    func knowsMissingThings(words: String) {
+        // The iPhone writes a colon for a slash in the name of a file.
+        let band: String = "My Song \(words.replacing("/", with: ":")).wav"
+        let files: [String] = [band, "My Song Drums.wav", "My Song.mid"]
+
+        #expect(Self.songs(files) == [files])
+        #expect(Self.songs([files[1], band, files[2]]) == [files])
+        #expect(Self.file(band).songTitle == "My Song")
+    }
+
+    @Test(
+        "[SR-632eae/AK-q4ht] knows the drums without a click",
+        arguments: ["w:o click Drums", "(no click) + Drums", "Drums no click", "click & drums"]
+    )
+    func knowsDrumsWithoutClick(words: String) {
+        #expect(PartName("My Song \(words)").part == .drums)
+    }
+
     @Test("[SR-632eae/AK-fgc3] keeps the drums of several songs with their song")
     func sortsSeveralSongs() {
         let songs: [[String?]] = Self.songs([
@@ -65,6 +90,13 @@ struct PairingTests {
 
         #expect(songs[0] == ["One.wav", "One Drums.wav", "One.mid"])
         #expect(songs[1] == ["Two.wav", "Two Drums.wav", "Two.mid"])
+    }
+
+    @Test("[SR-ed4576/AK-t7z3] sorts songs by the numbers in their names")
+    func sortsNumbers() {
+        let names: [String] = (1...10).map { number in "\(number) Song.mid" }
+
+        #expect(Self.songs(names.reversed()).map(\.last) == names)
     }
 
     @Test("[SR-632eae/AK-h4bb] joins the only three files, whatever their names are")

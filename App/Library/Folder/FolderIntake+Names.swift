@@ -4,6 +4,21 @@ import SongFolder
 
 /// Keeps the names in the library like those in the folder.
 extension FolderIntake {
+    /// The new names of some files of a song.
+    private struct Renaming {
+        /// The song.
+        let song: LibrarySong.ID
+        /// The names of the files that the library knows.
+        let known: FileNames
+        /// The new names, by what the files are for the song.
+        let names: [SongPart: String]
+
+        /// Tells whether another song still has one of the new names.
+        func waits(for other: Self) -> Bool {
+            song != other.song && !Set(names.values).isDisjoint(with: other.known.byPart.values)
+        }
+    }
+
     /// Tells whether a file has the same content as at least one of some others.
     @concurrent
     nonisolated private static func holds(_ file: URL, oneOf others: [URL]) async -> Bool {
@@ -21,6 +36,7 @@ extension FolderIntake {
             return
         }
         var late: [FilePlace] = []
+        var renamings: [Renaming] = []
         for song: LibrarySong.ID in shelf.library.songs.map(\.id) {
             guard let kept: SongFiles = try? shelf.files(of: song) else {
                 continue
@@ -38,8 +54,14 @@ extension FolderIntake {
             late += files.values.filter { file in !file.isHere }.map(\.place)
             let names: [SongPart: String] = await newNames(of: files, for: kept, in: look)
             if !names.isEmpty {
-                try await shelf.take(names, insteadOf: known, for: song)
+                renamings.append(Renaming(song: song, known: known, names: names))
             }
+        }
+        while !renamings.isEmpty {
+            // A song can get the name that another one gives up, so this other one comes first.
+            let first: Int? = renamings.firstIndex { next in !renamings.contains(where: next.waits) }
+            let next: Renaming = renamings.remove(at: first ?? 0)
+            try await shelf.take(next.names, insteadOf: next.known, for: next.song)
         }
         // The system takes files off the iPhone to make room. Another look comes as soon as they are back.
         await look.source.fetch(late)

@@ -52,6 +52,8 @@ acceptance-criteria:
     text: Given several recordings beside a MIDI file, when neither their names nor their strokes say which one holds the drums, then the app suggests none of them as the drums.
   - key: bbst
     text: Given a suggestion for a new song with a recording of the drums, when the drummer looks at it, then it says which file that is.
+  - key: htqq
+    text: Given two files that the app takes as a new song because of their sound, when the drummer gives one of them to another song before the new song is in the library, then this other song gets the file, and no new song comes in.
 verification-method: test
 derives-from:
   - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }

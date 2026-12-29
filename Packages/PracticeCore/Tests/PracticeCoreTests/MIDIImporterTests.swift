@@ -13,6 +13,11 @@ struct MIDIImporterTests {
             .score(from: MIDISketch(format: tracks.count > 1 ? 1 : 0, tracks: tracks).bytes)
     }
 
+    /// Returns a part on the first channel with a stroke on each of the given keys, one after the other.
+    private static func part(_ keys: [UInt8]) -> [MIDISketch.Event] {
+        keys.enumerated().map { index, key in .melodyNote(key, at: index * 240) }
+    }
+
     /// Returns the place that lies this number of quarter notes after the start.
     private static func quarters(_ count: Double) -> Position { Position(sixteenths: count * 4) }
 
@@ -98,12 +103,78 @@ struct MIDIImporterTests {
         #expect(score.notes.map(\.instrument) == [.kick, .snare, .kick, .snare])
     }
 
+    @Test("[SR-f348f8/AK-ryvg] leaves out a melody on the keys of the drums beside a whole drum kit")
+    func melodyBesideKit() throws {
+        let kit = Self.part([36, 42, 38, 42])
+        let bass = Self.part([36, 43, 45, 41, 47])
+        let guitar = Self.part([40, 47, 52, 45, 57])
+        let score = try Self.score(bass, kit, guitar)
+
+        #expect(try score.notes == Self.score(kit).notes)
+        #expect(score.source.drumPartCount == 1)
+        #expect(score.source.partCount == 3)
+    }
+
+    @Test("[SR-f348f8/AK-ryvg] keeps the cymbals that have a part of their own beside a drum kit")
+    func cymbalsBesideKit() throws {
+        let kit = Self.part([36, 42, 38, 42])
+        let cymbals = Self.part([49, 51, 57])
+
+        #expect(try Self.score(kit, cymbals).notes.count == kit.count + cymbals.count)
+    }
+
+    @Test("[SR-f348f8/AK-zf68] joins the drums that have a part each")
+    func partForEachDrum() throws {
+        let toms = Self.part([50, 47, 43])
+        let parts = [Self.part([36]), Self.part([38]), Self.part([42]), toms, Self.part([52])]
+        let melody = Self.part([60, 62, 64])
+        let score = try MIDIImporter(drumMap: .generalMIDI)
+            .score(from: MIDISketch(format: 1, tracks: parts + [melody]).bytes)
+
+        #expect(score.notes.count == parts.joined().count)
+        #expect(score.source.drumPartCount == parts.count)
+    }
+
+    @Test(
+        "[SR-f348f8/AK-pqc1] takes a single part of drums as it is, with or without the channel for drums",
+        arguments: [[36, 42, 38, 42], [36, 38, 43], [36, 49, 60, 38, 36, 38, 36, 38, 36, 38, 36]] as [[UInt8]]
+    )
+    func singlePart(keys: [UInt8]) throws {
+        let drums = Self.part(keys)
+        let onDrumChannel = drums.map { event in
+            MIDISketch.Event(tick: event.tick, bytes: [0x99] + event.bytes.dropFirst())
+        }
+        let bass = Self.part([41, 43, 45, 47])
+        let score = try Self.score(onDrumChannel, bass)
+
+        #expect(score.notes.count == keys.count)
+        #expect(try Self.score(drums).notes == score.notes)
+        #expect(try Self.score(drums, bass).notes == score.notes)
+    }
+
     @Test("[SR-f348f8/AK-shk8] takes the part with the most notes if none looks like drums")
     func largestPart() throws {
         let long = (0..<8).map { step in MIDISketch.Event.melodyNote(UInt8(60 + step), at: step * 240) }
         let score = try Self.score([.melodyNote(72, at: 0)], long)
 
         #expect(score.notes.count == long.count)
+    }
+
+    @Test(
+        "[SR-f0ccb0/AK-bnqz] reads the names of markers in the encodings that music programs use",
+        arguments: [
+            ([0xC3, 0x9C, 0x62, 0x65, 0x72], "Über"), ([0xDC, 0x62, 0x65, 0x72], "Über"),
+            ([0x86, 0x62, 0x65, 0x72], "Über"), ([0x52, 0x65, 0x66, 0x72, 0xE3, 0x6F], "Refrão"),
+            ([0x80, 0xFF, 0x41], "ÄˇA"), ([0x50, 0x72, 0xE9], "Pré"), ([0x50, 0x72, 0x8E], "Pré"),
+            ([0x44, 0x6F, 0x6E, 0xD5, 0x74], "Don’t"), ([0xD2, 0x41, 0xD3], "“A”"),
+            ([0xFE, 0xFF, 0x00, 0x41, 0x00, 0xDC], "AÜ"), ([0xFF, 0xFE, 0x41, 0x00, 0xDC, 0x00], "AÜ")
+        ] as [([UInt8], String)]
+    )
+    func markerName(bytes: [UInt8], name: String) throws {
+        let marker = MIDISketch.Event(tick: 0, bytes: [0xFF, 0x06, UInt8(bytes.count)] + bytes)
+        let names = try Self.score([marker, .note(36, at: 0)]).markers.map(\.name)
+
+        #expect(names == [name])
     }
 
     @Test("[SR-1b0919/AK-jp0z] keeps the strongest of the same strokes")

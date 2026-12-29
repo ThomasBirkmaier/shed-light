@@ -28,6 +28,8 @@ acceptance-criteria:
     text: Given fingers that change the size of the notes, when the system takes these fingers away, then the notes keep their new size and go on below the mark of the time.
   - key: r6vk
     text: Given a finger that marks more bars than the stage shows, when a second finger comes down, then the marked bars are gone, and the notes have their size from before.
+  - key: yn7r
+    text: Given two fingers that change the size of the notes, when a third one comes down and one of the first two leaves, then the notes keep their size until the distance of the other two changes.
 verification-method: test
 derives-from:
   - { id: d26c209b-833f-4c81-bbdd-19f2a7805a1a, version: n2:1fc955ca22737d87, title: Pick a stretch out of the whole song }

@@ -99,9 +99,10 @@ auto Loudness::repeats(double place) const -> bool {
   return false;
 }
 
-auto Loudness::rise_near(double likely) const -> std::optional<Rise> {
+auto Loudness::rise_near(double likely, double reach_seconds) const -> std::optional<Rise> {
   // In steps.
-  constexpr std::int64_t reach = 60;
+  const std::int64_t reach = std::llround(reach_seconds / step_seconds);
+  constexpr std::int64_t around = 60;
   constexpr std::int64_t before = 24;
   constexpr std::int64_t period = 104;
   constexpr double least_decibels = 3.0;
@@ -114,24 +115,34 @@ auto Loudness::rise_near(double likely) const -> std::optional<Rise> {
   constexpr double silence = 1.0e-9;
 
   const std::int64_t middle = std::llround(likely / static_cast<double>(frames_per_step_));
-  const double least_power = least_share * loudest(middle - reach, middle + reach);
+  const double least_power = least_share * loudest(middle - around, middle + around);
   double best_score = least_decibels;
   std::int64_t best_step = 0;
   std::optional<Rise> best;
-  for (std::int64_t step = std::max<std::int64_t>(middle - reach, 0); step <= middle + reach;
-       ++step) {
-    const double now = power(step, step + after);
-    if (now < least_power) {
-      continue;
+  const auto look = [&](std::int64_t first, std::int64_t last) -> void {
+    for (std::int64_t step = std::max<std::int64_t>(first, 0); step <= last; ++step) {
+      const double now = power(step, step + after);
+      if (now < least_power) {
+        continue;
+      }
+      const double rise =
+          10.0 * std::log10((now + silence) / (power(step - before, step) + silence));
+      const double score =
+          rise - (decibels_per_step * static_cast<double>(std::abs(step - middle)));
+      if (score > best_score) {
+        best_score = score;
+        best_step = step;
+        best = {.place = static_cast<double>(step) * static_cast<double>(frames_per_step_),
+                .decibels = rise};
+      }
     }
-    const double rise = 10.0 * std::log10((now + silence) / (power(step - before, step) + silence));
-    const double score = rise - (decibels_per_step * static_cast<double>(std::abs(step - middle)));
-    if (score > best_score) {
-      best_score = score;
-      best_step = step;
-      best = {.place = static_cast<double>(step) * static_cast<double>(frames_per_step_),
-              .decibels = rise};
-    }
+  };
+  look(middle - reach, middle + reach);
+  // What gets louder right outside of the reach already shows at its edge, but in a wrong place.
+  if (best.has_value() && best_step > middle + reach - after) {
+    look(middle + reach + 1, middle + reach + after);
+  } else if (best.has_value() && best_step < middle - reach + after) {
+    look(middle - reach - after, middle - reach - 1);
   }
   if (!best.has_value()) {
     return std::nullopt;

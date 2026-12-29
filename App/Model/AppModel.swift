@@ -115,8 +115,7 @@ final class AppModel {
         do {
             let new: Studio = try .init(engine: try await Studio.makeEngine(), settings: settings.sound)
             new.report = { [weak self] error in
-                self?.stay()
-                self?.practice?.stop()
+                self?.silence()
                 self?.problem = Problem(title: "The sound stopped", error: error)
             }
             new.songStarts = { [weak self] in self?.sync?.stop() }
@@ -184,6 +183,7 @@ final class AppModel {
             }
             let opened: SongShelf.OpenedSong = try await shelf.open(id)
             guard isNewest(), isWanted() else {
+                shelf.leave(opened, of: id)
                 return false
             }
             try show(

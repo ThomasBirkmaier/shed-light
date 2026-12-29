@@ -168,7 +168,12 @@ final class NotesSurface: RollingSurface {
     }
 
     func end(_ id: Int, time: TimeInterval) {
-        guard fingers.remove(id), let finger: StageFinger else {
+        let wasLast: Bool = fingers.remove(id)
+        if case .pinches = finger, let pinch: Pinch = fingers.pinch {
+            // One of three fingers left, and the distance of the others counts from now on.
+            finger = .pinches(pinch)
+        }
+        guard wasLast, let finger: StageFinger else {
             return
         }
         self.finger = nil

@@ -164,6 +164,28 @@ struct SongShelfTests {
         #expect(shelf.library.songs.map(\.title) == ["Song", "Song 2"])
     }
 
+    @Test("[SR-887067/AK-qfrw] gives a second song no title of the first one, unless the drummer entered it")
+    func namesSecondSong() async throws {
+        let shelf: SongShelf = try .init(store: store)
+        let id: LibrarySong.ID = try await folder.importSong(keys: [], into: shelf)
+        try shelf.change { library in library.rename(song: id, to: "Ember") }
+        let (second, tray): (ImportDraft, ImportTray) = try await draft(
+            [folder.url.appending(path: "Song.mid")],
+            for: shelf
+        )
+        #expect(second.title == "Ember")
+
+        await tray.setReplacesEarlier(false, for: second)
+        #expect(second.title == "Song")
+        await tray.setReplacesEarlier(true, for: second)
+        #expect(second.title == "Ember")
+        second.title = "Mine"
+        await tray.setReplacesEarlier(false, for: second)
+        _ = try shelf.add(second, drumMap: tray.drumMap)
+
+        #expect(shelf.library.songs.map(\.title) == ["Ember", "Mine"])
+    }
+
     @Test("[SR-887067/AK-fncj] finds the song again after it moved into an album")
     func findsMovedSong() async throws {
         let shelf: SongShelf = try .init(store: store)
@@ -276,7 +298,7 @@ struct SongShelfTests {
         for (name, sound): (String, UInt8) in [("Song.mp3", 1), ("Song.wav", 2), ("Song.wav", 3)] {
             let audio: URL = try folder.write([sound], to: name)
             let files: SongFiles = .init(name: "Song", album: nil, midi: score, audio: audio, drums: nil)
-            try store.take(files, for: id)
+            try store.take(files, with: .new, for: id)
         }
 
         let kept: URL = try #require(try store.files(of: id).audio)

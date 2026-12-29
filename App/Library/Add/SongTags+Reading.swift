@@ -48,13 +48,14 @@ nonisolated extension SongTags {
         return words.isEmpty ? nil : words
     }
 
-    /// Reads a number that can stand before the number of all, as in "1/6".
+    /// Reads a number that can stand before the number of all, as in "1/6" or in the data of an M4A file.
     private static func number(
         of identifier: AVMetadataIdentifier,
         in items: [AVMetadataItem]
     ) async -> Int? {
-        if let text: String = await text(of: identifier, in: items) {
-            return text.split(separator: "/").first.flatMap { part in Int(part) }
+        let text: String? = await text(of: identifier, in: items)
+        if let number: Int = text?.split(separator: "/").first.flatMap({ part in Int(part) }) {
+            return number
         }
         let found: [AVMetadataItem] = AVMetadataItem.metadataItems(
             from: items,
@@ -63,6 +64,9 @@ nonisolated extension SongTags {
         guard let item: AVMetadataItem = found.first else {
             return nil
         }
-        return (try? await item.load(.numberValue))?.intValue
+        if let number: Int = (try? await item.load(.numberValue))?.intValue {
+            return number
+        }
+        return (try? await item.load(.dataValue)).flatMap(track(in:))
     }
 }

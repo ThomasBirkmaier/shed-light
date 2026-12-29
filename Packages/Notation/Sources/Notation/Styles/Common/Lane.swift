@@ -78,7 +78,7 @@ enum Lane: String {
         case .floorTom:
             self = .floorTom
 
-        case .hiHat, .openHiHat:
+        case .hiHat, .hiHatPedal, .openHiHat:
             self = .hiHat
 
         case .highTom:

@@ -73,12 +73,40 @@ extension FolderMemory {
     /// Tells whether a song left a file because somebody chose another one for its part.
     ///
     /// A music program exports all files of a song again, in any order. So a new version of such a file says nothing.
+    /// The version that the song left stays out in any case: its time can be later than that of the choice only because
+    /// the clock of the computer was wrong.
     func isOutdone(_ file: FolderFile, for part: SongPart, in song: UUID) -> Bool {
         let chosen: [FilePlace] = files(of: song)
             .filter { _, entry in entry.part == part && entry.choice != nil && !entry.isReplaced }
             .filter { _, entry in entry.lastReadSecond != nil }
             .map(\.key)
-        return !chosen.isEmpty && !chosen.contains(where: file.place.isNamesake) && isLeft(file, in: song)
+        let isLeftForChoice: Bool = !chosen.contains(where: file.place.isNamesake) && isLeft(file, in: song)
+        return !chosen.isEmpty && (isLeftForChoice || hasLeft(file, for: part, in: song))
+    }
+
+    /// Tells whether a song left exactly this version of a file for another one that counts more for this part.
+    func hasLeft(_ file: FolderFile, for part: SongPart, in song: UUID) -> Bool {
+        guard let entry: Entry = entries[file.place], entry.song == song, entry.part == part else {
+            return false
+        }
+        return entry.isReplaced && entry.version == file.version
+    }
+
+    /// Tells whether a file that a song left has new content under another name than the files that the song uses.
+    ///
+    /// It most likely is the first file of the next song. A file that somebody chose for the song stays with it, as
+    /// does one that has to give way to a chosen file.
+    func isOfNextSong(_ file: FolderFile, after song: UUID) -> Bool {
+        guard let entry: Entry = entries[file.place], let part: SongPart = entry.part, entry.song == song,
+            entry.isReplaced, entry.choice == nil, entry.version != file.version, !file.place.namesOnlyPart
+        else {
+            return false
+        }
+        let name: SongName = .init(of: file.place)
+        let hasNameOfSong: Bool = files(of: song).contains { place, used in
+            !used.isReplaced && SongName(of: place) == name
+        }
+        return !hasNameOfSong && !isOutdone(file, for: part, in: song)
     }
 
     /// Finds the only song that had a file with this name for another format and left it for another file.

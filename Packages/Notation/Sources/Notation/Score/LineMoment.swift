@@ -4,10 +4,6 @@ struct LineMoment: Equatable {
     ///
     /// Nobody hits two of them at exactly the same time, and nobody plays accents one after the other that fast.
     private static let accentReach: Double = 0.4
-    /// The same for a line that keeps time, where a drummer can play a roll in sixty-fourth notes.
-    ///
-    /// A foot that closes the hi-hat just after the stick hit it plays no second hit of the groove.
-    private static let quietReach: Double = 0.24
 
     /// The time of the first hit, in sixteenth notes from the start of the song.
     let start: Double
@@ -53,10 +49,9 @@ struct LineMoment: Equatable {
     }
 
     /// Whether two times are one moment on a line.
+    ///
+    /// A foot that closes the hi-hat just after the stick hit it plays no second hit of the groove.
     private static func isTogether(_ first: Double, _ second: Double, on lane: Lane) -> Bool {
-        if lane.isAccent {
-            return second - first < accentReach
-        }
-        return lane.isQuiet ? second - first < quietReach : second.isTogether(with: first)
+        second - first < (lane.isAccent ? accentReach : Timing.doubleHit)
     }
 }

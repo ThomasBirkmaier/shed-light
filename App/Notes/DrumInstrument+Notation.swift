@@ -20,11 +20,14 @@ extension DrumInstrument {
         case .floorTom:
             .floorTom
 
-        case .hiHatClosed, .hiHatPedal:
+        case .hiHatClosed:
             .hiHat
 
         case .hiHatOpen:
             .openHiHat
+
+        case .hiHatPedal:
+            .hiHatPedal
 
         case .kick:
             .kick

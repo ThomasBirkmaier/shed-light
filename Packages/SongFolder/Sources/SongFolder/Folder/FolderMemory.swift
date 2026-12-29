@@ -121,14 +121,15 @@ public struct FolderMemory: Hashable, Sendable {
 
     /// Remembers which files a song leaves to better ones, so that they go with it if the drummer deletes it.
     ///
-    /// A file that the song still uses stays as it is until the better one is in the library.
+    /// A file that the song still uses stays as it is until the better one is in the library. A file that a deleted
+    /// song used goes to the song that came back.
     ///
     /// - Parameter plan: The last comparison of the folder with the library.
     public mutating func remember(needlessFilesIn plan: FolderPlan) {
         for (song, offers): (UUID, [FileOffer]) in plan.needless {
             for offer: FileOffer in offers where offer.file.version != .unknown {
                 let place: FilePlace = offer.file.place
-                if entries[place].map(\.isReplaced) ?? true {
+                if entries[place].map({ entry in entry.isReplaced || entry.song != song }) ?? true {
                     entries[place] = Entry(
                         version: offer.file.version,
                         part: offer.part,
@@ -171,8 +172,14 @@ public struct FolderMemory: Hashable, Sendable {
 
     /// Remembers that the app cannot read a drum map.
     public mutating func refuse(drumMap file: FolderFile) {
-        remember(drumMap: file)
-        entries[file.place]?.isRefused = true
+        let readSecond: Int? = entries[file.place]?.lastReadSecond
+        entries[file.place] = Entry(
+            version: file.version,
+            part: nil,
+            song: nil,
+            isRefused: true,
+            readSecond: readSecond
+        )
     }
 
     /// Remembers the versions of the files of a deleted song, so that only a later change brings the song back.
@@ -181,8 +188,20 @@ public struct FolderMemory: Hashable, Sendable {
     ///   - song: The song.
     ///   - files: All files in the folder.
     public mutating func skip(_ song: UUID, in files: [FolderFile]) {
-        for file: FolderFile in files where entries[file.place]?.song == song {
+        for file: FolderFile in files where entries[file.place]?.song == song && !refuses(file) {
             entries[file.place]?.version = file.version
+            // The app could not read an earlier version, but it has not tried this one.
+            entries[file.place]?.isRefused = false
+        }
+    }
+
+    /// Leaves a deleted song out in the versions that its files have when the app sees them the next time.
+    ///
+    /// Until then, the app does not know whether they have changed since it saw them last.
+    public mutating func skip(_ song: UUID) {
+        for place: FilePlace in files(of: song).keys {
+            entries[place]?.version = .unknown
+            entries[place]?.isRefused = false
         }
     }
 
@@ -212,63 +231,73 @@ public struct FolderMemory: Hashable, Sendable {
     }
 
     /// Tells whether the app could not read this version of a file.
-    func refuses(_ file: FolderFile) -> Bool {
+    public func refuses(_ file: FolderFile) -> Bool {
         let entry: Entry? = entries[file.place]
         return entry?.isRefused == true && entry?.version == file.version
     }
 
-    /// Lets all files come in again that belong to no song of the library, such as those of deleted songs.
+    /// Lets all files come in again that belong to no song of the library, such as those of deleted songs, and all that
+    /// the app could not read.
     public mutating func forgetFiles(besidesThoseOf songs: Set<UUID>) {
-        entries = entries.filter { _, entry in
-            entry.song.map(songs.contains) ?? !entry.isRefused
+        entries = entries.filter { _, entry in entry.song.map(songs.contains) ?? true }
+        for (place, entry): (FilePlace, Entry) in entries where entry.isRefused {
+            // The library still has the last good version, so only the damaged one is as good as new.
+            entries[place]?.version = .impossible
         }
     }
 
     /// Finds the files that the drummer has renamed or put into another folder.
     ///
-    /// Such a file can have got the name of one that its song no longer uses.
+    /// Such a file can have got the name of one that its song no longer uses, or that belonged to a deleted song.
     ///
-    /// - Parameter files: All files in the folder.
-    /// - Returns: The songs whose files now stand in the folder of another album.
-    public mutating func follow(_ files: [FolderFile]) -> [SongMove] {
+    /// - Parameters:
+    ///   - files: All files in the folder.
+    ///   - songs: The songs of the library.
+    /// - Returns: The songs around whose files the folders or their drum maps are others now.
+    public mutating func follow(_ files: [FolderFile], for songs: Set<UUID>) -> [SongMove] {
         for file: FolderFile in files where entries[file.place]?.version == .unknown {
             // The version was on its way when the drummer deleted the song.
             entries[file.place]?.version = file.version
         }
         let present: Set<FilePlace> = .init(files.map(\.place))
-        let before: [UUID: Set<String?>] = albums(at: Set(entries.keys))
+        let before: [UUID: [FilePlace]] = usedPlaces(among: Set(entries.keys))
+        var moved: Set<UUID> = shift(files, for: songs)
         var unknown: [FolderFile] = files.filter { file in
-            entries[file.place].map { entry in entry.isReplaced && entry.version != file.version } ?? true
+            entries[file.place]?.version != file.version && isFree(file.place, for: songs)
         }
-        var moved: Set<UUID> = []
+        // The folders into which a drum map has moved.
+        var mapFolders: [[String]] = []
         for old: FilePlace in entries.keys.sorted(by: FilePlace.areInOrder) where !present.contains(old) {
-            guard let entry: Entry = entries[old],
+            guard let entry: Entry = entries[old], entry.version != .unknown,
                 let index: Int = Self.index(of: entry, from: old, in: unknown),
                 !Self.holdsForMoreSongs(entry, from: old, at: unknown[index].place)
             else {
                 continue
             }
+            let new: FilePlace = unknown.remove(at: index).place
             entries[old] = nil
-            entries[unknown.remove(at: index).place] = entry
-            moved.formUnion([entry.song].compactMap(\.self))
-        }
-        let after: [UUID: Set<String?>] = albums(at: present)
-        return moved.sorted { first, second in first.uuidString < second.uuidString }.compactMap { song in
-            guard let old: Set<String?> = before[song], let new: Set<String?> = after[song],
-                new.count == 1, old != new, let album: String? = new.first
-            else {
-                return nil
+            entries[new] = entry
+            if let song: UUID = entry.song {
+                moved.insert(song)
+            } else if new.folders != old.folders {
+                mapFolders.append(new.folders)
             }
-            return SongMove(song: song, oldAlbums: old, newAlbum: album)
         }
+        return moves(of: moved, from: before, to: usedPlaces(among: present), besideMapsIn: mapFolders)
     }
 
-    /// Returns the albums that the files stand for which each song uses.
-    private func albums(at places: Set<FilePlace>) -> [UUID: Set<String?>] {
-        entries.reduce(into: [:]) { albums, element in
-            if let song: UUID = element.value.song, !element.value.isReplaced, places.contains(element.key) {
-                albums[song, default: []].insert(element.key.album)
-            }
+    /// Takes note of the files that got the places of each other.
+    ///
+    /// - Returns: The songs of these files.
+    private mutating func shift(_ files: [FolderFile], for songs: Set<UUID>) -> Set<UUID> {
+        let before: [FilePlace: Entry] = entries
+        let shifts: [FilePlace: FilePlace] = shifts(in: files, for: songs)
+        for old: FilePlace in shifts.keys {
+            entries[old] = nil
         }
+        for (old, new): (FilePlace, FilePlace) in shifts {
+            entries[new] = before[old]
+        }
+        return Set(shifts.keys.compactMap { old in before[old]?.song })
     }
 }

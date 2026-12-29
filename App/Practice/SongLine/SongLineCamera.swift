@@ -55,13 +55,14 @@ struct SongLineCamera {
     ///
     /// - Parameters:
     ///   - new: What plays now.
-    ///   - time: The time since the last step in seconds, or nothing to go to the end of the way at once.
-    mutating func follow(_ new: SongLineScene, after time: TimeInterval?) {
+    ///   - time: The time since the last step in seconds.
+    ///   - hasMotion: Whether everything glides to a new place instead of going there at once.
+    mutating func follow(_ new: SongLineScene, after time: TimeInterval, hasMotion: Bool) {
         let old: SongLineScene = scene
         let wasLooking: Bool = lookLeft > 0
         scene = new
         // The line does not wait to show another loop that the drummer chose somewhere else.
-        lookLeft = new.isScrubbed || new.loop != old.loop ? 0 : max(0, lookLeft - (time ?? 0))
+        lookLeft = new.isScrubbed || new.loop != old.loop ? 0 : max(0, lookLeft - time)
         if lookLeft == 0 {
             // The next round of a loop starts at once, as in the music.
             let isNextRound: Bool = new.loop != nil && new.place < old.place
@@ -73,7 +74,7 @@ struct SongLineCamera {
                 motion.move(to: goal)
             }
         }
-        if let time: TimeInterval {
+        if hasMotion {
             motion.settle(loop: new.loop, scale: layout.scale, after: lookLeft == 0 ? time : 0)
         } else {
             motion = SongLineMotion(at: lookLeft == 0 ? goal : motion.start, loop: new.loop)
