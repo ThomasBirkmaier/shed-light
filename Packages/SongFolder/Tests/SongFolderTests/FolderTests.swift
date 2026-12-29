@@ -153,6 +153,30 @@ struct FolderTests {
         #expect(full.sync() == 0)
     }
 
+    @Test("[SR-7a013c/AK-jhrb] keeps the recording without drums while the list lacks it")
+    func keepsMissingNamedRecording() throws {
+        var other: TestFolder = .init()
+        try other.write("Song.mid", "Song wo Drums.mp3", "Song.mp3")
+        other.sync()
+        #expect(other.sync() == 0)
+        let full: TestFolder = other
+
+        try other.move("Song wo Drums.mp3", to: nil)
+        #expect(other.sync() == 0)
+        #expect(other.waiting == ["Song.mp3": .older])
+
+        // The full list plans nothing either.
+        var again: TestFolder = full
+        again.memory = other.memory
+        #expect(again.sync() == 0)
+        #expect(again.waiting == ["Song.mp3": .surplus])
+
+        // A new export of the other recording counts, because the drummer has made it since.
+        try other.write("Song.mp3")
+        #expect(other.sync() == 1)
+        #expect(other.songs == [["Song.mid", "Song.mp3", nil]])
+    }
+
     @Test("[SR-7a013c/AK-dykj] returns to the named recording that was missing for a while")
     func returnsToNamedRecording() throws {
         var other: TestFolder = .init()

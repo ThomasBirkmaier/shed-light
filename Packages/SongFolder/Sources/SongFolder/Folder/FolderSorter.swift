@@ -264,6 +264,7 @@ struct FolderSorter {
     /// Finds the best file for a part of a song, or nothing if the song took a better one that is no longer there.
     ///
     /// The names decide first. But if somebody chose a file whose name does not say the part, only newer ones count.
+    /// As long as the list lacks the file that the song uses, no file comes back that the song left for it.
     ///
     /// - Parameters:
     ///   - rivals: The files that can hold the part.
@@ -276,7 +277,11 @@ struct FolderSorter {
         for song: UUID
     ) -> FileOffer? {
         let last: Int = used.values.map(\.second).max() ?? .min
-        let choices: [FileOffer] = rivals.filter { offer in !isNew(offer, for: song) || offer.second > last }
+        let choices: [FileOffer] = rivals.filter { offer in
+            !isNew(offer, for: song)
+                || offer.second > last
+                    && (used.isEmpty || !memory.hasLeft(offer.file, for: offer.part, in: song))
+        }
         let chosen: FileOffer? = choices.filter(\.isFreeChoice).max(by: FileOffer.isOlder)
         let newer: [FileOffer] = choices.filter { offer in
             chosen.map { other in FileOffer.isOlder(other, than: offer) } ?? true

@@ -81,6 +81,14 @@ extension FolderMemory {
         return !chosen.isEmpty && !chosen.contains(where: file.place.isNamesake) && isLeft(file, in: song)
     }
 
+    /// Tells whether a song left exactly this version of a file for another one that counts more for this part.
+    func hasLeft(_ file: FolderFile, for part: SongPart, in song: UUID) -> Bool {
+        guard let entry: Entry = entries[file.place], entry.song == song, entry.part == part else {
+            return false
+        }
+        return entry.isReplaced && entry.version == file.version
+    }
+
     /// Finds the only song that had a file with this name for another format and left it for another file.
     func song(thatLeft file: FolderFile, among songs: Set<UUID>) -> UUID? {
         let owners: [UUID] = songs.filter { song in isLeft(file, in: song) }
