@@ -73,6 +73,27 @@ struct MatchTests {
         #expect(placement.source == .unmeasured)
     }
 
+    @Test(
+        "[SR-c557c6/AK-w3gz] is as unsure of the place as before when the finger ends where it began",
+        arguments: [0, 0.2], [true, false]
+    )
+    func keepsDoubt(wait: Double, isCancelled: Bool) {
+        goTo(bar: 9)
+        table.match.handle(.tap(time: 0))
+        table.run(for: 1)
+        table.match.handle(.preview(.moveStrokes(.milliseconds(-200)), finger: .zero))
+        table.run(for: 0.2)
+        #expect(placement.source == .byHand)
+
+        table.match.handle(.preview(.moveStrokes(.milliseconds(0)), finger: .zero))
+        table.run(for: wait)
+        table.match.handle(isCancelled ? .cancel : .perform(.moveStrokes(.milliseconds(0))))
+        table.run(for: 0.1)
+
+        #expect(abs(table.rehearsal.player.offset) < 1e-4)
+        #expect(placement.source == .unmeasured)
+    }
+
     @Test("[SR-c557c6/AK-w3gz] goes back to the place that the drummer set before")
     func keepsEarlierShift() {
         goTo(bar: 9)
