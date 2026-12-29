@@ -99,9 +99,18 @@ final class FolderIntake {
     }
 
     /// Leaves a song that the drummer has deleted out until its files change again.
-    func leaveOut(_ song: LibrarySong.ID, in look: FolderLook) throws {
+    ///
+    /// - Parameters:
+    ///   - song: The song.
+    ///   - look: The content of the folder, or nothing if the app has not seen the folder yet.
+    /// - Throws: The error of a store that is full.
+    func leaveOut(_ song: LibrarySong.ID, in look: FolderLook?) throws {
         var changed: FolderMemory = memory
-        changed.skip(song, in: look.files)
+        if let look: FolderLook {
+            changed.skip(song, in: look.files)
+        } else {
+            changed.skip(song)
+        }
         try keep(changed)
     }
 

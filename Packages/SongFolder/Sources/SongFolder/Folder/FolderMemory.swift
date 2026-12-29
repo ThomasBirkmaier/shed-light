@@ -195,6 +195,16 @@ public struct FolderMemory: Hashable, Sendable {
         }
     }
 
+    /// Leaves a deleted song out in the versions that its files have when the app sees them the next time.
+    ///
+    /// Until then, the app does not know whether they have changed since it saw them last.
+    public mutating func skip(_ song: UUID) {
+        for place: FilePlace in files(of: song).keys {
+            entries[place]?.version = .unknown
+            entries[place]?.isRefused = false
+        }
+    }
+
     /// Tells whether the library still has to do what the drummer decided about some files.
     ///
     /// - Parameters:
@@ -255,7 +265,7 @@ public struct FolderMemory: Hashable, Sendable {
         // The folders into which a drum map has moved.
         var mapFolders: [[String]] = []
         for old: FilePlace in entries.keys.sorted(by: FilePlace.areInOrder) where !present.contains(old) {
-            guard let entry: Entry = entries[old],
+            guard let entry: Entry = entries[old], entry.version != .unknown,
                 let index: Int = Self.index(of: entry, from: old, in: unknown),
                 !Self.holdsForMoreSongs(entry, from: old, at: unknown[index].place)
             else {

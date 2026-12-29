@@ -137,6 +137,26 @@ struct FolderChangeTests {
         #expect(keeper.unplaced.map(\.place.path) == ["Bounce.wav"])
     }
 
+    @Test("[SR-05a410/AK-qwk6] leaves a song out that the drummer deletes before the app has seen the folder")
+    func leavesSongBeforeFirstLook() async throws {
+        try cloud.writeSong("Song")
+        try await cloud.sync()
+        try cloud.writeScore("Song.mid", bars: Self.newBars, keys: [])
+        // The app starts again.
+        let intake: FolderIntake = try .init(for: cloud.shelf, store: cloud.store, stage: cloud.stage)
+        let keeper: FolderKeeper = .init(intake: intake)
+
+        let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
+        try cloud.shelf.remove(song)
+        await keeper.leaveOut(song)
+        #expect(keeper.state == .unknown)
+        await keeper.take(try await cloud.look())
+        await keeper.finish()
+
+        #expect(cloud.songs.isEmpty)
+        #expect(keeper.waiting.map(\.reason) == [.deleted, .deleted])
+    }
+
     @Test("[SR-7e4e84/AK-fjr5] gives its new files to a song that the drummer imports while they wait")
     func findsSongImportedMeanwhile() async throws {
         try cloud.writeSong("Song")

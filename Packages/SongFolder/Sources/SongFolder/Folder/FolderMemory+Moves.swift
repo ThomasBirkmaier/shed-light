@@ -36,7 +36,7 @@ extension FolderMemory {
         let open: [FolderFile] = files.filter { file in entries[file.place]?.version != file.version }
         var targets: [FilePlace: FilePlace] = [:]
         for (old, entry): (FilePlace, Entry) in entries
-        where entry.kind != .drumMap && present[old] != entry.version {
+        where entry.kind != .drumMap && entry.version != .unknown && present[old] != entry.version {
             targets[old] = Self.place(of: entry, from: old, in: open)
         }
         let uses: [FilePlace: Int] = .init(targets.values.map { place in (place, 1) }, uniquingKeysWith: +)

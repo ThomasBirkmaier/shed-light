@@ -85,8 +85,8 @@ final class FolderKeeper {
 
     /// Leaves a song that the drummer has just deleted out until its files change again.
     func leaveOut(_ song: LibrarySong.ID) async {
+        await attempt { try intake.leaveOut(song, in: lastLook) }
         if let lastLook: FolderLook {
-            await attempt { try intake.leaveOut(song, in: lastLook) }
             show(intake.plan(for: lastLook))
         }
     }

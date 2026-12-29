@@ -229,6 +229,38 @@ struct FolderTests {
         #expect(folder.sync() == 0)
     }
 
+    @Test("[SR-05a410/AK-qwk6] leaves a song out that the drummer deleted before the app saw the folder")
+    func leavesSongWithoutLook() throws {
+        var folder: TestFolder = folder
+        let song: UUID = try #require(folder.library.keys.first)
+        let other: TestFolder = folder
+        try folder.write("Album/Song.mid")
+        folder.deleteSongs(besides: [])
+        folder.memory.skip(song)
+
+        // The first list of the files can be incomplete.
+        #expect(folder.memory.follow([], for: []).isEmpty)
+        _ = folder.follow()
+        #expect(folder.sync() == 0)
+        #expect(folder.waiting == ["Album/Song.mid": .deleted, "Album/Song.mp3": .deleted])
+
+        // Files that are gone by then never stand for new ones whose version is still on its way.
+        var empty: TestFolder = other
+        empty.deleteSongs(besides: [])
+        empty.memory.skip(song)
+        for name: String in ["Song.mid", "Song.mp3"] {
+            try empty.move("Album/\(name)", to: nil)
+        }
+        try empty.lose("Album/Next.mid")
+        #expect(empty.follow().isEmpty)
+        try empty.write("Album/Next.mid", "Album/Next.mp3")
+        #expect(empty.follow().isEmpty)
+        #expect(empty.sync() == 1)
+
+        try folder.write("Album/Song.mid")
+        #expect(folder.sync() == 1)
+    }
+
     @Test("[SR-05a410/AK-q9mh] takes all files of a deleted song after one has changed")
     func takesChangedDeletedSong() throws {
         var folder: TestFolder = folder
