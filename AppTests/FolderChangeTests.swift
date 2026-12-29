@@ -103,6 +103,40 @@ struct FolderChangeTests {
         #expect(cloud.keeper.waiting.map(\.reason) == [.deleted, .deleted])
     }
 
+    @Test(
+        "[SR-9930eb/AK-k0dh] gives a good recording back if its song goes while the app reads it",
+        arguments: [0, 100, 300]
+    )
+    func returnsRecordingOfDeletedSong(milliseconds: Int) async throws {
+        try cloud.writeSong("Album/Song")
+        try cloud.write(WAVFile.bytes(clicks: [1], duration: 40), to: "Bounce.wav")
+        try await cloud.sync()
+        let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
+        let file: FolderFile = try #require(cloud.keeper.unplaced.first)
+        let (keeper, shelf): (FolderKeeper, SongShelf) = (cloud.keeper, cloud.shelf)
+        var deletion: Task<Void, any Error>?
+        cloud.stage.isPlaying = true
+        await keeper.take(
+            try await cloud.look {
+                if deletion == nil {
+                    deletion = Task {
+                        try await Task.sleep(for: .milliseconds(milliseconds))
+                        try shelf.remove(song)
+                        await keeper.leaveOut(song)
+                    }
+                }
+            }
+        )
+        await keeper.take(SongChange([.band: file], for: song))
+        cloud.stage.isPlaying = false
+        await keeper.finish()
+        try await deletion?.value
+        await keeper.finish()
+
+        #expect(cloud.songs.isEmpty)
+        #expect(keeper.unplaced.map(\.place.path) == ["Bounce.wav"])
+    }
+
     @Test("[SR-7e4e84/AK-tj7t] leaves an imported song of an album alone when files come at the top")
     func keepsSongOfAlbum() async throws {
         try await cloud.importSong("Song", from: "Live")

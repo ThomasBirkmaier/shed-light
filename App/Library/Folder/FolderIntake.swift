@@ -168,6 +168,11 @@ final class FolderIntake {
             return
         }
         await draft.read(with: map ?? shelf.library.drumMap, by: RecordingEar())
+        guard knowsSong(of: change) else {
+            // The other files of the song went with it, so a failure says nothing about the new ones.
+            try skip(change)
+            return
+        }
         if case .failed(let reason) = draft.state {
             // Each file starts well, so the recording that the app listened to ends early.
             try refuse(change, for: files[.drums] == nil ? .band : .drums, because: reason)
