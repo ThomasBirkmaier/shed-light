@@ -609,6 +609,24 @@ TEST_CASE("[SR-e82f54/AK-f7b0] Both strokes of a tight flam are in time") {
         0.8F * stroke_level);
 }
 
+TEST_CASE("[SR-e82f54/AK-ztvv] A stroke right after a tight flam is in time") {
+  const double rate = GENERATE(0.75, 0.9);
+  constexpr std::int64_t second = 2 * quarter_frames;
+  constexpr std::int64_t first = second - (13 * millisecond);
+  const std::int64_t third = second + (GENERATE(30, 40) * millisecond);
+  Song song = song_in_frames();
+  add_stroke(song.band_left, first, 0.5F * stroke_level, 10 * millisecond);
+  add_stroke(song.band_right, first, 0.5F * stroke_level, 10 * millisecond);
+  song.strokes.push_back(first);
+  add_named_stroke(song, second);
+  add_named_stroke(song, third);
+  Studio studio;
+  play_from(studio, song, 0, rate);
+  studio.render(6 * quarter_frames);
+  const std::int64_t place = frame_of(studio, third, rate);
+  CHECK(peak_of(part_of(studio, place - millisecond, place + millisecond)) >= 0.8F * stroke_level);
+}
+
 TEST_CASE("[SR-e82f54/AK-kghg] Each stroke is heard from each start") {
   constexpr double rate = 1.4;
   constexpr std::int64_t first = 6000;

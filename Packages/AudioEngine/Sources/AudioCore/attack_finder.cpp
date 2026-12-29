@@ -58,6 +58,19 @@ auto common_move(std::span<const double> hints, std::span<const std::optional<Ri
   return median(moves) <= most_spread_seconds * sample_rate ? std::optional{move} : std::nullopt;
 }
 
+/// Whether another note stands so close to a flam that the voice cannot prepare all three strokes.
+/// Were both strokes of the flam known, the last of the three would come at a wrong time.
+auto is_crowded(std::span<const double> hints, double first, double second, double sample_rate)
+    -> bool {
+  /// What the voice needs for the third stroke at the fastest tempo.
+  const double least = 0.08 * sample_rate;
+  const double gap = shortest_gap_seconds * sample_rate;
+  return std::ranges::any_of(hints, [&](double hint) -> bool {
+    return (hint >= second + gap && hint < first + least) ||
+           (hint <= first - gap && hint > second - least);
+  });
+}
+
 /// The two notes of a flam can find the same stroke. Then the other stroke stands before or behind
 /// it, as far away as its note.
 void part_flams(std::span<const double> hints, std::span<std::optional<Rise>> rises,
@@ -71,7 +84,8 @@ void part_flams(std::span<const double> hints, std::span<std::optional<Rise>> ri
     const double distance = hints[index] - hints[index - 1];
     if (!first.has_value() || !second.has_value() ||
         distance < shortest_gap_seconds * sample_rate ||
-        std::abs(second->place - first->place) > same_seconds * sample_rate) {
+        std::abs(second->place - first->place) > same_seconds * sample_rate ||
+        is_crowded(hints, hints[index - 1], hints[index], sample_rate)) {
       continue;
     }
     const std::optional<Rise> later = loudness.rise_near(first->place + distance, same_seconds);
@@ -99,8 +113,9 @@ auto place_hints(std::span<const double> hints, const Loudness& loudness, const 
     const bool is_new = rise.has_value() && (is_clear(*rise) || novelty.is_new(rise->place));
     rises.push_back(is_new ? rise : std::nullopt);
   }
-  part_flams(hints, rises, loudness, sample_rate);
+  // From the rises as they were found, so that a flam does not move any other stroke.
   const std::optional<double> move = common_move(hints, rises, sample_rate);
+  part_flams(hints, rises, loudness, sample_rate);
   std::vector<HintedAttack> attacks;
   for (std::size_t index = 0; index < hints.size(); ++index) {
     const std::optional<Rise>& rise = rises[index];
