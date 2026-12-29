@@ -44,9 +44,21 @@ struct PlacementChange {
         start.ticks < old && !keepsStrokes ? nearestEmptyBar(to: start) : moved(start)
     }
 
-    /// Returns what repeats after the change, in the same way.
-    func moved(_ loops: Loops) -> Loops {
-        keepsStrokes ? loops : loops.moved(rangesBy: moved, startsBy: movedPlace)
+    /// Returns what repeats in a song after its change, in the same way.
+    ///
+    /// A section that loses the empty bar at its start keeps its strokes, if it has any.
+    func moved(_ loops: Loops, of last: @autoclosure () -> Song) -> Loops {
+        guard !keepsStrokes else {
+            return loops
+        }
+        return loops.moved(rangesBy: moved) { start in
+            movedPlace(start) ?? remainingStart(ofSectionAt: start, in: last())
+        }
+    }
+
+    /// Returns the start of what is left of a section whose own start is gone, or nothing if nothing is left.
+    private func remainingStart(ofSectionAt start: Position, in last: Song) -> Position? {
+        moved(last.sections[last.sectionIndex(at: start)].range)?.lowerBound
     }
 
     /// Returns the changes of the drummer after the same file got its new place.

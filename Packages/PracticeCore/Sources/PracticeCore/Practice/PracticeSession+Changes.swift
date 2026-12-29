@@ -77,7 +77,7 @@ extension PracticeSession {
         record.edits = edits
         record.placement = placement
         song = song.with(edits: edits, placement: placement)
-        record.loops = place.moved(record.loops).settled(in: song)
+        record.loops = place.moved(record.loops, of: old.song).settled(in: song)
         guard place.keepsStrokes else {
             position = movedPosition(in: old, by: place)
             return resume()

@@ -130,8 +130,8 @@ public struct SongRecord: Hashable, Codable, Sendable {
     /// The changes and the loops of the drummer go with the strokes.
     public mutating func move(with song: Song) {
         let place: PlacementChange = .init(from: placement, to: song.placement, of: song.file)
+        loops = place.moved(loops, of: song.with(edits: edits, placement: placement))
         edits = place.moved(edits)
-        loops = place.moved(loops)
         position = position > .zero ? place.movedStart(position) : .zero
         placement = song.placement
     }
