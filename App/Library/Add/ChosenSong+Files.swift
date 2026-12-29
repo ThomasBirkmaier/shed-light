@@ -39,8 +39,8 @@ extension ChosenSong {
     /// - Parameter new: The parts that the new recordings have by their sound and their names.
     /// - Returns: The recordings of the band and of the drums.
     func recordings(after new: RecordingPair) -> (band: URL?, drums: URL?) {
-        let hasDrumsAsBand: Bool = new.band.map { file in file.url == recordings[.drums] } == true
-        let hasBandAsDrums: Bool = new.drums.map { file in file.url == recordings[.band] } == true
+        let hasDrumsAsBand: Bool = keeps(new.band, as: .drums, besides: new.drums)
+        let hasBandAsDrums: Bool = keeps(new.drums, as: .band, besides: new.band)
         guard hasDrumsAsBand || hasBandAsDrums else {
             return (new.band?.url ?? recordings[.band], new.drums?.url ?? recordings[.drums])
         }
@@ -48,6 +48,16 @@ extension ChosenSong {
         let band: ImportFile? = hasBandAsDrums || new.drums?.part == nil ? new.drums : nil
         let drums: ImportFile? = hasDrumsAsBand || new.band?.part == nil ? new.band : nil
         return (band?.url ?? recordings[.band], drums?.url ?? recordings[.drums])
+    }
+
+    /// Tells whether a new version of a file keeps its part although its name or its sound says the other one.
+    private func keeps(_ file: ImportFile?, as part: RecordingPart, besides other: ImportFile?) -> Bool {
+        guard let file: ImportFile, file.url == recordings[part] else {
+            return false
+        }
+        // If the drummer chose nothing, a recording that came alone is the song only until another one clearly is.
+        return confirmed.contains(file.url)
+            || file.part == nil && (part == .drums || other?.part == nil)
     }
 
     /// Returns the files of the song, where only its name lets another file take a place that is still empty.

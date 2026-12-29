@@ -151,6 +151,23 @@ struct ImportChoiceTests {
         #expect(new.drums?.lastPathComponent == "Kit.wav")
     }
 
+    @Test(
+        "[SR-632eae/AK-q4ht] knows the song by its name after a recording that came alone",
+        arguments: [["Kit", "Alpha no drums"], ["Alpha no drums", "Kit"]]
+    )
+    func followsNameWithoutChoice(names: [String]) async throws {
+        let song: ImportTray = desk.folder.tray(for: shelf, replacing: shelf.library.songs.first?.id)
+        await song.add([try desk.record("Kit", clicks: 4)])
+
+        let files: [URL] = try names.enumerated().map { index, name in
+            try desk.record(name, clicks: 5 + index)
+        }
+        await song.add(files)
+
+        let new: SongFiles = try #require(song.drafts.first).files
+        #expect(new.recordings.map(\.lastPathComponent) == ["Alpha no drums.wav", "Kit.wav"])
+    }
+
     @Test("[SR-97ab35/AK-gz7s] keeps a recording as the song although its name says that it holds the drums")
     func keepsBandWithNameOfDrums() async throws {
         let song: ImportTray = desk.folder.tray(for: shelf, replacing: shelf.library.songs.first?.id)

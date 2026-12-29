@@ -224,7 +224,7 @@ final class ImportTray {
             origin: draft.origin,
             earlier: draft.earlier,
             files: draft.files,
-            refused: known?.refused ?? []
+            after: known
         )
     }
 
