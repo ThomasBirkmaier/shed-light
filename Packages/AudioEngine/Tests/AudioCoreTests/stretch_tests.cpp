@@ -299,6 +299,26 @@ TEST_CASE(
   }
 }
 
+TEST_CASE("[SR-e82f54/AK-rrrq] A stroke far from its note is in time") {
+  constexpr double rate = 0.3;
+  constexpr std::int64_t before = 20 * millisecond;
+  // In frames, 15.5 and 16.5 ms late and 16 ms early.
+  const std::int64_t late = GENERATE(744, 792, -768);
+  std::vector<float> band(static_cast<std::size_t>(frames), 0.0F);
+  for (std::int64_t beat = 1; beat < beats; ++beat) {
+    add_stroke(band, (beat * quarter_frames) + late, stroke_level);
+  }
+  Studio studio;
+  play(studio, band, rate, notes_each(quarter));
+  studio.render(std::llround(static_cast<double>(frames - quarter_frames) / rate));
+  for (std::int64_t beat = 1; beat < beats - 1; ++beat) {
+    const std::int64_t place = frame_of(studio, (beat * quarter_frames) + late, rate);
+    const std::int64_t start =
+        studio::find_louder(studio.sound().left, place - before, 0.2F * stroke_level);
+    CHECK(std::abs(start - place) <= millisecond);
+  }
+}
+
 TEST_CASE("[SR-e82f54/AK-css8] A loud note right before a soft stroke keeps its start") {
   constexpr double rate = 0.5;
   constexpr float soft_level = 0.02F;

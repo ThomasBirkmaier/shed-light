@@ -26,8 +26,9 @@ class Loudness {
   /// Measures the whole recording, which has to stay where it is.
   Loudness(std::span<const float> left, std::span<const float> right, double sample_rate);
 
-  /// The steepest rise within 15 ms of a likely frame. Returns nothing if the recording
-  /// hardly gets louder there or only repeats itself, as a low note does with each period.
+  /// The steepest rise within 15 ms of a likely frame; one that only shows at the edge of them
+  /// may start up to 2 ms behind it. Returns nothing if the recording hardly gets louder there
+  /// or only repeats itself, as a low note does with each period.
   [[nodiscard]] auto rise_near(double likely) const -> std::optional<Rise>;
 
  private:
