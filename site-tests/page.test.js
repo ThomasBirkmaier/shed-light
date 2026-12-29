@@ -244,6 +244,22 @@ suite({
     );
   },
 
+  'Every page shows the way to the repository at once': async () => {
+    await Promise.all(
+      [MAC, ...PHONES].flatMap((viewport) =>
+        ['', 'privacy.html', 'support.html'].map(async (path) =>
+          visit({ viewport }, path, async (page) => {
+            const link = page.locator('header').getByRole('link', { exact: true, name: 'GitHub' });
+            const box = await link.boundingBox();
+            assert.ok(box !== null && box.y + box.height < 80, `${path} at ${viewport.width}`);
+            const address = await link.getAttribute('href');
+            assert.equal(address, 'https://github.com/ThomasBirkmaier/shed-light');
+          }),
+        ),
+      ),
+    );
+  },
+
   'Every picture loads, in a file for light or for dark': async () => {
     await Promise.all(
       /** @type {const} */ (['light', 'dark']).flatMap((colorScheme) =>
