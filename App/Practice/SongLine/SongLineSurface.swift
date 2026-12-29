@@ -66,6 +66,10 @@ final class SongLineSurface: RollingSurface {
     ///   - time: The time since the last frame in seconds.
     ///   - hasMotion: Whether the parts of the line glide to a new place.
     func follow(_ scene: SongLineScene, after time: TimeInterval, hasMotion: Bool) {
+        if scrubbedPlace == nil, scene.loop != self.scene.loop {
+            // The line goes to what plays now. If it rolled on in the whole song, it would move the song.
+            roll = nil
+        }
         self.scene = scene
         forgetScrub(unless: scene.isScrubbed)
         camera?.left = -screen.lowerBound
