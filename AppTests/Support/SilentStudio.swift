@@ -69,13 +69,15 @@ final class SilentStudio {
 
     /// Creates a steady click in place of the open song.
     ///
-    /// - Parameter songBeatDuration: Tells how long the first beat of the open song lasts, in seconds.
+    /// - Parameter song: Tells which song is open.
     /// - Returns: The click.
-    func makeMetronome(songBeatDuration: @escaping () -> TimeInterval) -> EngineMetronome {
+    func makeMetronome(of song: @escaping () -> PracticeCore.Song) -> EngineMetronome {
         EngineMetronome(
             engine: engine,
             ticksPerBeat: PracticeCore.Position.ticksPerQuarter,
-            songBeatDuration: songBeatDuration,
+            songDuration: { beatCount in
+                song().tempoMap.seconds(at: Position(ticks: beatCount * Position.ticksPerQuarter))
+            },
             latency: { [delay] in delay },
             prepare: { _ in
                 // The click may sound like that of the song.

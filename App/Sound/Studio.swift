@@ -161,11 +161,13 @@ final class Studio {
 
     /// Returns a steady click that takes the place of an open song.
     func makeMetronome() -> EngineMetronome {
-        let beat: PracticeCore.Position = .init(ticks: PracticeCore.Position.ticksPerQuarter)
+        let beat: Int = PracticeCore.Position.ticksPerQuarter
         return EngineMetronome(
             engine: engine,
-            ticksPerBeat: beat.ticks,
-            songBeatDuration: { [weak self] in self?.heldSong.tempoMap.seconds(at: beat) ?? 0 },
+            ticksPerBeat: beat,
+            songDuration: { [weak self] beatCount in
+                self?.heldSong.tempoMap.seconds(at: PracticeCore.Position(ticks: beatCount * beat)) ?? 0
+            },
             latency: { [weak self] in self?.output.latency ?? 0 },
             prepare: { [weak self] isStarting in try self?.prepareMetronome(isStarting: isStarting) }
         )
