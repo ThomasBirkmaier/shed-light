@@ -337,16 +337,17 @@ export class Hand {
 
   /**
    * Moves the finger. One that goes up or down may be about to scroll the page, so it does nothing
-   * before it has gone to the side as well.
+   * before it has gone to the side, and further there than up or down.
    *
    * @param {{ start: Point, isTouch: boolean }} finger its first touch
    * @param {Point} point where it is now
    */
   #move({ start, isTouch }, point) {
     if (this.#grip === null) {
-      const isSide = isTouch && !this.#isOnTallLevel(start);
-      const way = Math.hypot(point.x - start.x, isSide ? 0 : point.y - start.y);
-      if (way <= TAP) {
+      const side = Math.abs(point.x - start.x);
+      const upright = Math.abs(point.y - start.y);
+      const canScroll = isTouch && !this.#isOnTallLevel(start);
+      if (canScroll ? side <= Math.max(TAP, upright) : Math.hypot(side, upright) <= TAP) {
         return;
       }
       this.#begin();
