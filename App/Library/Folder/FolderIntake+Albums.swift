@@ -33,6 +33,21 @@ extension FolderIntake {
         }
     }
 
+    /// Puts a song into the album in whose folder its files stand now, unless the drummer chose another one for it.
+    ///
+    /// - Parameters:
+    ///   - move: The move of the files.
+    ///   - library: The library with the song.
+    ///   - recordedAlbum: The album that the recording of the song names, or nothing.
+    private static func follow(_ move: SongMove, in library: inout Library, recordedAlbum: String?) {
+        let album: String? = library.albumName(of: move.song)
+        // A song from the top can stand in the album that its recording names.
+        let comesFromTop: Bool = move.oldAlbums.contains(nil) && album == recordedAlbum
+        if comesFromTop || move.oldAlbums.contains(album) {
+            library.move(move.song, toAlbumNamed: move.newAlbum ?? recordedAlbum)
+        }
+    }
+
     /// Moves songs to other albums after the drummer has moved their files.
     ///
     /// A song without a drum map of its own gets that of its folder, if the song or the drum map is new there.
@@ -62,15 +77,8 @@ extension FolderIntake {
             Self.renameAlbums(in: &library, by: moves)
             // This order keeps that of the songs in their album.
             for song: LibrarySong.ID in library.albums.flatMap(\.songs) + library.singles.map(\.id) {
-                guard let move: SongMove = moves[song] else {
-                    continue
-                }
-                let album: String? = library.albumName(of: song)
-                let recordedAlbum: String? = recordedAlbums[song]
-                // A song from the top can stand in the album that its recording names.
-                let comesFromTop: Bool = move.oldAlbums.contains(nil) && album == recordedAlbum
-                if comesFromTop || move.oldAlbums.contains(album) {
-                    library.move(song, toAlbumNamed: move.newAlbum ?? recordedAlbum)
+                if let move: SongMove = moves[song] {
+                    Self.follow(move, in: &library, recordedAlbum: recordedAlbums[song])
                 }
             }
         }
@@ -85,6 +93,21 @@ extension FolderIntake {
         if !changed.isEmpty {
             await stage?.refresh(Set(changed), news: "New drum map")
         }
+    }
+
+    /// Moves a song to another album if all of its files stand there since it took new ones.
+    ///
+    /// - Parameters:
+    ///   - song: The song.
+    ///   - change: The new files.
+    ///   - earlier: What the library took before.
+    /// - Throws: The error of a store that is full.
+    func follow(_ song: LibrarySong.ID, with change: SongChange, since earlier: FolderMemory) async throws {
+        guard let move: SongMove = memory.move(of: song, with: change, since: earlier) else {
+            return
+        }
+        let recordedAlbum: String? = await shelf.tags(of: song).album
+        try shelf.change { library in Self.follow(move, in: &library, recordedAlbum: recordedAlbum) }
     }
 
     /// Finds out where a song belongs with its new files.

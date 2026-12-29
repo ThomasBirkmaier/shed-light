@@ -93,37 +93,7 @@ final class FolderIntake {
         let parts: [SongPart] = .init(change.files.keys)
         try await look.withCopies(of: parts.compactMap { part in change.files[part] }) { copies in
             let files: [SongPart: URL] = .init(uniqueKeysWithValues: zip(parts, copies))
-            if let damage: (part: SongPart, reason: String) = await Self.damage(in: files) {
-                try refuse(change, for: damage.part, because: damage.reason)
-                return
-            }
-            guard let draft: ImportDraft = await draft(for: change, files: files) else {
-                try skip(change)
-                return
-            }
-            await draft.read(with: map ?? shelf.library.drumMap, by: RecordingEar())
-            if case .failed(let reason) = draft.state {
-                // Each file starts well, so the recording that the app listened to ends early.
-                try refuse(change, for: files[.drums] == nil ? .band : .drums, because: reason)
-                return
-            }
-            let spot: Spot? = await spot(for: draft, after: change)
-            let title: String? = await recordedTitle(of: draft.replaced)
-            await waitForPause()
-            while shelf.isOutdated(draft) {
-                // The drummer has replaced files of the song by hand in the meantime.
-                shelf.renew(draft)
-                await draft.read(with: map ?? shelf.library.drumMap, by: RecordingEar())
-                await waitForPause()
-            }
-            guard let song: LibrarySong.ID = try add(draft, for: change, at: spot, after: title) else {
-                try skip(change)
-                return
-            }
-            if let map: DrumMap {
-                try give(map, to: song)
-            }
-            await stage?.refresh([song], news: "New version")
+            try await take(files, for: change, with: map)
         }
     }
 
@@ -172,6 +142,49 @@ final class FolderIntake {
             }
         }
         return songs
+    }
+
+    /// Takes copies of the new files of a song.
+    ///
+    /// - Parameters:
+    ///   - files: The copies.
+    ///   - change: The files in the folder.
+    ///   - map: The drum map of the folder of a new song, or nothing for that of all songs.
+    /// - Throws: The error of the system.
+    private func take(_ files: [SongPart: URL], for change: SongChange, with map: DrumMap?) async throws {
+        if let damage: (part: SongPart, reason: String) = await Self.damage(in: files) {
+            try refuse(change, for: damage.part, because: damage.reason)
+            return
+        }
+        guard let draft: ImportDraft = await draft(for: change, files: files) else {
+            try skip(change)
+            return
+        }
+        await draft.read(with: map ?? shelf.library.drumMap, by: RecordingEar())
+        if case .failed(let reason) = draft.state {
+            // Each file starts well, so the recording that the app listened to ends early.
+            try refuse(change, for: files[.drums] == nil ? .band : .drums, because: reason)
+            return
+        }
+        let spot: Spot? = await spot(for: draft, after: change)
+        let title: String? = await recordedTitle(of: draft.replaced)
+        await waitForPause()
+        while shelf.isOutdated(draft) {
+            // The drummer has replaced files of the song by hand in the meantime.
+            shelf.renew(draft)
+            await draft.read(with: map ?? shelf.library.drumMap, by: RecordingEar())
+            await waitForPause()
+        }
+        let earlier: FolderMemory = memory
+        guard let song: LibrarySong.ID = try add(draft, for: change, at: spot, after: title) else {
+            try skip(change)
+            return
+        }
+        try await follow(song, with: change, since: earlier)
+        if let map: DrumMap {
+            try give(map, to: song)
+        }
+        await stage?.refresh([song], news: "New version")
     }
 
     /// Prepares the new files of a song for the library, or returns nothing if they do not make a song.

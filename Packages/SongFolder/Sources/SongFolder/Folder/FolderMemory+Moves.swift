@@ -1,4 +1,4 @@
-import struct Foundation.UUID
+public import struct Foundation.UUID
 
 /// Finds what moved in the folder.
 ///
@@ -70,6 +70,24 @@ extension FolderMemory {
             if let song: UUID = element.value.song, !element.value.isReplaced, places.contains(element.key) {
                 used[song, default: []].append(element.key)
             }
+        }
+    }
+
+    /// Finds out whether a song belongs to another album since it took new files, or returns nothing if it does not.
+    ///
+    /// The drummer can put one file of a song into another folder and export the other one there anew. A song to which
+    /// somebody gave files from elsewhere stays in its album.
+    ///
+    /// - Parameters:
+    ///   - song: The song.
+    ///   - change: The new files.
+    ///   - earlier: What the library took before.
+    /// - Returns: The move of the song.
+    public func move(of song: UUID, with change: SongChange, since earlier: Self) -> SongMove? {
+        let old: [FilePlace] = earlier.usedPlaces(among: Set(earlier.entries.keys))[song] ?? []
+        let new: [FilePlace] = usedPlaces(among: Set(entries.keys))[song] ?? []
+        return SongMove(of: song, from: old, to: new).flatMap { move in
+            change.choices.isEmpty && move.changesAlbum ? move : nil
         }
     }
 
