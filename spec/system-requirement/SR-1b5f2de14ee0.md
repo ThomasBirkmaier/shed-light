@@ -14,6 +14,8 @@ acceptance-criteria:
     text: Given clicks between the beats only at a slow tempo, when a song at 120 beats per minute plays at its tempo, then no click starts between two beats.
   - key: h926
     text: Given clicks between the beats switched off, when a song at 40 beats per minute plays, then no click starts between two beats.
+  - key: tqds
+    text: Given clicks between the beats only at a slow tempo, when half a beat lasts 0.3295 s or 0.3305 s, then no click or one click sounds between two beats.
 verification-method: test
 refines:
   - { id: 19c42fb2-baa9-47a6-bc33-9964202f82fd, version: n2:675fdf9496fec443, title: Practise a song at a slower tempo }

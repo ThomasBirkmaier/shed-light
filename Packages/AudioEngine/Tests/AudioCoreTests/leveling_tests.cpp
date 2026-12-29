@@ -145,3 +145,25 @@ TEST_CASE("[SR-323bbd/AK-cym6] The highest gain stays below full scale") {
   CHECK(peak_of(studio.sound().left) <= 1.0F);
   CHECK(peak_of(studio.sound().right) <= 1.0F);
 }
+
+TEST_CASE("[SR-bf0bb6/AK-rpmx] Damaged samples do not count in the gain") {
+  auto samples = tone(1000.0, -23.0, 10.0);
+  const double undamaged = gain_for(samples);
+  samples[samples.size() / 2] = GENERATE(std::numeric_limits<float>::infinity(),
+                                         std::numeric_limits<float>::quiet_NaN(), 1.0e9F);
+  CHECK(gain_for(samples) == Catch::Approx(undamaged).margin(0.1));
+}
+
+TEST_CASE("[SR-bf0bb6/AK-g1kg] A peak on either side limits how much louder a song gets") {
+  const auto quiet = tone(1000.0, -40.0, 10.0);
+  auto loud = quiet;
+  loud[loud.size() / 2] = factor_of(-13.0);
+  const bool is_right = GENERATE(false, true);
+  const sl_recording band{.left = (is_right ? quiet : loud).data(),
+                          .right = (is_right ? loud : quiet).data(),
+                          .frame_count = quiet.size()};
+  const sl_recording drums{};
+  double gain = 0.0;
+  REQUIRE(sl_suggest_song_gain(&band, &drums, studio::sample_rate, &gain) == SL_STATUS_OK);
+  CHECK(gain == Catch::Approx(12.0).margin(0.01));
+}

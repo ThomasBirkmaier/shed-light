@@ -9,7 +9,7 @@ acceptance-criteria:
   - key: jby9
     text: Given a round that repeats and a next round at another place in the song, when the round ends, then the first click of the next round starts within 0.1 ms of the end.
   - key: cx4q
-    text: Given a next round with half the rate, when it starts, then its clicks follow each other at twice the distance.
+    text: Given a next round with half the rate, when it starts, then its clicks and the strokes of its recording follow each other at twice the distance.
   - key: f898
     text: Given a round that repeats, when the app names a next round 0.001 s before its end, then the round plays once more and the next round follows it.
   - key: xw02

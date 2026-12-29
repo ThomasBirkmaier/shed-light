@@ -372,3 +372,18 @@ TEST_CASE("[SR-d504a6/AK-fny6] The sound is unchanged again after a peak") {
   CHECK(difference_of(std::span{limited}.subspan(later, length),
                       std::span{usual}.subspan(later, length)) <= 1.0e-6F);
 }
+
+TEST_CASE("[SR-d504a6/AK-djxm] The level comes back slowly after a peak") {
+  constexpr float level = 0.5F;
+  std::vector<float> band(static_cast<std::size_t>(bar_frames), level);
+  band[static_cast<std::size_t>(quarter_frames)] = 3.0F * level;
+  Studio studio;
+  studio.set_levels(1.0, 0.0, 0.0);
+  studio.load(song_with(band));
+  studio.play({.ranges = {{.start = 0, .end = bar}}});
+  studio.render(2 * quarter_frames);
+  const auto& sound = studio.sound().left;
+  const std::int64_t peak = studio::find_louder(sound, quarter_frames, 0.9F);
+  REQUIRE(peak + studio::reaction < studio.frame());
+  CHECK(sound[static_cast<std::size_t>(peak + studio::reaction)] < 0.8F * level);
+}

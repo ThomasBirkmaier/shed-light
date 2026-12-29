@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <numbers>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include "AudioCore.h"
@@ -426,4 +427,35 @@ TEST_CASE("[SR-80884b/AK-dzv2] A change shortly before a new pass makes no crack
   const auto tone_step =
       static_cast<float>(2.0 * std::numbers::pi * tone_hertz / studio::sample_rate) * tone_level;
   CHECK(largest_step <= 2.0F * tone_step);
+}
+
+TEST_CASE("[SR-c4635a/AK-v127] The two sides of a song are played alike") {
+  // Loud and unlike, so that every crossfade and the limiter have to treat each side for itself.
+  Song song;
+  song.band_left = unique_band(frames, 0.9F);
+  song.band_right = strokes_each(quarter_frames);
+  song.drums_left = strokes_each(quarter_frames / 4);
+  song.drums_right = tone();
+  song.strokes = {0, quarter, std::int64_t{2} * quarter, std::int64_t{3} * quarter};
+  Song mirrored = song;
+  std::swap(mirrored.band_left, mirrored.band_right);
+  std::swap(mirrored.drums_left, mirrored.drums_right);
+  const double rate = GENERATE(0.6, 1.0);
+  const auto play = [&](const Song& played) -> studio::Sound {
+    Studio studio;
+    studio.set_levels(1.5, 1.5, 1.0);
+    studio.load(played);
+    studio.play({.ranges = {{.start = 0, .end = bar}}, .rate = rate, .repeats = true});
+    studio.render(bar_frames);
+    studio.set_rate(rate * 0.8);
+    studio.render(bar_frames);
+    studio.move({.ranges = {{.start = bar, .end = 2 * bar}}, .rate = rate, .repeats = true});
+    studio.render(quarter_frames);
+    return studio.sound();
+  };
+  const studio::Sound sound = play(song);
+  const studio::Sound other = play(mirrored);
+  CHECK(peak_of(sound.left) > 0.9F);
+  CHECK(difference_of(sound.left, other.right) <= 0.000001F);
+  CHECK(difference_of(sound.right, other.left) <= 0.000001F);
 }
