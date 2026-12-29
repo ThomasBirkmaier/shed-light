@@ -29,10 +29,11 @@ if [[ "${is_shallow}" != false ]]; then
     exit 2
 fi
 
-# A stash stays on this computer: a push never takes it along.
+# A stash stays on this computer: a push never takes it along. Without --text, git would leave
+# out the lines of each file that it takes for binary.
 status=0
 git -c core.quotePath=false log --exclude=refs/stash --all -m --format=fuller --raw \
-    --patch --unified=0 --no-color --no-ext-diff --no-textconv |
+    --patch --text --unified=0 --no-color --no-ext-diff --no-textconv |
     awk -f "${scripts}/private-data.awk" || status=$?
 if [[ "${status}" -eq 1 ]]; then
     cat >&2 << 'HINT'

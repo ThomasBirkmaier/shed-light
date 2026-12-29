@@ -233,7 +233,7 @@ jobs:
             --redact --verbose .
       - name: Refuse key and certificate files in any commit
         run: |
-          git log --all --format= --name-only -- \
+          git log --all --full-history -m --format= --name-only -- \
             '*.p8' '*.p12' '*.pfx' '*.pem' '*.key' '*.keychain' \
             '*.mobileprovision' '*.provisionprofile' \
             > "${RUNNER_TEMP}/key-files.txt"

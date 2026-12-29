@@ -1,6 +1,6 @@
 # Lists the places of private data in the history of the repository, as git prints it:
 #
-#   git log --format=fuller --raw --patch --unified=0
+#   git log --format=fuller --raw --patch --text --unified=0
 #
 # With plain=1, it reads any other text instead.
 #
@@ -15,8 +15,14 @@ function report(place, kind) {
     }
 }
 
+BEGIN {
+    letter = "[a-z0-9._%+-]"
+    LONG_ADDRESS = "^" letter letter letter "+@" letter letter letter "+[.][a-z][a-z]+$"
+}
+
 # Reports each private detail in a line of text.
-function examine(place, text,    rest, found) {
+function examine(place, text,    rest, found, is_binary) {
+    is_binary = text ~ /[\001-\010\016-\037]/
     rest = text
     while (match(rest, /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z][A-Za-z]+/)) {
         found = tolower(substr(rest, RSTART, RLENGTH))
@@ -28,12 +34,14 @@ function examine(place, text,    rest, found) {
         #   screen, which only look like an address
         # - whatever a library names in its files: their copies stay unchanged, and the
         #   library published it itself
+        # - a few letters around a sign in a line that is no text, such as that of a picture
         if (found !~ /^(noreply@(anthropic|github)|support@github)\.com$/ &&
             found !~ /@users\.noreply\.github\.com$/ &&
             found !~ /@example\.(com|net|org)$/ &&
             found !~ /^git@/ &&
             found !~ /@[23]x\.(png|jpg|jpeg|pdf|heic|webp)$/ &&
-            place !~ /\/third_party\//) {
+            place !~ /\/third_party\// &&
+            !(is_binary && found !~ LONG_ADDRESS)) {
             report(place, "an e-mail address")
         }
     }
@@ -62,9 +70,10 @@ function examine_name(place, name) {
     if (name == "app/demo/shed warm-up.m4a") {
         return
     }
-    if (name ~ /\.(aac|aif|aifc|aiff|caf|flac|m4a|mp3|ogg|opus|wav|wma)"?$/) {
+    if (name ~ /\.(aac|ac3|aif|aifc|aiff|amr|au|caf|eac3|flac|m4a|m4b|m4r)"?$/ ||
+        name ~ /\.(mka|mp2|mp3|mp4|ogg|opus|snd|w64|wav|wma)"?$/) {
         report(place, "an audio file")
-    } else if (name ~ /\.(mid|midi)"?$/) {
+    } else if (name ~ /\.(kar|mid|midi|smf)"?$/) {
         report(place, "a MIDI file")
     } else if (name ~ /\.ad2map"?$/) {
         report(place, "a drum map")
@@ -101,6 +110,7 @@ plain {
     name = $0
     sub(/^.*\t/, "", name)
     examine_name(commit, name)
+    examine(commit ", name of a file", name)
     next
 }
 
