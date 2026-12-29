@@ -25,10 +25,11 @@ extension AppModel {
 
     /// Stops the song as often as something else takes the sound, such as a call.
     func watchInterruptions() async {
-        let names = NotificationCenter.default
+        let ends = NotificationCenter.default
             .notifications(named: AVAudioSession.interruptionNotification)
-            .map(\.name)
-        for await _: Notification.Name in names {
+            .map(\.isEndOfInterruption)
+        // The end can come late, when the drummer already plays the song again.
+        for await isEnd: Bool in ends where !isEnd {
             silence()
         }
     }

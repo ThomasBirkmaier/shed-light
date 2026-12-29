@@ -1,3 +1,5 @@
+import AVFAudio
+import Foundation
 import Testing
 
 @testable import ShedLight
@@ -23,5 +25,21 @@ struct AppModelSoundTests {
 
         #expect(!sync.isRunning)
         #expect(app.problem != nil)
+    }
+
+    @Test(
+        "[SR-8e2669/AK-sc9f] knows a call that comes in from one that ends",
+        arguments: [
+            ([AVAudioSessionInterruptionTypeKey: 1], false), ([AVAudioSessionInterruptionTypeKey: 0], true),
+            ([:], false)
+        ]
+    )
+    func readsInterruption(details: [String: UInt], isEnd: Bool) {
+        let notification: Notification = .init(
+            name: AVAudioSession.interruptionNotification,
+            userInfo: details
+        )
+
+        #expect(notification.isEndOfInterruption == isEnd)
     }
 }
