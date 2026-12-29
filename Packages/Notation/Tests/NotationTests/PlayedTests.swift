@@ -151,4 +151,16 @@ struct PlayedTests {
         #expect(!picture.soundingHits(at: 4.2).isEmpty)
         #expect(picture.soundingHits(at: 4.7).count == picture.soundingHits(at: 4.2).count)
     }
+
+    @Test(arguments: NotationStyle.allCases)
+    func `[SR-4f42f3/AK-h53c] lights no hit of the next row`(style: NotationStyle) throws {
+        let tab = Tab.groove([.snare: "X-------X-------", .rightCrash: "X---------------"])
+        let song = TabSong([tab, tab])
+        let rows = song.layout(visibility: .all, stage: Self.stage, style: style, scale: 22).rows
+        let next = try #require(rows.last)
+
+        #expect(rows.count == 2)
+        #expect(!style.picture(of: next).soundingHits(at: Self.bar).isEmpty)
+        #expect(style.picture(of: rows[0]).soundingHits(at: Self.bar).isEmpty)
+    }
 }

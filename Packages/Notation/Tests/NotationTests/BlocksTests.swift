@@ -20,6 +20,13 @@ struct BlocksTests {
             .map(NotationStyle.blocks.picture)
     }
 
+    /// The number of thin lines that show the way of the hands in these bars.
+    private static func handLines(_ tabs: [Tab]) -> Int {
+        TabSong(tabs).layout(visibility: .all, stage: stage, style: .blocks, scale: 22).rows
+            .flatMap { NotationStyle.blocks.picture(of: $0).hits() }
+            .count { $0.tint == Palette.snare.opacity(0.42) }
+    }
+
     @Test("[SR-21fe4d/AK-p03b] stacks the drums from the kick up to the cymbals")
     func order() throws {
         let picture = try #require(
@@ -198,5 +205,26 @@ struct BlocksTests {
 
         #expect(rows.map(\.ownNotes.count) == [3, 33])
         #expect(pictures.allSatisfy { $0.hitBoxes(on: .kick).isEmpty })
+    }
+
+    @Test("[SR-f71d30/AK-v3wp] draws one line from the snare to the high tom, also over the end of a row")
+    func way() {
+        let inBar = [Tab.fill([.snare: "X---------------", .highTom: "-X--------------"])]
+        let overRow = [Tab.fill([.snare: "---------------X"]), .fill([.highTom: "X---------------"])]
+
+        #expect(Self.handLines(inBar) == 1)
+        #expect(Self.handLines(overRow) == 1)
+    }
+
+    @Test("[SR-f71d30/AK-n7rb] draws no line while the hands rest")
+    func rest() {
+        #expect(Self.handLines([.fill([.snare: "X---------------", .highTom: "----X-----------"])]) == 0)
+    }
+
+    @Test("[SR-f71d30/AK-p02v] draws no line where a cymbal sounds", arguments: [Drum.leftCrash, .openHiHat])
+    func cymbal(cymbal: Drum) {
+        let next = "-X--------------"
+
+        #expect(Self.handLines([.fill([.snare: "X---------------", .highTom: next, cymbal: next])]) == 0)
     }
 }

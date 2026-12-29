@@ -284,4 +284,16 @@ struct CymbalTests {
         #expect(boxes.count == 32)
         #expect(Self.areApart(boxes))
     }
+
+    @Test
+    func `[SR-7e6722/AK-w2kv] draws the crash on the left to the left of the one on the right`() throws {
+        let hit = "X---------------"
+        let signs = try Self.signs([.leftCrash: hit, .rightCrash: hit])
+        let courses = signs.map(Self.course).filter { !$0.isEmpty }
+        // The first part of the cross of a crash on the left falls, the one on the right rises.
+        let falling = try #require(courses.first { points in points[0].y < points[points.count - 1].y })
+        let rising = try #require(courses.first { points in points[0].y > points[points.count - 1].y })
+
+        #expect(falling[0].x < rising[0].x)
+    }
 }
