@@ -23,6 +23,8 @@ final class SilentStudio {
     private(set) var time: TimeInterval = 100
     /// Plays the song that is open, or nothing before the first one.
     private var player: EnginePlayer?
+    /// Tells whether a device has asked for sound.
+    private var isTaken: Bool = false
     /// The largest sample so far.
     private(set) var peak: Float = 0
 
@@ -50,6 +52,11 @@ final class SilentStudio {
             },
             delay: { [delay] in delay },
             changeGain: { [weak self] gain in self?.gain = gain },
+            settle: { [weak self] length in
+                if self?.isTaken == false {
+                    self?.render(length)
+                }
+            },
             report: { [weak self] error in self?.errors.append(error) }
         )
         player = next
@@ -99,7 +106,14 @@ final class SilentStudio {
 
     /// Makes the next samples.
     func advance() {
-        var left: [Float] = .init(repeating: 0, count: Self.blockLength)
+        isTaken = true
+        render(Self.blockLength)
+        time += Double(Self.blockLength) / Recording.sampleRate
+    }
+
+    /// Lets the engine make a number of samples at the present time.
+    private func render(_ length: Int) {
+        var left: [Float] = .init(repeating: 0, count: length)
         var right: [Float] = left
         left.withUnsafeMutableBufferPointer { left in
             right.withUnsafeMutableBufferPointer { right in
@@ -111,12 +125,11 @@ final class SilentStudio {
                 unsafe engine.renderer.render(
                     left: first,
                     right: second,
-                    frameCount: UInt32(Self.blockLength),
+                    frameCount: UInt32(length),
                     hostTime: AVAudioTime.hostTime(forSeconds: time)
                 )
             }
         }
         peak = max(peak, left.max() ?? 0, right.max() ?? 0)
-        time += Double(Self.blockLength) / Recording.sampleRate
     }
 }

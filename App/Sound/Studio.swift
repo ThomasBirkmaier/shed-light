@@ -11,11 +11,6 @@ final class Studio {
         .airPlay, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE
     ]
 
-    /// The number of samples in which the engine takes a song, because it fades out the one before.
-    private static let songLength: Int = 1_024
-    /// The number of samples in which the engine takes a setting, too few to miss them at the start of a round.
-    private static let settingLength: Int = 64
-
     /// The device that the system plays on.
     static var currentDevice: OutputDevice? {
         AVAudioSession.sharedInstance().currentRoute.outputs.first.map { port in
@@ -81,7 +76,7 @@ final class Studio {
         device = Self.currentDevice
         let click: ClickGrid = loadedSong.clickGrid(announcing: PracticeSettings.standard.announcement)
         try engine.load(EngineTranslation.song(loadedSong, click: click), recordings: .silence)
-        output.settle(length: Self.songLength)
+        output.settle(length: EnginePlayer.songLength)
         apply(settings)
     }
 
@@ -119,12 +114,13 @@ final class Studio {
             wakeOutput: { [weak self] in self?.expectSong() },
             delay: { [weak self] in self?.delay ?? 0 },
             changeGain: { [weak self] gain in self?.setGain(gain) },
+            settle: { [weak self] length in self?.output.settle(length: length) },
             report: { [weak self] error in self?.report(error) }
         )
         next.setClick(click)
         next.setOffbeats(settings.between)
         player = next
-        output.settle(length: Self.songLength)
+        output.settle(length: EnginePlayer.songLength)
         return next
     }
 
@@ -136,7 +132,7 @@ final class Studio {
         } catch {
             report(error)
         }
-        output.settle(length: Self.settingLength)
+        output.settle(length: EnginePlayer.settingLength)
     }
 
     /// Changes how loud everything is and what the click sounds like.
@@ -150,7 +146,7 @@ final class Studio {
         } catch {
             report(error)
         }
-        output.settle(length: Self.settingLength)
+        output.settle(length: EnginePlayer.settingLength)
     }
 
     /// Lets the drummer hear a click once.

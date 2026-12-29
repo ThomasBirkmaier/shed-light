@@ -8,6 +8,10 @@ final class EnginePlayer: Player {
     ///
     /// The engine remembers its last round also after it took another song, so no number may come twice.
     private static var lastNumber: UInt64 = 0
+    /// The number of samples in which the engine takes a song, because it fades out the one before.
+    static let songLength: Int = 1_024
+    /// The number of samples in which the engine takes a setting, too few to miss them at the start of a round.
+    static let settingLength: Int = 64
 
     /// The song that the engine got in the place of the one that it had loaded, for example because its notes moved.
     private(set) var replacement: PracticeCore.Song?
@@ -20,6 +24,10 @@ final class EnginePlayer: Player {
     private let delay: () -> TimeInterval
     /// Changes how much louder the recordings play, in decibels.
     private let changeGain: (Double) -> Void
+    /// Lets the engine take what it was told within a number of samples if no device asks it for sound.
+    ///
+    /// Otherwise what the drummer changes before the first sound would wait, until the engine refuses more of it.
+    private let settle: (_ length: Int) -> Void
     /// Takes an error that happens while playing.
     private let report: (any Error) -> Void
     /// The rounds that the engine may still play, by the numbers that it knows them by.
@@ -42,18 +50,21 @@ final class EnginePlayer: Player {
     ///   - wakeOutput: Makes sure that the device takes the sound.
     ///   - delay: Tells how long the sound needs to the ear of the drummer, in seconds.
     ///   - changeGain: Changes how much louder the recordings play, in decibels.
+    ///   - settle: Lets the engine take what it was told within a number of samples if no device asks it for sound.
     ///   - report: Takes an error that happens while playing.
     init(
         engine: Engine,
         wakeOutput: @escaping () -> Void,
         delay: @escaping () -> TimeInterval,
         changeGain: @escaping (Double) -> Void,
+        settle: @escaping (_ length: Int) -> Void,
         report: @escaping (any Error) -> Void
     ) {
         self.engine = engine
         self.wakeOutput = wakeOutput
         self.delay = delay
         self.changeGain = changeGain
+        self.settle = settle
         self.report = report
     }
 
@@ -117,10 +128,12 @@ final class EnginePlayer: Player {
     func setClick(_ click: ClickGrid) {
         self.click = EngineTranslation.track(click, between: self.click.between)
         attempt { try engine.setClickTrack(self.click) }
+        settle(Self.settingLength)
     }
 
     func setOffset(_ offset: Double) {
         attempt { try engine.setBandOffset(seconds: offset) }
+        settle(Self.settingLength)
     }
 
     func setGain(_ gain: Double) {
@@ -135,6 +148,7 @@ final class EnginePlayer: Player {
             replacement = song
         }
         setClick(click)
+        settle(Self.songLength)
     }
 
     /// Changes when the click also counts between the beats.
