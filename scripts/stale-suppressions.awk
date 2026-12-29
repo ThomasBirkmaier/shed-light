@@ -51,7 +51,8 @@ function report(file, line, text) {
     is_stale = 1
 }
 
-FNR == NR {
+# Not FNR == NR, which also holds in the second file if the first one is empty.
+FILENAME == ARGV[1] {
     if (match($0, /\[[^\]]+\]$/)) {
         ++finding_count
         finding_checks[finding_count] = substr($0, RSTART + 1, RLENGTH - 2)
@@ -64,19 +65,36 @@ FNR == NR {
 
 {
     place($0, parts)
+    if (parts[1] != file) {
+        depth = 0
+    }
     file = parts[1]
     line = parts[2] + 0
 }
 
-match($0, /diagnostic ignored "-W[^"]+"/) {
-    flag = substr($0, RSTART + 22, RLENGTH - 23)
-    pragma_line[file] = line
-    pragma_check[file] = "clang-diagnostic-" flag
+/diagnostic push/ {
+    ++depth
     next
 }
 
+match($0, /diagnostic ignored "-W[^"]+"/) {
+    flag = substr($0, RSTART + 22, RLENGTH - 23)
+    ++pragma_count
+    pragma_file[pragma_count] = file
+    pragma_line[pragma_count] = line
+    pragma_depth[pragma_count] = depth
+    pragma_check[pragma_count] = "clang-diagnostic-" flag
+    next
+}
+
+# A pop ends the pragmas since the last push, not those of a push around it.
 /diagnostic pop/ {
-    examine(file, pragma_line[file], line, pragma_check[file])
+    while (pragma_count > 0 && pragma_file[pragma_count] == file &&
+           pragma_depth[pragma_count] == depth) {
+        examine(file, pragma_line[pragma_count], line, pragma_check[pragma_count])
+        --pragma_count
+    }
+    --depth
     next
 }
 
@@ -101,4 +119,9 @@ match($0, /NOLINT[A-Z]*\([^)]+\)/) {
     }
 }
 
-END { exit is_stale }
+END {
+    for (; pragma_count > 0; --pragma_count) {
+        report(pragma_file[pragma_count], pragma_line[pragma_count], "a pragma that no pop ends")
+    }
+    exit is_stale
+}
