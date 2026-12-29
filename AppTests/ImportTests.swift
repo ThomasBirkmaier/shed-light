@@ -220,6 +220,17 @@ struct ImportTests {
         #expect(shelf.library.songs(inAlbumNamed: "My Album").map(\.title) == ["Song 1", "Song 2"])
     }
 
+    @Test(
+        "[SR-046978/AK-hs67] reads the track that an M4A file stores",
+        arguments: [
+            ([0, 0, 0, 2, 0, 12, 0, 0], 2), ([0, 0, 1, 2, 0, 0, 0, 0], 258), ([0, 0, 0, 0, 0, 12, 0, 0], nil)
+        ]
+    )
+    func readsStoredTrack(bytes: [UInt8], track: Int?) {
+        #expect(SongTags.track(in: Data(bytes)) == track)
+        #expect(SongTags.track(in: Data(bytes.dropFirst(4))) == nil)
+    }
+
     @Test("[SR-046978/AK-t1qy] keeps the title that the drummer entered and the album of a folder")
     func keepsOwnTitle() async throws {
         let sound: [UInt8] = MP3File.bytes(title: "Song", album: "Tags", track: "1")
