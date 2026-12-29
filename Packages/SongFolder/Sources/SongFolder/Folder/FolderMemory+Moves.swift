@@ -8,7 +8,7 @@ extension FolderMemory {
     /// Finds the place of a file that stood at another one, or returns nothing if it is not clear which file it is.
     ///
     /// The recordings of one export can have the same size and the same time, so their names tell them apart.
-    private static func place(of entry: Entry, from old: FilePlace, in files: [FolderFile]) -> FilePlace? {
+    static func place(of entry: Entry, from old: FilePlace, in files: [FolderFile]) -> FilePlace? {
         let same: [FolderFile] = files.filter { file in
             file.version == entry.version && file.kind == entry.kind
         }

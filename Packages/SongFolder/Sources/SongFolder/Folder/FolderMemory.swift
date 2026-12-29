@@ -59,11 +59,13 @@ public struct FolderMemory: Hashable, Sendable {
 
     /// Finds the file that stood at another place before, or returns nothing if it is not clear which one it is.
     private static func index(of entry: Entry, from old: FilePlace, in files: [FolderFile]) -> Int? {
-        let same: [Int] = files.indices.filter { index in
-            files[index].version == entry.version && files[index].kind == entry.kind
+        let namesake: Int? = files.firstIndex { file in
+            file.version == entry.version && file.kind == entry.kind && file.place.fileName == old.fileName
         }
-        return same.first { index in files[index].place.fileName == old.fileName }
-            ?? (same.count == 1 ? same.first : nil)
+        return namesake
+            ?? place(of: entry, from: old, in: files).flatMap { place in
+                files.firstIndex { file in file.place == place }
+            }
     }
 
     /// Tells whether a file is a drum map that comes from another folder to the top, where it holds for all songs.

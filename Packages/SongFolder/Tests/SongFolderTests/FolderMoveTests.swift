@@ -187,6 +187,28 @@ struct FolderMoveTests {
         #expect(folder.sync() == 0)
     }
 
+    @Test("[SR-24dfa5/AK-q88r] tells the recordings of one export apart when all files get another name")
+    func followsNamesOfOneExport() throws {
+        var album: TestFolder = .init()
+        try album.write("Song.mid", "Song wo Drums.wav")
+        try album.copy("Song wo Drums.wav", to: "Song Drums.wav")
+        album.sync()
+        let song: UUID = try #require(album.library.keys.first)
+
+        for ending: String in [".mid", " wo Drums.wav", " Drums.wav"] {
+            try album.move("Song\(ending)", to: "Moon\(ending)")
+        }
+
+        #expect(album.follow().isEmpty)
+        #expect(album.sync() == 0)
+        #expect(album.waiting.isEmpty)
+        #expect(
+            album.filesWithOtherNames(of: song, than: FileNames([:])) == [
+                .band: "Moon wo Drums.wav", .drums: "Moon Drums.wav", .score: "Moon.mid"
+            ]
+        )
+    }
+
     @Test("[SR-24dfa5/AK-qxf6] does not guess which of two equal files is the old one")
     func doesNotGuess() throws {
         var folder: TestFolder = folder
