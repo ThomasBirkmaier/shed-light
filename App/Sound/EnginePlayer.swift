@@ -211,7 +211,8 @@ final class EnginePlayer: Player {
                     round: isOver ? rounds[firstNumber] : nil
                 )
             }
-            let start: PracticeCore.Position = rounds[firstNumber]?.start ?? .zero
+            // If the sound takes longer than before, the drummer can still hear a round that the player has forgotten.
+            let start: PracticeCore.Position = rounds[firstNumber]?.start ?? lastPosition
             return Moment(phase: .starting, position: start, finishedRounds: 0, round: nil)
         }
         let start: UInt64 = firstCount ?? heard.roundCount

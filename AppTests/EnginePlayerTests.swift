@@ -155,6 +155,25 @@ struct EnginePlayerTests {
         #expect(studio.errors.isEmpty)
     }
 
+    @Test("[SR-6f2657/AK-xmt1] stays in the loop when the sound suddenly needs longer to the ear")
+    func staysInLoop() throws {
+        studio.delay = 0.01
+        let model: PracticeModel = try openLoop()
+        let loop: PositionRange = model.session.loop
+        waitForSound(of: model)
+        var last: PracticeCore.Position = .zero
+        while model.place >= last {
+            last = model.place
+            studio.run(for: 0.01, following: model)
+        }
+        studio.delay = 0.2
+
+        for _: Int in 0..<30 {
+            studio.run(for: 0.01, following: model)
+            #expect(loop.contains(try studio.moment().position))
+        }
+    }
+
     @Test("goes on after rounds that passed unseen")
     func goesOnAfterUnseenRounds() throws {
         let model: PracticeModel = try openLoop()

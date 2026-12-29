@@ -14,7 +14,7 @@ final class SilentStudio {
     /// Makes the sound.
     private let engine: Engine
     /// How long the sound needs to the ear, in seconds.
-    private let delay: TimeInterval
+    var delay: TimeInterval
     /// The errors that the players reported.
     private(set) var errors: [any Error] = []
     /// How much louder the recordings play, in decibels.
@@ -52,7 +52,7 @@ final class SilentStudio {
             wakeOutput: {
                 // The test asks for the sound itself.
             },
-            delay: { [delay] in delay },
+            delay: { [weak self] in self?.delay ?? 0 },
             changeGain: { [weak self] gain in self?.gain = gain },
             settle: { [weak self] length in
                 if self?.isTaken == false {
@@ -78,7 +78,7 @@ final class SilentStudio {
             songDuration: { beatCount in
                 song().tempoMap.seconds(at: Position(ticks: beatCount * Position.ticksPerQuarter))
             },
-            latency: { [delay] in delay },
+            latency: { [weak self] in self?.delay ?? 0 },
             prepare: { _ in
                 // The click may sound like that of the song.
             }
