@@ -41,7 +41,7 @@ class Limiter {
   [[nodiscard]] auto smooth(float gain) SHEDLIGHT_REALTIME -> float;
 
   std::size_t window_;
-  float release_;
+  double release_;
   std::size_t frame_{0};
   std::vector<float> left_;
   std::vector<float> right_;
@@ -49,9 +49,10 @@ class Limiter {
   std::vector<Candidate> candidates_;
   std::size_t candidates_begin_{0};
   std::size_t candidates_end_{0};
-  float held_gain_{1.0F};
+  /// In steps of a float, it would stop shortly before 1.
+  double held_gain_{1.0};
   /// The held gains of the window; their mean falls in a straight line to a peak.
-  std::vector<float> held_gains_;
+  std::vector<double> held_gains_;
   double held_sum_;
   /// For how many frames the held gain has been 1.
   std::size_t frames_at_unity_;

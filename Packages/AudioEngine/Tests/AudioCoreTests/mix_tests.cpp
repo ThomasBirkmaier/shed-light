@@ -10,6 +10,7 @@
 #include "AudioCore.h"
 #include "studio.hpp"
 
+using studio::difference_of;
 using studio::find_onsets;
 using studio::Onset;
 using studio::peak_of;
@@ -349,4 +350,25 @@ TEST_CASE("[SR-d504a6/AK-mkb9] A quiet part keeps its level") {
   CHECK(full > 0.4F);
   CHECK(full < 0.5F);
   CHECK(peak_at(0.25) == Catch::Approx(0.25F * full).epsilon(0.001));
+}
+
+TEST_CASE("[SR-d504a6/AK-fny6] The sound is unchanged again after a peak") {
+  constexpr std::int64_t peak_frame = quarter_frames;
+  constexpr auto length = static_cast<std::size_t>(quarter_frames);
+  constexpr auto later = static_cast<std::size_t>(5 * quarter_frames);
+  const auto play = [](const std::vector<float>& band) -> std::vector<float> {
+    Studio studio;
+    studio.set_levels(1.0, 0.0, 0.0);
+    studio.load(song_with(band));
+    studio.play({.ranges = {{.start = 0, .end = 2 * bar}}});
+    studio.render(6 * quarter_frames);
+    return studio.sound().left;
+  };
+  auto band = unique_band(2 * bar_frames, 0.4F);
+  const auto usual = play(band);
+  band[static_cast<std::size_t>(peak_frame)] = 1.5F;
+  const auto limited = play(band);
+  CHECK(difference_of(std::span{limited}.first(later), std::span{usual}.first(later)) > 0.1F);
+  CHECK(difference_of(std::span{limited}.subspan(later, length),
+                      std::span{usual}.subspan(later, length)) <= 1.0e-6F);
 }
