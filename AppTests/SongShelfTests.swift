@@ -276,7 +276,7 @@ struct SongShelfTests {
         for (name, sound): (String, UInt8) in [("Song.mp3", 1), ("Song.wav", 2), ("Song.wav", 3)] {
             let audio: URL = try folder.write([sound], to: name)
             let files: SongFiles = .init(name: "Song", album: nil, midi: score, audio: audio, drums: nil)
-            try store.take(files, for: id)
+            try store.take(files, with: .new, for: id)
         }
 
         let kept: URL = try #require(try store.files(of: id).audio)

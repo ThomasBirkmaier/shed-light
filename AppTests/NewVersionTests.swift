@@ -220,8 +220,8 @@ struct NewVersionTests {
             drums: nil
         )
 
-        try store.take(new, for: song)
-        try store.take(new, for: song)
+        try store.take(new, with: record, for: song)
+        try store.take(new, with: record, for: song)
 
         let kept: SongFiles = try store.files(of: song)
         #expect(try Data(contentsOf: kept.midi) == Data(contentsOf: new.midi))

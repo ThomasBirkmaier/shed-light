@@ -86,10 +86,11 @@ final class SongShelf {
         if changed.artist(ofSong: id) == nil {
             changed.setArtist(draft.tags?.artist, ofSong: id)
         }
+        try store.take(draft.files, with: record, for: id)
+        fileChanges[id, default: 0] += 1
+        // If the app cannot save the list, the song has its new files all the same, and the open one the old ones.
+        nextVersions[id] = new
         do {
-            try store.take(draft.files, for: id)
-            fileChanges[id, default: 0] += 1
-            try store.save(record, of: id)
             try keep(changed)
         } catch {
             if earlier == nil {
@@ -98,7 +99,6 @@ final class SongShelf {
             }
             throw error
         }
-        nextVersions[id] = new
         return id
     }
 
