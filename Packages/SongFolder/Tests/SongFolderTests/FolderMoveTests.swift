@@ -20,6 +20,12 @@ struct FolderMoveTests {
         folder.sync()
     }
 
+    /// Returns the move of a song between two folders.
+    private func move(of song: UUID, from old: String, to new: String) throws -> SongMove {
+        let places: [FilePlace] = [old, new].compactMap { path in FilePlace(path: "\(path)/Song.mid") }
+        return try #require(SongMove(of: song, from: [places[0]], to: [places[1]]))
+    }
+
     @Test("[SR-24dfa5/AK-h4nn] brings the song to the album whose folder has its files now")
     func followsFolder() throws {
         var folder: TestFolder = folder
@@ -28,7 +34,7 @@ struct FolderMoveTests {
             try folder.move("Album/\(name)", to: "Better/\(name)")
         }
 
-        #expect(folder.follow() == [SongMove(song: song, oldAlbums: ["Album"], newAlbum: "Better")])
+        #expect(folder.follow() == [try move(of: song, from: "Album", to: "Better")])
         #expect(folder.follow().isEmpty)
         #expect(folder.sync() == 0)
 
@@ -47,6 +53,19 @@ struct FolderMoveTests {
         let moves: [SongMove] = folder.follow()
         #expect(moves.map(\.oldAlbums) == [["Album", nil]])
         #expect(moves.map(\.newAlbum) == [nil])
+    }
+
+    @Test("[SR-99dc5e/AK-qrk2] tells about a song in another inner folder of its album")
+    func followsInnerFolder() throws {
+        var folder: TestFolder = folder
+        let song: UUID = try #require(folder.library.keys.first)
+        try folder.move("Album/Song.mid", to: "Album/Inner/Song.mid")
+        #expect(folder.follow().isEmpty)
+        try folder.move("Album/Song.mp3", to: "Album/Inner/Song.mp3")
+
+        #expect(folder.follow() == [try move(of: song, from: "Album", to: "Album/Inner")])
+        #expect(folder.follow().isEmpty)
+        #expect(folder.sync() == 0)
     }
 
     @Test("[SR-24dfa5/AK-yghd] knows a file under its new name")
@@ -140,7 +159,7 @@ struct FolderMoveTests {
             try folder.move("Other/\(name)", to: "Album/\(name)")
         }
 
-        #expect(folder.follow() == [SongMove(song: song, oldAlbums: ["Other"], newAlbum: "Album")])
+        #expect(folder.follow() == [try move(of: song, from: "Other", to: "Album")])
         #expect(folder.sync() == 0)
     }
 

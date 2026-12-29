@@ -240,18 +240,20 @@ public struct FolderMemory: Hashable, Sendable {
     /// - Parameters:
     ///   - files: All files in the folder.
     ///   - songs: The songs of the library.
-    /// - Returns: The songs whose files now stand in the folder of another album.
+    /// - Returns: The songs around whose files the folders or their drum maps are others now.
     public mutating func follow(_ files: [FolderFile], for songs: Set<UUID>) -> [SongMove] {
         for file: FolderFile in files where entries[file.place]?.version == .unknown {
             // The version was on its way when the drummer deleted the song.
             entries[file.place]?.version = file.version
         }
         let present: Set<FilePlace> = .init(files.map(\.place))
-        let before: [UUID: Set<String?>] = albums(at: Set(entries.keys))
+        let before: [UUID: [FilePlace]] = usedPlaces(among: Set(entries.keys))
         var moved: Set<UUID> = shift(files, for: songs)
         var unknown: [FolderFile] = files.filter { file in
             entries[file.place]?.version != file.version && isFree(file.place, for: songs)
         }
+        // The folders into which a drum map has moved.
+        var mapFolders: [[String]] = []
         for old: FilePlace in entries.keys.sorted(by: FilePlace.areInOrder) where !present.contains(old) {
             guard let entry: Entry = entries[old],
                 let index: Int = Self.index(of: entry, from: old, in: unknown),
@@ -259,19 +261,16 @@ public struct FolderMemory: Hashable, Sendable {
             else {
                 continue
             }
+            let new: FilePlace = unknown.remove(at: index).place
             entries[old] = nil
-            entries[unknown.remove(at: index).place] = entry
-            moved.formUnion([entry.song].compactMap(\.self))
-        }
-        let after: [UUID: Set<String?>] = albums(at: present)
-        return moved.sorted { first, second in first.uuidString < second.uuidString }.compactMap { song in
-            guard let old: Set<String?> = before[song], let new: Set<String?> = after[song],
-                new.count == 1, old != new, let album: String? = new.first
-            else {
-                return nil
+            entries[new] = entry
+            if let song: UUID = entry.song {
+                moved.insert(song)
+            } else if new.folders != old.folders {
+                mapFolders.append(new.folders)
             }
-            return SongMove(song: song, oldAlbums: old, newAlbum: album)
         }
+        return moves(of: moved, from: before, to: usedPlaces(among: present), besideMapsIn: mapFolders)
     }
 
     /// Takes note of the files that got the places of each other.
@@ -287,14 +286,5 @@ public struct FolderMemory: Hashable, Sendable {
             entries[new] = before[old]
         }
         return Set(shifts.keys.compactMap { old in before[old]?.song })
-    }
-
-    /// Returns the albums that the files stand for which each song uses.
-    private func albums(at places: Set<FilePlace>) -> [UUID: Set<String?>] {
-        entries.reduce(into: [:]) { albums, element in
-            if let song: UUID = element.value.song, !element.value.isReplaced, places.contains(element.key) {
-                albums[song, default: []].insert(element.key.album)
-            }
-        }
     }
 }

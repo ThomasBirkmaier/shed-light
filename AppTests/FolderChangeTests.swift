@@ -15,6 +15,8 @@ struct FolderChangeTests {
     private static let unknownKey: UInt8 = 60
     /// A drum map that gives this key a drum.
     private static let drumMap: [UInt8] = .init("MAP_KeyMap_060 = 69".utf8)
+    /// A drum map that gives this key another drum.
+    private static let otherDrumMap: [UInt8] = .init("MAP_KeyMap_060 = 36".utf8)
 
     /// The folder and the library.
     private let cloud: CloudRehearsal
@@ -129,6 +131,52 @@ struct FolderChangeTests {
         #expect(try await cloud.firstDrums()["Second"] == .china)
         let song: LibrarySong? = cloud.songs.first { song in song.title == "Second" }
         #expect(cloud.stage.changes.last == Set([song?.id].compactMap(\.self)))
+    }
+
+    @Test(
+        "[SR-99dc5e/AK-qrk2] gives a song the drum map of the inner folder that it moves into",
+        arguments: ["Song", "Album/Song"]
+    )
+    func givesDrumMapOfInnerFolder(start: String) async throws {
+        try cloud.write(Self.drumMap, to: "Album/Inner/Kit.AD2Map")
+        try cloud.write(Self.otherDrumMap, to: "Album/Kit.AD2Map")
+        try await cloud.sync()
+        // The song has no drum map of its own, as if it had come in before those.
+        try cloud.writeSong(start)
+        try cloud.writeScore("\(start).mid", bars: Self.bars, keys: [Self.unknownKey])
+        try await cloud.sync()
+        let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
+        try cloud.shelf.setDrumMap(nil, of: song)
+
+        for ending: String in ["mid", "wav"] {
+            try cloud.move("\(start).\(ending)", to: "Album/Inner/Song.\(ending)")
+        }
+        try await cloud.sync()
+
+        #expect(try await cloud.firstDrums() == ["Song": .china])
+        #expect(cloud.albums == ["Album": ["Song"]])
+    }
+
+    @Test("[SR-99dc5e/AK-bnjc] gives the songs of a folder the drum map that moves into it")
+    func givesMovedDrumMap() async throws {
+        for path: String in ["Wrong/Kit.AD2Map", "Mine/Kit.AD2Map"] {
+            try cloud.write(path.hasPrefix("Mine") ? Self.otherDrumMap : Self.drumMap, to: path)
+        }
+        for path: String in ["Right/Song", "Mine/Own"] {
+            try cloud.writeSong(path)
+            try cloud.writeScore("\(path).mid", bars: Self.bars, keys: [Self.unknownKey])
+        }
+        try await cloud.sync()
+        #expect(try await cloud.firstDrums() == ["Song": .other, "Own": .crashRight])
+
+        try cloud.move("Wrong/Kit.AD2Map", to: "Right/Kit.AD2Map")
+        try await cloud.sync()
+        #expect(try await cloud.firstDrums() == ["Song": .china, "Own": .crashRight])
+
+        // A song keeps the drum map that it has, because the drummer can have changed it in the app.
+        try cloud.move("Right/Kit.AD2Map", to: "Mine/Second.AD2Map")
+        try await cloud.sync()
+        #expect(try await cloud.firstDrums() == ["Song": .china, "Own": .crashRight])
     }
 
     @Test("[SR-99dc5e/AK-rscw] gives a new song the drum map that the app can read beside a damaged one")

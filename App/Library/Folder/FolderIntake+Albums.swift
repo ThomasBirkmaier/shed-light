@@ -35,7 +35,7 @@ extension FolderIntake {
 
     /// Moves songs to other albums after the drummer has moved their files.
     ///
-    /// A song without a drum map of its own gets that of its new folder.
+    /// A song without a drum map of its own gets that of its folder, if the song or the drum map is new there.
     ///
     /// - Throws: `FolderError.changed` if a drum map is not here yet, or the error of a store that is full.
     func follow(_ look: FolderLook) async throws {
@@ -43,7 +43,9 @@ extension FolderIntake {
         var maps: [LibrarySong.ID: DrumMap] = [:]
         var recordedAlbums: [LibrarySong.ID: String] = [:]
         for move: SongMove in expected.follow(look.files, for: songIDs) {
-            maps[move.song] = try await drumMap(around: [move.newAlbum].compactMap(\.self), of: look)
+            if (try? shelf.record(of: move.song).drumMap) == nil {
+                maps[move.song] = try await drumMap(around: move.newFolders, of: look)
+            }
             recordedAlbums[move.song] = await shelf.tags(of: move.song).album
         }
         if !maps.isEmpty {
@@ -52,7 +54,9 @@ extension FolderIntake {
         // The drummer can have deleted a song in the meantime.
         var followed: FolderMemory = memory
         let moves: [LibrarySong.ID: SongMove] = .init(
-            uniqueKeysWithValues: followed.follow(look.files, for: songIDs).map { move in (move.song, move) }
+            uniqueKeysWithValues: followed.follow(look.files, for: songIDs)
+                .filter(\.changesAlbum)
+                .map { move in (move.song, move) }
         )
         try shelf.change { library in
             Self.renameAlbums(in: &library, by: moves)

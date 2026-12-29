@@ -1,6 +1,9 @@
 import struct Foundation.UUID
 
-/// Finds files that got the places of other ones, such as "Take 1" that became "Take 2" after "Take 2" became "Take 3".
+/// Finds what moved in the folder.
+///
+/// A file can also have got the place of another one, such as "Take 1" that became "Take 2" after "Take 2" became
+/// "Take 3".
 extension FolderMemory {
     /// Finds the place of a file that stood at another one, or returns nothing if it is not clear which file it is.
     ///
@@ -56,5 +59,41 @@ extension FolderMemory {
             return entries[place] == nil
         }
         return entry.isReplaced || !songs.contains(song)
+    }
+
+    /// Finds the files that each song uses.
+    ///
+    /// - Parameter places: The places that count.
+    /// - Returns: The places of the files by the song.
+    func usedPlaces(among places: Set<FilePlace>) -> [UUID: [FilePlace]] {
+        entries.reduce(into: [:]) { used, element in
+            if let song: UUID = element.value.song, !element.value.isReplaced, places.contains(element.key) {
+                used[song, default: []].append(element.key)
+            }
+        }
+    }
+
+    /// Finds the songs around whose files the folders or their drum maps are others now.
+    ///
+    /// - Parameters:
+    ///   - songs: The songs of which a file has moved.
+    ///   - old: The places of the files that each song used before.
+    ///   - new: The places of the files that each song uses now, without those that are missing.
+    ///   - mapFolders: The folders into which a drum map has moved.
+    /// - Returns: The songs with their places, in an order that is always the same.
+    func moves(
+        of songs: Set<UUID>,
+        from old: [UUID: [FilePlace]],
+        to new: [UUID: [FilePlace]],
+        besideMapsIn mapFolders: [[String]]
+    ) -> [SongMove] {
+        new.sorted { first, second in first.key.uuidString < second.key.uuidString }
+            .compactMap { song, places in
+                SongMove(of: song, from: old[song] ?? [], to: places)
+            }
+            .filter { move in
+                songs.contains(move.song) && move.changesFolders
+                    || mapFolders.contains { folders in move.newFolders.starts(with: folders) }
+            }
     }
 }
