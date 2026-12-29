@@ -58,7 +58,7 @@ struct TempoTouch: ViewModifier {
 
     /// Changes the tempo from stop to stop while the finger moves: to the right is faster.
     private func change(after way: Double) {
-        guard let tempo: Int = drag?.tempo(after: way), tempo != session.beatsPerMinute else {
+        guard let tempo: Int = drag?.move(to: way, in: session) else {
             return
         }
         passedStops += 1

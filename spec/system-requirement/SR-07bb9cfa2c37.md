@@ -12,6 +12,8 @@ acceptance-criteria:
     text: Given a finger that moved beyond the slowest or the fastest tempo, when it moves back to its start, then the tempo is the one from the start.
   - key: vztg
     text: Given a finger on the control of the tempo, when it first moves in another direction than the one that changes the tempo, then the tempo stays as it is for as long as this finger lies there.
+  - key: m2q9
+    text: Given a finger that rests on the control of the tempo, when the song comes to a place with another original tempo, then the ratio of the tempo to the original one stays; when the finger moves on, then the tempo changes from the one at this place.
 verification-method: test
 derives-from:
   - { id: 459713a8-ceee-463c-b242-bebab7caa96a, version: n2:a56a38a26f9dd31b, title: Operate the app between two rounds }

@@ -124,6 +124,10 @@ final class PracticeModel {
             startCount += 1
             news = nil
         }
+        if let preview: Preview {
+            // Another finger still marks bars, and the screen shows the change below them too.
+            self.preview = Preview(of: preview.action, as: preview.kind, in: session)
+        }
         showSong()
         if session.record != old.record || session.settings != old.settings {
             save(session)
@@ -305,9 +309,7 @@ final class PracticeModel {
         if kind != .scrub {
             endScrub()
         }
-        var next: PracticeSession = session
-        _ = next.handle(action)
-        preview = Preview(session: next, kind: kind)
+        preview = Preview(of: action, as: kind, in: session)
     }
 
     /// Moves through the song with a finger; the song is silent meanwhile.
