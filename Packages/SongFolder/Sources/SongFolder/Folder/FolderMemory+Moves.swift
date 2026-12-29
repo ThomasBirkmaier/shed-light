@@ -20,10 +20,20 @@ extension FolderMemory {
         return choices.first { files in files.count == 1 }?.first?.place
     }
 
+    /// Tells whether the places of files go on from one to the next until the first one comes again.
+    private static func isInRing(_ start: FilePlace, of shifts: [FilePlace: FilePlace]) -> Bool {
+        var place: FilePlace? = shifts[start]
+        for _: FilePlace in shifts.keys where place != start {
+            place = place.flatMap { place in shifts[place] }
+        }
+        return place == start
+    }
+
     /// Finds the files that moved to the places of each other, by their old places.
     ///
     /// Each place that such a file left has to hold another one of these files or nothing. If it holds a new export,
-    /// the drummer only keeps the old file under another name, and the export belongs to the song.
+    /// the drummer only keeps the old file under another name, and the export belongs to the song. A file with a wrong
+    /// name that the drummer has corrected is no such file either, because its song has to take what has the name now.
     ///
     /// - Parameters:
     ///   - files: All files in the folder.
@@ -48,9 +58,38 @@ extension FolderMemory {
             shifts = shifts.filter { old, new in
                 (present[old] == nil || taken.contains(old))
                     && (shifts[new] != nil || isFree(new, for: songs))
+                    && !isCorrection(from: old, to: new, among: shifts, present: Set(present.keys))
             }
         } while shifts.count < count
         return shifts.filter { old, new in present[old] != nil || shifts[new] != nil }
+    }
+
+    /// Tells whether the drummer has given a file another name because the old one was wrong.
+    ///
+    /// That is so if two recordings of one song have swapped their names, or a single file of a song with that of
+    /// another one, while the other files of the song keep their names.
+    private func isCorrection(
+        from old: FilePlace,
+        to new: FilePlace,
+        among shifts: [FilePlace: FilePlace],
+        present: Set<FilePlace>
+    ) -> Bool {
+        guard let entry: Entry = entries[old], let song: UUID = entry.song else {
+            return false
+        }
+        if let other: Entry = entries[new], other.song == song {
+            let isBothUsed: Bool = !entry.isReplaced && !other.isReplaced
+            return isBothUsed || entry.kind == .audio && PartName(old.name).part != PartName(new.name).part
+        }
+        guard Self.isInRing(old, of: shifts) else {
+            return false
+        }
+        let places: [FilePlace] = files(of: song)
+            .filter { _, entry in !entry.isReplaced }
+            .map(\.key)
+            .filter { place in shifts[place] != nil || present.contains(place) }
+        let names: Set<SongName> = .init(places.map { place in SongName(of: shifts[place] ?? place) })
+        return names.count > Set(places.map(SongName.init)).count
     }
 
     /// Tells whether no song uses the file that the app knows at a place, so that a moved file can stand there now.

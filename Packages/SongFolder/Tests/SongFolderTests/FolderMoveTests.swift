@@ -127,6 +127,30 @@ struct FolderMoveTests {
         #expect(folder.follow().isEmpty)
     }
 
+    @Test("[SR-24dfa5/AK-t4rc] takes the files with the right names after the drummer swapped them")
+    func takesCorrectedNames() throws {
+        var album: TestFolder = .init()
+        for title: String in ["One", "Two"] {
+            try album.write("\(title).mid", "\(title) wo Drums.mp3", "\(title) Drums.mp3")
+        }
+        album.sync()
+        let songs: [[String?]] = album.songs
+        let pairs: [(String, String)] = [
+            ("One Drums.mp3", "One wo Drums.mp3"), ("One.mid", "Two.mid")
+        ]
+        for (first, second): (String, String) in pairs {
+            try album.move(first, to: "Between")
+            try album.move(second, to: first)
+            try album.move("Between", to: second)
+
+            #expect(album.follow().isEmpty)
+            #expect(Set(album.plan.changes.flatMap(\.files.values).map(\.place.path)) == [first, second])
+            album.sync()
+            #expect(album.songs == songs)
+            #expect(album.sync() == 0)
+        }
+    }
+
     @Test("[SR-fbbd81/AK-v2h1] takes the new export for the song whose old files the drummer keeps aside")
     func takesExportBesideOldFiles() throws {
         var folder: TestFolder = folder
