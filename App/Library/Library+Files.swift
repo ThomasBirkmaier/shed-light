@@ -29,13 +29,18 @@ extension Library {
     ///
     /// - Parameters:
     ///   - files: The files of the song.
+    ///   - hasNamesake: Whether the files could have taken the place of a song, which can stand anywhere.
     ///   - summary: What the list shows about the song.
     /// - Returns: The identity of the song.
-    mutating func addSong(_ files: SongFiles, summary: SongSummary) -> LibrarySong.ID {
+    mutating func addSong(
+        _ files: SongFiles,
+        hasNamesake: Bool,
+        summary: SongSummary
+    ) -> LibrarySong.ID {
         let album: Album.ID? = files.album.map { name in self.album(named: name) }
         let neighbors: [LibrarySong] = files.album.map(songs(inAlbumNamed:)) ?? singles
         return importSong(
-            fileName: Self.freeName(files.name, among: neighbors),
+            fileName: Self.freeName(files.name, among: hasNamesake ? songs : neighbors),
             summary: summary,
             into: album
         )

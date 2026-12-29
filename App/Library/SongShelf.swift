@@ -79,7 +79,8 @@ final class SongShelf {
         let summary: SongSummary = .init(of: new.with(edits: record.edits))
         var files: SongFiles = draft.files
         files.album = draft.album
-        let id: LibrarySong.ID = earlier ?? changed.addSong(files, summary: summary)
+        let id: LibrarySong.ID =
+            earlier ?? changed.addSong(files, hasNamesake: draft.earlier != nil, summary: summary)
         changed.update(id, summary: summary)
         let title: String = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         if !title.isEmpty, title != (earlier == nil ? draft.files.name : draft.replaced?.title) {
