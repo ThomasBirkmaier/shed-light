@@ -43,7 +43,11 @@ struct BlocksHandLines {
             // The last hit of a running row leads to the first one of the next row.
             geometry.row.contains(hit.position)
                 && hit.lane != next.lane
-                && Self.isWay(from: hit.position, to: next.position, among: geometry.row.notes)
+                && Self.isWay(
+                    from: hit.position,
+                    to: next.position,
+                    among: geometry.row.notes.between(hit.position - 1, next.position + 1)
+                )
         }
         let width = min(Metrics.width, geometry.row.scale * Metrics.widthShare)
         return ways.map { hit, next in

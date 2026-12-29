@@ -88,7 +88,7 @@ struct GridBlocks {
 
     /// The end of the beat in which a hit lies, or of the next one for a hit that comes shortly before it.
     private func beatEnd(after position: Double) -> Double {
-        let ends = geometry.row.measures.lazy.flatMap(\.beats).map(\.end)
+        let ends = geometry.row.measures.from(position).lazy.flatMap(\.beats).map(\.end)
         return ends.first { end in !Timing.isAtEnd(position, before: end) } ?? position + 1
     }
 

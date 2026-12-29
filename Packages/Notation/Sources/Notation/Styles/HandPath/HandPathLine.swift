@@ -50,11 +50,10 @@ struct HandPathLine {
 
     /// Whether the hands go from one moment to the next without a rest and without a cymbal.
     private func isJoined(_ moment: Moment, _ next: Moment) -> Bool {
-        let time = (moment.position - Metrics.cymbalReach)...(next.position + Metrics.cymbalReach)
-        return next.position - moment.position <= Metrics.longestWay
-            && !geometry.row.notes.contains { note in
-                !note.drum.isSkin && !note.drum.isFoot && time.contains(note.position)
-            }
+        next.position - moment.position <= Metrics.longestWay
+            && !geometry.row.notes
+                .between(moment.position - Metrics.cymbalReach, next.position + Metrics.cymbalReach)
+                .contains { !$0.drum.isSkin && !$0.drum.isFoot }
     }
 
     /// The shortest way from the drums of one moment to those of the next.

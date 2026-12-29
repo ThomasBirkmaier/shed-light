@@ -57,10 +57,11 @@ struct BlocksHits {
     private var stands: [Mark] {
         let share = geometry.share(from: Metrics.faintStep, to: Metrics.fullStep)
         return cymbals.compactMap { cymbal in
-            let tops = figures.compactMap { figure in
-                let isHit = figure.notes.contains { $0.position.isTogether(with: cymbal.position) }
-                return isHit && !figure.lane.isQuiet ? top(of: figure.lane) : nil
+            let near = geometry.row.notes.between(cymbal.position - 1, cymbal.position + 1)
+            let drums = near.filter { note in
+                (note.drum.isSkin || note.drum == .kick) && note.position.isTogether(with: cymbal.position)
             }
+            let tops = drums.map { top(of: Lane($0.drum)) }
             guard share > 0, let end = tops.min() else {
                 return nil
             }
@@ -192,6 +193,6 @@ struct BlocksHits {
 
     /// Whether a time is one that a drummer counts, so that a block is divided there.
     private func isPulse(_ position: Double) -> Bool {
-        geometry.row.measures.contains { $0.hasPulse(at: position) }
+        geometry.row.measures.hasPulse(at: position)
     }
 }

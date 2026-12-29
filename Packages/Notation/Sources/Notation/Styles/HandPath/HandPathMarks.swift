@@ -30,12 +30,13 @@ struct HandPathMarks {
 
     /// The bars that join the kicks within a beat, so that a drummer reads them as one figure of the foot.
     var feet: [Mark] {
+        let beats = geometry.row.beats
         let kicks = geometry.row.ownNotes.filter { $0.drum == .kick }
         let height = geometry.markHeight(of: .kick) * Metrics.footShare
         let ground = geometry.center(of: .kick) + geometry.markHeight(of: .kick).half
         return zip(kicks, kicks.dropFirst()).compactMap { kick, next in
             let isNear = next.position - kick.position <= Metrics.longestFoot
-            guard isNear, beat(of: kick.position) == beat(of: next.position) else {
+            guard isNear, beat(of: kick.position, in: beats) == beat(of: next.position, in: beats) else {
                 return nil
             }
             let start = geometry.x(of: kick.position)
@@ -141,9 +142,9 @@ struct HandPathMarks {
             : quietSigns.cross(of: note, share: share, growth: growth, tint: tint)
     }
 
-    /// The number of the beat to which a hit belongs, counted from the start of the row.
-    private func beat(of position: Double) -> Int? {
+    /// The number of the beats that start up to a hit, which is the same for all hits of a beat.
+    private func beat(of position: Double, in beats: [Beat]) -> Int {
         let place = Timing.place(of: position)
-        return geometry.row.beats.lastIndex { beat in Timing.place(of: beat.start) <= place }
+        return beats.partitioningIndex { beat in Timing.place(of: beat.start) > place }
     }
 }

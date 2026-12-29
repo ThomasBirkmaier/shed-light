@@ -83,6 +83,7 @@ public struct Measure: Equatable, Sendable {
 
     /// Whether a hit falls on a pulse that a drummer feels.
     func hasPulse(at position: Double) -> Bool {
-        pulses.contains { Timing.place(of: $0) == Timing.place(of: position) }
+        let place = Timing.place(of: position)
+        return pulses.contains { Timing.place(of: $0) == place }
     }
 }

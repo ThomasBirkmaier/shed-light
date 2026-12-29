@@ -35,6 +35,8 @@ struct ScoreBeams {
 
     /// The places of the row.
     let geometry: RowGeometry
+    /// The heads of the hits, between which the stems run.
+    let heads: ScoreHeads
 
     /// The lines in the order of their time, first those of the foot.
     var marks: [Mark] {
@@ -47,7 +49,9 @@ struct ScoreBeams {
     /// Splits hits into the groups that share a beam.
     private func groups(of notes: [Note]) -> [Group] {
         geometry.row.beats.flatMap { beat -> [Group] in
-            let whole = Group(notes.filter { beat.holds($0.position) })
+            let start = Timing.place(of: beat.start)
+            let first = notes.partitioningIndex { Timing.place(of: $0.position) >= start }
+            let whole = Group(Array(notes[first...].prefix { beat.holds($0.position) }))
             guard whole.moments.count > Metrics.longestBeam else {
                 return whole.notes.isEmpty ? [] : [whole]
             }
@@ -74,7 +78,6 @@ struct ScoreBeams {
 
     /// The beam of a group and the stem of each of its times.
     private func lines(of group: Group) -> [Mark] {
-        let heads = ScoreHeads(geometry: geometry)
         let tops = group.notes.map { note in
             (y: geometry.center(of: Lane(note.drum)) - heads.reach(of: note), tint: Lane(note.drum).tint)
         }
@@ -110,8 +113,8 @@ struct ScoreBeams {
     ///   - tint: The color of the stem.
     /// - Returns: The parts of the stem from the top to the bottom.
     private func stem(at moment: Double, from start: Double?, tint: Tint) -> [Mark] {
-        let heads = ScoreHeads(geometry: geometry)
-        let notes = geometry.row.ownNotes.filter { $0.position.isTogether(with: moment) }
+        let near = geometry.row.notes.between(moment - 1, moment + 1)
+        let notes = near.filter { $0.position.isTogether(with: moment) && geometry.row.contains($0.position) }
         let stops = notes.map { note in
             let center = geometry.center(of: Lane(note.drum))
             let space = note.drum.isSkin || note.drum == .kick ? 0 : Metrics.signSpace

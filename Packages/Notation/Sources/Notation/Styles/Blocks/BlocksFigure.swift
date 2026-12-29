@@ -48,7 +48,11 @@ struct BlocksFigure {
             let isLong =
                 chain.count > Score.longestReadChain || first.note.isCarpet
                 || chain.dropFirst().first?.note.isInLongChain == true
-            for measure in measures {
+            // A look at every bar for every chain would take seconds in a long song.
+            let bars = measures.from(first.note.position).prefix { bar in
+                chain.last.map { bar.start < $0.note.position + 1 } == true
+            }
+            for measure in bars {
                 let members = chain.filter { measure.contains($0.note.position) }
                 figures += split(
                     members,
@@ -87,7 +91,7 @@ struct BlocksFigure {
         guard let last = hits.dropFirst(evenSteps).first else {
             return evenSteps
         }
-        let isOnPulse = measures.contains { $0.hasPulse(at: last.note.position) }
+        let isOnPulse = measures.hasPulse(at: last.note.position)
         let startsNext =
             last.step < first.step || first.step < Timing.graceNote
             || (isOnPulse && last.step <= longestBlockStep)

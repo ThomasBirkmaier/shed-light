@@ -46,7 +46,7 @@ struct ScorePicture: LanePicture {
         geometry = RowGeometry(row: row, margin: Self.margin)
         ground = RowGround(geometry: geometry, beats: row.beats, division: .lines)
         heads = ScoreHeads(geometry: geometry)
-        beams = ScoreBeams(geometry: geometry)
+        beams = ScoreBeams(geometry: geometry, heads: heads)
     }
 
     func ground(during beat: Int?) -> [Mark] {
