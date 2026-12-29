@@ -4,6 +4,8 @@ public import struct Foundation.Date
 public struct FileVersion: Hashable, Codable, Sendable {
     /// The version of a file of which the iPhone knows only that it is newer than all that it has.
     public static let unknown: Self = .init(size: -1, changed: .distantFuture)
+    /// The version that no file ever has.
+    static let impossible: Self = .init(size: -1, changed: .distantPast)
 
     /// The number of bytes.
     public let size: Int

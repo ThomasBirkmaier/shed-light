@@ -236,10 +236,13 @@ public struct FolderMemory: Hashable, Sendable {
         return entry?.isRefused == true && entry?.version == file.version
     }
 
-    /// Lets all files come in again that belong to no song of the library, such as those of deleted songs.
+    /// Lets all files come in again that belong to no song of the library, such as those of deleted songs, and all that
+    /// the app could not read.
     public mutating func forgetFiles(besidesThoseOf songs: Set<UUID>) {
-        entries = entries.filter { _, entry in
-            entry.song.map(songs.contains) ?? !entry.isRefused
+        entries = entries.filter { _, entry in entry.song.map(songs.contains) ?? true }
+        for (place, entry): (FilePlace, Entry) in entries where entry.isRefused {
+            // The library still has the last good version, so only the damaged one is as good as new.
+            entries[place]?.version = .impossible
         }
     }
 

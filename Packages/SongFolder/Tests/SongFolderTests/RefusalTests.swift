@@ -91,6 +91,32 @@ struct RefusalTests {
         #expect(folder.plan.changes.map(\.song) == Array(folder.library.keys))
     }
 
+    @Test("[SR-ca8487/AK-g3cm] tries a damaged file of a song again if the drummer asks for all songs")
+    func triesAgain() throws {
+        var folder: TestFolder = .init()
+        try folder.write("Song.mid", "Song.wav", "Song.mp3")
+        folder.sync()
+        try folder.write("Song.mp3")
+        folder.memory.refuse(try #require(folder.plan.changes.first), for: .band)
+        #expect(folder.sync() == 0)
+
+        folder.memory.forgetFiles(besidesThoseOf: Set(folder.library.keys))
+        #expect(folder.follow().isEmpty)
+        var other: TestFolder = folder
+
+        // It is still damaged, and the older recording still stays out.
+        folder.memory.refuse(try #require(folder.plan.changes.first), for: .band)
+        #expect(folder.sync() == 0)
+        #expect(folder.waiting == ["Song.mp3": .refused, "Song.wav": .surplus])
+        try folder.move("Song.mp3", to: nil)
+        #expect(folder.sync() == 0)
+
+        // The app can read it now.
+        #expect(other.sync() == 1)
+        #expect(other.sync() == 0)
+        #expect(other.waiting == ["Song.wav": .surplus])
+    }
+
     @Test("[SR-ca8487/AK-s21t] takes the good file that comes together with a damaged one")
     func takesGoodFile() throws {
         var folder: TestFolder = .init()
