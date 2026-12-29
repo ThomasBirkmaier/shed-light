@@ -32,6 +32,8 @@ final class EnginePlayer: Player {
     private let report: (any Error) -> Void
     /// The rounds that the engine may still play, by the numbers that it knows them by.
     private var rounds: [UInt64: PracticeCore.Round] = [:]
+    /// The numbers of the rounds that play again if the engine knows no next one.
+    private var repeatingNumbers: Set<UInt64> = []
     /// The number of the round with which the player started, or nothing while it is silent.
     private var firstNumber: UInt64?
     /// How many rounds the engine had started when the first one of the player began to sound.
@@ -44,6 +46,15 @@ final class EnginePlayer: Player {
     private var click: ClickTrack = .init(meters: [])
     /// The last place that the drummer heard.
     private var lastPosition: PracticeCore.Position = .zero
+
+    /// The number of the round that the engine plays or starts next, or nothing while the player is silent.
+    private var currentNumber: UInt64? {
+        firstNumber.map { first in
+            // Until the engine takes the first round, its position still belongs to what it played before.
+            let playing: UInt64 = engine.position(atFrame: Double(engine.clock.frame)).roundIdentifier
+            return rounds[playing] == nil ? first : max(playing, first)
+        }
+    }
 
     /// Creates a player.
     ///
@@ -109,19 +120,21 @@ final class EnginePlayer: Player {
     }
 
     func setNextRound(_ round: PracticeCore.Round?) {
-        let next: AudioEngine.Round? = round.map { round in numbered(round, repeats: true) }
-        attempt { try engine.setNextRound(next) }
+        guard round == nil, let number: UInt64 = currentNumber, repeatingNumbers.contains(number),
+            let current: PracticeCore.Round = rounds[number]
+        else {
+            let next: AudioEngine.Round? = round.map { round in numbered(round, repeats: true) }
+            attempt { try engine.setNextRound(next) }
+            return
+        }
+        // Without a next round, the current one would play again, so the engine gets it as one that ends.
+        let last: AudioEngine.Round = numbered(current, repeats: false)
+        attempt { try engine.move(to: last) }
     }
 
     func update(_ round: PracticeCore.Round) {
-        guard let firstNumber: UInt64 else {
-            return
-        }
-        // Until the engine takes the first round, its position still belongs to what it played before.
-        let playing: UInt64 = engine.position(atFrame: Double(engine.clock.frame)).roundIdentifier
-        let current: UInt64 = rounds[playing] == nil ? firstNumber : max(playing, firstNumber)
         // If the engine went on to other bars than the session, the end of the round brings both together again.
-        guard rounds[current]?.ranges == round.ranges else {
+        guard let current: UInt64 = currentNumber, rounds[current]?.ranges == round.ranges else {
             return
         }
         rounds[current] = round
@@ -202,6 +215,7 @@ final class EnginePlayer: Player {
         let start: UInt64 = firstCount ?? heard.roundCount
         firstCount = start
         rounds = rounds.filter { entry in entry.key >= heard.roundIdentifier }
+        repeatingNumbers = repeatingNumbers.filter { number in number >= heard.roundIdentifier }
         lastPosition = Position(ticks: Int(heard.tick))
         return Moment(
             phase: Self.phase(of: heard.state),
@@ -227,6 +241,9 @@ final class EnginePlayer: Player {
     private func numbered(_ round: PracticeCore.Round, repeats: Bool) -> AudioEngine.Round {
         Self.lastNumber += 1
         rounds[Self.lastNumber] = round
+        if repeats {
+            repeatingNumbers.insert(Self.lastNumber)
+        }
         return AudioEngine.Round(
             identifier: Self.lastNumber,
             ranges: round.ranges.map { range in range.lowerBound.ticks..<range.upperBound.ticks },

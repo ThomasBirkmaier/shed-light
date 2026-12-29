@@ -27,6 +27,8 @@ final class SilentStudio {
     private var isTaken: Bool = false
     /// The largest sample so far.
     private(set) var peak: Float = 0
+    /// The end of the last samples that were not silent.
+    private(set) var lastSound: TimeInterval = 0
 
     /// The song that the player gave the engine in the place of the open one, or nothing if it did not.
     var replacement: PracticeCore.Song? { player?.replacement }
@@ -130,6 +132,10 @@ final class SilentStudio {
                 )
             }
         }
-        peak = max(peak, left.max() ?? 0, right.max() ?? 0)
+        let loudest: Float = max(left.max() ?? 0, right.max() ?? 0)
+        peak = max(peak, loudest)
+        if loudest > 0 {
+            lastSound = time + Double(length) / Recording.sampleRate
+        }
     }
 }

@@ -78,4 +78,24 @@ struct SongEndTests {
             #expect(!model.session.isPlaying, "\(early) milliseconds before the end")
         }
     }
+
+    @Test(
+        "[SR-c1ab85/AK-wvcp] is silent after the end of a song that no longer repeats",
+        arguments: [1, 2, 3]
+    )
+    func endsInSilence(pass: Int) throws {
+        let studio: SilentStudio = try .init(delay: 0.25)
+        let model: PracticeModel = try studio.open(song)
+        model.set(\.repetition, to: .song)
+        model.send(.togglePlayback)
+        let length: TimeInterval = song.tempoMap.seconds(at: song.end)
+        studio.run(for: (Double(pass) - 0.5) * length, following: model)
+        model.set(\.repetition, to: .off)
+        studio.run(for: length / 2, following: model)
+        let start: TimeInterval = studio.time
+        studio.run(for: 1, following: model)
+
+        #expect(!model.session.isPlaying)
+        #expect(studio.lastSound < start)
+    }
 }
