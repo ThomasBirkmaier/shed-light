@@ -48,7 +48,7 @@ struct ScoreHeads {
         case .china, .leftCrash, .rightCrash, .splash:
             [signs.sign(of: note).mark(tint: tint, growth: growth)]
 
-        case .hiHat, .other:
+        case .hiHat, .hiHatPedal, .other:
             quietSigns.cross(of: note, share: 1, growth: growth, tint: tint)
 
         case .openHiHat, .ride, .rideBell:

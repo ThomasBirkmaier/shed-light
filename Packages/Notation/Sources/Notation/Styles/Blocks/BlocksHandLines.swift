@@ -81,7 +81,7 @@ struct BlocksHandLines {
     static func isWay(from start: Double, to end: Double, among notes: some Sequence<Note>) -> Bool {
         Metrics.steps.contains(end - start)
             && !notes.contains { note in
-                (note.drum.isAccent || Lane(note.drum).isQuiet)
+                (note.drum.isAccent || Lane(note.drum).isQuiet) && !note.drum.isFoot
                     && note.position > start - Metrics.cymbalReach
                     && note.position < end + Metrics.cymbalReach
             }

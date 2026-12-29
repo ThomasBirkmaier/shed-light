@@ -22,6 +22,16 @@ struct StylesTests {
         picture.hits().filter { $0.tint == tint }.compactMap(\.bounds)
     }
 
+    /// The thin lines that show where the hands go.
+    private static func lines(in marks: [Mark]) -> [Mark] {
+        marks.filter { mark in
+            guard case .stroke(.line, let tint, _) = mark else {
+                return false
+            }
+            return tint.opacity < 1
+        }
+    }
+
     @Test("[SR-249909/AK-pyx7] keeps the snare and the kick at their heights in every style")
     func heights() throws {
         let bar = Tab.groove([.snare: "X---", .kick: "X---"])
@@ -46,6 +56,24 @@ struct StylesTests {
         )
 
         #expect(Self.boxes(of: Palette.handPath, in: picture).count == 7)
+    }
+
+    @Test(
+        "[SR-f71d30/AK-k4rx] keeps the way of the hands while the foot closes the hi-hat",
+        arguments: [true, false])
+    func pedal(hasPedal: Bool) throws {
+        let foot = hasPedal ? "X---X---X---X---" : ""
+        let tab = Tab.fill([.snare: "XX--XX----------", .highTom: "--XX--XX--------", .hiHatPedal: foot])
+        let song = TabSong([tab])
+
+        let path = Self.boxes(of: Palette.handPath, in: try Self.picture(of: tab, in: .handPath))
+        let blocks = try Self.picture(of: tab, in: .blocks).hits()
+        let small = Miniature(measures: song.measures, score: song.score, fills: song.fills)
+            .hits(ofBars: 0..<1, step: 2.5, height: 80)
+
+        #expect(path.count == 7)
+        #expect(Self.lines(in: blocks).count == 3)
+        #expect(Self.lines(in: small).count == 3)
     }
 
     @Test("[SR-f71d30/AK-n7rb] lets the hands rest")

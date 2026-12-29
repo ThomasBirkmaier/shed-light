@@ -53,7 +53,7 @@ struct HandPathLine {
         let time = (moment.position - Metrics.cymbalReach)...(next.position + Metrics.cymbalReach)
         return next.position - moment.position <= Metrics.longestWay
             && !geometry.row.notes.contains { note in
-                !note.drum.isSkin && note.drum != .kick && time.contains(note.position)
+                !note.drum.isSkin && !note.drum.isFoot && time.contains(note.position)
             }
     }
 
