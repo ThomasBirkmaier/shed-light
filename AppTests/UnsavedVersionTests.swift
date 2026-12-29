@@ -5,8 +5,8 @@ import Testing
 
 @testable import ShedLight
 
-/// Checks that a new version of a song comes in as a whole or not at all.
-@Suite("New version that the app cannot save")
+/// Checks that a new version of a song comes in as a whole or not at all, whatever goes wrong.
+@Suite("New version that does not come in or open")
 struct UnsavedVersionTests {
     /// The number of the bar in which the section of the drummer starts.
     private static let sectionBar: Int = 5
@@ -93,6 +93,7 @@ struct UnsavedVersionTests {
         // The song before is still on the screen, and the drummer does something in it.
         try shelf.save(session, of: song)
 
+        #expect(try shelf.record(of: song).placement == draft.reading?.song.placement)
         #expect(try await sectionBar() == Self.sectionBar)
         let (again, next): (ImportDraft, ImportTray) = try await newVersion()
         _ = try shelf.add(again, drumMap: next.drumMap)
@@ -107,6 +108,31 @@ struct UnsavedVersionTests {
         _ = try shelf.add(draft, drumMap: tray.drumMap)
 
         #expect(try store.files(of: song).audio?.lastPathComponent == "band.wav")
+        #expect(try await sectionBar() == Self.sectionBar)
+    }
+
+    @Test(
+        "[SR-887067/AK-sy98] takes the open song along if the new version does not open",
+        arguments: [true, false]
+    )
+    func followsUnopenedVersion(isDamaged: Bool) async throws {
+        let (draft, tray): (ImportDraft, ImportTray) = try await newVersion()
+        _ = try shelf.add(draft, drumMap: tray.drumMap)
+        if isDamaged {
+            let score: URL = try store.files(of: song).midi
+            let content: Data = try .init(contentsOf: score)
+            try Data([1]).write(to: score)
+            await #expect(throws: (any Error).self) { try await shelf.open(song) }
+            try content.write(to: score)
+        } else {
+            // The drummer has asked for another song in the meantime.
+            shelf.leave(try await shelf.open(song), of: song)
+        }
+
+        // The song before is still on the screen, and the drummer does something in it.
+        try shelf.save(session, of: song)
+
+        #expect(try shelf.record(of: song).placement == draft.reading?.song.placement)
         #expect(try await sectionBar() == Self.sectionBar)
     }
 }

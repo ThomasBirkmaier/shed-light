@@ -184,6 +184,7 @@ final class AppModel {
             }
             let opened: SongShelf.OpenedSong = try await shelf.open(id)
             guard isNewest(), isWanted() else {
+                shelf.leave(opened, of: id)
                 return false
             }
             try show(
