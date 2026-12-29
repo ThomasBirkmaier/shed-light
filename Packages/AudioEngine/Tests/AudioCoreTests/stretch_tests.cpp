@@ -7,6 +7,7 @@
 #include <functional>
 #include <limits>
 #include <numbers>
+#include <numeric>
 #include <span>
 #include <utility>
 #include <vector>
@@ -494,6 +495,23 @@ TEST_CASE("[SR-e82f54/AK-q6d8] The second of two close strokes keeps its place")
   for (const std::int64_t start : {second - gap, second}) {
     CHECK(unlikeness(studio, frame_of(studio, start, rate), recorded) <= 0.06F * stroke_level);
   }
+}
+
+TEST_CASE("[SR-e82f54/AK-cg3p] The first of two close strokes is heard only once") {
+  const double rate = GENERATE(0.4, 0.5);
+  constexpr std::int64_t second = 2 * quarter_frames;
+  const std::int64_t gap = GENERATE(20, 25, 30, 35) * millisecond;
+  Song song = song_in_frames();
+  add_named_stroke(song, second - gap);
+  add_named_stroke(song, second);
+  Studio studio;
+  play_from(studio, song, 0, rate);
+  studio.render(6 * quarter_frames);
+  const std::int64_t first_place = frame_of(studio, second - gap, rate);
+  const std::int64_t second_place = frame_of(studio, second, rate);
+  // The first stroke itself fades within the first half of the time between them.
+  CHECK(peak_of(part_of(studio, std::midpoint(first_place, second_place),
+                        second_place - millisecond)) <= 0.1F * stroke_level);
 }
 
 TEST_CASE("[SR-e82f54/AK-kghg] Each stroke is heard from each start") {
