@@ -41,6 +41,7 @@ struct SongPicture {
                     end: bar.range.upperBound.sixteenths,
                     beatLength: Position(ticks: bar.timeSignature.ticksPerBeat).sixteenths,
                     number: number,
+                    beatsPerBar: bar.timeSignature.beats,
                     caption: name + (fillBars.contains(index) ? " Fill" : "")
                 )
             }

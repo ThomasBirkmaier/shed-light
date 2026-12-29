@@ -17,6 +17,8 @@ public struct Measure: Equatable, Sendable {
     public let beatLength: Double
     /// The number of the bar in its section, starting at 1.
     let number: Int
+    /// The number of beats that the time signature names, also if the bar is cut short.
+    private let beatsPerBar: Int?
     /// What the bar shows while its hits are hidden, or nothing.
     public let caption: String?
 
@@ -41,7 +43,7 @@ public struct Measure: Equatable, Sendable {
 
     /// The times that a drummer feels as a pulse: every quarter note, or two or three eighth notes.
     var pulses: [Double] {
-        let isCompound = beatCount.isMultiple(of: Self.compoundGroup)
+        let isCompound = (beatsPerBar ?? beatCount).isMultiple(of: Self.compoundGroup)
         let group = isCompound ? Self.compoundGroup : Self.simpleGroup
         let isGrouped = beatLength <= Self.longestGroupedBeat
         return beats.filter { !isGrouped || ($0.number - 1).isMultiple(of: group) }.flatMap { beat in
@@ -56,17 +58,20 @@ public struct Measure: Equatable, Sendable {
     ///   - end: The end of the bar; it lies within a beat if the next bar starts too early.
     ///   - beatLength: The length of one beat in sixteenth notes, such as 4 for a quarter note.
     ///   - number: The number of the bar in its section, starting at 1.
+    ///   - beatsPerBar: The number of beats that the time signature names, or nothing if the bar has all of them.
     ///   - caption: What the bar shows while its hits are hidden, or nothing.
     public init(
         start: Double,
         end: Double,
         beatLength: Double,
         number: Int,
+        beatsPerBar: Int? = nil,
         caption: String? = nil
     ) {
         self.start = start
         self.end = end
         self.beatLength = beatLength
+        self.beatsPerBar = beatsPerBar
         self.number = number
         self.caption = caption
     }

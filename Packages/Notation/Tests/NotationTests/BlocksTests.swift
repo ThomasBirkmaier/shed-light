@@ -122,6 +122,20 @@ struct BlocksTests {
         #expect(picture.hits() == quarters.hits())
     }
 
+    @Test("[SR-61f6a3/AK-bdz5] keeps the groups of a bar in eighth notes that is cut short")
+    func shortBar() throws {
+        let bar = Measure(start: 0, end: 8, beatLength: 2, number: 1, beatsPerBar: 6)
+        let score = Score(strokes: (0..<8).map { Stroke(position: Double($0), drum: .snare, velocity: 100) })
+        let song = NotedSong(measures: [bar], fills: [], score: score)
+        let layout = StageLayout(song: song, visibility: .all, stage: Self.stage, style: .blocks, scale: 22)
+        let picture = NotationStyle.blocks.picture(of: try #require(layout.rows.first))
+        let boxes = picture.hitBoxes(on: .snare)
+
+        let joints = zip(boxes, boxes.dropFirst()).map { picture.areJoined($0, $1) }
+
+        #expect(joints == [true, true, true, true, true, false, true])
+    }
+
     @Test("[SR-61f6a3/AK-qg3z] joins a triplet of eighth notes to one block")
     func triplet() throws {
         let picture = try #require(Self.pictures(.fill([.lowTom: "XXX---------"])).first)
