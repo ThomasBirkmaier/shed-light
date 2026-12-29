@@ -40,6 +40,10 @@ extension FolderIntake {
     ///   - library: The library with the song.
     ///   - recordedAlbum: The album that the recording of the song names, or nothing.
     private static func follow(_ move: SongMove, in library: inout Library, recordedAlbum: String?) {
+        guard library.song(move.song) != nil else {
+            // The drummer has deleted the song while the app read its recording.
+            return
+        }
         let album: String? = library.albumName(of: move.song)
         // A song from the top can stand in the album that its recording names.
         let comesFromTop: Bool = move.oldAlbums.contains(nil) && album == recordedAlbum
