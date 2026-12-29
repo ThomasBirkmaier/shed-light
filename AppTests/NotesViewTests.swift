@@ -53,6 +53,18 @@ struct NotesViewTests {
         }
     }
 
+    @Test("[SR-f54f95/AK-v7mk] has room for each beat of a long count-in", arguments: [1, 10, 16])
+    func showsWholeNumber(beat: Int) throws {
+        let view: SignView = .init()
+        view.place = SignPlace(from: 40, top: 0, height: 380, on: Stage(width: 420, height: 380))
+
+        view.show(.count(beat), after: 0, hasMotion: false)
+
+        let number: UILabel = try #require(view.subviews.lazy.compactMap { part in part as? UILabel }.first)
+        #expect(!number.isHidden)
+        #expect(number.intrinsicContentSize.width <= number.bounds.width)
+    }
+
     @Test("[SR-79280c/AK-ty5t] plays on when the view of notes that still roll leaves the screen")
     func endsRollWithView() {
         let table: PracticeTable = .init(.upright)
