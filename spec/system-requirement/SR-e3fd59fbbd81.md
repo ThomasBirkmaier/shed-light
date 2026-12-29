@@ -30,6 +30,10 @@ acceptance-criteria:
     text: Given a MIDI file "Song Drums" and the recordings "Song" and "Song Drums", when they come in any order, then the last one becomes the drums of the song.
   - key: swf3
     text: Given a song that has its own MIDI file instead of the one it had before, when the drummer exports the old MIDI file with its other name anew, then the song keeps its files, and the exported file waits for its recording.
+  - key: kwtf
+    text: Given two songs without drums, one song that has its drums, or one whose files are all gone, when a recording that is only called "Drums" comes into their folder, then no song gets it.
+  - key: m7gv
+    text: Given two songs whose recordings have the same name, when a recording of the drums with this name comes, then neither song gets it.
 verification-method: test
 derives-from:
   - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }
