@@ -58,7 +58,11 @@ public struct Song: Hashable, Sendable {
     /// The song ends with the bar that holds the last stroke or the end of the audio, whichever comes later.
     public init(file: Score, placement: SongPlacement, audioDuration: Double?, edits: SongEdits) {
         let placed: Score = file.behind(placement.leadIn)
-        let lastStroke: Position = placed.notes.last?.position.nearestSixtyFourth.advanced(by: 1) ?? .zero
+        // A bar can start between two 64ths, and the nearest one of a stroke on this start can lie in the bar before.
+        let lastStroke: Position =
+            placed.notes.last.map { note in
+                max(note.position, note.position.nearestSixtyFourth).advanced(by: 1)
+            } ?? .zero
         let audioEnd: Position =
             audioDuration.map { seconds in
                 placed.tempoMap.position(atSeconds: seconds - placement.audioOffset - Self.audioOverhang)
