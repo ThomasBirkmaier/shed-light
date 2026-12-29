@@ -71,6 +71,19 @@ struct ImportNeighborTests {
         #expect(songs == [["One", nil, "Alpha Drums"], ["Two", "Two", "Two Drums"], ["notes", "Alpha", nil]])
     }
 
+    @Test("[SR-97ab35/AK-n87d] keeps both recordings of a song when another one gets a namesake")
+    func keepsNamesake() async throws {
+        await tray.add([
+            try desk.score("One"), try desk.score("Two"), try desk.record("Two no drums", clicks: 4),
+            try desk.record("Two Drums", clicks: 5)
+        ])
+
+        await tray.add(try desk.record("Other/Two no drums", clicks: 6), as: .band, for: tray.drafts.first)
+
+        #expect(songs == [["One", "Two no drums", nil], ["Two", "Two no drums", "Two Drums"]])
+        #expect(tray.leftovers.isEmpty)
+    }
+
     @Test("[SR-97ab35/AK-n87d] finds the song of other files after the drummer has chosen those of one")
     func findsNextSong() async throws {
         await tray.add([try desk.score("One")])
