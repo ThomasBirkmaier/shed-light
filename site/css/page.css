@@ -118,9 +118,15 @@ li {
   border-radius: 23%;
 }
 
-.top a {
-  color: var(--muted);
+.links {
+  display: flex;
   font-size: 15px;
+  gap: clamp(16px, 2.4vw, 28px);
+}
+
+.links a {
+  color: var(--muted);
+  padding-block: 5px;
 }
 
 .title {
@@ -478,6 +484,10 @@ dd,
 
 .text p {
   margin-top: 10px;
+}
+
+.text .name {
+  margin-top: 0;
 }
 
 @media (width <= 1000px) {
