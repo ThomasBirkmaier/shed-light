@@ -22,6 +22,8 @@ acceptance-criteria:
     text: Given a song whose sound is not ready or whose notes the drummer has moved, when the drummer starts the measurement, then the click sounds, and the delay is right even if the click has the tempo of another song.
   - key: ssrq
     text: Given a song whose tempo changes within its first beat, or after the first or the second one, when the drummer starts the measurement, then all clicks follow each other at the same distance, and the delay is right.
+  - key: jzgs
+    text: Given a click that the drummer has muted or turned down to nothing, when the drummer starts the measurement, then the click sounds, and the band and the drums do not.
 verification-method: test
 derives-from:
   - { id: 465ff21b-18dd-4203-96b0-7f269d4065c5, version: n2:2013631c139a6fba, title: See what sounds }

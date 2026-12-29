@@ -183,7 +183,7 @@ final class Studio {
         let common: TimeSignature = .standard
         let quarters: Meter = .init(tick: 0, numerator: common.beats, denominator: common.noteValue)
         wake()
-        try engine.setLevels(Levels(band: 0, drums: 0, click: settings.click.value))
+        try engine.setLevels(settings.measurementLevels)
         try engine.setClickTrack(ClickTrack(meters: [quarters]))
     }
 
