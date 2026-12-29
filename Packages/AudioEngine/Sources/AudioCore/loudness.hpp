@@ -23,13 +23,17 @@ struct Rise {
 /// more, because an attack has more of them than what sounds on.
 class Loudness {
  public:
+  /// How far from its likely place a rise is usually looked for.
+  static constexpr double usual_reach_seconds = 0.015;
+
   /// Measures the whole recording, which has to stay where it is.
   Loudness(std::span<const float> left, std::span<const float> right, double sample_rate);
 
-  /// The steepest rise within 15 ms of a likely frame; one that only shows at the edge of them
-  /// may start up to 2 ms behind it. Returns nothing if the recording hardly gets louder there
-  /// or only repeats itself, as a low note does with each period.
-  [[nodiscard]] auto rise_near(double likely) const -> std::optional<Rise>;
+  /// The steepest rise near a likely frame, usually within 15 ms; one that only shows at the
+  /// edge of the reach may start up to 2 ms behind it. Returns nothing if the recording hardly gets
+  /// louder there or only repeats itself, as a low note does with each period.
+  [[nodiscard]] auto rise_near(double likely, double reach_seconds = usual_reach_seconds) const
+      -> std::optional<Rise>;
 
  private:
   /// The mean power of the steps from `begin` to `end`; outside of the recording there is

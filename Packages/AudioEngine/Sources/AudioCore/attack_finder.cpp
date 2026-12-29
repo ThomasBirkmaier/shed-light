@@ -16,6 +16,8 @@ namespace {
 
 /// An attack this clear is placed better by its own rise than by anything else.
 constexpr double clear_decibels = 20.0;
+/// Two attacks closer than this are heard as one.
+constexpr double shortest_gap_seconds = 0.01;
 
 /// An attack that a hint stands for.
 struct HintedAttack {
@@ -56,6 +58,32 @@ auto common_move(std::span<const double> hints, std::span<const std::optional<Ri
   return median(moves) <= most_spread_seconds * sample_rate ? std::optional{move} : std::nullopt;
 }
 
+/// The two notes of a flam can find the same stroke. Then the other stroke stands before or behind
+/// it, as far away as its note.
+void part_flams(std::span<const double> hints, std::span<std::optional<Rise>> rises,
+                const Loudness& loudness, double sample_rate) {
+  constexpr double same_seconds = 0.003;
+  /// Other sounds and the ringing of a stroke alone hardly get so much louder.
+  constexpr double least_decibels = 8.0;
+  for (std::size_t index = 1; index < hints.size(); ++index) {
+    std::optional<Rise>& first = rises[index - 1];
+    std::optional<Rise>& second = rises[index];
+    const double distance = hints[index] - hints[index - 1];
+    if (!first.has_value() || !second.has_value() ||
+        distance < shortest_gap_seconds * sample_rate ||
+        std::abs(second->place - first->place) > same_seconds * sample_rate) {
+      continue;
+    }
+    const std::optional<Rise> later = loudness.rise_near(first->place + distance, same_seconds);
+    const std::optional<Rise> earlier = loudness.rise_near(second->place - distance, same_seconds);
+    if (later.has_value() && later->decibels >= least_decibels) {
+      second = later;
+    } else if (earlier.has_value() && earlier->decibels >= least_decibels) {
+      first = earlier;
+    }
+  }
+}
+
 /// Moves the hints onto the attacks that they stand for, in their order.
 ///
 /// A hint without new sound in the recording is dropped: a fresh start in the middle of a
@@ -71,6 +99,7 @@ auto place_hints(std::span<const double> hints, const Loudness& loudness, const 
     const bool is_new = rise.has_value() && (is_clear(*rise) || novelty.is_new(rise->place));
     rises.push_back(is_new ? rise : std::nullopt);
   }
+  part_flams(hints, rises, loudness, sample_rate);
   const std::optional<double> move = common_move(hints, rises, sample_rate);
   std::vector<HintedAttack> attacks;
   for (std::size_t index = 0; index < hints.size(); ++index) {
@@ -107,8 +136,6 @@ auto find_attacks(std::span<const float> left, std::span<const float> right, dou
   constexpr double unlikely_seconds = 0.02;
   // This close to a clear attack, one that is not heard would only blur it.
   constexpr double covered_seconds = 0.04;
-  // Two attacks closer than this are heard as one.
-  constexpr double shortest_gap_seconds = 0.01;
 
   const Loudness loudness{left, right, sample_rate};
   const Novelty novelty{left, right, sample_rate};
