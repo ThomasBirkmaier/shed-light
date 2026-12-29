@@ -106,6 +106,37 @@ struct FolderSuggestionTests {
         #expect(keeper.unplaced.map(\.place.path) == ["Second.wav", "Third.wav"])
     }
 
+    @Test("[SR-9930eb/AK-htqq] follows the drummer while it takes the same file as a match by its sound")
+    func followsBeforeMatch() async throws {
+        let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
+        let beats: Set<Int> = [0, 1, 2, 4, 5, 8, 9, 10, 11, 14, 17, 19, 20, 22]
+        try cloud.writeStrokes(on: beats, to: "Notes.mid", "Take.wav")
+        let (keeper, stage): (FolderKeeper, TestStage) = (cloud.keeper, cloud.stage)
+        let look: FolderLook = try await cloud.look()
+        let file: FolderFile = try #require(look.files.first { file in file.place.path == "Notes.mid" })
+        // The app reads the files once to compare them and once more to take them.
+        var copyCount: Int = 0
+        await keeper.take(
+            try await cloud.look {
+                copyCount += 1
+                stage.isPlaying = stage.isPlaying || copyCount == 3
+            }
+        )
+        while !stage.isAwaited {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        #expect(copyCount == 4)
+        #expect(keeper.unplaced.contains(file))
+
+        await keeper.take(SongChange([.score: file], for: song))
+        stage.isPlaying = false
+        await keeper.finish()
+
+        #expect(try cloud.shelf.files(of: song).originalNames[.score] == "Notes.mid")
+        #expect(cloud.songs.map(\.id) == [song])
+        #expect(keeper.unplaced.map(\.place.path) == ["Take.wav"])
+    }
+
     @Test("[SR-9930eb/AK-c6x3] keeps the loops and takes later versions by itself")
     func takesSuggestion() async throws {
         let song: LibrarySong.ID = try #require(cloud.songs.first?.id)

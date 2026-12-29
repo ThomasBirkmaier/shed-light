@@ -88,12 +88,13 @@ final class FolderIntake {
     ///   - look: The content of the folder.
     /// - Throws: `FolderError.changed` if one of the files is new again, or the error of the system.
     func take(_ change: SongChange, of look: FolderLook) async throws {
+        let known: [SongChange] = decisions
         let folders: [String] = change.files.values.first?.place.folders ?? []
         let map: DrumMap? = change.song == nil ? try await drumMap(around: folders, of: look) : nil
         let parts: [SongPart] = .init(change.files.keys)
         try await look.withCopies(of: parts.compactMap { part in change.files[part] }) { copies in
             let files: [SongPart: URL] = .init(uniqueKeysWithValues: zip(parts, copies))
-            try await take(files, for: change, with: map)
+            try await take(files, for: change, with: map, following: known)
         }
     }
 
@@ -150,8 +151,14 @@ final class FolderIntake {
     ///   - files: The copies.
     ///   - change: The files in the folder.
     ///   - map: The drum map of the folder of a new song, or nothing for that of all songs.
-    /// - Throws: The error of the system.
-    private func take(_ files: [SongPart: URL], for change: SongChange, with map: DrumMap?) async throws {
+    ///   - known: The decisions of the drummer that the change already follows.
+    /// - Throws: `FolderError.changed` if the drummer has decided otherwise since, or the error of the system.
+    private func take(
+        _ files: [SongPart: URL],
+        for change: SongChange,
+        with map: DrumMap?,
+        following known: [SongChange]
+    ) async throws {
         if let damage: (part: SongPart, reason: String) = await Self.damage(in: files) {
             try refuse(change, for: damage.part, because: damage.reason)
             return
@@ -174,6 +181,10 @@ final class FolderIntake {
             shelf.renew(draft)
             await draft.read(with: map ?? shelf.library.drumMap, by: RecordingEar())
             await waitForPause()
+        }
+        if decisions.contains(where: { decision in !known.contains(decision) && decision.excludes(change) }) {
+            // What the drummer chooses goes before what the app found, and the next look takes it.
+            throw FolderError.changed
         }
         let earlier: FolderMemory = memory
         guard let song: LibrarySong.ID = try add(draft, for: change, at: spot, after: title) else {
