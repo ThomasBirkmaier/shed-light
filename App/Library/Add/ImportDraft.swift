@@ -46,6 +46,9 @@ final class ImportDraft: Identifiable {
     /// Tells whether the title is neither that of the files nor that of the song in the library.
     private var hasEnteredTitle: Bool { title != earlier?.title ?? tags?.title ?? files.name }
 
+    /// The MIDI file that the song had first, with the folder that it came in.
+    private var firstScore: ImportFile { ImportFile(url: origin, kind: .midi, album: files.album) }
+
     /// The song whose place the files take, or nothing if they become a song of their own.
     var replaced: EarlierVersion? { replacesEarlier ? earlier : nil }
 
@@ -109,6 +112,8 @@ final class ImportDraft: Identifiable {
         drafts.first(where: isVersionOfSameSong)
             ?? drafts.first { draft in draft.origin == origin }
             ?? drafts.first { draft in !Set(draft.files.recordings).isDisjoint(with: files.recordings) }
+            // All files of the song can have come again.
+            ?? drafts.first { draft in draft.firstScore.isEarlierVersion(of: firstScore) }
     }
 
     /// Takes what the drummer has entered for a draft of the same song with other files.

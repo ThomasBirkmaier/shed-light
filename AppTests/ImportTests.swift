@@ -237,6 +237,21 @@ struct ImportTests {
         #expect(draft.album == "Folder")
     }
 
+    @Test(
+        "[SR-046978/AK-x76r] keeps the title that the drummer entered when all files come again",
+        arguments: [["Song.mid"], ["Song.mid", "Song.wav"]]
+    )
+    func keepsTitleOfNewFiles(names: [String]) async throws {
+        _ = try folder.writeSong("Song", lateBy: 0)
+        let files: [URL] = names.map { name in folder.url.appending(path: name) }
+        await tray.add(files + [try folder.write(MIDIFile.bytes(bars: 2, keys: []), to: "Song 2.mid")])
+        try #require(tray.drafts.first).title = "Mine"
+
+        await tray.add(files)
+
+        #expect(tray.drafts.map(\.title) == ["Mine", "Song 2"])
+    }
+
     @Test("[SR-046978/AK-mn0c] puts a song from the folder at the place of its track")
     func ordersSongsFromFolder() async throws {
         let cloud: CloudRehearsal = try .init()
