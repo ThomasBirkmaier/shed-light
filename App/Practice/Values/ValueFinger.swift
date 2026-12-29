@@ -39,6 +39,8 @@ struct ValueFinger {
     private var intent: Intent = .look
     /// The place at which the finger began to change the value, so that the value does not jump.
     private var startPlace: Double = 0
+    /// The time at which the finger began to change the value.
+    private var changeTime: TimeInterval = 0
     /// The present place, without the trembling.
     private var stop: Stop
     /// The place at which the finger rested last, with the time at which it left.
@@ -74,15 +76,19 @@ struct ValueFinger {
         if intent == .look, hypot(along, across) >= Self.directionReach {
             intent = abs(along) > abs(across) ? .change : .other
             startPlace = along
-            stop = Stop(place: along, time: time)
+            changeTime = time
+            leaveStop(for: along, at: time)
+        } else if abs(along - stop.place) > Self.restReach {
+            leaveStop(for: along, at: time)
         }
-        guard abs(along - stop.place) > Self.restReach else {
-            return
-        }
+    }
+
+    /// Goes to another place, and remembers the one before if the finger rested there.
+    private mutating func leaveStop(for place: Double, at time: TimeInterval) {
         if time - stop.time >= Self.restTime {
             rest = Stop(place: stop.place, time: time)
         }
-        stop = Stop(place: along, time: time)
+        stop = Stop(place: place, time: time)
     }
 
     /// Returns the way after the finger left, or nothing if it changed no value.
@@ -97,7 +103,8 @@ struct ValueFinger {
         else {
             return way
         }
-        return rest.place - startPlace
+        // A finger that rested before it began to change the value only looked at it.
+        return rest.time <= changeTime ? 0 : rest.place - startPlace
     }
 
     /// Tells whether the finger only tapped, if it leaves now.

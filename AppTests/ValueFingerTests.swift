@@ -72,6 +72,21 @@ struct ValueFingerTests {
         #expect(finger(at: [(8, 0), (68, 0.1), (88, 0.4)]).lastWay(at: 0.42) == 80)
     }
 
+    @Test(
+        "[SR-611a0a/AK-h4tx] keeps the value under a finger that only looked at it and rolls while it lifts",
+        arguments: [
+            [(0, 0), (3, 0.6), (7, 0.61), (8, 0.62)], [(0, 0), (4, 0.15), (8.5, 0.16)],
+            [(0, 0), (6.5, 0.6), (9, 0.61)]
+        ])
+    func ignoresLiftAfterLook(places: [(way: Double, time: Double)]) throws {
+        let looked: ValueFinger = finger(at: places)
+        let end: Double = try #require(places.last?.time)
+
+        #expect(looked.lastWay(at: end + 0.01) == 0)
+        // A finger that goes on for longer means it.
+        #expect(looked.lastWay(at: end + 0.3) == looked.way)
+    }
+
     @Test("[SR-611a0a/AK-pp93] keeps the last value of a finger that never rested")
     func keepsLastPlace() {
         #expect(finger(at: [(8, 0), (28, 0.05), (48, 0.1), (53, 0.15)]).lastWay(at: 0.16) == 45)
