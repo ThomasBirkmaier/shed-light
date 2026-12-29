@@ -313,6 +313,8 @@ final class PracticeModel {
     /// Moves through the song with a finger; the song is silent meanwhile.
     private func scrub(to place: PracticeCore.Position) {
         if session.isPlaying, preview?.kind != .scrub {
+            // Right after a count-in, the session does not know yet that the song itself plays.
+            _ = heardPosition.map { place in session.handle(.reach(place)) }
             player?.stop()
         }
         show(.goTo(place), as: .scrub)

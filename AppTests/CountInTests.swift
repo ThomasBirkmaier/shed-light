@@ -51,4 +51,21 @@ struct CountInTests {
         #expect(try studio.moment().position < model.session.song.practiceBars[7].range.lowerBound)
         #expect(try studio.moment().position >= model.session.song.practiceBars[6].range.lowerBound)
     }
+
+    @Test("[SR-79280c/AK-kwy0] goes on at the exact place also right after the count-in")
+    func goesOnAfterCountIn() {
+        model.set(\.countInBars, to: 1)
+        model.send(.togglePlayback)
+        for _: Int in 0..<2_000 where !model.follow(at: studio.time).isSounding {
+            studio.advance()
+        }
+        studio.run(for: 0.05, following: model)
+        let place: PracticeCore.Position = .init(ticks: 100_000)
+        model.handle(.scrub(place))
+        #expect(model.shown.position == place)
+        model.handle(.endScrub)
+
+        #expect(model.session.round.start == place)
+        #expect(model.session.round.countInBeats == 0)
+    }
 }
