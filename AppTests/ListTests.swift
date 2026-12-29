@@ -1,5 +1,6 @@
 import Foundation
 import PracticeCore
+import SongFolder
 import Testing
 
 @testable import ShedLight
@@ -107,6 +108,25 @@ struct ListTests {
         #expect(app.settings.openSong == songs.first)
         #expect(app.settings.openList == list)
         #expect(app.practice?.session.isPlaying == false)
+    }
+
+    @Test("[SR-95bed6/AK-c2sz] keeps the list of the open song if the song of a page does not open")
+    func keepsListAfterFailure() async throws {
+        let list: OpenList? = app.settings.openList
+        let other: LibrarySong.ID = try #require(songs.last)
+        let score: URL = try #require(try app.shelf?.files(of: other).midi)
+        let content: Data = try .init(contentsOf: score)
+        try Data([1]).write(to: score)
+
+        await app.openBehindLibrary(other)
+        #expect(app.problem != nil)
+        #expect(app.settings.openSong == songs.first)
+        #expect(app.settings.openList == list)
+
+        try content.write(to: score)
+        await app.openBehindLibrary(other)
+        #expect(app.settings.openSong == other)
+        #expect(app.settings.openList == nil)
     }
 
     @Test("[SR-95bed6/AK-v2kd] does not cover a page that the drummer opens while a song gets ready")

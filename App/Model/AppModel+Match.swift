@@ -15,11 +15,11 @@ extension AppModel {
         guard practice == nil || isNextOnItsWay || (openingSong ?? settings.openSong) != id else {
             return
         }
-        if settings.openSong != id {
+        let isOther: Bool = settings.openSong != id
+        if await load(id), isOther {
             // The drummer looks at another song and has not started a list.
             settings.openList = nil
         }
-        await load(id)
     }
 
     /// Shows the page of the open song, which leads back to the notes.
