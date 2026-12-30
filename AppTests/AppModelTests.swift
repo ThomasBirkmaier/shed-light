@@ -224,9 +224,8 @@ struct AppModelTests {
         #expect(app.practice?.session.loopBars == 1..<3)
     }
 
-    @Test("[SR-6ca7dd/AK-p3zw] [SR-6ca7dd/AK-n6p5] shows a new version of the open song in the same loop")
+    @Test("[SR-6ca7dd/AK-gm2v] [SR-6ca7dd/AK-n6p5] [SR-6ca7dd/AK-p3zw] shows new files of the open song")
     func showsNewVersion() async throws {
-        // [SR-6ca7dd/AK-gm2v]
         let bars: Int = 12
         let app: AppModel = .init(store: store)
         await app.start()
