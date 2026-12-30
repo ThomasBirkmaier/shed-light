@@ -1,5 +1,6 @@
 import Foundation
 import PracticeCore
+import SongFolder
 import Testing
 
 @testable import ShedLight
@@ -84,5 +85,17 @@ extension WorkFolder {
         await tray.add([try write(MIDIFile.bytes(bars: bars, keys: keys), to: "Song.mid")])
         let draft: ImportDraft = try #require(tray.ready.first)
         return try #require(try shelf.add(draft, drumMap: tray.drumMap))
+    }
+
+    /// Counts the bars of a song after a new start of the app.
+    func barCount(of song: LibrarySong.ID) async throws -> Int {
+        let store: FileStore = .init(folder: url.appending(path: "Store"))
+        let score: Song = try await SongReader.read(
+            try store.files(of: song).midi,
+            duration: nil,
+            drumMap: .generalMIDI,
+            record: .new
+        )
+        return score.practiceBars.count
     }
 }
