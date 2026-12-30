@@ -47,10 +47,10 @@ auto strokes_each(std::int64_t distance) -> std::vector<float> {
 }
 
 /// A tone over the whole song.
-auto tone() -> std::vector<float> {
+auto tone(double hertz = tone_hertz) -> std::vector<float> {
   std::vector<float> samples;
   for (std::int64_t frame = 0; frame < frames; ++frame) {
-    const double turns = tone_hertz * static_cast<double>(frame) / studio::sample_rate;
+    const double turns = hertz * static_cast<double>(frame) / studio::sample_rate;
     samples.push_back(tone_level * static_cast<float>(std::sin(2.0 * std::numbers::pi * turns)));
   }
   return samples;
@@ -370,6 +370,26 @@ TEST_CASE("[SR-80884b/AK-vfkn] A tone that goes on evenly has no bump where a ro
   CHECK(difference_of(part_of(sound, begin, 3 * quarter_frames),
                       part_of(sound, begin + period, (3 * quarter_frames) + period)) <=
         0.01F * tone_level);
+}
+
+TEST_CASE("[SR-80884b/AK-h93s] A round near the start of the recording makes no crackle") {
+  constexpr double rate = 0.9;
+  // A quarter of a period more than whole ones, so the tone is loud when the next pass comes in.
+  constexpr double low_hertz = 80.25;
+  const double lead_seconds = GENERATE(0.003, 0.004, 0.005, 0.006);
+  Song song;
+  song.band_left = tone(low_hertz);
+  song.band_right = song.band_left;
+  song.band_offset_seconds = lead_seconds;
+  Studio studio = studio_with(song);
+  studio.play(
+      {.ranges = {{.start = 0, .end = std::int64_t{2} * quarter}}, .rate = rate, .repeats = true});
+  studio.render(std::llround(3.0 * static_cast<double>(quarter_frames) / rate));
+  const std::span<const float> sound = std::span{studio.sound().left}.subspan(quarter_frames);
+  CHECK(peak_of(sound) > 0.9F * tone_level);
+  const auto tone_step =
+      static_cast<float>(2.0 * std::numbers::pi * low_hertz / studio::sample_rate) * tone_level;
+  CHECK(difference_of(sound.first(sound.size() - 1), sound.subspan(1)) <= 3.0F * tone_step);
 }
 
 TEST_CASE("[SR-80884b/AK-dzv2] A change shortly before a new pass makes no crackle") {
