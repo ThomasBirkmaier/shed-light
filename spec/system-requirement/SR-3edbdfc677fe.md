@@ -12,7 +12,7 @@ acceptance-criteria:
     text: Given a song without marked bars that stands in a section, when a drummer who uses VoiceOver repeats a section in the small picture of the song, then the section that VoiceOver names repeats, and with the same action after that the whole song plays again.
 verification-method: demonstration
 derives-from:
-  - { id: 459713a8-ceee-463c-b242-bebab7caa96a, version: n2:a56a38a26f9dd31b, title: Operate the app between two rounds }
+  - { id: 459713a8-ceee-463c-b242-bebab7caa96a, version: n2:790338ed093e6eaa, title: Operate the app between two rounds }
 based-on:
   - { id: 97973920-bf45-4b2d-9af2-df11b0ea281f, version: n2:5c7b82f57a9fe25a, title: Marking bars with VoiceOver }
 status-version: n2:342e5a031f6257bd

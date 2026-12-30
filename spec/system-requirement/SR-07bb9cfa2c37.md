@@ -22,7 +22,7 @@ acceptance-criteria:
     text: Given a new song at 160 quarter notes per minute, when the drummer changes between the original and the other tempo, then it plays at 130 and at 160, and after the drummer chose 100, at 160 and at 100.
 verification-method: test
 derives-from:
-  - { id: 459713a8-ceee-463c-b242-bebab7caa96a, version: n2:a56a38a26f9dd31b, title: Operate the app between two rounds }
+  - { id: 459713a8-ceee-463c-b242-bebab7caa96a, version: n2:790338ed093e6eaa, title: Operate the app between two rounds }
 based-on:
   - { id: 6790f439-a915-498f-b70f-fba903919a8d, version: n2:36474933f2f51cd1, title: Tempos that the drummer can choose }
 status-version: n2:9008f1e2a7b796ee

@@ -12,7 +12,7 @@ acceptance-criteria:
     text: Given a song that stands still and a drummer who has chosen nothing else, when nobody touches the iPhone, then the app lets it lock itself.
 verification-method: test
 derives-from:
-  - { id: 459713a8-ceee-463c-b242-bebab7caa96a, version: n2:a56a38a26f9dd31b, title: Operate the app between two rounds }
+  - { id: 459713a8-ceee-463c-b242-bebab7caa96a, version: n2:790338ed093e6eaa, title: Operate the app between two rounds }
 status-version: n2:23e12fff3288e453
 ---
 
