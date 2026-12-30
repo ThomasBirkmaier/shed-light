@@ -24,6 +24,8 @@ final class FolderIntake {
     var decisions: [SongChange] = []
     /// Tells whether the library knows the names that the files in the folder have now.
     var hasNames: Bool = false
+    /// The last plan with the question that it answers.
+    private var lastPlan: (question: FolderQuestion, plan: FolderPlan)?
 
     /// The songs of the library.
     var songIDs: Set<LibrarySong.ID> { Set(shelf.library.songs.map(\.id)) }
@@ -66,16 +68,22 @@ final class FolderIntake {
     }
 
     /// Says what the library should take now.
+    ///
+    /// Each step of the work asks for it, but the answer changes only with the folder, the library or a decision.
     func plan(for look: FolderLook) -> FolderPlan {
-        var followed: FolderMemory = memory
-        _ = followed.follow(look.files, for: songIDs)
-        return FolderPlan(
-            look.files,
-            memory: followed,
+        let question: FolderQuestion = .init(
+            files: look.files,
+            memory: memory,
             songs: songIDs,
             decisions: decisions,
             matches: matches
         )
+        if let lastPlan: (question: FolderQuestion, plan: FolderPlan), lastPlan.question == question {
+            return lastPlan.plan
+        }
+        let plan: FolderPlan = question.answer()
+        lastPlan = (question, plan)
+        return plan
     }
 
     /// Waits until no song plays, because new files would stop it.
