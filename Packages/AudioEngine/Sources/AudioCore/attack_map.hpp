@@ -13,7 +13,9 @@ namespace shedlight {
 
 /// Lets every attack of the recording sound at its own speed, because the ear knows a drum
 /// by its first milliseconds. The time that this takes is made up for until the next attack,
-/// so that each attack is still in time.
+/// so that each attack is still in time. At a slow rate it is made up for soon after the attack
+/// where there is room. The next attack can be many seconds away, because in dense music few
+/// sounds stand out. Until there, all that sounds would be ahead of the drums and the click.
 ///
 /// `even` is the place in the song that the clock names, in frames at rate 1.
 class AttackMap {
@@ -38,7 +40,12 @@ class AttackMap {
   }
 
   /// The place that sounds when the clock says `even`.
-  [[nodiscard]] auto place(double even, double rate) const SHEDLIGHT_REALTIME -> Place;
+  ///
+  /// `anchor` is where the layer that asks has begun. Only after an attack that it began with is
+  /// the time made up for soon. A layer that begins between two attacks has just come from an
+  /// exact copy, and to fall back right then would make the start of a pass louder.
+  [[nodiscard]] auto place(double even, double rate, double anchor) const SHEDLIGHT_REALTIME
+      -> Place;
 
   /// How many frames before an attack the recording takes up its own speed.
   [[nodiscard]] auto lead(std::size_t attack, double rate) const SHEDLIGHT_REALTIME -> double;
@@ -57,6 +64,8 @@ class AttackMap {
   double longest_gap_;
   double longest_lead_;
   double longest_hold_;
+  double catch_up_;
+  double shortest_catch_up_gap_;
 };
 
 }  // namespace shedlight
