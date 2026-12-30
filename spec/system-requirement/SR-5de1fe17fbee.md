@@ -1,7 +1,7 @@
 ---
 id: e2b485f8-3d06-4b91-ac0e-5de1fe17fbee
 type: system-requirement
-status: draft
+status: approved
 title: Know the artist of each song and album
 rationale: Most songs of an album have the artist of the album, so the drummer sets it once. A song of someone else on the same album must still be found under its own artist. Assumed.
 requirement-type: functional
@@ -21,6 +21,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: 69012fb7-7c8e-4197-9f34-46de00234f8f, version: n2:1aaa36b5f096b2ca, title: Find the songs of one artist }
+status-version: n2:bd7db7921d82bd4f
 ---
 
 The app must know an artist for each song and album that has one. A song has its own artist or else that of its album, and an album has its own or else the one that all of its songs name.

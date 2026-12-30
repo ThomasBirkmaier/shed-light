@@ -1,7 +1,7 @@
 ---
 id: 93a13b40-9744-4d54-965a-bbdb79c9b459
 type: system-requirement
-status: draft
+status: approved
 title: Keep the screen on
 rationale: Nobody touches the iPhone during a long loop, so the system would turn the screen off.
 requirement-type: functional
@@ -13,6 +13,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: 459713a8-ceee-463c-b242-bebab7caa96a, version: n2:a56a38a26f9dd31b, title: Operate the app between two rounds }
+status-version: n2:23e12fff3288e453
 ---
 
 The app must keep the iPhone from locking itself while a song or a count-in plays.

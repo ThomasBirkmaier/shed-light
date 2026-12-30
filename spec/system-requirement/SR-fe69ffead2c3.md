@@ -1,7 +1,7 @@
 ---
 id: 7e54104a-64a1-4599-9b08-fe69ffead2c3
 type: system-requirement
-status: draft
+status: approved
 title: Read a drum map of Addictive Drums 2
 rationale: Drummers with a map of their own have it in such a file and would otherwise assign every key by hand.
 requirement-type: functional
@@ -15,6 +15,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: 0be16d21-160c-451c-b5ce-3fca846d363a, version: n2:e9f0d5b1c3a6c4bf, title: Practise a song from the own music program }
+status-version: n2:718e0b389046f078
 ---
 
 The app must read a drum map from a map file of Addictive Drums 2.

@@ -107,7 +107,7 @@ TEST_CASE("[SR-e4e622/AK-cmb9] A round without a next one ends") {
   CHECK(position.tick == Catch::Approx(bar));
 }
 
-TEST_CASE("[SR-6d83a3/AK-v5sn] Passages play in the order of the round") {
+TEST_CASE("Passages play in the order of the round") {
   Studio studio;
   studio.load({});
   studio.play({.ranges = {{.start = 8 * bar, .end = 9 * bar}, {.start = bar, .end = 2 * bar}}});
@@ -123,7 +123,7 @@ TEST_CASE("[SR-6d83a3/AK-v5sn] Passages play in the order of the round") {
   CHECK(ranges == std::vector<std::uint32_t>{0, 0, 0, 0, 1, 1, 1, 1});
 }
 
-TEST_CASE("[SR-6d83a3/AK-sp1g] A passage follows the one before at once") {
+TEST_CASE("A passage follows the one before at once") {
   Studio studio;
   studio.load({});
   studio.play({.ranges = {{.start = 8 * bar, .end = 9 * bar}, {.start = bar, .end = 2 * bar}}});

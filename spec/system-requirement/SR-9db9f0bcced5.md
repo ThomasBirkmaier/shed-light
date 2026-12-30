@@ -1,7 +1,7 @@
 ---
 id: 85b3018d-b226-46b2-869f-9db9f0bcced5
 type: system-requirement
-status: draft
+status: approved
 title: Change the drums of the keys later
 rationale: Songs come from different drum programs, and a wrong drum often shows up only while the song plays. Assumed.
 requirement-type: functional
@@ -19,6 +19,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: 0be16d21-160c-451c-b5ce-3fca846d363a, version: n2:e9f0d5b1c3a6c4bf, title: Practise a song from the own music program }
+status-version: n2:75a14092325cc6fb
 ---
 
 The app must let the drummer change the drum of each key for all songs, or give a single song a drum map of its own that a change for all songs leaves as it is, and take both from a drum map file of Addictive Drums 2.

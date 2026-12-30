@@ -1,7 +1,7 @@
 ---
 id: 52a21b7c-e3c6-4e43-b973-e55d6fbe3d20
 type: system-requirement
-status: draft
+status: approved
 title: Keep the songs on the iPhone
 rationale: A drummer practices without a network and with the same songs over many days.
 requirement-type: functional
@@ -25,6 +25,7 @@ derives-from:
   - { id: 37d1c313-dc33-4dc7-b95e-c2e6e1481db8, version: n2:dc85b30dd15e96c0, title: Keep the songs of albums and performances together }
 based-on:
   - { id: c9cc5be1-9168-4317-b518-ab52736fd8cc, version: n2:00bc5a635ee9a701, title: Songs on a new iPhone }
+status-version: n2:e6dbfdcfbec1b370
 ---
 
 The app must keep each song with its files, its tempo and the changes of the drummer until the drummer deletes it.

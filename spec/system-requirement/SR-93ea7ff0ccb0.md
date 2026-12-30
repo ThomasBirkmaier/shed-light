@@ -1,7 +1,7 @@
 ---
 id: ab052d92-322d-4d7d-b31e-93ea7ff0ccb0
 type: system-requirement
-status: draft
+status: approved
 title: Name each section after its marker
 rationale: The parts of a song repeat, so a name alone does not tell which of them is meant. Assumed.
 requirement-type: functional
@@ -21,6 +21,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: 3c4100fc-0b90-48a7-950b-15b0b9aa92c6, version: n2:1b8796b88b792ead, title: Find the hard places of a song }
+status-version: n2:c89c23a8a384969d
 ---
 
 The app must name each section after its markers, or after its place among the sections if no marker names it, and number the sections with the same name.

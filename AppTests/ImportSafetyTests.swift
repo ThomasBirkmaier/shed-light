@@ -51,7 +51,7 @@ struct ImportSafetyTests {
         await desk.tray.add([desk.folder.url.appending(path: album, directoryHint: .isDirectory)])
     }
 
-    @Test("[SR-887067/AK-gc0k] [SR-2b507a/AK-hjfk] makes a new song of files from a folder with another name")
+    @Test("[SR-887067/AK-gc0k] makes a new song of files from a folder with another name")
     func keepsAlbumsApart() async throws {
         let desk: ImportDesk = try await .init()
         let alpha: LibrarySong.ID = try #require(desk.shelf.library.songs.first?.id)
@@ -67,7 +67,7 @@ struct ImportSafetyTests {
         #expect(desk.shelf.library.songs.count == 3)
     }
 
-    @Test("[SR-2b507a/AK-yyhb] offers to replace the song of the album that has the name of the folder")
+    @Test("[SR-887067/AK-nmxp] offers to replace the song of the album that has the name of the folder")
     func findsSongOfAlbum() async throws {
         let desk: ImportDesk = try await .init()
         let alpha: LibrarySong.ID = try #require(desk.shelf.library.songs.first?.id)

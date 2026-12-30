@@ -1,7 +1,7 @@
 ---
 id: e59eece8-a531-45e5-9edc-4f9ef2fbd483
 type: system-requirement
-status: draft
+status: approved
 title: Say why a file waits
 rationale: The drummer sits at the drums without the computer and has to know whether an export is missing, late or useless.
 requirement-type: functional
@@ -23,6 +23,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }
+status-version: n2:65e0317ea3b5dbaa
 ---
 
 The app must name each music file in its folder that no song uses, and each new drum map that it could not take, together with the reason. If it could not store what it took from the folder, it must say why.

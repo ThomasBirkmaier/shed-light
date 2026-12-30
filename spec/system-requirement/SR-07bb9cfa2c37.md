@@ -1,7 +1,7 @@
 ---
 id: ebaf9ba0-6eef-4831-83c5-07bb9cfa2c37
 type: system-requirement
-status: draft
+status: approved
 title: Set the tempo with one finger
 rationale: The drummer slows a place down and speeds it up again many times, with one hand and without a look.
 requirement-type: functional
@@ -25,6 +25,7 @@ derives-from:
   - { id: 459713a8-ceee-463c-b242-bebab7caa96a, version: n2:a56a38a26f9dd31b, title: Operate the app between two rounds }
 based-on:
   - { id: 6790f439-a915-498f-b70f-fba903919a8d, version: n2:36474933f2f51cd1, title: Tempos that the drummer can choose }
+status-version: n2:9008f1e2a7b796ee
 ---
 
 The app must let the drummer change the tempo at once with one finger, from one multiple of 5 beats per minute to the next and exactly to the original tempo. A multiple of 5 that is at most 2 beats per minute away from the original tempo must be left out. One touch must switch between the original tempo and the last other one, which is the multiple of 5 nearest to 80 percent of the original tempo until the drummer chooses one.

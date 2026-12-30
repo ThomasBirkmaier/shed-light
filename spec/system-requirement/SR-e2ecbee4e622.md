@@ -1,7 +1,7 @@
 ---
 id: d8a386fe-073e-4105-bc3f-e2ecbee4e622
 type: system-requirement
-status: draft
+status: approved
 title: Follow with the next round
 rationale: The app can then change the passage or the tempo from round to round without a break. Assumed.
 requirement-type: functional
@@ -19,6 +19,7 @@ acceptance-criteria:
 verification-method: test
 refines:
   - { id: d12dbb72-d0ee-4ba0-8959-125b4668b12f, version: n2:073b44a1475adb3b, title: Repeat a passage without a break }
+status-version: n2:948c77bec7f49080
 ---
 
 When a round ends and the app has named a next round at least 0.02 s before, the audio core must start that round at once at its rate.

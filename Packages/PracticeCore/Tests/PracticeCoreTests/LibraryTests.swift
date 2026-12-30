@@ -106,7 +106,7 @@ struct LibraryTests {
         #expect(moving.albums.map(\.songs) == [[]])
     }
 
-    @Test("[SR-2b507a/AK-yyhb] keeps a song when files with the same name come into the same album")
+    @Test("keeps a song when files with the same name come into the same album")
     func sameFile() {
         var library = Self.filled
         let newSummary = SongSummary(of: Sketch(bars: Sketch.phrase).song)
@@ -122,7 +122,7 @@ struct LibraryTests {
         #expect(library.song(Self.songs[1])?.summary == Self.summary)
     }
 
-    @Test("[SR-2b507a/AK-hjfk] adds a song when files with a known name come into another album")
+    @Test("adds a song when files with a known name come into another album")
     func otherAlbum() {
         var library = Self.filled
         let other = library.importSong(

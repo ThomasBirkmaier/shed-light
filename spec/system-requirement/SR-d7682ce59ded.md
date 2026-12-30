@@ -1,7 +1,7 @@
 ---
 id: 42bfb3cd-18e9-4ea6-a17d-d7682ce59ded
 type: system-requirement
-status: draft
+status: approved
 title: Repeat the marked bars as they are
 rationale: The drummer already chose where the loop starts and ends, and comes back to it after a look at the rest of the song.
 requirement-type: functional
@@ -23,6 +23,7 @@ supersedes:
   - { id: 546add91-b54f-4022-b207-f15a4f8e2ed2, version: n2:34f55884254a0e35, title: Practise a place within its phrase }
   - { id: 2c4777ea-15ee-4c63-8d46-28e2b63e6175, version: n2:75f5fee43e803827, title: Propose the changes between sections }
   - { id: 303869d4-e0b6-400c-b3fa-3a27bc6b413e, version: n2:7a47cf74e93fe980, title: Play bars before and after a fill }
+status-version: n2:3752ba3067e2fe11
 ---
 
 The app must repeat exactly the bars that the drummer marked, and keep them until the drummer marks others, moves one of their ends, or goes some bars on or back.

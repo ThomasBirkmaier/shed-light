@@ -58,7 +58,7 @@ struct PlaybackTests {
         }
     }
 
-    @Test("[SR-b2803c/AK-gt8v] starts over whether the music plays or not", arguments: [0, 1])
+    @Test("starts over whether the music plays or not", arguments: [0, 1])
     func startOver(countInBars: Int) {
         for playing in Self.playing(countInBars: countInBars) {
             for before in [playing, playing.after(.togglePlayback)] {

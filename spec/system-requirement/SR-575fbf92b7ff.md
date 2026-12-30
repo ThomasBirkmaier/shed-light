@@ -1,7 +1,7 @@
 ---
 id: 8147c374-7932-4c7a-89fb-575fbf92b7ff
 type: system-requirement
-status: draft
+status: obsolete
 title: Recognise a fill that comes again
 rationale: A drummer learns the same strokes only once. Assumed.
 requirement-type: functional

@@ -1,7 +1,7 @@
 ---
 id: 3ae5ea68-87f4-473e-b74c-e3fd59fbbd81
 type: system-requirement
-status: draft
+status: approved
 title: Take new versions from the folder
 rationale: The drummer exports under the same name as before, and the loops of the song stay useful after a correction.
 requirement-type: functional
@@ -47,6 +47,7 @@ derives-from:
   - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }
 based-on:
   - { id: 44f999e5-e35b-4e2d-957c-6c8e0cc8674a, version: n2:17e2f94e0bd59eeb, title: Folder of the app in iCloud Drive }
+status-version: n2:be9b415d051710fd
 ---
 
 The app must put a changed or added file of a song in the folder in the place of the file that the song has for the same part. The parts of a song are the MIDI file, the recording of the band and the recording of the drums.

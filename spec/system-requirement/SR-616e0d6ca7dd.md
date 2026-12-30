@@ -1,7 +1,7 @@
 ---
 id: 2f11b8ab-75b1-475b-af73-616e0d6ca7dd
 type: system-requirement
-status: draft
+status: approved
 title: Let a song play on while files arrive
 rationale: New files of the open song would stop it in the middle of a round, and reading a recording takes computing time from the sound. Assumed.
 requirement-type: functional
@@ -21,6 +21,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }
+status-version: n2:6a566817658fdfba
 ---
 
 The app must take files from its folder only while no song plays.

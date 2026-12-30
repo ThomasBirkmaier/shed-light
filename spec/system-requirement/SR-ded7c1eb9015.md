@@ -1,7 +1,7 @@
 ---
 id: ca7efdc7-2cd6-40ab-801c-ded7c1eb9015
 type: system-requirement
-status: draft
+status: obsolete
 title: Mark sections with the same beat
 rationale: A drummer who sees that two sections share a beat has less to learn. Assumed.
 requirement-type: functional

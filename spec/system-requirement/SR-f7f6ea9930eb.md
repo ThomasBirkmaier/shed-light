@@ -1,7 +1,7 @@
 ---
 id: 8f1c4499-4ad8-4e6f-b6c7-f7f6ea9930eb
 type: system-requirement
-status: draft
+status: approved
 title: Suggest the song of a file that has none
 rationale: A file that waits without a word looks like a mistake of the app. The drummer knows the song, and the app can save most of the searching. A duty to use folders would only be one more rule that a drummer has to know.
 requirement-type: functional
@@ -67,6 +67,7 @@ derives-from:
   - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }
 based-on:
   - { id: 44f999e5-e35b-4e2d-957c-6c8e0cc8674a, version: n2:17e2f94e0bd59eeb, title: Folder of the app in iCloud Drive }
+status-version: n2:63b9c5419569365a
 ---
 
 If neither the names nor the content of the files in the folder of the app say for sure which song a file belongs to, the app must show the file as not assigned, together with the most likely song. The drummer must be able to accept this suggestion with one touch, or to choose the song and the part of the song. From then on, the app must treat the file like every other file of this song.

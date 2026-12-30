@@ -1,7 +1,7 @@
 ---
 id: 379defe8-905a-4b9b-b531-93bca4a1fda6
 type: system-requirement
-status: draft
+status: approved
 title: List the songs of a playlist
 rationale: The band plays the songs of a playlist in a fixed order. Assumed.
 requirement-type: functional
@@ -15,6 +15,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: 37d1c313-dc33-4dc7-b95e-c2e6e1481db8, version: n2:dc85b30dd15e96c0, title: Keep the songs of albums and performances together }
+status-version: n2:de499f35e3352839
 ---
 
 The app must keep the songs of each playlist in the order that the drummer chose, each song at most once.

@@ -1,7 +1,7 @@
 ---
 id: f5601d69-b99d-4397-aed6-deb003c10db6
 type: system-requirement
-status: draft
+status: approved
 title: Take back a shift of the strokes
 rationale: A shift by mistake must not cost the place that the app found. Assumed.
 requirement-type: functional
@@ -23,6 +23,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: 0be16d21-160c-451c-b5ce-3fca846d363a, version: n2:e9f0d5b1c3a6c4bf, title: Practise a song from the own music program }
+status-version: n2:790815f897cb0973
 ---
 
 The app must tell how far the drummer moved the strokes of a song, and let the drummer take back all shifts at once. A drummer who finds the place right that the app is not sure about must be able to confirm it.

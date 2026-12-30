@@ -1,7 +1,7 @@
 ---
 id: a502b4e3-0a64-45f7-b127-e2a5f2d8d41f
 type: system-requirement
-status: draft
+status: approved
 title: Show the music in a single row
 rationale: In more than one row, a fill would break into two lines, and the eye would have to jump in the middle of it. A row without pages can stand wherever the drummer needs it.
 requirement-type: functional
@@ -27,6 +27,7 @@ derives-from:
   - { id: 037ab4b0-f1e0-4dc9-8c20-0a4c04d0b30f, version: n2:9d845e9ec90efab5, title: See at a glance what to play }
 supersedes:
   - { id: b94cc7a2-16c7-44a9-a78e-ef4e0aebde7b, version: n2:412e65be94bbd912, title: Let the notes run on request }
+status-version: n2:ef3bab636cd35466
 ---
 
 The notes must stand in a single row in which each bar stands once and in the same scale beside the one before it. As long as the drummer does not change it, the notes must be large enough to read them from an arm away, and bars that the drummer marked must be in view together with a part of the bars beside them.

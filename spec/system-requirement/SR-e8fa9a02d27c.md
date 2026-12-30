@@ -1,7 +1,7 @@
 ---
 id: e9f8e71a-f93a-4868-9a6f-e8fa9a02d27c
 type: system-requirement
-status: draft
+status: approved
 title: Change a level while a round plays
 rationale: The drummer mutes the band to practise with drums and click, and brings it back without losing the beat. Assumed.
 requirement-type: functional
@@ -20,6 +20,7 @@ refines:
 supersedes:
   - { id: b2e4a686-a7c6-4883-aed0-04fa9affaf91, version: n2:e7edb55dad076796, title: Leave out the drums in a round }
   - { id: 48e58c0f-7109-4de0-93dd-9f42109e9aa5, version: n2:59a7e4b9fd205167, title: Switch the drums while a round plays }
+status-version: n2:a2cf165a5b1ff5f3
 ---
 
 When the app sets another level while a round plays, the audio core must reach it within 0.025 s and go on from the same place in the song.

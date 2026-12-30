@@ -1,7 +1,7 @@
 ---
 id: 8babb771-fe52-45f2-9932-38b4c88cfb8a
 type: system-requirement
-status: draft
+status: approved
 title: Repeat a section with one touch
 rationale: "The drummer touches what should repeat, without a small target to hit. Each surface with only one job cannot be misunderstood: a finger that rested or moved a little here made loops that nobody wanted. Single bars are easier to mark in the notes, where the drummer sees them large."
 requirement-type: functional
@@ -20,6 +20,7 @@ derives-from:
 supersedes:
   - { id: 2e777976-ff9f-464e-910d-c95e26b856cc, version: n2:67b9e0abe289787b, title: Go to a bar in the overview }
   - { id: 5c95800d-4dfc-4ce8-8ce1-088988ec714d, version: n2:87a2484e490961b3, title: Loop the bars under a resting finger }
+status-version: n2:125cee7db21cad5e
 ---
 
 In the small picture of the song, a touch anywhere in a section must repeat exactly this section, and a touch in the section that repeats must release it. The picture must show meanwhile which section the finger means. It must make no other loop and must not change one.
