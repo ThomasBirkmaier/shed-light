@@ -8,7 +8,7 @@ import Testing
 struct ValueFingerTests {
     /// Moves a finger that came down at the time 0 to some places, one every hundredth of a second.
     private func finger(isUpright: Bool, along ways: [CGSize]) -> ValueFinger {
-        var finger: ValueFinger = .init(at: 0, isUpright: isUpright)
+        var finger: ValueFinger = .init(at: 0, isUpright: isUpright, reach: ValueFinger.usualReach)
         for (index, way): (Int, CGSize) in ways.enumerated() {
             finger.move(by: way, at: Double(index) / 100)
         }
@@ -17,7 +17,7 @@ struct ValueFingerTests {
 
     /// Moves a finger that came down at the time 0 along a lying bar, to each place at its time.
     private func finger(at places: [(way: Double, time: Double)]) -> ValueFinger {
-        var finger: ValueFinger = .init(at: 0, isUpright: false)
+        var finger: ValueFinger = .init(at: 0, isUpright: false, reach: ValueFinger.usualReach)
         for place: (way: Double, time: Double) in places {
             finger.move(by: CGSize(width: place.way, height: 0), at: place.time)
         }
@@ -26,15 +26,34 @@ struct ValueFingerTests {
 
     @Test("[SR-611a0a/AK-w130] counts from where the movement began, to the right or up")
     func countsAlongBar() {
-        #expect(finger(isUpright: false, along: [.zero, CGSize(width: 7, height: 2)]).way == 0)
+        #expect(finger(isUpright: false, along: [.zero, CGSize(width: 6, height: 2)]).way == 0)
         #expect(
-            finger(isUpright: false, along: [CGSize(width: 7, height: 2), CGSize(width: 57, height: 80)]).way
+            finger(isUpright: false, along: [CGSize(width: 6, height: 2), CGSize(width: 56, height: 80)]).way
                 == 50
         )
         #expect(
-            finger(isUpright: true, along: [CGSize(width: 2, height: 7), CGSize(width: 80, height: -43)]).way
+            finger(isUpright: true, along: [CGSize(width: 2, height: 7), CGSize(width: 80, height: -44)]).way
                 == 50
         )
+    }
+
+    @Test("[SR-611a0a/AK-w130] counts the same way however fast the finger starts", arguments: [-1.0, 1])
+    func countsFastStart(side: Double) {
+        let slow: ValueFinger = finger(at: [(side * 6, 0), (side * 28, 0.1), (side * 84, 0.2)])
+        let fast: ValueFinger = finger(at: [(side * 28, 0), (side * 84, 0.01)])
+
+        #expect(fast.way == side * 78)
+        #expect(fast.way == slow.way)
+    }
+
+    @Test("[SR-611a0a/AK-w130] begins without a jump on a page that scrolls")
+    func countsLateStart() {
+        var finger: ValueFinger = .init(at: 0, isUpright: false, reach: 10)
+        finger.move(by: CGSize(width: 10, height: 0), at: 0.1)
+        #expect(finger.way == 0)
+
+        finger.move(by: CGSize(width: 4, height: 0), at: 0.2)
+        #expect(finger.way == -6)
     }
 
     @Test("[SR-611a0a/AK-hb9t] [SR-fa2c37/AK-vztg] changes nothing if the finger first moves across the bar")
@@ -65,11 +84,11 @@ struct ValueFingerTests {
     func ignoresLift() {
         let rolled: ValueFinger = finger(at: [(8, 0), (68, 0.1), (71, 0.4), (74, 0.42)])
 
-        #expect(rolled.way == 66)
-        #expect(rolled.lastWay(at: 0.44) == 60)
+        #expect(rolled.way == 68)
+        #expect(rolled.lastWay(at: 0.44) == 62)
         // A finger that goes on for longer means it.
-        #expect(rolled.lastWay(at: 0.7) == 66)
-        #expect(finger(at: [(8, 0), (68, 0.1), (88, 0.4)]).lastWay(at: 0.42) == 80)
+        #expect(rolled.lastWay(at: 0.7) == 68)
+        #expect(finger(at: [(8, 0), (68, 0.1), (88, 0.4)]).lastWay(at: 0.42) == 82)
     }
 
     @Test(
@@ -89,12 +108,12 @@ struct ValueFingerTests {
 
     @Test("[SR-611a0a/AK-pp93] keeps the last value of a finger that never rested")
     func keepsLastPlace() {
-        #expect(finger(at: [(8, 0), (28, 0.05), (48, 0.1), (53, 0.15)]).lastWay(at: 0.16) == 45)
+        #expect(finger(at: [(8, 0), (28, 0.05), (48, 0.1), (53, 0.15)]).lastWay(at: 0.16) == 47)
     }
 
     @Test("[SR-611a0a/AK-pp93] does not follow the trembling of a finger that rests")
     func ignoresTrembling() {
-        #expect(finger(at: [(8, 0), (28, 0.05), (29, 0.2), (27.5, 0.3), (28.5, 0.4)]).way == 20)
+        #expect(finger(at: [(8, 0), (28, 0.05), (29, 0.2), (27.5, 0.3), (28.5, 0.4)]).way == 22)
     }
 
     @Test("[SR-efe3d4/AK-mym0] shows the loudness until the finger leaves")

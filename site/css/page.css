@@ -36,6 +36,8 @@ body {
     sans-serif;
   overflow-x: clip;
   padding-bottom: env(safe-area-inset-bottom);
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Safari knows only this name. */
+  -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 

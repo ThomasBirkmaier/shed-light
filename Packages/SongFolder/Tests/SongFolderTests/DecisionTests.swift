@@ -150,7 +150,7 @@ struct DecisionTests {
         #expect(damaged.plan.decisions.isEmpty)
         #expect(damaged.waiting == ["Bounce.mp3": .refused])
 
-        folder.memory.skip(change, of: song)
+        folder.skip(change, of: song)
         folder.deleteSongs(besides: [])
         #expect(folder.plan.decisions.isEmpty)
         #expect(folder.plan.unplaced.map(\.place.path) == ["Bounce.mp3"])

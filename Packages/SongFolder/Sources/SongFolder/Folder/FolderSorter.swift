@@ -30,6 +30,8 @@ struct FolderSorter {
     private let taken: [UUID: [FilePlace: FolderMemory.Entry]]
     /// The songs of the library that use a file with a name, by the folder and what the names have in common.
     private let songsWithName: [SongName: Set<UUID>]
+    /// The files that the library never took, by the folder and what the names have in common.
+    private let newFiles: [SongName: [FolderFile]]
 
     /// Sorts the files.
     ///
@@ -64,6 +66,8 @@ struct FolderSorter {
         songsWithName = names
         self.decisions = decisions.filter { decision in memory.isOpen(decision, in: files, for: songs) }
         let music: [FolderFile] = files.filter { file in file.kind != .drumMap && !memory.refuses(file) }
+        let new: [FolderFile] = music.filter { file in memory.entries[file.place] == nil }
+        newFiles = .init(grouping: new) { file in SongName(of: file.place) }
         sort(music.sorted(by: FolderFile.isOlder), songs: songs, matches: matches)
     }
 
@@ -79,7 +83,7 @@ struct FolderSorter {
                 .compactMap { file in memory.entries[file.place]?.song }
         )
         for file: FolderFile in music where !decided.contains(file.place) {
-            switch owner(of: file, among: music, songs: songs, returning: returning) {
+            switch owner(of: file, songs: songs, returning: returning) {
             case .deleted:
                 waiting.append(WaitingFile(place: file.place, reason: .deleted))
 
@@ -134,13 +138,11 @@ struct FolderSorter {
     ///
     /// - Parameters:
     ///   - file: The file.
-    ///   - music: All files that can belong to a song.
     ///   - songs: The songs of the library.
     ///   - returning: The songs that come back if they are deleted, because one of their files has changed.
     /// - Returns: The song with the part that the file holds, if it belongs to one of the library.
     private func owner(
         of file: FolderFile,
-        among music: [FolderFile],
         songs: Set<UUID>,
         returning: Set<UUID>
     ) -> Owner {
@@ -151,7 +153,7 @@ struct FolderSorter {
         if !isFree, let entry: FolderMemory.Entry, let song: UUID = entry.song {
             if songs.contains(song), let part: SongPart = entry.part {
                 let isOpen: Bool = entry.isReplaced || entry.version != file.version
-                return isStray(file, among: music) || memory.isOfNextSong(file, after: song)
+                return isStray(file) || memory.isOfNextSong(file, after: song)
                     ? .unknown
                     : .song(song, (isOpen ? memory.namedPart(of: file, in: song) : nil) ?? part)
             }
@@ -159,7 +161,7 @@ struct FolderSorter {
                 return .deleted
             }
         }
-        let left: UUID? = isStray(file, among: music) ? nil : memory.song(thatLeft: file, among: songs)
+        let left: UUID? = isStray(file) ? nil : memory.song(thatLeft: file, among: songs)
         return (named ?? left)
             .map { song in .song(song, memory.namedPart(of: file, in: song) ?? .band) } ?? .unknown
     }
@@ -173,14 +175,12 @@ struct FolderSorter {
     /// Tells whether a file that its song no longer uses can make a song of its own with a new file of the same name.
     ///
     /// The first file of the next song can come into a song by mistake.
-    private func isStray(_ file: FolderFile, among music: [FolderFile]) -> Bool {
+    private func isStray(_ file: FolderFile) -> Bool {
         let name: SongName = .init(of: file.place)
         guard memory.entries[file.place]?.isReplaced != false, songsWithName[name] == nil else {
             return false
         }
-        return music.contains { other in
-            other.kind != file.kind && SongName(of: other.place) == name && memory.entries[other.place] == nil
-        }
+        return newFiles[name]?.contains { other in other.kind != file.kind } == true
     }
 
     /// Finds the song that uses files in the same folder with the same name, unless there are more such songs.

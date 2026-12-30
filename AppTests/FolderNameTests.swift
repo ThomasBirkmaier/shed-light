@@ -63,6 +63,57 @@ struct FolderNameTests {
         #expect(try await cloud.shelf.open(song).song.practiceBars.count == newBars)
     }
 
+    @Test("[SR-24dfa5/AK-gyg1] keeps the files of a song that swaps names with one that goes during music")
+    func keepsFilesBesideDeletedSong() async throws {
+        let newBars: Int = 12
+        try cloud.writeSong("Moon")
+        try cloud.writeScore("Luna.mid", bars: newBars, keys: [])
+        try cloud.write(WAVFile.bytes(clicks: [1], duration: 14), to: "Luna.wav")
+        try await cloud.sync()
+        let moon: LibrarySong.ID = try #require(cloud.songs.first { song in song.title == "Moon" }?.id)
+
+        try rename("Moon", to: "Between", Self.endings)
+        try rename("Luna", to: "Moon", Self.endings)
+        try rename("Between", to: "Luna", Self.endings)
+        cloud.stage.isPlaying = true
+        await cloud.keeper.take(try await cloud.look())
+        try cloud.shelf.remove(moon)
+        await cloud.keeper.leaveOut(moon)
+        cloud.stage.isPlaying = false
+        await cloud.keeper.finish()
+
+        #expect(cloud.songs.map(\.title) == ["Moon"])
+        #expect(try await cloud.barCount() == newBars)
+        #expect(cloud.keeper.waiting.map(\.reason) == [.deleted, .deleted])
+    }
+
+    @Test("[SR-24dfa5/AK-czn1] takes a new export for a song that got its files back just before")
+    func takesExportAfterDeletion() async throws {
+        let newBars: Int = 13
+        try cloud.writeSong("Old")
+        try cloud.writeScore("Moon.mid", bars: 12, keys: [])
+        try cloud.write(WAVFile.bytes(clicks: [1], duration: 14), to: "Moon.wav")
+        try await cloud.sync()
+        let old: LibrarySong.ID = try #require(cloud.songs.first { song in song.title == "Old" }?.id)
+        let moon: LibrarySong.ID = try #require(cloud.songs.first { song in song.title == "Moon" }?.id)
+        for ending: String in Self.endings {
+            try cloud.remove("Old\(ending)")
+        }
+        try rename("Moon", to: "Old", Self.endings)
+        try await cloud.sync()
+
+        try cloud.shelf.remove(old)
+        await cloud.keeper.leaveOut(old)
+        await cloud.keeper.finish()
+        #expect(cloud.songs.map(\.title) == ["Old"])
+        try cloud.export(MIDIFile.bytes(bars: newBars, keys: []), to: "Old.mid")
+        try cloud.export(WAVFile.bytes(clicks: [1], duration: 15), to: "Old.wav")
+        try await cloud.sync()
+
+        #expect(cloud.songs.map(\.id) == [moon])
+        #expect(try await cloud.barCount() == newBars)
+    }
+
     @Test("[SR-24dfa5/AK-m58w] keeps the title until the last file has another name")
     func waitsForLastName() async throws {
         try cloud.writeSong("Live/Moon")

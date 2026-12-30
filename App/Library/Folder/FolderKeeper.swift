@@ -84,10 +84,12 @@ final class FolderKeeper {
     }
 
     /// Leaves a song that the drummer has just deleted out until its files change again.
+    ///
+    /// Files that it took from another song go back to this one before they can change once more.
     func leaveOut(_ song: LibrarySong.ID) async {
         await attempt { try intake.leaveOut(song, in: lastLook) }
-        if let lastLook: FolderLook {
-            show(intake.plan(for: lastLook))
+        if state == .open, let lastLook: FolderLook {
+            await take(lastLook)
         }
     }
 
@@ -121,6 +123,7 @@ final class FolderKeeper {
         problem = nil
         // What the app found in an older look does not know the files that have come since.
         intake.matches = []
+        await attempt { try intake.saveUnsavedMemory() }
         await attempt { try await intake.follow(look) }
         await attempt { try await intake.followNames(in: look) }
         for map: FolderFile in intake.plan(for: look).drumMaps {

@@ -66,6 +66,24 @@ struct BarTests {
         #expect(sketch.song.bars.count == 3)
     }
 
+    @Test("[SR-b460e3/AK-dtkj] has a bar for a last stroke on a bar line between two 64th notes")
+    func lastStrokeOnUnevenLine() {
+        let line = Position(ticks: Position(sixteenths: 17).ticks + 1_280)
+        let score = Score(
+            notes: [Position.zero, line].map { place in
+                DrumNote(position: place, instrument: .kick, velocity: 100)
+            },
+            tempoChanges: [],
+            meterChanges: [MeterChange(position: line, timeSignature: TimeSignature(quarters: 3))],
+            markers: [],
+            source: .unknown
+        )
+        let song = Song(score: score, audioDuration: nil, edits: .unchanged)
+
+        #expect(song.bars.last?.range.lowerBound == line)
+        #expect(song.end > line)
+    }
+
     @Test("[SR-c78327/AK-phm8] joins single quarter notes to bars like the one before")
     func joinedQuarters() {
         let quarters = [Sketch.Bar](repeating: Sketch.quarter, count: 6)

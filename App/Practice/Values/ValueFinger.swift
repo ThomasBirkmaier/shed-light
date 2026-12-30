@@ -20,8 +20,8 @@ struct ValueFinger {
         let time: TimeInterval
     }
 
-    /// How far a finger moves before its direction counts, in points.
-    private static let directionReach: Double = 6
+    /// How far a finger usually moves before its direction counts, in points.
+    static let usualReach: Double = 6
     /// The longest time of a tap in seconds; a finger that stays longer only looks.
     static let tapTime: TimeInterval = 0.35
     /// How far a finger that rests trembles, in points, and how long it stays at least, in seconds.
@@ -31,13 +31,15 @@ struct ValueFinger {
     private static let liftReach: Double = 9
     private static let liftTime: TimeInterval = 0.12
 
+    /// How far the finger moves before its direction counts, in points.
+    private let reach: Double
     /// Tells whether the bar stands, so that up is more.
     private let isUpright: Bool
     /// The time at which the finger came down.
     private let startTime: TimeInterval
     /// What the finger does.
     private var intent: Intent = .look
-    /// The place at which the finger began to change the value, so that the value does not jump.
+    /// The place at which the finger began to change the value, so that a slow one does not make it jump.
     private var startPlace: Double = 0
     /// The time at which the finger began to change the value.
     private var changeTime: TimeInterval = 0
@@ -59,8 +61,11 @@ struct ValueFinger {
     /// - Parameters:
     ///   - time: The time at which the finger came down.
     ///   - isUpright: Whether the bar stands, so that up is more.
-    init(at time: TimeInterval, isUpright: Bool) {
+    ///   - reach: How far the finger moves before its direction counts, in points. It has to be the way of the finger
+    ///     before the app hears of it, if that is longer than usual, or else the value begins with a jump.
+    init(at time: TimeInterval, isUpright: Bool, reach: Double) {
         startTime = time
+        self.reach = reach
         self.isUpright = isUpright
         stop = Stop(place: 0, time: time)
     }
@@ -73,9 +78,10 @@ struct ValueFinger {
     mutating func move(by way: CGSize, at time: TimeInterval) {
         let along: Double = isUpright ? -way.height : way.width
         let across: Double = isUpright ? way.width : way.height
-        if intent == .look, hypot(along, across) >= Self.directionReach {
+        if intent == .look, hypot(along, across) >= reach {
             intent = abs(along) > abs(across) ? .change : .other
-            startPlace = along
+            // A fast finger is far away already when the app hears of it for the first time, and that way counts too.
+            startPlace = min(max(along, -reach), reach)
             changeTime = time
             leaveStop(for: along, at: time)
         } else if abs(along - stop.place) > Self.restReach {

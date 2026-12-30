@@ -13,7 +13,9 @@ namespace shedlight {
 
 /// Lets every attack of the recording sound at its own speed, because the ear knows a drum
 /// by its first milliseconds. The time that this takes is made up for until the next attack,
-/// so that each attack is still in time.
+/// so that each attack is still in time. At a slow rate it is made up for soon after the attack
+/// where there is room. The next attack can be many seconds away, because in dense music few
+/// sounds stand out. Until there, all that sounds would be ahead of the drums and the click.
 ///
 /// `even` is the place in the song that the clock names, in frames at rate 1.
 class AttackMap {
@@ -57,6 +59,8 @@ class AttackMap {
   double longest_gap_;
   double longest_lead_;
   double longest_hold_;
+  double catch_up_;
+  double shortest_catch_up_gap_;
 };
 
 }  // namespace shedlight

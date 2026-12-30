@@ -45,7 +45,8 @@ struct BarPull: ViewModifier {
         if finger == nil {
             begin()
         }
-        var current: ValueFinger = finger ?? ValueFinger(at: time, isUpright: false)
+        var current: ValueFinger =
+            finger ?? ValueFinger(at: time, isUpright: false, reach: Self.dragStart)
         current.move(by: drag.translation, at: time)
         finger = current
         isPulled = current.way != nil

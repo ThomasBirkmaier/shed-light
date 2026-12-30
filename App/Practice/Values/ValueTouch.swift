@@ -53,7 +53,8 @@ struct ValueTouch: ViewModifier {
         if finger == nil {
             begin()
         }
-        var current: ValueFinger = finger ?? ValueFinger(at: time, isUpright: isUpright)
+        var current: ValueFinger =
+            finger ?? ValueFinger(at: time, isUpright: isUpright, reach: ValueFinger.usualReach)
         current.move(by: drag.translation, at: time)
         finger = current
         if let way: Double = current.way {

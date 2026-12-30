@@ -8,7 +8,7 @@ extension FolderMemory {
     /// Finds the place of a file that stood at another one, or returns nothing if it is not clear which file it is.
     ///
     /// The recordings of one export can have the same size and the same time, so their names tell them apart.
-    private static func place(of entry: Entry, from old: FilePlace, in files: [FolderFile]) -> FilePlace? {
+    static func place(of entry: Entry, from old: FilePlace, in files: [FolderFile]) -> FilePlace? {
         let same: [FolderFile] = files.filter { file in
             file.version == entry.version && file.kind == entry.kind
         }
@@ -98,6 +98,61 @@ extension FolderMemory {
             return entries[place] == nil
         }
         return entry.isReplaced || !songs.contains(song)
+    }
+
+    /// Finds the places of a deleted song at which files of other songs stand now.
+    ///
+    /// The app may still have to follow such a file there, or the deleted song took it before. In this second case,
+    /// the file goes back only to a song that misses files in the folder and then has all of them again under one
+    /// name. This can be wrong for a song that is an exact copy of the deleted one and whose own files are gone: the
+    /// app cannot tell its files from those that always stood there.
+    ///
+    /// - Parameters:
+    ///   - song: The song.
+    ///   - candidates: The files at the places in question.
+    ///   - files: All files in the folder.
+    ///   - songs: The other songs of the library.
+    /// - Returns: The entries with which the app follows these files to the places.
+    func lostEntries(
+        of song: UUID,
+        to candidates: [FolderFile],
+        in files: [FolderFile],
+        for songs: Set<UUID>
+    ) -> [FilePlace: Entry] {
+        let present: Set<FilePlace> = .init(files.map(\.place))
+        let own: [FolderFile] = candidates.filter { file in entries[file.place]?.song == song }
+        var followed: Self = self
+        _ = followed.follow(files, for: songs)
+        let places: Set<FilePlace> = .init(own.map(\.place))
+        let moved: Set<FilePlace> = places.filter { place in followed.entries[place]?.song != song }
+        let missing: Set<FilePlace> = .init(followed.entries.keys).subtracting(present)
+        let incomplete: Set<UUID> = songs.intersection(followed.usedPlaces(among: missing).keys)
+        let equal: [FolderFile] = own.filter { file in
+            entries[file.place]?.version == file.version && !moved.contains(file.place)
+        }
+        var taken: Set<FilePlace> = .init(equal.map(\.place))
+        var open: [FilePlace: Entry]
+        var count: Int
+        repeat {
+            // Without a place that turns out to belong to the deleted song, the other files can lead elsewhere.
+            count = taken.count
+            open = entries
+            for place: FilePlace in taken {
+                open[place]?.version = .impossible
+            }
+            followed = Self(entries: open)
+            _ = followed.follow(files, for: songs)
+            let found: Set<UUID> = incomplete.intersection(followed.songsUnderOneName(in: present))
+            taken = taken.filter { place in followed.entries[place]?.song.map(found.contains) ?? false }
+        } while taken.count < count
+        return open.filter { place, _ in moved.contains(place) || taken.contains(place) }
+    }
+
+    /// Finds the songs whose files are all in the folder and have one name there.
+    private func songsUnderOneName(in present: Set<FilePlace>) -> [UUID] {
+        usedPlaces(among: Set(entries.keys)).compactMap { song, places in
+            present.isSuperset(of: places) && Set(places.map(SongName.init)).count == 1 ? song : nil
+        }
     }
 
     /// Finds the files that each song uses.

@@ -38,9 +38,12 @@ nonisolated struct FolderReader: SongSource {
     /// Finds out what the app has to know about files.
     ///
     /// - Parameter places: The places of files and folders.
-    /// - Returns: The files that the app can use.
+    /// - Returns: The files that the app can use, each of them once.
     @concurrent
-    func files(at places: [URL]) async -> [FolderFile] { places.compactMap(file) }
+    func files(at places: [URL]) async -> [FolderFile] {
+        var known: Set<FilePlace> = []
+        return places.compactMap(file).filter { file in known.insert(file.place).inserted }
+    }
 
     @concurrent
     func fetch(_ places: [FilePlace]) async {

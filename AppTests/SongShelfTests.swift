@@ -148,19 +148,22 @@ struct SongShelfTests {
         #expect(try SongShelf(store: store).record(of: id) == opened.record)
     }
 
-    @Test("[SR-887067/AK-qfrw] makes a second song of files with the same name if the drummer wants so")
-    func addsSecondSong() async throws {
+    @Test(
+        "[SR-887067/AK-qfrw] makes a second song of files with the same name if the drummer wants so",
+        arguments: [nil, "Album"]
+    )
+    func addsSecondSong(album: String?) async throws {
         let shelf: SongShelf = try .init(store: store)
         let id: LibrarySong.ID = try await folder.importSong(keys: [], into: shelf)
+        try shelf.change { library in library.move(id, toAlbumNamed: album) }
         let (second, tray): (ImportDraft, ImportTray) = try await draft(
             [folder.url.appending(path: "Song.mid")],
             for: shelf
         )
 
         await tray.setReplacesEarlier(false, for: second)
-        let other: LibrarySong.ID? = try shelf.add(second, drumMap: tray.drumMap)
 
-        #expect(other != id)
+        #expect(try shelf.add(second, drumMap: tray.drumMap) != id)
         #expect(shelf.library.songs.map(\.title) == ["Song", "Song 2"])
     }
 

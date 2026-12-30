@@ -17,13 +17,27 @@ constexpr double hold_seconds = 0.04;
 /// The shares of the time between two attacks, so that enough of it is left to make up for.
 constexpr double lead_share = 0.12;
 constexpr double hold_share = 0.43;
+/// How much of the recording passes after a hold until the time that it took is made up for. A
+/// shorter one shows in the end of the stroke, a longer one leaves more sounds early.
+constexpr double catch_up_seconds = 0.1;
+/// Attacks closer than this share the time evenly. There is not enough between them to first fall
+/// back and then go on.
+constexpr double shortest_catch_up_gap_seconds = 0.28;
+
+/// A place in the recording and the frame of the output in which it sounds, both from an attack on.
+struct Point {
+  double position;
+  double frame;
+};
 
 }  // namespace
 
 AttackMap::AttackMap(double sample_rate)
     : longest_gap_{longest_gap_seconds * sample_rate},
       longest_lead_{lead_seconds * sample_rate},
-      longest_hold_{hold_seconds * sample_rate} {}
+      longest_hold_{hold_seconds * sample_rate},
+      catch_up_{catch_up_seconds * sample_rate},
+      shortest_catch_up_gap_{shortest_catch_up_gap_seconds * sample_rate} {}
 
 auto AttackMap::first_from(double position) const SHEDLIGHT_REALTIME -> std::size_t {
   return static_cast<std::size_t>(std::ranges::lower_bound(attacks_, position) - attacks_.begin());
@@ -68,8 +82,14 @@ auto AttackMap::place(double even, double rate) const SHEDLIGHT_REALTIME -> Plac
   if (until < led) {
     return {.position = end - until, .speed = 1.0};
   }
-  const double speed = (end - begin - held - led) / (since + until - held - led);
-  return {.position = begin + held + ((since - held) * speed), .speed = speed};
+  Point start{.position = held, .frame = held};
+  Point target{.position = end - begin - led, .frame = since + until - led};
+  if (rate < 1.0 && has_last && end - begin >= shortest_catch_up_gap_) {
+    const double back = held + catch_up_;
+    (even - begin < back ? target : start) = {.position = back, .frame = back / rate};
+  }
+  const double speed = (target.position - start.position) / (target.frame - start.frame);
+  return {.position = begin + start.position + ((since - start.frame) * speed), .speed = speed};
 }
 
 }  // namespace shedlight

@@ -12,6 +12,8 @@ final class FolderIntake {
     weak var stage: (any FolderStage)?
     /// What the library took.
     private(set) var memory: FolderMemory
+    /// Tells whether the store has all that the library took.
+    private var isMemorySaved: Bool = true
     /// What the app heard in the recordings whose names do not say which song they belong to.
     var heard: [Comparison: RecordingFacts] = [:]
     /// What the recordings of a song have in common if their names do not say what each one holds.
@@ -22,6 +24,8 @@ final class FolderIntake {
     var decisions: [SongChange] = []
     /// Tells whether the library knows the names that the files in the folder have now.
     var hasNames: Bool = false
+    /// The last plan with the question that it answers.
+    private var lastPlan: (question: FolderQuestion, plan: FolderPlan)?
 
     /// The songs of the library.
     var songIDs: Set<LibrarySong.ID> { Set(shelf.library.songs.map(\.id)) }
@@ -64,16 +68,22 @@ final class FolderIntake {
     }
 
     /// Says what the library should take now.
+    ///
+    /// Each step of the work asks for it, but the answer changes only with the folder, the library or a decision.
     func plan(for look: FolderLook) -> FolderPlan {
-        var followed: FolderMemory = memory
-        _ = followed.follow(look.files, for: songIDs)
-        return FolderPlan(
-            look.files,
-            memory: followed,
+        let question: FolderQuestion = .init(
+            files: look.files,
+            memory: memory,
             songs: songIDs,
             decisions: decisions,
             matches: matches
         )
+        if let lastPlan: (question: FolderQuestion, plan: FolderPlan), lastPlan.question == question {
+            return lastPlan.plan
+        }
+        let plan: FolderPlan = question.answer()
+        lastPlan = (question, plan)
+        return plan
     }
 
     /// Waits until no song plays, because new files would stop it.
@@ -94,7 +104,7 @@ final class FolderIntake {
         let parts: [SongPart] = .init(change.files.keys)
         try await look.withCopies(of: parts.compactMap { part in change.files[part] }) { copies in
             let files: [SongPart: URL] = .init(uniqueKeysWithValues: zip(parts, copies))
-            try await take(files, for: change, with: map, following: known)
+            try await take(files, for: change, of: look, with: map, following: known)
         }
     }
 
@@ -107,7 +117,7 @@ final class FolderIntake {
     func leaveOut(_ song: LibrarySong.ID, in look: FolderLook?) throws {
         var changed: FolderMemory = memory
         if let look: FolderLook {
-            changed.skip(song, in: look.files)
+            changed.skip(song, in: look.files, for: songIDs)
         } else {
             changed.skip(song)
         }
@@ -159,12 +169,14 @@ final class FolderIntake {
     /// - Parameters:
     ///   - files: The copies.
     ///   - change: The files in the folder.
+    ///   - look: The content of the folder.
     ///   - map: The drum map of the folder of a new song, or nothing for that of all songs.
     ///   - known: The decisions of the drummer that the change already follows.
     /// - Throws: `FolderError.changed` if the drummer has decided otherwise since, or the error of the system.
     private func take(
         _ files: [SongPart: URL],
         for change: SongChange,
+        of look: FolderLook,
         with map: DrumMap?,
         following known: [SongChange]
     ) async throws {
@@ -173,13 +185,13 @@ final class FolderIntake {
             return
         }
         guard let draft: ImportDraft = await draft(for: change, files: files) else {
-            try skip(change)
+            try skip(change, of: look)
             return
         }
         await draft.read(with: map ?? shelf.library.drumMap, by: RecordingEar())
         guard knowsSong(of: change) else {
             // The other files of the song went with it, so a failure says nothing about the new ones.
-            try skip(change)
+            try skip(change, of: look)
             return
         }
         if case .failed(let reason) = draft.state {
@@ -203,12 +215,12 @@ final class FolderIntake {
         let isNew: Bool = change.song == nil && draft.earlier == nil
         if isNew, importedSong(named: change.name, in: draft.album) != nil {
             // The drummer has added the song by hand in the meantime.
-            try await take(files, for: change, with: map, following: known)
+            try await take(files, for: change, of: look, with: map, following: known)
             return
         }
         let earlier: FolderMemory = memory
         guard let song: LibrarySong.ID = try add(draft, for: change, at: spot, after: title) else {
-            try skip(change)
+            try skip(change, of: look)
             return
         }
         try await follow(song, with: change, since: earlier)
@@ -302,10 +314,10 @@ final class FolderIntake {
     }
 
     /// Remembers the new files of a song that the drummer has deleted while the app read them.
-    private func skip(_ change: SongChange) throws {
+    private func skip(_ change: SongChange, of look: FolderLook) throws {
         if let song: LibrarySong.ID = change.song {
             var changed: FolderMemory = memory
-            changed.skip(change, of: song)
+            changed.skip(change, of: song, in: look.files, for: songIDs)
             try keep(changed)
         }
     }
@@ -321,6 +333,17 @@ final class FolderIntake {
     /// Keeps what the library took, now and for the next start.
     func keep(_ changed: FolderMemory) throws {
         memory = changed
+        isMemorySaved = false
         try store.save(folderMemory: changed)
+        isMemorySaved = true
+    }
+
+    /// Saves what the library took if that failed before, such as on a full iPhone.
+    ///
+    /// Without it, the next start of the app would take the same files as new songs.
+    func saveUnsavedMemory() throws {
+        if !isMemorySaved {
+            try keep(memory)
+        }
     }
 }

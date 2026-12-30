@@ -50,11 +50,15 @@ nonisolated struct FileCollector: Sendable {
     /// Copies the files of a folder.
     private func takeFolder(_ url: URL, into harvest: inout Harvest) {
         do {
-            let content: [URL] = try FileManager.default.contentsOfDirectory(
-                at: url,
-                includingPropertiesForKeys: nil,
-                options: .skipsHiddenFiles
-            )
+            // Only a coordinated look waits for files that the iPhone does not know yet, such as new ones in iCloud.
+            var content: [URL] = []
+            try NSFileCoordinator.read(url) { place in
+                content = try FileManager.default.contentsOfDirectory(
+                    at: place,
+                    includingPropertiesForKeys: nil,
+                    options: .skipsHiddenFiles
+                )
+            }
             for file: URL in content {
                 take(file, album: url.lastPathComponent, into: &harvest)
             }

@@ -19,4 +19,4 @@ derives-from:
   - { id: 459713a8-ceee-463c-b242-bebab7caa96a, version: n2:a56a38a26f9dd31b, title: Operate the app between two rounds }
 ---
 
-The app must let the drummer change the tempo at once with one finger, from one multiple of 5 beats per minute to the next and exactly to the original tempo. One touch must switch between the original tempo and the last slower one.
+The app must let the drummer change the tempo at once with one finger, from one multiple of 5 beats per minute to the next and exactly to the original tempo. One touch must switch between the original tempo and the last other one.

@@ -276,9 +276,14 @@ suite({
     const { zoom, stage, middle } = screen;
     screen.practice.mark({ from: 32, to: 64 });
     for (const start of [middle, { x: screen.x(40), y: stage.y + 12 }]) {
-      const end = { x: start.x + 6, y: start.y - 200 };
-      table.move('touch', start, { x: start.x, y: start.y - 20 }, end);
-      table.send('pointercancel', end);
+      for (const end of [
+        { x: start.x + 6, y: start.y - 200 },
+        { x: start.x + 90, y: start.y - 200 },
+      ]) {
+        const { x, y } = { x: start.x + (end.x - start.x) / 10, y: start.y - 20 };
+        table.move('touch', start, { x, y }, end);
+        table.send('pointercancel', end);
+      }
     }
     assert.equal(table.touches, 0);
     assert.equal(screen.zoom, zoom);

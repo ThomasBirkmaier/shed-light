@@ -187,6 +187,47 @@ struct FolderMoveTests {
         #expect(folder.sync() == 0)
     }
 
+    @Test("[SR-24dfa5/AK-q88r] tells the recordings of one export apart when all files get another name")
+    func followsNamesOfOneExport() throws {
+        var album: TestFolder = .init()
+        try album.write("Song.mid", "Song wo Drums.wav")
+        try album.copy("Song wo Drums.wav", to: "Song Drums.wav")
+        album.sync()
+        let song: UUID = try #require(album.library.keys.first)
+
+        for ending: String in [".mid", " wo Drums.wav", " Drums.wav"] {
+            try album.move("Song\(ending)", to: "Moon\(ending)")
+        }
+
+        #expect(album.follow().isEmpty)
+        #expect(album.sync() == 0)
+        #expect(album.waiting.isEmpty)
+        #expect(
+            album.filesWithOtherNames(of: song, than: FileNames([:])) == [
+                .band: "Moon wo Drums.wav", .drums: "Moon Drums.wav", .score: "Moon.mid"
+            ]
+        )
+    }
+
+    @Test("[SR-24dfa5/AK-yghd] follows a recording to a name with its part beside a copy in another folder")
+    func followsNameBesideBackup() throws {
+        var album: TestFolder = .init()
+        try album.write("Live/Song.mid", "Live/Song.mp3")
+        album.sync()
+        let song: UUID = try #require(album.library.keys.first)
+        for name: String in ["Song.mid", "Song.mp3"] {
+            try album.copy("Live/\(name)", to: "Backup/\(name)")
+        }
+        album.sync()
+
+        try album.move("Live/Song.mid", to: nil)
+        try album.write("Live/Moon.mid")
+        try album.move("Live/Song.mp3", to: "Live/Moon wo Drums.mp3")
+
+        #expect(album.follow().isEmpty)
+        #expect(album.plan.changes.map(\.song) == [song])
+    }
+
     @Test("[SR-24dfa5/AK-qxf6] does not guess which of two equal files is the old one")
     func doesNotGuess() throws {
         var folder: TestFolder = folder

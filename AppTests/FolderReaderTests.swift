@@ -41,6 +41,13 @@ struct FolderReaderTests {
         #expect(await reader.files(at: [URL(filePath: "/other/Song.mid")]).isEmpty)
     }
 
+    @Test("[SR-0cb152] finds a file once, however often the system names it")
+    func findsFileOnce() async throws {
+        let file: URL = try folder.write([1], to: "Song.mid")
+
+        #expect(await reader.files(at: [file, file]).map(\.place.path) == ["Song.mid"])
+    }
+
     @Test("[SR-b96acc/AK-v5y7] copies a file only in the version that it knows")
     func copiesKnownVersion() async throws {
         try folder.write([1, 2, 3], to: "Song.mid")

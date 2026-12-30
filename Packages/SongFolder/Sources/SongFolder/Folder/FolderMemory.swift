@@ -59,11 +59,31 @@ public struct FolderMemory: Hashable, Sendable {
 
     /// Finds the file that stood at another place before, or returns nothing if it is not clear which one it is.
     private static func index(of entry: Entry, from old: FilePlace, in files: [FolderFile]) -> Int? {
-        let same: [Int] = files.indices.filter { index in
-            files[index].version == entry.version && files[index].kind == entry.kind
+        let namesake: Int? = files.firstIndex { file in
+            file.version == entry.version && file.kind == entry.kind && file.place.fileName == old.fileName
         }
-        return same.first { index in files[index].place.fileName == old.fileName }
-            ?? (same.count == 1 ? same.first : nil)
+        return namesake
+            ?? place(of: entry, from: old, in: files).flatMap { place in
+                files.firstIndex { file in file.place == place }
+            }
+    }
+
+    /// Tells whether a file is the other recording of the same export: its name says another part than the old one,
+    /// and that of an equal file beside it says the same.
+    ///
+    /// The app cannot always follow the right one, such as when it stands at the place of a file of another song.
+    private static func isTwin(
+        _ file: FolderFile,
+        of entry: Entry,
+        from old: FilePlace,
+        in files: [FolderFile]
+    ) -> Bool {
+        let part: RecordingPart? = PartName(old.name).part
+        return PartName(file.place.name).part != part
+            && files.contains { other in
+                other.version == entry.version && other.kind == entry.kind
+                    && other.place.folders == file.place.folders && PartName(other.place.name).part == part
+            }
     }
 
     /// Tells whether a file is a drum map that comes from another folder to the top, where it holds for all songs.
@@ -113,9 +133,26 @@ public struct FolderMemory: Hashable, Sendable {
     /// Remembers which files of a change belonged to a song that the drummer has deleted in the meantime.
     ///
     /// What the drummer chose for this song can still become part of another one.
-    public mutating func skip(_ change: SongChange, of song: UUID) {
+    ///
+    /// - Parameters:
+    ///   - change: The files that the song does not get any more.
+    ///   - song: The song.
+    ///   - files: All files in the folder.
+    ///   - songs: The other songs of the library.
+    public mutating func skip(
+        _ change: SongChange,
+        of song: UUID,
+        in files: [FolderFile],
+        for songs: Set<UUID>
+    ) {
+        let lost: [FilePlace: Entry] = lostEntries(
+            of: song,
+            to: Array(change.files.values),
+            in: files,
+            for: songs
+        )
         for (part, file): (SongPart, FolderFile) in change.files where change.choices[part] == nil {
-            entries[file.place] = Entry(version: file.version, part: part, song: song)
+            entries[file.place] = lost[file.place] ?? Entry(version: file.version, part: part, song: song)
         }
     }
 
@@ -187,12 +224,16 @@ public struct FolderMemory: Hashable, Sendable {
     /// - Parameters:
     ///   - song: The song.
     ///   - files: All files in the folder.
-    public mutating func skip(_ song: UUID, in files: [FolderFile]) {
-        for file: FolderFile in files where entries[file.place]?.song == song && !refuses(file) {
+    ///   - songs: The other songs of the library.
+    public mutating func skip(_ song: UUID, in files: [FolderFile], for songs: Set<UUID>) {
+        let own: [FolderFile] = files.filter { file in entries[file.place]?.song == song && !refuses(file) }
+        let lost: [FilePlace: Entry] = lostEntries(of: song, to: own, in: files, for: songs)
+        for file: FolderFile in own {
             entries[file.place]?.version = file.version
             // The app could not read an earlier version, but it has not tried this one.
             entries[file.place]?.isRefused = false
         }
+        entries.merge(lost) { _, open in open }
     }
 
     /// Leaves a deleted song out in the versions that its files have when the app sees them the next time.
@@ -255,10 +296,6 @@ public struct FolderMemory: Hashable, Sendable {
     ///   - songs: The songs of the library.
     /// - Returns: The songs around whose files the folders or their drum maps are others now.
     public mutating func follow(_ files: [FolderFile], for songs: Set<UUID>) -> [SongMove] {
-        for file: FolderFile in files where entries[file.place]?.version == .unknown {
-            // The version was on its way when the drummer deleted the song.
-            entries[file.place]?.version = file.version
-        }
         let present: Set<FilePlace> = .init(files.map(\.place))
         let before: [UUID: [FilePlace]] = usedPlaces(among: Set(entries.keys))
         var moved: Set<UUID> = shift(files, for: songs)
@@ -270,6 +307,7 @@ public struct FolderMemory: Hashable, Sendable {
         for old: FilePlace in entries.keys.sorted(by: FilePlace.areInOrder) where !present.contains(old) {
             guard let entry: Entry = entries[old], entry.version != .unknown,
                 let index: Int = Self.index(of: entry, from: old, in: unknown),
+                !Self.isTwin(unknown[index], of: entry, from: old, in: files),
                 !Self.holdsForMoreSongs(entry, from: old, at: unknown[index].place)
             else {
                 continue
@@ -282,6 +320,10 @@ public struct FolderMemory: Hashable, Sendable {
             } else if new.folders != old.folders {
                 mapFolders.append(new.folders)
             }
+        }
+        for file: FolderFile in files where entries[file.place]?.version == .unknown {
+            // The version was on its way when the drummer deleted the song, or the app had not seen the folder yet.
+            entries[file.place]?.version = file.version
         }
         return moves(of: moved, from: before, to: usedPlaces(among: present), besideMapsIn: mapFolders)
     }

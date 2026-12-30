@@ -23,6 +23,16 @@ struct EnginePlayerTests {
         studio = try SilentStudio(delay: delay)
     }
 
+    /// Finds out when the drummer hears the start of the loop for the third time.
+    private static func startOfThirdRound() throws -> TimeInterval {
+        let other: Self = try .init()
+        other.waitForSound(of: try other.openLoop())
+        while try other.studio.moment().finishedRounds < 2 {
+            other.studio.advance()
+        }
+        return other.studio.time
+    }
+
     /// Opens the song and repeats its first fill without a count-in.
     private func openLoop() throws -> PracticeModel {
         let model: PracticeModel = try studio.open(song)
@@ -68,6 +78,21 @@ struct EnginePlayerTests {
             model.stop()
         }
         #expect(studio.errors.isEmpty)
+    }
+
+    @Test("goes on if other headphones let the drummer hear an earlier round again")
+    func takesLongerDelay() throws {
+        let model: PracticeModel = try openLoop()
+        // The app does not look before the loop has begun again twice.
+        let start: TimeInterval = try Self.startOfThirdRound()
+        while studio.time < start {
+            studio.advance()
+        }
+        #expect(model.follow(at: studio.time).isSounding)
+
+        studio.delay += 0.2
+        #expect(model.follow(at: studio.time).isSounding)
+        #expect(model.session.isPlaying)
     }
 
     @Test("[SR-00f6b0/AK-w34t] knows the song that the engine plays after its notes have moved")

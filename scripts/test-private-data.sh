@@ -84,7 +84,7 @@ nothing_private() {
 
 files_of_songs() {
     local name
-    for name in "Song somebody.mp3" "Album/SONG somebody.WAV"; do
+    for name in "Song somebody.mp3" "Album/SONG somebody.WAV" somebody.m4b; do
         start
         commit_file "${name}" "sound"
         expect_found "refuses ${name##*.}" "an audio file"
@@ -154,6 +154,21 @@ lines_of_files() {
     start
     commit_file Packages/A/third_party/b.h "${HOME_FOLDER}/b"
     expect_found "looks at the files of a library" "b.h: the home folder of a Mac"
+    start
+    printf 'a\0%s/Music\n' "${HOME_FOLDER}" > a.dat
+    commit_file a.txt "Text"
+    expect_found "looks into a file that is no text" "a.dat: the home folder of a Mac"
+    start
+    printf 'a\0\001 b %s c\n' "${ADDRESS}" > a.dat
+    commit_file a.txt "Text"
+    expect_found "finds an address in a file that is no text" "a.dat: an e-mail address"
+    start
+    printf 'a\0\001 b%sc.de c\n' "${AT}" > a.dat
+    commit_file a.txt "Text"
+    expect "accepts a few letters around a sign in a picture" 0 "" history
+    start
+    commit_file "${ADDRESS}.txt" "Text"
+    expect_found "looks at the names of files" "name of a file: an e-mail address"
 }
 
 message_and_author() {
