@@ -28,7 +28,7 @@ struct LoopTests {
         #expect(session.marking?.bars == 2..<4)
     }
 
-    @Test("[SR-e59ded/AK-psqy] repeats a released marking when one of its ends moves")
+    @Test("[SR-2fc49c/AK-n4yk] repeats a released marking when one of its ends moves")
     func movedMark() {
         let released = PracticeSession.new(Self.sketch.song).after(.loopBars(2..<4), .releaseLoop)
         let session = released.after(.moveMarking(2..<6))

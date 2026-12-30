@@ -110,7 +110,7 @@ struct NewSongTests {
         #expect(folder.songs == [["Song.mid", "Song.wav", "Song Drums.wav"]])
     }
 
-    @Test("does not take the first file of the next song for the drums of the last one")
+    @Test("[SR-0cb152/AK-x2dt] does not take the first file of the next song for the drums of the last one")
     func keepsNextSongApart() throws {
         var folder: TestFolder = .init()
         try folder.write("Album/One.mid", "Album/One.mp3", "Album/Two Drums.mp3", "Album/Drums.mp3")
@@ -138,9 +138,14 @@ struct NewSongTests {
         #expect(folder.waiting.count == paths.count)
         #expect(folder.waiting[paths[0]] == .noRecording)
         #expect(folder.waiting[paths[1]] == .noScore)
+
+        // The app listens to them and finds the strokes in none of them.
+        let sounds: [(String, Sound)] = paths.dropFirst().map { path in (path, Sound()) }
+        try folder.listen(to: Dictionary(uniqueKeysWithValues: sounds))
+        #expect(folder.sync() == 0)
     }
 
-    @Test("joins a recording whose name says only the part with the only song beside it")
+    @Test("[SR-fbbd81/AK-f8pd] joins a recording whose name says only the part with the only song beside it")
     func joinsNamelessRecording() throws {
         var folder: TestFolder = .init()
         try folder.write("Album/One.mid", "Album/One.mp3", "Album/Drums.mp3", "Other/Drums.mid")

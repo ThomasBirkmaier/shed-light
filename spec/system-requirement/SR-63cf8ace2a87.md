@@ -7,7 +7,7 @@ rationale: No drummer strikes exactly on the grid, and a program can shift strok
 requirement-type: functional
 acceptance-criteria:
   - key: hw2w
-    text: Given two phrases with equal fills at 120 quarter notes per minute, when all strokes of the first phrase come 14 milliseconds late and those of the second one 17 milliseconds, then the app proposes both fills, and the second one refers to the first one.
+    text: Given two phrases with equal fills at 120 quarter notes per minute, when all strokes of the first phrase come 14 milliseconds late and those of the second one 17 milliseconds, then the app finds both fills, and the second one refers to the first one.
   - key: x1d9
     text: Given two sections with the same beat at 120 quarter notes per minute, when all strokes of the first section come 14 milliseconds late and those of the second one 17 milliseconds, then both have the letter A.
   - key: pjcv

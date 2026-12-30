@@ -9,21 +9,21 @@ acceptance-criteria:
   - key: smth
     text: Given a file that belongs to no song, when the drummer opens the library, then it names the file as not assigned.
   - key: tw7r
-    text: Given a recording that is as long as the recording of one song in the library, when the names of the two do not fit, then the app suggests this song.
+    text: Given a recording that is as long as the recording of one song in the library or that names its title, when the names of the files do not fit, then the app suggests this song.
   - key: dtwx
-    text: Given a file whose name is almost the title of one song in the library, when it comes in, then the app suggests this song.
+    text: Given a file whose name is almost the title of one song in the library, such as "Winternacht" or "Winter Night Rough 2" for "Winter Night", but not "Long Winter Day", when it comes in, then the app suggests this song.
   - key: sh63
     text: Given a file that fits two songs equally well, when it comes in, then the app suggests none of them.
   - key: tk46
     text: Given a file that fits no song, when it comes in, then the app suggests none.
   - key: cfnf
-    text: Given a MIDI file and recordings whose names are almost the same, when they form no song by themselves, then the app suggests a new song of them.
+    text: Given a MIDI file and recordings that form no song by themselves, when their names are almost the same, such as "Sunday" and "Sundy", or the strokes of the MIDI file sound in one of the recordings, then the app suggests a new song of them.
   - key: c6x3
     text: Given a suggestion for a song in the library, when the drummer accepts it, then the song gets the file and keeps its loops, and a later version of the file comes in by itself.
   - key: jm4z
     text: Given a file without a song, when the drummer chooses a song and a part, then the song gets the file for this part.
   - key: rm9y
-    text: Given a playing song, when the drummer accepts a suggestion, then the file comes in after the song has stopped, and the song goes on until then.
+    text: Given a playing song, when the drummer accepts a suggestion, then the app asks no more about the file, the song goes on, and the file comes in after it has stopped.
   - key: nwb0
     text: Given a file that the drummer gave to a song for a part, when the drummer exports all files of the song anew in any order, then the song keeps the chosen file for this part and leaves the one that it had before.
   - key: c4qh
@@ -54,6 +54,10 @@ acceptance-criteria:
     text: Given a suggestion for a new song with a recording of the drums, when the drummer looks at it, then it says which file that is.
   - key: htqq
     text: Given two files that the app takes as a new song because of their sound, when the drummer gives one of them to another song before the new song is in the library, then this other song gets the file, and no new song comes in.
+  - key: q7by
+    text: Given a MIDI file and the recordings of one song that are the only files without a song in their folder, when neither their names nor their sound fit, then the app suggests a new song of them, but takes it only after the drummer has agreed.
+  - key: btz5
+    text: Given a file that the drummer gave to a song and that has not come in yet, when the drummer chooses another file for the same part, then the song gets only the last one.
 verification-method: test
 derives-from:
   - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }

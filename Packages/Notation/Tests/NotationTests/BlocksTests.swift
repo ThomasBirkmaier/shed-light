@@ -9,8 +9,6 @@ struct BlocksTests {
     private static let stage = Stage(width: 412, height: 520)
     /// The time of a hit on the second beat, in sixteenth notes.
     private static let hitTime: Double = 4
-    /// How far two marks of one moment may start from each other, in points.
-    private static let sameStart: Double = 0.1
 
     /// The pictures of the bars of a song, each in a row of its own.
     private static func pictures(_ tabs: Tab...) -> [any RowPicture] {
@@ -84,16 +82,6 @@ struct BlocksTests {
 
         #expect(tops.first != .some(nil))
         #expect(Set(tops).count == 1)
-    }
-
-    @Test("[SR-fee827/AK-twcw] starts the marks of one moment in one line")
-    func start() throws {
-        let hit = "----X-----------"
-        let picture = try #require(Self.pictures(.groove([.leftCrash: hit, .snare: hit, .kick: hit])).first)
-        let starts = picture.hitBoxes.map(\.x)
-
-        #expect(starts.count == [Drum.leftCrash, .snare, .kick].count)
-        #expect(try #require(starts.last) - #require(starts.first) < Self.sameStart)
     }
 
     @Test("[SR-61f6a3/AK-f151] joins four sixteenth notes to one block")
@@ -183,16 +171,38 @@ struct BlocksTests {
         #expect(light.y + light.height >= hit.y + hit.height)
     }
 
-    @Test("[SR-4f42f3/AK-h53c] shows no light after the hit")
-    func silence() throws {
-        let picture = try #require(Self.pictures(.groove([.snare: "----X-----------"])).first)
-        let justAfter = Self.hitTime + 1 + Timing.tolerance
+    @Test("[SR-61f6a3/AK-t46v] parts the blocks after two, four and six of seven eighth notes")
+    func oddBar() throws {
+        let bar = Tab(beatCount: 7, beatLength: 2, isFill: false, lines: [.snare: "XXXXXXXXXXXXXX"])
+        let picture = try #require(Self.pictures(bar).first)
+        let boxes = picture.hitBoxes(on: .snare)
+        let joints = zip(boxes, boxes.dropFirst()).map { picture.areJoined($0, $1) }
 
-        #expect(picture.soundingHits(at: justAfter).isEmpty)
+        #expect(boxes.count == 14)
+        #expect(joints.indices.filter { !joints[$0] } == [3, 7, 11])
+    }
+
+    @Test(arguments: [3.2, 7, 17])
+    func `[SR-61f6a3/AK-k259] gives only a chain of more than eight kicks a calmer color`(scale: Double) {
+        let bars = TabSong(Array(repeating: .groove([:]), count: 6)).measures
+        let counts = [8, 9].map { count in
+            let kicks = (0..<count).map { index in
+                Stroke(position: 44 + Double(index) * 4 / 3, drum: .kick, velocity: 100)
+            }
+            let song = NotedSong(measures: bars, fills: [], score: Score(strokes: kicks))
+            let layout = StageLayout(
+                song: song, visibility: .all, stage: Self.stage, style: .blocks, scale: scale
+            )
+            let hits = layout.rows.flatMap { NotationStyle.blocks.picture(of: $0).hits() }
+            return [Lane.kick.tint, Palette.carpet].map { tint in hits.count { $0.tint == tint } }
+        }
+
+        #expect(counts[0][0] >= 8 && counts[0][1] == 0)
+        #expect(counts[1][0] == 0 && counts[1][1] >= 9)
     }
 
     @Test
-    func `[SR-d8d41f/AK-pbq8] gives each kick of a long triplet the same color in every row`() {
+    func `[SR-61f6a3/AK-k259] gives each kick of a long triplet the same color in every row`() {
         let kicks = (0..<36).map { Stroke(position: 44 + Double($0) * 4 / 3, drum: .kick, velocity: 100) }
         let song = NotedSong(
             measures: TabSong(Array(repeating: .groove([:]), count: 6)).measures,

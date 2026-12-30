@@ -2,7 +2,7 @@ import Testing
 
 @testable import PracticeCore
 
-/// Checks which places of a song the app proposes for practice.
+/// Checks which places of a song the app takes for fills.
 @Suite
 struct FillTests {
     /// Returns the bar and beat of the start and the length in quarter notes of each fill.
@@ -180,6 +180,19 @@ struct FillTests {
         #expect(song.spots.map(\.range.length) == [8 * Position.ticksPerQuarter])
         #expect(song.spots.map(\.sectionIndex) == [1])
         #expect(song.spots.map(\.leadsToNextSection) == [true])
+    }
+
+    @Test("[SR-993de2/AK-p7w4] finds a fill in a section that has too few bars to compare", arguments: [1, 2])
+    func shortestSections(count: Int) {
+        let song = Sketch(
+            bars: Sketch.plainPhrase + Sketch.phrase.suffix(count) + Sketch.plainPhrase,
+            markers: [0: "Verse", 8: "Break", 8 + count: "Chorus"]
+        )
+        .song
+
+        #expect(song.spots.map(\.barIndex) == [7 + count])
+        #expect(song.spots.map(\.beat) == [3])
+        #expect(song.spots.map(\.range.upperBound) == [song.sections[1].range.upperBound])
     }
 
     @Test("[SR-993de2/AK-jx4g] finds the beat of a fill in a bar of six eighth notes")

@@ -35,12 +35,24 @@ struct LibraryTests {
         #expect(library.songsByTitle.map(\.title) == ["Ember", "Storm 9", "Storm 10"])
     }
 
-    @Test("[SR-19d9ff/AK-d112] [SR-19d9ff/AK-t3rv] knows the album of a song, or that it has none")
-    mutating func findsAlbum() {
-        library.move(songs[0], to: library.album(named: "Album"), at: .max)
+    @Test("[SR-2066a1/AK-n6v7] shows the albums and the playlists in the order in which they came in")
+    mutating func keepsOrderOfLists() {
+        for (album, playlist): (String, String) in [("Storm", "Tour"), ("Ember", "Club")] {
+            _ = library.album(named: album)
+            _ = library.addGig(named: playlist)
+        }
 
-        #expect(library.album(of: songs[0])?.name == "Album")
-        #expect(library.album(of: songs[1]) == nil)
+        #expect(library.albums.map(\.name) == ["Storm", "Ember"])
+        #expect(library.gigs.map(\.name) == ["Tour", "Club"])
+    }
+
+    @Test("[SR-19d9ff/AK-d112] [SR-19d9ff/AK-t3rv] tells the album of a song, and nothing if it has none")
+    mutating func tellsAlbum() {
+        library.move(songs[0], to: library.album(named: "Storm"), at: .max)
+        library.setArtist("The Oaks", ofSong: songs[1])
+
+        #expect(library.origin(of: songs[0], besides: nil) == "Storm")
+        #expect(library.origin(of: songs[1], besides: nil) == nil)
     }
 
     @Test("[SR-2066a1/AK-r2jh] tells how many songs a list has and how long they are")

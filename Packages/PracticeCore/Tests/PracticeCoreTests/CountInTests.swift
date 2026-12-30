@@ -41,13 +41,15 @@ struct CountInTests {
         #expect(PracticeSettings.supportedCountInBars == 0...2)
     }
 
-    @Test("[SR-59e853/AK-qdct] counts the beats of the first bar, but four if it has fewer than three")
+    @Test("[SR-59e853/AK-qdct] counts the beats of the first bar, or four if it has fewer than 3 or over 16")
     func countInBeats() {
         let half: Sketch.Bar = [.snare: "X-X-X-X-"]
+        let long: Sketch.Bar = [.snare: .init(repeating: "X---", count: 17)]
 
         #expect(Self.firstRound([Sketch.waltz]).countInBeats == 3)
         #expect(Self.firstRound([half, half]).countInBeats == 4)
         #expect(Self.firstRound([Sketch.groove]).countInBeats == 4)
+        #expect(Self.firstRound([long, long]).countInBeats == 4)
         #expect(Self.firstRound([Sketch.groove, Sketch.waltz], from: 1).countInBeats == 3)
     }
 

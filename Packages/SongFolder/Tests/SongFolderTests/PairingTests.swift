@@ -103,7 +103,8 @@ struct PairingTests {
     @Test("[SR-632eae/AK-h4bb] joins the only three files, whatever their names are")
     func joinsOnlyFiles() {
         for files: [String] in [
-            ["Bounce 1.wav", "Bounce 2.wav", "Export.mid"], ["Bounce.wav", "Drums.wav", "Export.mid"],
+            ["Bounce 1.wav", "Bounce 2.wav", "Export.mid"], ["Bounce 2.wav", "Bounce 1.wav", "Export.mid"],
+            ["Bounce.wav", "Drums.wav", "Export.mid"],
             ["My Song.wav", "Drums final.wav", "My Song.mid"],
             ["My Song wo click wo drums.mp3", "My Song Drums.mp3", "Drums new.mid"]
         ] {
@@ -184,7 +185,7 @@ struct PairingTests {
         #expect(result.leftovers == ["Night.wav", "Night.mp3"])
     }
 
-    @Test("[SR-632eae/AK-cnw5] gives a recording with another name to none of two MIDI files")
+    @Test("[SR-ed4576/AK-mmqc] gives a recording with another name to none of two MIDI files")
     func leavesStranger() {
         let result: (songs: [[String?]], leftovers: [String]) = Self.pair(["One.mid", "Two.mid", "Night.wav"])
 

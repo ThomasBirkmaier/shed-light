@@ -202,10 +202,10 @@ struct HeardRecordingsTests {
     func asksOnce() {
         let own: [String] = ["Song", "Song Drums"]
         let score: ImportFile = Self.file("Song.mid")
-        let few: ImportPairing = .init((own + ["Other"]).map(Self.file) + [score])
-        #expect(few.hearing.questions.map(\.recordings.count) == [3])
+        let others: [String] = (1...5).map { index in "Other \(index)" }
+        let few: ImportPairing = .init((own + others.dropLast()).map(Self.file) + [score])
+        #expect(few.hearing.questions.map(\.recordings.count) == [6])
 
-        let others: [String] = (0..<Hearing.mostRecordings).map { index in "Other \(index)" }
         let many: ImportPairing = .init((own + others).map(Self.file) + [score])
         #expect(many.hearing.questions.map(\.recordings) == [Set(own.map(Self.file).map(\.url))])
         #expect(many.leftovers.map(\.name) == others)

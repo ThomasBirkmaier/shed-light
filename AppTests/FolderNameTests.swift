@@ -71,6 +71,8 @@ struct FolderNameTests {
         try cloud.write(WAVFile.bytes(clicks: [1], duration: 14), to: "Luna.wav")
         try await cloud.sync()
         let moon: LibrarySong.ID = try #require(cloud.songs.first { song in song.title == "Moon" }?.id)
+        let luna: LibrarySong.ID = try #require(cloud.songs.first { song in song.title == "Luna" }?.id)
+        try await cloud.practice(luna)
 
         try rename("Moon", to: "Between", Self.endings)
         try rename("Luna", to: "Moon", Self.endings)
@@ -84,6 +86,7 @@ struct FolderNameTests {
 
         #expect(cloud.songs.map(\.title) == ["Moon"])
         #expect(try await cloud.barCount() == newBars)
+        #expect(try await cloud.isPracticed(luna))
         #expect(cloud.keeper.waiting.map(\.reason) == [.deleted, .deleted])
     }
 
@@ -96,6 +99,7 @@ struct FolderNameTests {
         try await cloud.sync()
         let old: LibrarySong.ID = try #require(cloud.songs.first { song in song.title == "Old" }?.id)
         let moon: LibrarySong.ID = try #require(cloud.songs.first { song in song.title == "Moon" }?.id)
+        try await cloud.practice(moon)
         for ending: String in Self.endings {
             try cloud.remove("Old\(ending)")
         }
@@ -106,6 +110,7 @@ struct FolderNameTests {
         await cloud.keeper.leaveOut(old)
         await cloud.keeper.finish()
         #expect(cloud.songs.map(\.title) == ["Old"])
+        #expect(try await cloud.isPracticed(moon))
         try cloud.export(MIDIFile.bytes(bars: newBars, keys: []), to: "Old.mid")
         try cloud.export(WAVFile.bytes(clicks: [1], duration: 15), to: "Old.wav")
         try await cloud.sync()

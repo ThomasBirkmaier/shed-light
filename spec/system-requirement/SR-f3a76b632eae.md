@@ -13,7 +13,7 @@ acceptance-criteria:
   - key: fgc3
     text: Given two songs with three files each, when all come in together, then each song gets its own drums.
   - key: h4bb
-    text: Given one MIDI file and two recordings that share no name with it, when they come in together, then they become one song.
+    text: Given "Bounce 1.wav", "Bounce 2.wav" and "Export.mid", when the drummer imports them together in this order and their sound says nothing, then they become one song, in which "Bounce 1.wav" is the song and "Bounce 2.wav" holds the drums.
   - key: m8fn
     text: Given a MIDI file and one recording that are both called "Drums", when they come in together, then the recording is the song.
   - key: f5g7
@@ -30,8 +30,6 @@ acceptance-criteria:
     text: Given "My Song Drums" and a recording whose name says several things that it does without, such as "My Song without click and drums" or "My Song no click/drums", when both come in with "My Song.mid", then the first one holds the drums, the second one is the song, and the song is called "My Song"; "My Song w/o click Drums" still holds the drums.
   - key: xjyb
     text: Given two recordings with the same name in different formats and a MIDI file with another name, when they come in together, then the recordings do not become a song and its drums.
-  - key: cnw5
-    text: Given two MIDI files and one recording with a third name, when they come in together, then no song gets the recording.
   - key: s22g
     text: Given two MIDI files that name the same song and one recording with its name, when they come in together, then only one of them gets the recording.
 verification-method: test
@@ -39,4 +37,4 @@ derives-from:
   - { id: 0be16d21-160c-451c-b5ce-3fca846d363a, version: n2:e9f0d5b1c3a6c4bf, title: Practise a song from the own music program }
 ---
 
-The app must tell from the words at the start or at the end of a file name whether a recording holds only the drums, and which song it belongs to. If the names do not say it, the first recording is the song and the second one holds the drums.
+The app must tell from the words at the start or at the end of a file name whether a recording holds only the drums, and which song it belongs to. If neither the names nor the sound of imported files say which one holds the drums, the recording that comes first is the song and the second one holds the drums.

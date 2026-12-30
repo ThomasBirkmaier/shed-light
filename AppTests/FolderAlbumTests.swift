@@ -1,3 +1,4 @@
+import Foundation
 import PracticeCore
 import Testing
 
@@ -38,14 +39,14 @@ struct FolderAlbumTests {
         try writeSong("Song", album: Self.demo, track: "1")
         try await cloud.sync()
         let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
-        try await addSection(to: song)
+        try await cloud.practice(song)
 
         try writeSong("Song", album: "Live", track: "3")
         try await cloud.sync()
 
         #expect(cloud.songs.map(\.id) == [song])
         #expect(cloud.albums == ["Live": ["Song"]])
-        #expect(try cloud.shelf.record(of: song).edits.addedMarkers.count == 1)
+        #expect(try await cloud.isPracticed(song))
     }
 
     @Test("[SR-0cb152/AK-cv6g] leaves a song at the top in the album that the drummer chose")
@@ -65,14 +66,14 @@ struct FolderAlbumTests {
     func findsImportedSong() async throws {
         try await cloud.importSong("Song", from: "Live")
         let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
-        try await addSection(to: song)
+        try await cloud.practice(song)
 
         try writeSong("Song", album: "Live", track: "1")
         try await cloud.sync()
 
         #expect(cloud.songs.map(\.id) == [song])
         #expect(cloud.albums == ["Live": ["Song"]])
-        #expect(try cloud.shelf.record(of: song).edits.addedMarkers.count == 1)
+        #expect(try await cloud.isPracticed(song))
     }
 
     @Test("[SR-24dfa5/AK-qdxv] follows the files of a song from the top into a folder and back")
@@ -131,17 +132,29 @@ struct FolderAlbumTests {
         #expect(cloud.shelf.library.albums.map(\.artist) == ["The Oaks"])
     }
 
+    @Test("[SR-24dfa5/AK-vffr] hands the picture of an album on to the one that gets all its files")
+    func passesPicture() async throws {
+        try cloud.writeSong("Live/First")
+        try cloud.writeSong("Live/Second")
+        try cloud.writeSong("Studio/Neighbor")
+        try await cloud.sync()
+        let live: Album = try #require(cloud.shelf.library.albums.first { album in album.name == "Live" })
+        let bytes: Data = .init(PictureFile.bytes(shade: 0))
+        let picture: UUID = try #require(try cloud.shelf.setPicture(bytes, of: .album(live.id)))
+
+        for name: String in ["First.mid", "First.wav", "Second.mid", "Second.wav"] {
+            try cloud.move("Live/\(name)", to: "Studio/\(name)")
+        }
+        try await cloud.sync()
+
+        #expect(cloud.albums == ["Studio": ["Neighbor", "First", "Second"]])
+        #expect(cloud.shelf.library.albums.map(\.picture) == [picture])
+        #expect(try cloud.shelf.picture(picture) == bytes)
+    }
+
     /// Writes the MIDI file of a song and a recording that names its album.
     private func writeSong(_ name: String, album: String, track: String) throws {
         try cloud.write(MP3File.bytes(title: name, album: album, track: track), to: "\(name).mp3")
         try cloud.writeScore("\(name).mid", bars: Self.bars, keys: [])
-    }
-
-    /// Adds a section to a song.
-    private func addSection(to song: LibrarySong.ID) async throws {
-        let opened: SongShelf.OpenedSong = try await cloud.shelf.open(song)
-        var session: PracticeSession = .init(song: opened.song, record: opened.record, settings: .standard)
-        _ = session.handle(.addSectionStart(opened.song.practiceBars[1].range.lowerBound, name: "Break"))
-        try cloud.shelf.save(session, of: song)
     }
 }

@@ -39,4 +39,19 @@ struct DemoSongTests {
 
         #expect(whole.practiceBars == song.practiceBars)
     }
+
+    @Test("[SR-d94bdf/AK-s48n] has a band that sounds in each bar")
+    func soundsInEachBar() async throws {
+        let band: URL = try #require(DemoSong.recordings.band)
+        let outline: SoundOutline = try await .read(band)
+
+        let quietBars: [Int] = song.practiceBars.indices.filter { index in
+            let bar: PositionRange = song.practiceBars[index].range
+            let start: TimeInterval = song.tempoMap.seconds(at: bar.lowerBound)
+            return outline.loudness(in: start..<song.tempoMap.seconds(at: bar.upperBound)) < 0.1
+        }
+
+        #expect(!outline.isSilent)
+        #expect(quietBars.isEmpty)
+    }
 }

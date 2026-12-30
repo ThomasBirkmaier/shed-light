@@ -181,13 +181,16 @@ struct ContentTests {
         #expect(folder.plan.missing.map(\.path) == ["2.mp3"])
 
         try folder.fetch("2.mp3")
+        // A file whose name says its song does not keep the app waiting.
+        try folder.write("Song.mid", "Song.mp3")
+        try folder.announce("Song Drums.mp3")
         #expect(folder.plan.puzzles.map(\.recordings.count) == [2])
         // Without the facts about a recording, the app knows too little.
         let plan: FolderPlan = try folder.listen(to: ["1.mp3": Sound(scores: ["a.mid"])])
         #expect(plan.changes.isEmpty)
     }
 
-    @Test("[SR-93c4a4/AK-t8wt] sees a puzzle only where the names do not fit")
+    @Test("[SR-93c4a4] sees a puzzle only where the names do not fit")
     func seesNoPuzzle() throws {
         var folder: TestFolder = .init()
         try folder.write("Song.mid", "Song.mp3", "Other/a.mid", "Third/1.mp3", "Third/2.mp3")

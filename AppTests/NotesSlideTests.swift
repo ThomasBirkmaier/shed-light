@@ -66,7 +66,7 @@ struct NotesSlideTests {
         #expect(!slide.isPulled)
     }
 
-    @Test("goes on as fast as the finger, and starts from rest when it comes back")
+    @Test("[SR-0b4618/AK-jjb8] goes on as fast as the finger, and starts from rest when it comes back")
     func keepsSpeed() {
         #expect(swipe(by: 240, at: 600))
         #expect(slide.speed == 3)

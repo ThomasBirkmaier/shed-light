@@ -182,4 +182,19 @@ struct DeletedSongTests {
         #expect(folder.sync() == 0)
         #expect(folder.waiting == ["Old.mid": .deleted, "Old.mp3": .deleted])
     }
+
+    @Test(
+        "[SR-05a410/AK-ykks] leaves a deleted song out when its files get other places",
+        arguments: ["Other/Old", "Star"]
+    )
+    mutating func leavesMovedSong(place: String) throws {
+        folder.deleteSongs(besides: [moon])
+        for ending: String in Self.endings {
+            try folder.move("Old\(ending)", to: place + ending)
+        }
+        _ = folder.follow()
+
+        #expect(folder.sync() == 0)
+        #expect(folder.waiting == ["\(place).mid": .deleted, "\(place).mp3": .deleted])
+    }
 }

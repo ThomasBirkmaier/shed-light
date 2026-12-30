@@ -16,7 +16,7 @@ struct TempoTests {
     }
 
     @Test(
-        "[SR-4198c2/AK-sf15] plays at 30 to 120 percent of the original tempo",
+        "plays no tempo beyond 30 or 120 percent of the original one",
         arguments: [(1, 48), (48, 48), (133, 133), (500, 192), (.min, 48), (.max, 192)])
     func tempoLimits(chosen: Int, played: Int) {
         let session = Self.playing([0: 160]).after(.setTempo(beatsPerMinute: chosen))
@@ -26,8 +26,18 @@ struct TempoTests {
         #expect(session.supportedBeatsPerMinute == 48...192)
     }
 
+    @Test("[SR-4198c2/AK-sf15] offers no step beyond 30 or 120 percent of the original tempo")
+    func tempoEnds() {
+        let playing = Self.playing([0: 160])
+
+        #expect(playing.after(.stepTempo(.min)).beatsPerMinute == 50)
+        #expect(playing.after(.stepTempo(.max)).beatsPerMinute == 190)
+        #expect(playing.tempoStops.first == 50)
+        #expect(playing.tempoStops.last == 190)
+    }
+
     @Test(
-        "[SR-4198c2/AK-tg2j] goes to the next multiple of 5",
+        "[SR-fa2c37/AK-nzjf] goes to the next multiple of 5",
         arguments: [(72, 1, 75), (72, -1, 70), (75, 1, 80), (75, -2, 65), (72, .max, 140), (72, .min, 40)])
     func tempoSteps(tempo: Int, steps: Int, played: Int) {
         let session = Self.playing([0: 120]).after(.setTempo(beatsPerMinute: tempo), .stepTempo(steps))
@@ -35,7 +45,7 @@ struct TempoTests {
         #expect(session.beatsPerMinute == played)
     }
 
-    @Test("[SR-4198c2/AK-s5fj] stops at the original tempo, but not right beside it")
+    @Test("[SR-fa2c37/AK-kphp] stops at the original tempo, but not right beside it")
     func originalStop() {
         let slower = Self.playing([0: 128]).after(.setTempo(beatsPerMinute: 120))
         let steps = (1...3).map { count in slower.after(.stepTempo(count)) }
@@ -92,7 +102,7 @@ struct TempoTests {
         #expect(session.after(.stepTempo(.max), .stepTempo(-5)).tempoRatio == 1)
     }
 
-    @Test("[SR-4198c2/AK-x0kn] changes between the original tempo and the last other one")
+    @Test("[SR-fa2c37/AK-yzw5] changes between the original tempo and the last other one")
     func toggle() {
         let new = Self.playing([0: 160])
         let chosen = new.after(.setTempo(beatsPerMinute: 100))

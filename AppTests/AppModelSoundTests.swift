@@ -1,5 +1,6 @@
 import AVFAudio
 import Foundation
+import PracticeCore
 import Testing
 
 @testable import ShedLight
@@ -27,8 +28,49 @@ struct AppModelSoundTests {
         #expect(app.problem != nil)
     }
 
+    @Test("[SR-00f6b0/AK-zxfg] [SR-00f6b0/AK-fq2q] plays either the song or the click of a measurement")
+    func playsSongOrMeasurement() async throws {
+        let app: AppModel = .init(store: FileStore(folder: folder.url))
+        await app.start()
+        let practice: PracticeModel = try #require(app.practice)
+        let sync: SyncModel = try #require(app.makeSync())
+        practice.send(.togglePlayback)
+        #expect(practice.session.isPlaying)
+
+        sync.tap(at: 0)
+        #expect(sync.isRunning)
+        #expect(!practice.session.isPlaying)
+
+        practice.send(.togglePlayback)
+        #expect(!sync.isRunning)
+        #expect(practice.session.isPlaying)
+        practice.stop()
+    }
+
+    @Test("[SR-8e2669/AK-sc9f] stops the song when a call comes in", .timeLimit(.minutes(1)))
+    func stopsForCall() async throws {
+        let app: AppModel = .init(store: FileStore(folder: folder.url))
+        await app.start()
+        let practice: PracticeModel = try #require(app.practice)
+        let watch: Task<Void, Never> = .immediate { await app.watchInterruptions() }
+        defer { watch.cancel() }
+        practice.send(.togglePlayback)
+        #expect(practice.session.isPlaying)
+
+        NotificationCenter.default.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: [AVAudioSessionInterruptionTypeKey: UInt(1)]
+        )
+        while practice.session.isPlaying {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+
+        #expect(!practice.session.isPlaying)
+    }
+
     @Test(
-        "[SR-8e2669/AK-sc9f] knows a call that comes in from one that ends",
+        "knows a call that comes in from one that ends",
         arguments: [
             ([AVAudioSessionInterruptionTypeKey: 1], false), ([AVAudioSessionInterruptionTypeKey: 0], true),
             ([:], false)

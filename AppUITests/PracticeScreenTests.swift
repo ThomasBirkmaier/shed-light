@@ -4,8 +4,6 @@ import XCTest
 ///
 /// The comment of each test names the acceptance criterion in `spec/` that it checks.
 final class PracticeScreenTests: CheckedTestCase {
-    /// The longest time in seconds that the app may take to show or turn its screen.
-    private let patience: TimeInterval = 30
     /// The time in seconds after which a screen that should not turn would have turned.
     private let moment: TimeInterval = 5
     /// A place at the left edge of a button, as a part of its width, and its middle, as a part of its height.
@@ -173,6 +171,27 @@ final class PracticeScreenTests: CheckedTestCase {
 
         let settings = app.buttons["Settings"].firstMatch
         check(settings.waitForExistence(timeout: patience), "The library did not open.")
+        app.buttons["practice"].tap()
+        check(stage(of: app).wait(for: \.isHittable, toEqual: true, timeout: patience), "The notes are gone.")
+        let controls = app.descendants(matching: .any)["island"].firstMatch
+        check(controls.isClosed, "The touch beside the island opened the controls.")
+    }
+
+    /// `[SR-35d4e7/AK-nzzg]` A finger on the notes or on the small picture hides the controls in a pause.
+    @MainActor
+    func testHidesControlsAfterATouch() {
+        let app = openApp(turnedTo: .landscapeLeft)
+        check(waitForWindow(of: app, toBeWide: true), "The app did not open in landscape.")
+        waitForClosedControls(of: app)
+        let controls = app.descendants(matching: .any)["island"].firstMatch
+
+        for picture in [stage(of: app), app.descendants(matching: .any)["songLine"].firstMatch] {
+            controls.coordinate(withNormalizedOffset: CGVector(dx: middle, dy: upperPart)).tap()
+            check(controls.wait(for: \.isClosed, toEqual: false, timeout: patience), "They stay closed.")
+            picture.swipeLeft()
+            waitForClosedControls(of: app)
+        }
+        check(!stage(of: app).isPlaying, "The finger started the song.")
     }
 
     /// `[SR-0b4618/AK-wq7f]` A swipe from the left edge leads from the notes to the library, and none does elsewhere.
@@ -241,12 +260,6 @@ final class PracticeScreenTests: CheckedTestCase {
         check(!stage(of: app).isPlaying, "The tap beside the settings started the song.")
     }
 
-    /// The notes on the screen.
-    @MainActor
-    private func stage(of app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any)["stage"].firstMatch
-    }
-
     /// Swipes from the left edge of the screen to the right.
     ///
     /// - Parameters:
@@ -257,47 +270,6 @@ final class PracticeScreenTests: CheckedTestCase {
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: height))
             .withOffset(CGVector(dx: edgeDistance, dy: 0))
         start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: swipeWay, dy: 0)))
-    }
-
-    /// Opens the app with the iPhone in a given position and waits for the notes.
-    @MainActor
-    private func openApp(turnedTo orientation: UIDeviceOrientation) -> XCUIApplication {
-        XCUIDevice.shared.orientation = orientation
-        let app = XCUIApplication()
-        app.launch()
-        // A new installation shows the gestures over the notes first.
-        let hints = app.buttons["hints"]
-        if stage(of: app).waitForExistence(timeout: patience), hints.exists {
-            keepScreenshot(named: "Gestures")
-            hints.tap()
-        }
-        let isReady = stage(of: app).wait(for: \.isHittable, toEqual: true, timeout: patience)
-        check(isReady, "The app shows no notes.")
-        return app
-    }
-
-    /// Waits until the controls beside the island no longer show where they live.
-    ///
-    /// The notes and the buttons beside them move with the controls.
-    @MainActor
-    private func waitForClosedControls(of app: XCUIApplication) {
-        let controls = app.descendants(matching: .any)["island"].firstMatch
-        check(
-            !controls.exists || controls.wait(for: \.isClosed, toEqual: true, timeout: patience),
-            "The controls stay open."
-        )
-    }
-
-    /// Waits until elements no longer move and returns their places.
-    @MainActor
-    private func restingPlaces(of elements: [XCUIElement]) -> [CGRect] {
-        var places: [CGRect] = []
-        var newPlaces = elements.map(\.frame)
-        while newPlaces != places {
-            places = newPlaces
-            newPlaces = elements.map(\.frame)
-        }
-        return places
     }
 
     /// Opens the settings by way of the library.
@@ -320,36 +292,22 @@ final class PracticeScreenTests: CheckedTestCase {
 
         check(waitForWindow(of: app, toBeWide: true), "The screen did not turn: \(name).")
         check(stage(of: app).isHittable, "The notes are not visible: \(name).")
+        // The controls live at the camera, which lies at the left if the iPhone was turned to the left.
+        let controls = app.descendants(matching: .any)["island"].firstMatch
+        let isLeft = orientation == .landscapeLeft
+        check(
+            controls.wait(for: \.isAtLeftEdge, toEqual: isLeft, timeout: patience),
+            "The screen stands upside down: \(name)."
+        )
         keepScreenshot(named: name)
-    }
-
-    /// Waits until the notes say that the song plays, or that it does not.
-    @MainActor
-    private func waitForSong(of app: XCUIApplication, toPlay isPlaying: Bool) -> Bool {
-        stage(of: app).wait(for: \.isPlaying, toEqual: isPlaying, timeout: patience)
-    }
-
-    /// Waits until the window is wider than high, or the other way round.
-    @MainActor
-    private func waitForWindow(of app: XCUIApplication, toBeWide isWide: Bool) -> Bool {
-        app.windows.firstMatch.wait(for: \.isWide, toEqual: isWide, timeout: patience)
-    }
-
-    /// Keeps a picture of the screen with the test result.
-    ///
-    /// The picture shows the whole screen, because one of the app alone is cut off in landscape.
-    @MainActor
-    private func keepScreenshot(named name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 }
 
 extension XCUIElement {
     /// Whether the element is wider than high.
     @MainActor var isWide: Bool { frame.width > frame.height }
+    /// Whether the element lies at the left edge of the screen and not at the right one.
+    @MainActor var isAtLeftEdge: Bool { frame.minX < frame.width }
     /// Whether the element says that it is closed.
     @MainActor var isClosed: Bool { value as? String == "closed" }
     /// Whether the element names what repeats.

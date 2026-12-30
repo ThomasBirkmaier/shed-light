@@ -51,5 +51,5 @@ An album or a song can also have a cover from your photos or files: tap Edit on
 its page. A new export never replaces it. A song without any picture gets a cover
 that the app draws from its notes.
 
-Markers in the MIDI file become the sections of the song. The app suggests the
-fills, and it reads drum maps from Addictive Drums 2.
+Markers in the MIDI file become the sections of the song. The app marks the
+fills by itself, and it reads drum maps from Addictive Drums 2.

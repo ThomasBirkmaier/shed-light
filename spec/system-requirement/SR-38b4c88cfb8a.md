@@ -7,11 +7,11 @@ rationale: "The drummer touches what should repeat, without a small target to hi
 requirement-type: functional
 acceptance-criteria:
   - key: h20f
-    text: Given a song, when the drummer touches any place of a section in the small picture, then this section repeats, and after another touch the whole song; the music goes on meanwhile.
+    text: Given a song without marked bars, when the drummer touches any place of a section in the small picture, then this section repeats, and after another touch the whole song; the music goes on meanwhile.
   - key: m7vd
     text: Given a loop, when the drummer touches another section, or the section around the bars that repeat, then this section repeats instead.
   - key: q4xs
-    text: Given a finger that rests on the small picture, that moves over it, or that is the second one, when it leaves, then it marked no bars and moved no end; a touch beside the song does nothing.
+    text: Given a finger that stays on the small picture for more than 0.6 seconds, that moves over it, or that is the second one, when it leaves, then it changed no loop; a touch beside the song does nothing.
   - key: w8gt
     text: Given a finger that comes down in a section of the small picture, when it is there, then the picture shows the section that it means, and shows none as soon as the finger would not choose it any more.
 verification-method: test

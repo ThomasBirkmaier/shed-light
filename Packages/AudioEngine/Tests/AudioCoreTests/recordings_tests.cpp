@@ -228,14 +228,37 @@ TEST_CASE("[SR-c4635a/AK-n8s6] Both recordings move together against the song") 
   }
 }
 
+TEST_CASE("[SR-47a6f4/AK-wnf4] A recording that moves goes on without a gap") {
+  constexpr std::int64_t window = 4 * millisecond;
+  const double rate = GENERATE(0.5, 1.0);
+  const auto noise = unique_band(frames, 0.4F);
+  Studio studio = studio_with(song_apart(noise, noise));
+  studio.play({.ranges = {{.start = 0, .end = beats * quarter}}, .rate = rate});
+  studio.render(2 * quarter_frames);
+  studio.set_band_offset(0.02);
+  studio.render(quarter_frames);
+  const std::span<const float> sound{studio.sound().left};
+  const std::int64_t moved = 2 * quarter_frames;
+  const double before = power_of(part_of(sound, quarter_frames, moved));
+  double least = before;
+  for (std::int64_t end = moved; end < 3 * quarter_frames; end += window / 4) {
+    least = std::min(least, power_of(part_of(sound, end - window, end)));
+  }
+  CHECK(10.0 * std::log10(least / before) >= -3.0);
+}
+
 TEST_CASE("[SR-02d27c/AK-fqr7] A part at level 0 is silent and the other goes on unchanged") {
   const double rate = GENERATE(0.5, 1.0);
   const bool mutes_band = GENERATE(false, true);
+  const bool moves_band = GENERATE(false, true);
   const Song song = song_apart(strokes_each(6000), strokes_each(6000));
   const auto sound_of = [&](bool mutes) -> studio::Sound {
     Studio studio = studio_with(song);
     studio.play({.ranges = {{.start = 0, .end = bar}}, .rate = rate, .repeats = true});
     studio.render(bar_frames / 2);
+    if (moves_band) {
+      studio.set_band_offset(0.01);
+    }
     if (mutes) {
       studio.set_levels(mutes_band ? 0.0 : 1.0, mutes_band ? 1.0 : 0.0, 0.0);
     }
@@ -245,7 +268,7 @@ TEST_CASE("[SR-02d27c/AK-fqr7] A part at level 0 is silent and the other goes on
   const studio::Sound muted = sound_of(true);
   const studio::Sound all = sound_of(false);
   const auto end = static_cast<std::int64_t>(all.left.size());
-  const std::int64_t silent = (bar_frames / 2) + studio::reaction;
+  const std::int64_t silent = (bar_frames / 2) + studio::completion;
   CHECK(peak_of(part_of(mutes_band ? muted.left : muted.right, silent, end)) <= 0.0F);
   CHECK((mutes_band ? muted.right : muted.left) == (mutes_band ? all.right : all.left));
 }
@@ -304,7 +327,7 @@ TEST_CASE("[SR-02d27c/AK-v8zw] The click can be silent for a while") {
 }
 
 TEST_CASE("[SR-80884b/AK-xn5w] A stroke on the first tick starts each pass on time") {
-  const double rate = GENERATE(0.4, 0.5, 0.6, 0.85, 1.0, 1.25);
+  const double rate = GENERATE(0.3, 0.4, 0.5, 0.6, 0.85, 1.0, 1.25);
   const std::int64_t first = GENERATE(0, quarter);
   constexpr std::uint32_t passes = 4;
   const auto recording = strokes_each(quarter_frames);

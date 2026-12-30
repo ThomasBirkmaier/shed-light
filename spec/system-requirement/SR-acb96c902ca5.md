@@ -7,7 +7,7 @@ rationale: A drummer who reads the notes while changing the tempo would lose the
 requirement-type: functional
 acceptance-criteria:
   - key: m4cw
-    text: Given a loop of eight bars, when the controls appear and go, then all bars of the loop are in view all the time, and at the end the notes look as before.
+    text: Given eight bars that the drummer marked, or a whole song in view, when the controls appear and go, then all of these bars are in view all the time, and at the end the notes look as before.
   - key: z8tr
     text: Given a whole song, when the controls appear and go, then the size of the notes stays, the present place stays in view, and only the number of bars changes; notes that are on their way to another part of the song still arrive there.
   - key: rr7r

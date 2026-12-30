@@ -100,9 +100,12 @@ final class SilentStudio {
         peak = 0
     }
 
-    /// Changes how loud everything is.
+    /// Changes how loud everything is and what the click sounds like.
     func apply(_ settings: SoundSettings) throws {
+        player?.setOffbeats(settings.between)
         try engine.setLevels(settings.levels(songGain: gain))
+        try engine.setClickSound(settings.firstBeat.sound, for: .first)
+        try engine.setClickSound(settings.otherBeats.sound, for: .other)
     }
 
     /// Returns what the drummer hears now.

@@ -128,7 +128,7 @@ struct PictureTests {
         #expect(Set(rack.pictures.keys) == present)
     }
 
-    @Test("does not keep a picture for an album that the drummer deleted in the meantime")
+    @Test("[SR-afbc2e/AK-cyvr] keeps no picture for an album that the drummer deleted in the meantime")
     func forgetsLatePicture() async throws {
         try await addAlbum()
         let former: Album = try album
@@ -195,6 +195,23 @@ struct PictureTests {
             expected = try await cover(shade)
         }
         #expect(try await songPictures() == [expected])
+    }
+
+    @Test("[SR-a18511/AK-jx22] draws the cover of an artist from the notes, although all songs have pictures")
+    func drawsArtist() async throws {
+        try writeSong("One", ["TALB": "Live", "TRCK": "1", "TPE1": "The Oaks"], picture: 90)
+        try writeSong("Two", ["TPE1": "The Oaks"], picture: 200)
+        try await cloud.sync()
+        await rack.update(from: cloud.shelf)
+        let library: Library = cloud.shelf.library
+        let songs: [LibrarySong.ID] = library.allSongs(of: "The Oaks")
+
+        let art: CoverArt = rack.art(of: songs, in: library)
+
+        #expect(songs.count == 2)
+        #expect(songs.allSatisfy { song in rack.art(of: song, in: library).picture != nil })
+        #expect(art.picture == nil)
+        #expect(art.cover != nil)
     }
 
     /// Returns the files of the pictures in the quarters of the cover of a playlist, or that of the only one.

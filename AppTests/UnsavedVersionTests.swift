@@ -84,6 +84,33 @@ struct UnsavedVersionTests {
         #expect(try await sectionBar() == Self.sectionBar)
     }
 
+    @Test("[SR-887067/AK-qxk8] can take the same files again after a failure")
+    func takesFilesAgain() throws {
+        let files: URL = try folder.writeSong("New/Song", lateBy: 0.23)
+        let new: SongFiles = .init(
+            name: "Song",
+            album: nil,
+            midi: files.appendingPathExtension("mid"),
+            audio: files.appendingPathExtension("wav"),
+            drums: nil
+        )
+
+        let old: Data = try .init(contentsOf: try #require(try store.files(of: song).audio))
+        let changes: String = "Store/songs/\(song.uuidString)/record.json"
+        try FileManager.default.removeItem(at: folder.url.appending(path: changes))
+        // A folder in the place of the changes lets no new version be saved.
+        try folder.write([1], to: "\(changes)/file")
+        #expect(throws: (any Error).self) { try store.take(new, with: session.record, for: song) }
+        #expect(try Data(contentsOf: try #require(try store.files(of: song).audio)) == old)
+        try FileManager.default.removeItem(at: folder.url.appending(path: changes))
+
+        try store.take(new, with: session.record, for: song)
+
+        let kept: SongFiles = try store.files(of: song)
+        #expect(try Data(contentsOf: kept.midi) == Data(contentsOf: new.midi))
+        #expect(try Data(contentsOf: try #require(kept.audio)) == Data(contentsOf: try #require(new.audio)))
+    }
+
     @Test("[SR-887067/AK-sy98] takes the open song along if only the list of the songs cannot be saved")
     func followsNewVersion() async throws {
         let (draft, tray): (ImportDraft, ImportTray) = try await newVersion()

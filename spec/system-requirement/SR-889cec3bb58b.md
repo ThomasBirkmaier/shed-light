@@ -11,7 +11,7 @@ acceptance-criteria:
   - key: c3vt
     text: Given an artist with an album and a song that is on none, when the drummer opens the page of this artist, then it shows both, tells how many albums and songs of the artist there are, without those of a guest on the album, and lists the songs in the order of their titles.
   - key: m6kz
-    text: Given songs of two artists, when a page lists them, then the line of each song tells its artist and its album, but on the page of the artist only the album, and on that of the album only an artist other than the one of the album; an album tells its artist on the first page.
+    text: Given songs of two artists whose notes need no check, when the drummer looks at a page from which songs open, then the line of each song tells its artist and its album, but on the page of the artist only the album, and on that of the album only an artist other than the one of the album; an album tells its artist on the first page.
   - key: r9hp
     text: Given the page of an artist, when the library has no album and no song of this artist any more, then the page closes; another way to write the name in upper and lower case keeps it.
   - key: t5zc
@@ -21,4 +21,4 @@ derives-from:
   - { id: 69012fb7-7c8e-4197-9f34-46de00234f8f, version: n2:1aaa36b5f096b2ca, title: Find the songs of one artist }
 ---
 
-As soon as the library has songs of two artists, it must name all artists on its first page. The page of an artist must show the albums and the other songs of this artist. With several artists, the library must tell the artist of an album or a song wherever the page does not tell it already. The drummer must be able to change the artist of an album or a song by hand.
+As soon as the library has songs of two artists, it must name all artists on its first page. The page of an artist must show the albums and the other songs of this artist. With several artists, each page from which the drummer opens albums or songs must tell their artist, unless the page tells it already or the line of the song says that its notes need a check. The drummer must be able to change the artist of an album or a song by hand.

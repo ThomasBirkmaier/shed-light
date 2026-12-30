@@ -75,8 +75,8 @@ struct ValueFingerTests {
     func knowsTap() {
         let resting: ValueFinger = finger(at: [(0, 0), (2, 0.05)])
 
-        #expect(resting.isTap(at: 0.2))
-        #expect(!resting.isTap(at: 0.6))
+        #expect(resting.isTap(at: 0.35))
+        #expect(!resting.isTap(at: 0.36))
         #expect(!finger(at: [(0, 0), (30, 0.05)]).isTap(at: 0.1))
     }
 
@@ -166,6 +166,8 @@ struct ValueFingerTests {
 
     @Test("[SR-efe3d4/AK-mym0] tells a finger that rests from one that moves")
     func knowsRest() {
+        // The control shows the value of a finger that has rested for this time.
+        #expect(ValueFinger.tapTime == 0.35)
         #expect(finger(at: [(0, 0), (2, 0.05)]).isResting)
         #expect(!finger(at: [(0, 0), (8, 0.05)]).isResting)
         #expect(!finger(isUpright: true, along: [CGSize(width: 9, height: 4)]).isResting)

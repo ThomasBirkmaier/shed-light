@@ -21,6 +21,14 @@ struct AppSettingsTests {
         #expect(AppSettings.standard.style == .blocks)
     }
 
+    @Test("[SR-29f155/AK-ybmz] shows all hits until the drummer hides some")
+    func startsWithAllHits() {
+        let model: PracticeModel = Rehearsal().model
+
+        #expect(model.session.settings == AppSettings.standard.practice)
+        #expect(model.notes.visibility == .all)
+    }
+
     @Test("[SR-249909/AK-p7kr] keeps the chosen style")
     func keepsStyle() throws {
         var settings: AppSettings = .standard
@@ -30,7 +38,7 @@ struct AppSettingsTests {
         #expect(try FileStore(folder: folder.url).settings()?.style == .handPath)
     }
 
-    @Test("keeps every setting for the next start")
+    @Test("[SR-223073/AK-sjjx] keeps every setting for the next start")
     func keepsEverySetting() throws {
         var settings: AppSettings = .standard
         settings.open(UUID())
@@ -75,6 +83,15 @@ struct AppSettingsTests {
         #expect(AppSettings.standard.sound.band == SoundLevel(value: 1))
     }
 
+    @Test("[SR-85dd82/AK-tm1p] starts with the whole loudness of the recordings and a quieter click")
+    func startsWithFullBand() {
+        let sound: SoundSettings = AppSettings.standard.sound
+        let full: SoundLevel = .init(value: 1)
+
+        #expect(sound.songLevels == SongLevels(band: full, drums: full, click: SoundLevel(value: 0.75)))
+        #expect(LevelDrag(from: full).level(after: 1_000) == full)
+    }
+
     @Test("[SR-85dd82/AK-r4dk] keeps the loudness that the drummer sets")
     func keepsLoudness() throws {
         var settings: AppSettings = .standard
@@ -88,12 +105,8 @@ struct AppSettingsTests {
         #expect(try FileStore(folder: folder.url).settings()?.sound == settings.sound)
     }
 
-    @Test(
-        "[SR-11ca00/AK-b0ws] is light or dark like the iPhone until the drummer decides, and keeps the decision"
-    )
+    @Test("[SR-11ca00/AK-b0ws] keeps the look that the drummer chose")
     func keepsBrightness() throws {
-        #expect(AppSettings.standard.brightness == .automatic)
-
         var settings: AppSettings = .standard
         settings.brightness = .light
         try FileStore(folder: folder.url).save(settings: settings)
@@ -121,6 +134,14 @@ struct AppSettingsTests {
         try FileStore(folder: folder.url).save(settings: settings)
 
         #expect(try FileStore(folder: folder.url).settings()?.zoom == 0.4)
+    }
+
+    @Test("[SR-f0e9b2/AK-jh1w] clicks like wood until the drummer chooses, and higher on the first beat")
+    func clicksLikeWood() {
+        let sound: SoundSettings = AppSettings.standard.sound
+
+        #expect(sound.firstBeat == ClickVoice(timbre: .wood, pitch: 1_900, level: 0.9))
+        #expect(sound.otherBeats == ClickVoice(timbre: .wood, pitch: 1_150, level: 0.65))
     }
 
     @Test("[SR-5482cf/AK-g3wt] brings back the levels of each song, also after a new start")
@@ -171,12 +192,48 @@ struct AppSettingsTests {
         settings.open(UUID())
         settings.sound.band.isMuted = true
         settings.sound.click = SoundLevel(value: 0.4)
-        settings.sound.firstBeat = .otherBeats
 
         settings.open(UUID())
 
         #expect(settings.sound.band == SoundLevel(value: 1))
         #expect(settings.sound.click == SoundLevel(value: 0.4))
+    }
+
+    @Test("[SR-5482cf/AK-p8nc] keeps no levels for the song that comes with the app")
+    func startsDemoWithLastLevels() {
+        var settings: AppSettings = .standard
+        settings.open(nil)
+        settings.sound.click = SoundLevel(value: 1)
+        settings.sound.drums = SoundLevel(value: 0.2)
+        settings.open(UUID())
+        let levels: SongLevels = .init(
+            band: SoundLevel(value: 0.8, isMuted: true),
+            drums: SoundLevel(value: 0.6),
+            click: SoundLevel(value: 0.4)
+        )
+        settings.sound.songLevels = levels
+
+        settings.open(nil)
+
+        #expect(settings.sound.songLevels == levels.sounding)
+        #expect(settings.sound.band == SoundLevel(value: 0.8))
+        #expect(settings.levels.count == 1)
+    }
+
+    @Test("[SR-5482cf/AK-k96s] has the same click in every song")
+    func keepsClick() {
+        let first: LibrarySong.ID = UUID()
+        var settings: AppSettings = .standard
+        settings.open(first)
+        settings.open(UUID())
+        settings.sound.firstBeat = .otherBeats
+        settings.sound.otherBeats = .firstBeat
+        settings.sound.offbeats = .always
+
+        settings.open(first)
+
         #expect(settings.sound.firstBeat == .otherBeats)
+        #expect(settings.sound.otherBeats == .firstBeat)
+        #expect(settings.sound.offbeats == .always)
     }
 }

@@ -229,6 +229,15 @@ struct ImportChoiceTests {
 
         #expect(desk.parts == ["One.wav", "One Drums.wav"])
         #expect(tray.ready.isEmpty)
+        guard case .failed(let reason) = try #require(tray.drafts.first).state else {
+            Issue.record("The app does not say that it cannot read the recording.")
+            return
+        }
+        #expect(!reason.isEmpty)
+
+        try await desk.choose(nil, as: .band)
+        #expect(tray.ready.map(\.title) == ["One"])
+        #expect(desk.parts == [nil, "One Drums.wav"])
     }
 
     @Test("[SR-97ab35/AK-n87d] leaves the songs where they are when the drummer chooses files")

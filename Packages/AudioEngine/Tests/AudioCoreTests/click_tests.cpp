@@ -105,7 +105,8 @@ TEST_CASE("[SR-3b9e0f/AK-hhnk] The same click track again changes no sample") {
   constexpr double rate = 0.9;
   // The round starts after two fades of 8 ms.
   constexpr std::int64_t start = 768;
-  const double next_rate = GENERATE(0.4, 1.5);
+  // 0 stands for no other tempo.
+  const double next_rate = GENERATE(0.0, 0.4, 1.5);
   // At these tempos, beats lie between two frames.
   const std::int32_t tempo = GENERATE(range(451'100, 451'108));
   const double beat = tempo * 1.0e-6 * studio::sample_rate / rate;
@@ -123,7 +124,9 @@ TEST_CASE("[SR-3b9e0f/AK-hhnk] The same click track again changes no sample") {
                   .rate = rate,
                   .repeats = true});
     studio->render(moment);
-    studio->set_rate(next_rate);
+    if (next_rate > 0.0) {
+      studio->set_rate(next_rate);
+    }
   }
   const sl_click_track click = song.click();
   CHECK(sl_engine_set_click_track(with.engine(), &click) == SL_STATUS_OK);

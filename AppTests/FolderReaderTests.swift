@@ -18,7 +18,7 @@ struct FolderReaderTests {
         reader = FolderReader(root: folder.url)
     }
 
-    @Test("[SR-0cb152] finds the files of songs in all folders and nothing else")
+    @Test("[SR-0cb152/AK-r5ds] finds the files of songs in all folders and nothing else")
     func findsFiles() async throws {
         let songs: Set<String> = ["Album/Song.mid", "Song.wav", "Kit.AD2Map"]
         for path: String in songs.union(["Notes.txt", ".Hidden.mid", ".Trash/Old.mid"]) {

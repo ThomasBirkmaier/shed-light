@@ -16,6 +16,8 @@ struct FolderKeeperTests {
     private static let unknownKey: UInt8 = 60
     /// A drum map that gives this key a drum.
     private static let drumMap: [UInt8] = .init("MAP_KeyMap_060 = 69".utf8)
+    /// A drum map that gives this key another drum.
+    private static let otherDrumMap: [UInt8] = .init("MAP_KeyMap_060 = 36".utf8)
     /// The bytes of a file that is no music.
     private static let noise: [UInt8] = [1, 2, 3]
 
@@ -27,7 +29,7 @@ struct FolderKeeperTests {
         cloud = try CloudRehearsal()
     }
 
-    @Test("[SR-86e4b2/AK-mr5g] takes the songs that came while the app was closed")
+    @Test("[SR-0cb152/AK-jkkk] takes the songs of an album and one that belongs to none")
     func takesNewSongs() async throws {
         try cloud.writeSong("Album/First")
         try cloud.writeSong("Album/Second")
@@ -41,7 +43,7 @@ struct FolderKeeperTests {
         #expect(cloud.keeper.state == .open)
     }
 
-    @Test("[SR-86e4b2/AK-ck00] takes a new version and keeps the loops")
+    @Test("[SR-fbbd81/AK-v2h1] takes a new version and keeps the loops")
     func takesNewVersion() async throws {
         try cloud.writeSong("Album/Song")
         try await cloud.sync()
@@ -63,7 +65,7 @@ struct FolderKeeperTests {
         #expect(cloud.stage.changes == [[song], [song]])
     }
 
-    @Test("[SR-86e4b2] does nothing when nothing has changed, also after a new start")
+    @Test("[SR-0cb152/AK-f4rn] does nothing when nothing has changed, also after a new start")
     func takesEachVersionOnce() async throws {
         try cloud.writeSong("Album/Song")
         try await cloud.sync()
@@ -80,7 +82,7 @@ struct FolderKeeperTests {
         #expect(cloud.songs.count == 1)
     }
 
-    @Test("[SR-0cb152/AK-pdrt] takes a song once also if it could not save at first what it took")
+    @Test("[SR-0cb152/AK-pdrt] [SR-fbd483/AK-x6p7] takes a song once if it could not save at first")
     func savesMemoryLater() async throws {
         let file: URL = cloud.storedFile("folder.json")
         // A folder in the place of the file lets no file be saved.
@@ -140,6 +142,7 @@ struct FolderKeeperTests {
     func findsImportedSong() async throws {
         try await cloud.importSong("Song", from: nil)
         let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
+        try await cloud.practice(song)
 
         try cloud.writeSong("Album/Song")
         try cloud.writeScore("Album/Song.mid", bars: Self.newBars, keys: [])
@@ -148,6 +151,7 @@ struct FolderKeeperTests {
         #expect(cloud.songs.map(\.id) == [song])
         #expect(cloud.albums == ["Album": ["Song"]])
         #expect(try await cloud.barCount() == Self.newBars)
+        #expect(try await cloud.isPracticed(song))
     }
 
     @Test("[SR-7e4e84/AK-wr7n] leaves an imported song of another album alone")
@@ -189,16 +193,19 @@ struct FolderKeeperTests {
         #expect(cloud.keeper.waiting.isEmpty)
     }
 
-    @Test("[SR-ca8487] keeps the recording of a song whose new recording is damaged")
+    @Test("[SR-ca8487/AK-bnnp] keeps the recording of a song whose new recording is damaged")
     func refusesDamagedRecording() async throws {
         try cloud.writeSong("Song")
         try await cloud.sync()
+        let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
+        let recording: Recording = try await cloud.shelf.recordings(of: song).band
 
         try cloud.write(Self.noise, to: "Song.wav")
         try cloud.writeScore("Song.mid", bars: Self.newBars, keys: [])
         try await cloud.sync()
 
         #expect(try await cloud.barCount() == Self.newBars)
+        #expect(try await cloud.shelf.recordings(of: song).band.left == recording.left)
         #expect(cloud.keeper.waiting.map(\.place.path) == ["Song.wav"])
     }
 
@@ -220,16 +227,23 @@ struct FolderKeeperTests {
                 == ["Single": .other, "Song": .china, "Deep": .china, "Later": .china]
         )
 
-        try cloud.write(Self.drumMap, to: "Kit.AD2Map")
+        try cloud.write(Self.otherDrumMap, to: "Kit.AD2Map")
         try await cloud.sync()
-        #expect(try await cloud.firstDrums()["Single"] == .china)
+        #expect(
+            try await cloud.firstDrums()
+                == ["Single": .crashRight, "Song": .china, "Deep": .china, "Later": .china]
+        )
     }
 
     @Test("[SR-05a410/AK-b2s4] brings a deleted song back only when the drummer asks for it")
     func returnsDeletedSong() async throws {
         try cloud.writeSong("Song")
         try await cloud.sync()
-        try cloud.shelf.remove(try #require(cloud.songs.first?.id))
+        let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
+        let untouched: SongRecord = try cloud.shelf.record(of: song)
+        try await cloud.practice(song)
+        #expect(try cloud.shelf.record(of: song) != untouched)
+        try cloud.shelf.remove(song)
         try await cloud.sync()
         #expect(cloud.songs.isEmpty)
 
@@ -237,6 +251,8 @@ struct FolderKeeperTests {
         await cloud.keeper.finish()
 
         #expect(cloud.songs.map(\.title) == ["Song"])
+        let again: LibrarySong.ID = try #require(cloud.songs.first?.id)
+        #expect(try cloud.shelf.record(of: again) == untouched)
     }
 
     @Test("[SR-67a6b3/AK-cm1s] [SR-67a6b3/AK-mgf6] names the songs with keys that have no drum")
@@ -258,10 +274,12 @@ struct FolderKeeperTests {
         try cloud.writeScore("Song.mid", bars: Self.bars, keys: [])
         try await cloud.sync()
         #expect(cloud.keeper.waiting.map(\.reason) == [.noRecording])
+        #expect(cloud.keeper.summary == "1 file waiting")
 
         cloud.keeper.loseFolder()
 
         #expect(cloud.keeper.state == .missing)
         #expect(cloud.keeper.waiting.isEmpty)
+        #expect(cloud.keeper.summary == "Off")
     }
 }

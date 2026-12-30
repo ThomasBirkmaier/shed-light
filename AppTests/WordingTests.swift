@@ -20,6 +20,29 @@ struct WordingTests {
     /// The place that plays.
     private var position: Position { rehearsal.model.session.position }
 
+    /// The name of the section that stands out on the line of the song.
+    private var sectionName: String { line.picture.sections[line.currentSection(at: position)].name }
+
+    /// Returns a song with a marker with a name at the start of some bars.
+    private static func song(markers: [Int: String]) -> Song {
+        let bar: Int = TimeSignature.standard.ticksPerBar
+        let last: Position = .init(ticks: ((markers.keys.max() ?? 0) + 1) * bar)
+        return Song(
+            file: Score(
+                notes: [DrumNote(position: last, instrument: .kick, velocity: 100)],
+                tempoChanges: [],
+                meterChanges: [],
+                markers: markers.map { index, name in
+                    Marker(position: Position(ticks: index * bar), name: name)
+                },
+                source: .unknown
+            ),
+            placement: .unmeasured,
+            audioDuration: nil,
+            edits: .unchanged
+        )
+    }
+
     /// Goes to the start of a bar, counted from 1.
     private func go(toBar number: Int) {
         rehearsal.model.send(.goTo(rehearsal.bars(number, to: number).lowerBound))
@@ -34,20 +57,27 @@ struct WordingTests {
         #expect(words.target == name)
     }
 
-    @Test("[SR-daf96f/AK-nhs7] counts the bars of the section that plays")
+    @Test("[SR-daf96f/AK-nhs7] names the section that plays and counts its bars")
     func countsBars() {
-        for (bar, text): (Int, String) in [(5, "1 / 8"), (10, "6 / 8"), (44, "4 / 4")] {
+        let places: [(Int, String)] = [
+            (4, "Intro 4 / 4"), (5, "Verse 1 / 8"), (10, "Verse 6 / 8"), (44, "Outro 4 / 4")
+        ]
+        for (bar, text): (Int, String) in places {
             go(toBar: bar)
-            #expect(line.bar(at: position) == text)
+            #expect("\(sectionName) \(line.bar(at: position) ?? "")" == text)
         }
     }
 
-    @Test("[SR-daf96f/AK-zmft] shows no bar of another section than the chosen one")
-    func hidesBarOfOtherSection() {
-        rehearsal.model.send(.selectSection(1))
-        #expect(line.bar(at: position) == "1 / 8")
+    @Test(
+        "[SR-daf96f/AK-zmft] names the section of the loop while another one plays, and shows no bar of that one",
+        arguments: [(PracticeAction.selectSection(1), "1 / 8"), (.loopBars(10..<14), "7 / 8")])
+    func hidesBarOfOtherSection(action: PracticeAction, bar: String) {
+        rehearsal.model.send(action)
+        #expect(line.bar(at: position) == bar)
 
-        #expect(line.bar(at: rehearsal.bars(20, to: 20).lowerBound) == nil)
+        let other: Position = rehearsal.bars(20, to: 20).lowerBound
+        #expect(line.picture.sections[line.currentSection(at: other)].name == "Verse")
+        #expect(line.bar(at: other) == nil)
     }
 
     @Test("[SR-29f155/AK-qtkw] names a bar by its number in the section, a section by its name, and a fill")
@@ -59,28 +89,19 @@ struct WordingTests {
 
     @Test("[SR-f0ccb0/AK-t27n] gives each section a name of its own, also if a marker has a number already")
     func namesSections() {
-        let markers: [String] = ["Verse", "Verse", "Verse 2", "Chorus"]
-        let bar: Int = TimeSignature.standard.ticksPerBar
-        let last: Position = .init(ticks: markers.count * bar)
-        let song: Song = .init(
-            file: Score(
-                notes: [DrumNote(position: last, instrument: .kick, velocity: 100)],
-                tempoChanges: [],
-                meterChanges: [],
-                markers: markers.enumerated().map { index, name in
-                    Marker(position: Position(ticks: index * bar), name: name)
-                },
-                source: .unknown
-            ),
-            placement: .unmeasured,
-            audioDuration: nil,
-            edits: .unchanged
-        )
+        let song: Song = Self.song(markers: [0: "Verse", 1: "Verse", 2: "Verse 2", 3: "Chorus"])
 
         #expect(song.sections.map(song.name) == ["Verse 1", "Verse 3", "Verse 2", "Chorus"])
     }
 
-    @Test("[SR-efe3d4/AK-mym0] shows a number of bars for as long as the finger changes it, and no longer")
+    @Test("[SR-f0ccb0/AK-pv2w] names a section without a marker after its place in the song")
+    func namesSectionWithoutMarker() {
+        let song: Song = Self.song(markers: [2: "Verse"])
+
+        #expect(song.sections.map(song.name) == ["Part 1", "Verse"])
+    }
+
+    @Test("[SR-efe3d4/AK-bg4g] shows a number of bars for as long as the finger changes it, and no longer")
     func hidesValue() {
         let model: BubbleModel = .init()
         let bubble: Bubble = .init(barCount: 3, point: .zero)

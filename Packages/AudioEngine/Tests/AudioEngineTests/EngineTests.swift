@@ -37,7 +37,7 @@ struct EngineTests {
         return left
     }
 
-    @Test("A round sounds and its position names it")
+    @Test("[SR-eda422/AK-g6hb] A round sounds, its position names it, and each block has its time")
     func roundSounds() throws {
         let engine = try Self.makeEngine()
         try engine.play(Round(identifier: 7, ranges: [0..<1_920], repeats: true), from: 0)
@@ -49,9 +49,13 @@ struct EngineTests {
         #expect(position.state == .playing)
         #expect(position.roundIdentifier == 7)
         #expect(engine.clock.hostTime == 5)
+
+        _ = Self.render(engine, frameCount: 512, hostTime: 6)
+        #expect(engine.clock.frame == 4_096)
+        #expect(engine.clock.hostTime == 6)
     }
 
-    @Test("The drums sound from their own recording at their own level")
+    @Test("[SR-4ec60d/AK-vht3] The drums sound from their own recording at their own level")
     func drumsHaveTheirOwnRecording() throws {
         let engine = try Engine(sampleRate: 48_000)
         let band = [Float](repeating: 0.5, count: 48_000)
@@ -75,7 +79,7 @@ struct EngineTests {
         #expect(samples.last == 0.25)
     }
 
-    @Test("A count-in reports its beats")
+    @Test("[SR-eda422/AK-qgjc] A count-in reports its beats")
     func countInReportsBeats() throws {
         let engine = try Self.makeEngine()
         try engine.play(Round(identifier: 1, ranges: [0..<1_920], countInBeats: 4), from: 0)
@@ -83,42 +87,69 @@ struct EngineTests {
         _ = Self.render(engine, frameCount: 4_096, hostTime: 0)
 
         #expect(engine.position(atFrame: 4_096).state == .countIn(beat: 1, count: 4))
+
+        // A beat has 24 000 frames.
+        _ = Self.render(engine, frameCount: 56_000, hostTime: 0)
+        let third = engine.position(atFrame: 60_000)
+        #expect(third.state == .countIn(beat: 3, count: 4))
+        #expect(third.tick == 0)
     }
 
-    @Test("A round that changes goes on from where it is")
+    @Test("[SR-e8c502/AK-n6p0] A round that changes goes on from where it is")
     func changedRoundGoesOn() throws {
-        let engine = try Self.makeEngine()
-        try engine.play(Round(identifier: 1, ranges: [0..<960], repeats: true), from: 0)
-        _ = Self.render(engine, frameCount: 24_000, hostTime: 0)
-        let before = engine.position(atFrame: 24_000)
+        // A recording that differs at each moment of the two seconds that sound.
+        let ramp = (0..<96_000).map { frame in Float(frame) / 192_000 }
+        let engines = try (0..<2).map { _ in
+            let engine = try Engine(sampleRate: 48_000)
+            try ramp.withUnsafeBufferPointer { ramp in
+                unsafe try engine.load(Self.song, bandLeft: ramp, bandRight: ramp)
+            }
+            return engine
+        }
+        try engines[0].play(Round(identifier: 1, ranges: [0..<960], repeats: true), from: 0)
+        try engines[1].play(Round(identifier: 2, ranges: [0..<1_920], repeats: true), from: 0)
+        for engine in engines {
+            _ = Self.render(engine, frameCount: 24_000, hostTime: 0)
+        }
+        let before = engines[0].position(atFrame: 24_000)
 
-        try engine.move(to: Round(identifier: 2, ranges: [0..<1_920], repeats: true))
-        _ = Self.render(engine, frameCount: 4_096, hostTime: 0)
+        try engines[0].move(to: Round(identifier: 2, ranges: [0..<1_920], repeats: true))
+        let sounds = engines.map { engine in Self.render(engine, frameCount: 60_000, hostTime: 0) }
 
-        let after = engine.position(atFrame: 28_096)
+        #expect(zip(sounds[0], sounds[1]).allSatisfy { abs($0 - $1) <= 1e-6 })
+        let after = engines[0].position(atFrame: 84_000)
         #expect(after.roundIdentifier == 2)
         #expect(after.roundCount == before.roundCount)
         #expect(after.tick > before.tick)
     }
 
-    @Test("Other notes keep the recording")
+    @Test("[SR-de0a3c/AK-vjhz] Other notes keep the recording")
     func otherNotesKeepTheRecording() throws {
         let engine = try Engine(sampleRate: 48_000)
+        let fresh = try Engine(sampleRate: 48_000)
         let samples = [Float](repeating: 0.25, count: 96_000)
-        try samples.withUnsafeBufferPointer { samples in
-            unsafe try engine.load(Self.song, bandLeft: samples, bandRight: samples)
-        }
         var other = Self.song
         other.tempoChanges = [TempoChange(tick: 0, microsecondsPerQuarter: 1_000_000)]
         other.bandOffsetSeconds = 0.5
+        try samples.withUnsafeBufferPointer { samples in
+            unsafe try engine.load(Self.song, bandLeft: samples, bandRight: samples)
+            unsafe try fresh.load(other, bandLeft: samples, bandRight: samples)
+        }
+        // The song has played slowed before it gets the other notes.
+        try engine.play(Round(identifier: 1, ranges: [0..<480], rate: 0.5), from: 0)
+        _ = Self.render(engine, frameCount: 12_000, hostTime: 0)
 
         try engine.replaceSong(other)
-        try engine.setLevels(Levels(band: 1, drums: 0, click: 0))
-        try engine.play(Round(identifier: 1, ranges: [0..<480]), from: 0)
-        let samplesHeard = Self.render(engine, frameCount: 24_000, hostTime: 0)
+        let sounds = try [engine, fresh].map { engine in
+            try engine.setLevels(Levels(band: 1, drums: 0, click: 0))
+            _ = Self.render(engine, frameCount: 12_000, hostTime: 0)
+            try engine.play(Round(identifier: 1, ranges: [0..<480]), from: 0)
+            return Self.render(engine, frameCount: 24_000, hostTime: 0)
+        }
 
-        #expect(samplesHeard.last == 0.25)
-        let position = engine.position(atFrame: 24_000)
+        #expect(sounds[0].last == 0.25)
+        #expect(zip(sounds[0], sounds[1]).allSatisfy { abs($0 - $1) <= 1e-6 })
+        let position = engine.position(atFrame: 48_000)
         // Half of the first quarter, because it lasts a second now. The fades before it take a while.
         #expect(abs(position.tick - 240) < 24)
     }
@@ -177,7 +208,7 @@ struct EngineTests {
         }
     }
 
-    @Test("Input that the engine cannot use is refused")
+    @Test("[SR-22bfef/AK-gs6p] Input that the engine cannot use is refused")
     func refusesUnusableInput() throws {
         let engine = try Self.makeEngine()
         let negative = Round(identifier: 1, ranges: [0..<1_920], countInBeats: -1)
@@ -189,7 +220,7 @@ struct EngineTests {
         #expect(throws: EngineError.invalidArgument) { try Engine(sampleRate: 1) }
     }
 
-    @Test("A round needs a song")
+    @Test("[SR-22bfef/AK-q7w5] [SR-de0a3c/AK-q5zh] A round needs a song, and so do other notes")
     func needsSong() throws {
         let engine = try Engine(sampleRate: 48_000)
 

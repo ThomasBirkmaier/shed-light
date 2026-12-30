@@ -47,6 +47,13 @@ struct ImportTests {
 
         #expect(pairing.songs.map(\.name) == ["My Song"])
         #expect(pairing.songs.first?.audio?.lastPathComponent == "My Song.mp3")
+
+        let both: ImportPairing = .init([
+            Self.file("Drums.mid", .midi), Self.file("One.mid", .midi), Self.file("One.wav", .audio),
+            Self.file("My Song.mp3", .audio)
+        ])
+        #expect(both.songs.map(\.name) == ["My Song", "One"])
+        #expect(both.songs.map(\.audio?.lastPathComponent) == ["My Song.mp3", "One.wav"])
     }
 
     @Test("[SR-ed4576/AK-mmqc] leaves an audio file over that could belong to two songs")
@@ -78,6 +85,7 @@ struct ImportTests {
         let words: [String] = ImportFindings(try #require(tray.drafts.first?.reading)).list.map(\.text)
         #expect(words.contains("24 bars in 4/4"))
         #expect(words.contains("120 BPM throughout"))
+        #expect(shelf.library.songs.isEmpty)
     }
 
     @Test("[SR-6c4176/AK-j3jc] names where the MIDI file starts in the audio")
@@ -96,7 +104,7 @@ struct ImportTests {
         #expect(words.contains { text in text.hasPrefix("The first stroke is on beat 1 of bar 3") })
     }
 
-    @Test("[SR-6c4176] asks the drummer to look at the notes if the audio does not fit")
+    @Test("[SR-03b154/AK-f3nk] asks the drummer to look at the notes if the audio does not fit")
     func namesDoubt() async throws {
         let score: URL = try folder.writeSong("Song", lateBy: 0).appendingPathExtension("mid")
         let sound: URL = try folder.write(WAVFile.bytes(clicks: [1.3], duration: 16), to: "Song.wav")
@@ -119,45 +127,6 @@ struct ImportTests {
         }
         #expect(!reason.isEmpty)
         #expect(tray.ready.isEmpty)
-    }
-
-    @Test("[SR-b3e2f5/AK-w76c] names an unknown key with its strokes")
-    func namesUnknownKey() async throws {
-        await tray.add([try folder.write(MIDIFile.bytes(bars: 2, keys: [90, 90]), to: "Song.mid")])
-
-        #expect(tray.unknownKeys == [90: 2])
-    }
-
-    @Test("[SR-b3e2f5/AK-fvbb] gives the strokes on an unknown key the chosen drum and keeps the choice")
-    func assignsUnknownKey() async throws {
-        await tray.add([try folder.write(MIDIFile.bytes(bars: 2, keys: [90, 90]), to: "Song.mid")])
-        await tray.assign(.china, toKey: 90)
-        let draft: ImportDraft = try #require(tray.ready.first)
-        _ = try shelf.add(draft, drumMap: tray.drumMap)
-
-        let notes: [DrumNote] = try #require(draft.reading).song.score.notes
-        #expect(notes.count { note in note.instrument == .china } == 2)
-        #expect(shelf.library.drumMap == tray.drumMap)
-    }
-
-    @Test("[SR-b3e2f5/AK-hs7f] reads a song with the drum map that comes with it")
-    func usesDrumMap() async throws {
-        let map: URL = try folder.write(Array("MAP_KeyMap_060 = 69".utf8), to: "Kit.AD2Map")
-        let song: URL = try folder.write(MIDIFile.bytes(bars: 2, keys: [60]), to: "Song.mid")
-
-        await tray.add([song, map])
-
-        #expect(tray.drafts.first?.reading?.song.score.notes.first?.instrument == .china)
-        #expect(tray.drumMapName == "Kit")
-        #expect(shelf.library.drumMap.instruments == [60: .china])
-    }
-
-    @Test("[SR-b3e2f5/AK-fy7y] keeps a drum map that comes without a song")
-    func keepsDrumMap() async throws {
-        await tray.add([try folder.write(Array("MAP_KeyMap_060 = 69".utf8), to: "Kit.AD2Map")])
-
-        #expect(shelf.library.drumMap.instruments == [60: .china])
-        #expect(tray.drafts.isEmpty)
     }
 
     @Test("[SR-ed4576/AK-qrb2] takes a file with the same name in place of the one before")
@@ -195,12 +164,15 @@ struct ImportTests {
         #expect(tray.problems.isEmpty)
     }
 
-    @Test("[SR-34a996/AK-ckjf] takes no text file")
+    @Test("[SR-34a996/AK-ckjf] takes no text file and names the kinds of files that it can use")
     func refusesText() async throws {
         await tray.add([try folder.write([65], to: "Notes.txt")])
 
         #expect(tray.drafts.isEmpty)
-        #expect(!tray.problems.isEmpty)
+        #expect(tray.problems.count == 1)
+        for kind: String in ["audio files", "MIDI files", "drum maps"] {
+            #expect(tray.problems.first?.contains(kind) == true)
+        }
     }
 
     @Test("[SR-34a996/AK-zrrp] knows a file by its extension")
@@ -231,6 +203,29 @@ struct ImportTests {
 
         #expect(shelf.library.albums.map(\.name) == ["My Album"])
         #expect(shelf.library.songs(inAlbumNamed: "My Album").map(\.title) == ["Song 1", "Song 2"])
+    }
+
+    /// Writes a song whose recording names its track on an album, and returns its files.
+    private func writeTrack(_ track: Int) throws -> [URL] {
+        let sound: [UInt8] = MP3File.bytes(title: "Song \(track)", album: "My Album", track: "\(track)")
+        return [
+            try folder.write(sound, to: "\(track).mp3"),
+            try folder.write(MIDIFile.bytes(bars: 2, keys: []), to: "\(track).mid")
+        ]
+    }
+
+    @Test("[SR-046978/AK-h67y] puts a song that the drummer adds by hand at the end of its album")
+    func addsToEnd() async throws {
+        for tracks: [Int] in [[3, 1], [2]] {
+            let hand: ImportTray = folder.tray(for: shelf)
+            await hand.add(try tracks.flatMap(writeTrack))
+            for draft: ImportDraft in hand.ready {
+                _ = try shelf.add(draft, drumMap: hand.drumMap)
+            }
+        }
+
+        let titles: [String] = shelf.library.songs(inAlbumNamed: "My Album").map(\.title)
+        #expect(titles == ["Song 1", "Song 3", "Song 2"])
     }
 
     @Test(

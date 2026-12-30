@@ -104,6 +104,8 @@ struct NewVersionTests {
     @Test("[SR-887067/AK-qjr4] finds the song of an audio file that comes alone")
     func findsSongOfRecording() async throws {
         let delay: Double = 0.05
+        let before: SongShelf.OpenedSong = try await shelf.open(song)
+        let recording: Recording = try await shelf.recordings(of: song).band
         let tray: ImportTray = folder.tray(for: shelf)
         let files: URL = try folder.writeSong("New/Song", lateBy: delay)
         let other: URL = try folder.writeSong("New/Other", lateBy: delay)
@@ -112,8 +114,16 @@ struct NewVersionTests {
 
         #expect(tray.leftovers.map(\.name) == ["Other"])
         let draft: ImportDraft = try #require(tray.ready.first)
+        // The page of the new files offers no second song for a draft that keeps the notes in the library.
+        #expect(draft.keepsScore)
         #expect(try shelf.add(draft, drumMap: tray.drumMap) == song)
         #expect(abs(try shelf.record(of: song).placement.audioOffset - delay) < 0.005)
+        let again: SongShelf.OpenedSong = try await shelf.open(song)
+        #expect(shelf.library.songs.map(\.id) == [song])
+        #expect(try await shelf.recordings(of: song).band.left != recording.left)
+        #expect(again.song.score.notes == before.song.score.notes)
+        #expect(again.record.edits == record.edits)
+        #expect(again.record.tempoRatio == record.tempoRatio)
     }
 
     @Test("[SR-fec05e/AK-pdyg] keeps the drum map of the song and adds a new key to it alone")
@@ -221,25 +231,6 @@ struct NewVersionTests {
 
         #expect(tray.drumMap.instruments[90] == .china)
         #expect(tray.drafts.compactMap(\.ownDrumMap) == [own])
-    }
-
-    @Test("[SR-887067/AK-qxk8] can take the same files again after a failure")
-    func takesFilesAgain() throws {
-        let files: URL = try folder.writeSong("New/Song", lateBy: 0.23)
-        let new: SongFiles = .init(
-            name: "Song",
-            album: nil,
-            midi: files.appendingPathExtension("mid"),
-            audio: files.appendingPathExtension("wav"),
-            drums: nil
-        )
-
-        try store.take(new, with: record, for: song)
-        try store.take(new, with: record, for: song)
-
-        let kept: SongFiles = try store.files(of: song)
-        #expect(try Data(contentsOf: kept.midi) == Data(contentsOf: new.midi))
-        #expect(try Data(contentsOf: try #require(kept.audio)) == Data(contentsOf: try #require(new.audio)))
     }
 
     @Test("[SR-e7dd97/AK-hzzh] [SR-e7dd97/AK-fqf6] takes the drums alone for a song and removes them again")

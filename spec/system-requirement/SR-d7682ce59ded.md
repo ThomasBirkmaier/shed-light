@@ -16,8 +16,6 @@ acceptance-criteria:
     text: Given a bar that is counted from 4 bars of a single quarter note and marked ordinary bars behind it, when the drummer starts a section within this bar, then the same strokes repeat as before.
   - key: ddcv
     text: Given a marked bar that is counted from bars of a single quarter note, when the drummer starts a section so that these are counted anew, then the bars repeat that now hold its strokes.
-  - key: psqy
-    text: Given the marked bars 3 and 4 that the drummer released, when the drummer moves the last bar to bar 6, then bars 3 to 6 repeat.
 verification-method: test
 derives-from:
   - { id: 41c28f97-72c2-4cd4-9ad6-2fdfd46fd036, version: n2:da10b534f5dac459, title: Learn a hard place and play it in the song }
@@ -27,4 +25,4 @@ supersedes:
   - { id: 303869d4-e0b6-400c-b3fa-3a27bc6b413e, version: n2:7a47cf74e93fe980, title: Play bars before and after a fill }
 ---
 
-The app must repeat exactly the bars that the drummer marked, and keep them until the drummer marks others or goes some bars on or back.
+The app must repeat exactly the bars that the drummer marked, and keep them until the drummer marks others, moves one of their ends, or goes some bars on or back.

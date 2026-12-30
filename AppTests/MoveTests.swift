@@ -90,7 +90,7 @@ struct MoveTests {
         #expect(table.model.place.sixteenths == stopped)
     }
 
-    @Test("starts the song with a tap on notes that have almost come to rest")
+    @Test("[SR-79280c/AK-r8gb] starts the song with a tap on notes that have almost come to rest")
     func startsAfterRoll() {
         throwNotes(by: -30)
         table.run(for: 0.9)
@@ -131,6 +131,36 @@ struct MoveTests {
         #expect(table.session == session)
         #expect(table.camera.window.lowerBound > window.lowerBound + 4)
         #expect(table.model.lineScene.isAside)
+    }
+
+    @Test("[SR-c9317b/AK-bf8y] lets the loop and the part that the drummer looks at stand out in small")
+    func showsLoopAndPartAside() {
+        table.send(.loopBars(2..<5))
+        #expect(table.lineCamera.motion.loop == 32..<80)
+        #expect(!table.model.lineScene.isAside)
+
+        move(by: -200)
+
+        #expect(table.lineCamera.motion.loop == 32..<80)
+        #expect(table.model.lineScene.isAside)
+        #expect(table.model.lineScene.notes == table.camera.window)
+    }
+
+    @Test("[SR-79280c/AK-nf62] lets a loop play on while the drummer looks around")
+    func playsOn() {
+        table.send(.loopBars(2..<5), .togglePlayback)
+        let window: Range<Double> = table.camera.window
+        let start: Double = table.model.place.sixteenths
+        let time: Double = table.rehearsal.clock.time
+
+        move(by: -200)
+
+        let passed: Double = (table.rehearsal.clock.time - time) * Double(table.session.beatsPerMinute) / 15
+        #expect(passed > 10)
+        #expect(abs(table.model.place.sixteenths - start - passed) < 0.1)
+        #expect(table.playerPhase == .playing)
+        #expect(table.session.loopBars == 2..<5)
+        #expect(table.camera.window.lowerBound > window.lowerBound + 4)
     }
 
     @Test("[SR-79280c/AK-tww5] follows a loop again after its place came back into view")
@@ -181,5 +211,21 @@ struct MoveTests {
         }
         table.run(for: 4)
         #expect(table.model.place == .zero)
+    }
+
+    @Test("[SR-c1ab85/AK-xqvf] starts at the first bar after a finger moved a playing song to its end")
+    func startsAfterEnd() {
+        table.send(.togglePlayback)
+        for _: Int in 0..<40 {
+            throwNotes(by: -180)
+        }
+        table.run(for: 4)
+        #expect(!table.session.isPlaying)
+        #expect(table.song.isOver(at: table.model.place))
+
+        table.tap(table.notes, at: Self.place)
+
+        #expect(table.session.isPlaying)
+        #expect(table.model.place.sixteenths < 1)
     }
 }

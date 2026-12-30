@@ -138,6 +138,29 @@ struct StoredDataTests {
         #expect(read.albums.map(\.songs) == [read.songs.map(\.id)])
     }
 
+    @Test("[SR-34f17a/AK-qrbz] says that a newer version of the app saved what it refuses")
+    func refusesNewerVersion() throws {
+        let id: LibrarySong.ID = try #require(UUID(uuidString: Self.song))
+        for name: String in ["library.json", "songs/\(Self.song)/record.json"] {
+            var values: [String: Any] = try #require(
+                try JSONSerialization.jsonObject(with: try content(of: name)) as? [String: Any]
+            )
+            values["version"] = 99
+            try folder.write([UInt8](try JSONSerialization.data(withJSONObject: values)), to: name)
+        }
+
+        let reasons: [(any Error)?] = [
+            #expect(throws: (any Error).self) { try store.library() },
+            #expect(throws: (any Error).self) { try store.record(of: id) }
+        ]
+
+        for reason: (any Error)? in reasons {
+            let error: any Error = try #require(reason)
+            let words: String = ErrorWords.text(for: error)
+            #expect(words == "A newer version of ShedLight saved this. Please update the app.")
+        }
+    }
+
     @Test("[SR-223073/AK-gqvz] keeps the record and the names of a song when it gets a new recording")
     func keepsRecord() throws {
         let place: String = "songs/\(Self.song)"

@@ -78,7 +78,7 @@ struct InterfaceTests {
         }
     }
 
-    @Test("A position tells the place in a round of several ranges, tempos and rates")
+    @Test("[SR-e4e622/AK-cmb9] A position tells the place in a round of several ranges, and its end")
     func positionFollowsRound() throws {
         var song = Self.song
         song.tempoChanges.append(TempoChange(tick: 1_920, microsecondsPerQuarter: 1_000_000))
@@ -101,9 +101,10 @@ struct InterfaceTests {
 
         _ = Self.render(engine, seconds: 4)
         #expect(engine.position(atFrame: 336_000).state == .ended)
+        #expect(Self.render(engine, seconds: 1).left.allSatisfy { $0 == 0 })
     }
 
-    @Test("A round gives way to the next one, unless the app takes that back, and stops at once")
+    @Test("[SR-e4e622/AK-xw02] A round gives way to the next one, unless the app takes that back, and stops")
     func nextRound() throws {
         let engine = try Self.engine()
         try engine.play(Round(identifier: 1, ranges: [0..<960], repeats: true), from: 0)
@@ -121,9 +122,9 @@ struct InterfaceTests {
         #expect(engine.position(atFrame: 144_000).state == .stopped)
     }
 
-    @Test("The click counts each meter, marks the cues and divides the beats as the app says")
+    @Test("[SR-2bbd01/AK-s85j] The click counts each meter and marks the cues")
     func clickTrack() throws {
-        var click = ClickTrack(
+        let click = ClickTrack(
             meters: [
                 Meter(tick: 0, numerator: 4, denominator: 4), Meter(tick: 1_920, numerator: 3, denominator: 4)
             ],
@@ -131,8 +132,13 @@ struct InterfaceTests {
         )
         #expect(try Self.halfBeats(of: .first, in: click) == [0, 4, 6, 8, 14])
         #expect(try Self.halfBeats(of: .other, in: click) == [2, 10, 12])
-        #expect(try Self.halfBeats(of: .between, in: click).isEmpty)
         #expect(try Self.halfBeats(of: .first, in: click, change: Self.song.click) == [0, 8])
+    }
+
+    @Test("[SR-e14ee0/AK-zgxc] [SR-e14ee0/AK-ycz1] [SR-e14ee0/AK-s0tn] The click divides the beats")
+    func clicksBetweenBeats() throws {
+        var click = Self.song.click
+        #expect(try Self.halfBeats(of: .between, in: click).isEmpty)
 
         click.between = .always
         #expect(try Self.halfBeats(of: .between, in: click) == [1, 3, 5, 7, 9, 11, 13, 15])
@@ -141,7 +147,7 @@ struct InterfaceTests {
         #expect(try Self.halfBeats(of: .between, in: click, rate: 0.5) == [2, 6, 10, 14])
     }
 
-    @Test("Each character of a click has a sound of its own, also when the drummer only tries it")
+    @Test("[SR-08be2b/AK-nc71] Each character of a click has a sound of its own, also for a try")
     func timbres() throws {
         let sounds = try ClickSound.Timbre.allCases.map { timbre in
             let engine = try Engine(sampleRate: Double(Self.framesPerSecond))
@@ -189,7 +195,7 @@ struct InterfaceTests {
         #expect(throws: EngineError.invalidArgument) { try Self.engine(left: [0, 0, 0], right: [0, 0]) }
     }
 
-    @Test("A round has to end with the song at the latest")
+    @Test("[SR-22bfef/AK-py8v] A round has to end with the song at the latest")
     func roundWithinSong() throws {
         let engine = try Self.engine()
 
@@ -199,15 +205,17 @@ struct InterfaceTests {
         }
     }
 
-    @Test("A request that finds no room is told as busy")
+    @Test("[SR-22bfef/AK-r8cq] A request that finds no room is told as busy until the next block")
     func busy() throws {
         let engine = try Self.engine()
-
-        #expect(throws: EngineError.busy) {
-            for _ in 0..<100_000 {
-                try engine.tryClick(.first)
-            }
+        _ = Self.render(engine, seconds: 0.01)
+        for _ in 0..<256 {
+            try engine.tryClick(.first)
         }
+
+        #expect(throws: EngineError.busy) { try engine.tryClick(.first) }
+        _ = Self.render(engine, seconds: 0.01)
+        #expect(throws: Never.self) { try engine.tryClick(.first) }
     }
 
     @Test("A song that is half as loud gets 6 dB more")

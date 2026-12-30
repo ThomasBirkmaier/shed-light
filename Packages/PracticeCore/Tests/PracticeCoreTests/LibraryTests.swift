@@ -91,6 +91,21 @@ struct LibraryTests {
         #expect(library.singles.map(\.id) == Self.songs)
     }
 
+    @Test("[SR-d5da82/AK-krz1] keeps an album whose last song the drummer deletes or makes a single")
+    func emptyAlbum() {
+        var deleting = Self.filled
+        var moving = Self.filled
+        for song in Self.songs {
+            deleting.remove(song: song)
+            moving.move(song, to: nil, at: .max)
+        }
+
+        #expect(deleting.albums.map(\.name) == ["First"])
+        #expect(deleting.albums.map(\.songs) == [[]])
+        #expect(moving.albums.map(\.name) == ["First"])
+        #expect(moving.albums.map(\.songs) == [[]])
+    }
+
     @Test("[SR-2b507a/AK-yyhb] keeps a song when files with the same name come into the same album")
     func sameFile() {
         var library = Self.filled
@@ -122,7 +137,7 @@ struct LibraryTests {
         #expect(library.songs.count == 5)
     }
 
-    @Test("[SR-2b507a/AK-yncx] replaces no song if two songs of the album have the name of the files")
+    @Test("replaces no song if two songs of the album have the name of the files")
     func ambiguousName() {
         var library = Self.filled
         let single = library.importSong(fileName: "One", summary: Self.summary, into: nil)
@@ -137,7 +152,7 @@ struct LibraryTests {
         #expect(library.songs(fromFiles: "One", in: Self.album).map(\.id) == candidates + [new])
     }
 
-    @Test("[SR-a1fda6/AK-h91m] keeps the songs of a performance in the chosen order, each one once")
+    @Test("[SR-a1fda6/AK-h91m] keeps the songs of a playlist in the chosen order, each one once")
     func gig() {
         var library = Self.filled
         let gig = library.addGig(named: "Spring")
@@ -150,7 +165,7 @@ struct LibraryTests {
         #expect(library.gigs.map(\.name) == ["Summer"])
     }
 
-    @Test("[SR-a1fda6/AK-c25q] takes a removed song out of its album and all performances")
+    @Test("[SR-a1fda6/AK-c25q] takes a removed song out of its album and all playlists")
     func removeSong() {
         var library = Self.filled
         library.setSongs(Self.songs, of: library.addGig(named: "Spring"))
@@ -161,7 +176,7 @@ struct LibraryTests {
         #expect(library.gigs.map(\.songs) == [[Self.songs[1], Self.songs[2]]])
     }
 
-    @Test("[SR-a1fda6/AK-f3gb] keeps the songs of a removed performance")
+    @Test("[SR-a1fda6/AK-f3gb] keeps the songs of a removed playlist")
     func removeGig() {
         var library = Self.filled
         let gig = library.addGig(named: "Spring")
@@ -194,13 +209,13 @@ struct LibraryTests {
         #expect(following == [nil, nil, Self.songs[2]])
     }
 
-    @Test("[SR-19d9ff/AK-d112] shows the length and the number of fills of a song")
+    @Test("[SR-19d9ff/AK-d112] knows the length and the number of fills of a song")
     func summary() {
         #expect(Self.summary.duration == 48)
         #expect(Self.summary.fillCount == 2)
     }
 
-    @Test("[SR-19d9ff/AK-t3rv] shows no fills for a song without fills")
+    @Test("counts no fills in a song without fills")
     func noFills() {
         #expect(SongSummary(of: Sketch(bars: Sketch.plainPhrase).song).fillCount == 0)
     }

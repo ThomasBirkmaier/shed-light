@@ -78,6 +78,18 @@ struct ListTests {
         app.practice?.stop()
     }
 
+    @Test("[SR-95bed6/AK-xwvx] lets no song follow one that the drummer opened outside of the playlist")
+    func stopsOutsideList() async throws {
+        app.setRepetition(.list)
+        await app.pick(songs.first, from: nil)
+
+        app.practice?.songEnded()
+        try await settle()
+
+        #expect(app.settings.openSong == songs.first)
+        #expect(app.practice?.session.isPlaying == false)
+    }
+
     @Test("[SR-95bed6/AK-v2kd] stays with a song whose notes the drummer compares with the recording")
     func staysWhileComparing() async throws {
         app.checkNotes()
@@ -111,7 +123,7 @@ struct ListTests {
         #expect(app.practice?.session.isPlaying == false)
     }
 
-    @Test("[SR-95bed6/AK-v2kd] shows until the end that a song gets ready that the drummer has tapped twice")
+    @Test("shows until the end that a song gets ready that the drummer has tapped twice")
     func showsSecondOpening() async throws {
         let song: LibrarySong.ID = try #require(songs.last)
         let first: Task<Void, Never> = .init { await app.pick(song, from: nil) }
@@ -124,7 +136,7 @@ struct ListTests {
         #expect(app.settings.openSong == song)
     }
 
-    @Test("[SR-95bed6/AK-c2sz] keeps the list of the open song if the song of a page does not open")
+    @Test("[SR-95bed6/AK-c2sz] plays the next song of the list also after the song of a page did not open")
     func keepsListAfterFailure() async throws {
         let list: OpenList? = app.settings.openList
         let other: LibrarySong.ID = try #require(songs.last)
@@ -138,8 +150,13 @@ struct ListTests {
         #expect(app.settings.openList == list)
 
         try content.write(to: score)
-        await app.openBehindLibrary(other)
+        app.practice?.songEnded()
+        try await settle()
         #expect(app.settings.openSong == other)
+        #expect(app.practice?.session.isPlaying == true)
+
+        await app.openBehindLibrary(try #require(songs.first))
+        #expect(app.settings.openSong == songs.first)
         #expect(app.settings.openList == nil)
     }
 

@@ -77,7 +77,7 @@ struct ArtistPageTests {
         #expect(library.artist(ofSong: songs[2]) == "The Oaks")
     }
 
-    @Test("[SR-3bb58b/AK-m6kz] tells the artist and the album of a song unless the page tells them")
+    @Test("[SR-3bb58b/AK-m6kz] tells the artist and the album of a song, and the artist of an album")
     mutating func tellsOrigin() {
         library.setArtist("The Oaks", ofAlbum: album)
         library.setArtist("the oaks", ofSong: songs[2])
@@ -89,6 +89,8 @@ struct ArtistPageTests {
         #expect(library.origin(of: songs[3], besides: nil) == nil)
         #expect(library.guest(of: songs[0]) == nil)
         #expect(library.guest(of: songs[1]) == "Ash")
+        #expect(library.namesArtists)
+        #expect(library.knownArtist(library.artist(ofAlbum: album)) == "The Oaks")
     }
 
     @Test("[SR-3bb58b/AK-r9hp] leaves the page of an artist of whom nothing is left")

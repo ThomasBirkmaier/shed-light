@@ -84,7 +84,7 @@ struct StageLayoutTests {
         #expect(picture.hits().compactMap(\.bounds).contains { $0.x < end - 1 && $0.x + $0.width > end })
     }
 
-    @Test("[SR-d8d41f/AK-c5rj] numbers the beats as long as there is room for the numbers")
+    @Test("[SR-491bad/AK-q2xn] numbers the beats as long as there is room for the numbers")
     func numbers() {
         func texts(scale: Double) -> [String] {
             let row = Self.layout(scale: scale).rows[0]

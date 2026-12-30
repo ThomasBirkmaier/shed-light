@@ -39,7 +39,7 @@ struct NamesTests {
         #expect(folder.songs == [["Song.mid", "Song.mp3", "Song Drums.mp3"]])
     }
 
-    @Test("takes a recording with the name of the MIDI file for the song, also in another format")
+    @Test("[SR-fbbd81/AK-jv0x] takes a recording with the name of the MIDI file for the song, in any format")
     func takesEqualName() throws {
         var folder: TestFolder = .init()
         try folder.write("Drums.mid", "Drums.mp3")
@@ -92,7 +92,7 @@ struct NamesTests {
         #expect(folder.sync() == 0)
     }
 
-    @Test("[SR-fbbd81] takes a new version of drums that a song left if their name says only the part")
+    @Test("[SR-fbbd81/AK-kyxw] takes new drums that a song left if their name says only the part")
     func takesNamelessDrumsAgain() throws {
         var folder: TestFolder = .init()
         try folder.write("Song.mid", "Song.mp3", "Drums.mp3")
@@ -161,7 +161,7 @@ struct NamesTests {
         #expect(folder.waiting == ["Song.mid": .deleted, "Song.mp3": .deleted, "Song.wav": .deleted])
     }
 
-    @Test("moves a song to its new album also if a file stays behind that it does not use")
+    @Test("[SR-24dfa5/AK-gkc3] moves a song to its new album if a file stays that it does not use")
     func movesWithoutNeedlessFiles() throws {
         var folder: TestFolder = .init()
         try folder.write("Album/Song.mid", "Album/Song.mp3", "Album/Song.wav")

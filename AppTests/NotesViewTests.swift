@@ -11,7 +11,7 @@ struct NotesViewTests {
     /// The song that the test practices.
     private let rehearsal: Rehearsal = .init()
 
-    @Test("[SR-4f42f3/AK-ykyr] marks a crash after a snare")
+    @Test("draws a crash as a line where a snare was filled before")
     func marksCrash() throws {
         let miniature: [Mark] = rehearsal.model.picture.miniature.hits(
             ofBars: 0..<1, step: 2.5, height: 80
@@ -37,7 +37,7 @@ struct NotesViewTests {
     }
 
     @Test(
-        "[SR-d8d41f/AK-c5rj] puts the names of the sections on two heights if they do not fit side by side",
+        "[SR-491bad/AK-t8n1] puts names of sections that do not fit side by side on two heights",
         arguments: [(8.0, 1), (0.6, 2)])
     func separatesNames(scale: Double, heightCount: Int) {
         let view: SectionNames = .init()
@@ -101,21 +101,33 @@ struct NotesViewTests {
         #expect(rehearsal.model.session.isPlaying)
     }
 
-    @Test("[SR-c98503/AK-qq03] goes from a section that repeats to the next one")
-    func goesOnWithPedal() throws {
-        rehearsal.model.send(.selectSection(1))
+    @Test("[SR-c98503/AK-qq03] goes from a section that repeats to the next or the previous one")
+    func changesSectionWithPedal() throws {
+        let sections: [(key: String, section: Int)] = [
+            (UIKeyCommand.inputRightArrow, 2), (UIKeyCommand.inputLeftArrow, 0),
+            (UIKeyCommand.inputPageDown, 2), (UIKeyCommand.inputPageUp, 0)
+        ]
+        for (key, section): (String, Int) in sections {
+            rehearsal.model.send(.selectSection(1))
 
-        try press(UIKeyCommand.inputRightArrow)
+            try press(key)
 
-        #expect(rehearsal.model.session.stage == .section)
-        #expect(rehearsal.model.session.sectionIndex == 2)
+            #expect(rehearsal.model.session.stage == .section)
+            #expect(rehearsal.model.session.sectionIndex == section)
+        }
     }
 
-    @Test("[SR-c98503/AK-yt6y] makes the song slower with the down arrow")
-    func slowsDownWithPedal() throws {
-        try press(UIKeyCommand.inputDownArrow)
+    @Test("[SR-c98503/AK-yt6y] makes the song slower or faster by one step with the down or the up arrow")
+    func changesTempoWithPedal() throws {
+        #expect(rehearsal.model.session.beatsPerMinute == 112)
 
-        #expect(rehearsal.model.session.beatsPerMinute < rehearsal.model.session.originalBeatsPerMinute)
+        try press(UIKeyCommand.inputDownArrow)
+        #expect(rehearsal.model.session.beatsPerMinute == 105)
+
+        try press(UIKeyCommand.inputUpArrow)
+        #expect(rehearsal.model.session.beatsPerMinute == 112)
+        try press(UIKeyCommand.inputUpArrow)
+        #expect(rehearsal.model.session.beatsPerMinute == 115)
     }
 
     @Test("[SR-c98503/AK-gvm9] takes a key that stays down only once")

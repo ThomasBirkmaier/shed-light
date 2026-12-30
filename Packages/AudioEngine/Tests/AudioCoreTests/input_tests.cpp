@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <vector>
 
 #include "AudioCore.h"
 #include "studio.hpp"
@@ -94,8 +95,10 @@ TEST_CASE("[SR-22bfef/AK-gs6p] An unusable setting is refused") {
     CHECK(refuses(sl_engine_set_levels(
         engine, {.band = 1.0, .drums = 1.0, .click = 1.0, .song_gain_decibels = gain})));
   }
-  CHECK(refuses(sl_engine_set_click_sound(
-      engine, SL_CLICK_FIRST, {.timbre = SL_TIMBRE_BEEP, .pitch_hertz = 99.0, .level = 1.0})));
+  for (const double pitch : {99.0, 8001.0}) {
+    CHECK(refuses(sl_engine_set_click_sound(
+        engine, SL_CLICK_FIRST, {.timbre = SL_TIMBRE_BEEP, .pitch_hertz = pitch, .level = 1.0})));
+  }
   CHECK(refuses(sl_engine_set_click_sound(
       engine, SL_CLICK_FIRST, {.timbre = SL_TIMBRE_BEEP, .pitch_hertz = 1000.0, .level = 1.1})));
   CHECK(sl_engine_set_rate(engine, 1.5) == SL_STATUS_OK);
@@ -106,14 +109,28 @@ TEST_CASE("[SR-22bfef/AK-gs6p] An unusable setting is refused") {
   CHECK(refuses(sl_engine_set_band_offset(engine, not_a_number)));
 }
 
-TEST_CASE("[SR-22bfef/AK-wxzp] A refused round leaves the one that plays") {
-  Studio studio;
-  studio.load({});
-  studio.play({.ranges = {{.start = 0, .end = bar}}});
-  studio.render(quarter_frames);
-  CHECK(play(studio, {.ranges = {}}) == SL_STATUS_INVALID_ARGUMENT);
-  studio.render(3 * quarter_frames);
-  CHECK(studio::kinds_of(find_onsets(studio.sound().left)) == "1xxx");
+TEST_CASE("[SR-22bfef/AK-wxzp] What is refused leaves the round that plays") {
+  const auto sound_of = [](bool is_disturbed) -> std::vector<float> {
+    Studio studio;
+    studio.load({});
+    studio.play({.ranges = {{.start = 0, .end = bar}}});
+    studio.render(quarter_frames);
+    if (is_disturbed) {
+      sl_engine* const engine = studio.engine();
+      CHECK(load(studio, {.end_tick = 0}) == SL_STATUS_INVALID_ARGUMENT);
+      CHECK(play(studio, {.ranges = {}}) == SL_STATUS_INVALID_ARGUMENT);
+      CHECK(sl_engine_set_rate(engine, 0.0) == SL_STATUS_INVALID_ARGUMENT);
+      CHECK(sl_engine_set_levels(
+                engine, {.band = 0.0, .drums = 0.0, .click = -0.1, .song_gain_decibels = 0.0}) ==
+            SL_STATUS_INVALID_ARGUMENT);
+    }
+    studio.render(3 * quarter_frames);
+    return studio.sound().left;
+  };
+  const std::vector<float> sound = sound_of(true);
+  CHECK(studio::kinds_of(find_onsets(sound)) == "1xxx");
+  const bool is_same = sound == sound_of(false);
+  CHECK(is_same);
 }
 
 TEST_CASE("[SR-22bfef/AK-q7w5] A round needs a song") {

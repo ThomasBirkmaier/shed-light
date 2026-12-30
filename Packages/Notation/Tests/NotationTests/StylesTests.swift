@@ -44,8 +44,62 @@ struct StylesTests {
             }
         }
 
+        let hits = try NotationStyle.allCases.map { style in
+            let picture = try Self.picture(of: bar, in: style)
+            return [Lane.snare, .kick].map { lane in
+                picture.hitBoxes(on: lane).first.map { ($0.y + $0.height.half).rounded() }
+            }
+        }
+
         #expect(middles.first?.count == 2)
         #expect(Set(middles).count == 1)
+        #expect(hits.joined().allSatisfy { $0 != nil })
+        #expect(Set(hits).count == 1)
+    }
+
+    @Test(
+        "[SR-249909/AK-pk1b] draws blocks while the notes are too small for the style",
+        arguments: [NotationStyle.grid, .handPath, .score])
+    func smallNotes(style: NotationStyle) throws {
+        let song = TabSong([.groove([.hiHat: "X-X-X-X-X-X-X-X-", .snare: "----X-------X---"])])
+        let areBlocks = try [3.1, 3.3].map { scale in
+            let layout = song.layout(visibility: .all, stage: Self.stage, style: style, scale: scale)
+            let row = try #require(layout.rows.first)
+            return style.picture(of: row).hits() == BlocksPicture(row: row, margin: style.margin).hits()
+        }
+
+        #expect(areBlocks == [true, false])
+    }
+
+    @Test("[SR-fee827/AK-twcw] shows the hits of one moment at one place", arguments: NotationStyle.allCases)
+    func moment(style: NotationStyle) throws {
+        let hit = "----X-----------"
+        let picture = try Self.picture(of: .groove([.leftCrash: hit, .snare: hit, .kick: hit]), in: style)
+        let isCentered = [.handPath, .score].contains(style)
+        let places = picture.hitBoxes.map { isCentered ? $0.x + $0.width.half : $0.x }.sorted()
+
+        #expect(places.count == 3)
+        // The style with a grid leaves a little space before the sign of a cymbal.
+        #expect(try #require(places.last) - #require(places.first) < (style == .grid ? 2 : 0.1))
+    }
+
+    @Test("[SR-993de2/AK-h98t] marks exactly the time of a fill", arguments: NotationStyle.allCases)
+    func fill(style: NotationStyle) throws {
+        let song = TabSong([.groove([.snare: "X---X---XXXXXXXX"])])
+        let grounds = try [[], [8..<16]].map { fills in
+            let noted = NotedSong(measures: song.measures, fills: fills, score: song.score)
+            let layout = StageLayout(
+                song: noted, visibility: .all, stage: Self.stage, style: style, scale: Self.scale
+            )
+            return style.picture(of: try #require(layout.rows.first))
+        }
+        let plain = grounds[0].ground(during: nil)
+        let added = grounds[1].ground(during: nil).filter { !plain.contains($0) }.compactMap(\.bounds)
+        let mark = try #require(added.first)
+
+        #expect(added.count == 1)
+        #expect(abs(mark.x - grounds[1].x(of: 8)) <= 1)
+        #expect(abs(mark.x + mark.width - grounds[1].x(of: 16)) <= 1)
     }
 
     @Test("[SR-f71d30/AK-v3wp] joins the hits of a way from the snare to the high tom")
@@ -153,6 +207,36 @@ struct StylesTests {
         #expect(pale.count == 1)
         #expect(block.x == picture.x(of: 4))
         #expect((end - 10..<end).contains(block.x + block.width))
+    }
+
+    @Test("[SR-02c081/AK-dt7s] shows the time of the hi-hat beyond a hit on the snare")
+    func twoVoices() throws {
+        let picture = try Self.picture(
+            of: .groove([.hiHat: "X---------------", .snare: "-X--------------"]),
+            in: .grid
+        )
+        let pale = picture.hits().filter { $0.tint.opacity < 1 }.compactMap(\.bounds)
+        let end = picture.x(of: 4)
+        let hiHat = try #require(pale.min { $0.y < $1.y })
+
+        #expect(pale.count == 2)
+        #expect(hiHat.x == picture.x(of: 0))
+        #expect((end - 10..<end).contains(hiHat.x + hiHat.width))
+    }
+
+    @Test("[SR-02c081/AK-xjk0] ends the time of the hi-hat at a crash, which shows none")
+    func crashInBeat() throws {
+        let picture = try Self.picture(
+            of: .groove([.hiHat: "X---------------", .leftCrash: "--X-------------"]),
+            in: .grid
+        )
+        let pale = picture.hits().filter { $0.tint.opacity < 1 }.compactMap(\.bounds)
+        let end = picture.x(of: 2)
+        let hiHat = try #require(pale.first)
+
+        #expect(pale.count == 1)
+        #expect(hiHat.x == picture.x(of: 0))
+        #expect((end - 10..<end).contains(hiHat.x + hiHat.width))
     }
 
     @Test("[SR-02c081/AK-q8qx] leaves nothing pale between sixteenth notes")
