@@ -28,6 +28,21 @@ public struct DrumMap: Hashable, Codable, Sendable {
         return Self(instruments: instruments)
     }
 
+    /// Returns the map with each drum that a changed map has got since an older version of this one.
+    ///
+    /// - Parameters:
+    ///   - changed: The map that somebody has changed, or nothing if there is none.
+    ///   - older: The version from which it comes, or nothing if nobody knows it. No change counts then.
+    /// - Returns: This map, in which each key with a change has the drum of the changed one, or none.
+    func keepingChanges(of changed: Self?, since older: Self?) -> Self {
+        guard let changed: Self, let older: Self else {
+            return self
+        }
+        return Set(changed.instruments.keys).union(older.instruments.keys)
+            .filter { key in changed.instruments[key] != older.instruments[key] }
+            .reduce(self) { map, key in map.assigning(changed.instruments[key], toKey: key) }
+    }
+
     /// Returns the instrument of the given key, or `other` for a key without one.
     public func instrument(forKey key: UInt8) -> DrumInstrument { instruments[key] ?? .other }
 }

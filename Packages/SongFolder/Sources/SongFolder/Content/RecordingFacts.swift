@@ -1,5 +1,5 @@
 /// What the app heard in a recording whose name does not say which song it belongs to.
-public struct RecordingFacts: Hashable, Sendable {
+public struct RecordingFacts: Hashable, Codable, Sendable {
     /// The number of seconds by which two exports of the same song can differ in length.
     private static let tolerance: Double = 0.05
 

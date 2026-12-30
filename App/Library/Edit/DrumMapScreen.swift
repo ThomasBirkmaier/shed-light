@@ -53,7 +53,7 @@ struct DrumMapScreen: View {
             LazyVGrid(columns: columns, spacing: 0) {
                 ForEach(keys, id: \.self) { key in
                     KeyRow(key: key, strokeCount: strokes[key], instrument: map.instruments[key]) { drum in
-                        change(to: map.assigning(drum, toKey: key))
+                        setDrum(drum, toKey: key)
                     }
                 }
             }
@@ -114,7 +114,20 @@ struct DrumMapScreen: View {
         }
     }
 
-    /// Changes the map that the screen shows.
+    /// Gives a key another drum in the map that holds now.
+    ///
+    /// Since the screen opened, another version of the map can have come from the folder of the app.
+    private func setDrum(_ drum: DrumInstrument?, toKey key: UInt8) {
+        guard let song: LibrarySong, let current: DrumMap = app.drumMap(of: song.id) else {
+            ownMap = nil
+            Task { await app.setDrumMap(map.assigning(drum, toKey: key)) }
+            return
+        }
+        ownMap = current.assigning(drum, toKey: key)
+        Task { await app.setDrum(drum, toKey: key, of: song.id) }
+    }
+
+    /// Replaces the map that the screen shows.
     private func change(to map: DrumMap) {
         if ownMap == nil {
             Task { await app.setDrumMap(map) }

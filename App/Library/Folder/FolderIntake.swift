@@ -15,18 +15,16 @@ final class FolderIntake {
     /// Tells whether the store has all that the library took.
     private var isMemorySaved: Bool = true
     /// What the app heard in the recordings whose names do not say which song they belong to.
-    var heard: [Comparison: RecordingFacts] = [:]
-    /// What the recordings of a song have in common if their names do not say what each one holds.
-    var compared: [SongGroup: HeardRecordings] = [:]
+    var hearing: FolderHearing
     /// The songs that the app found by listening.
     var matches: [SongChange] = []
-    /// What the drummer decided about files that the app cannot place for sure.
-    var decisions: [SongChange] = []
     /// Tells whether the library knows the names that the files in the folder have now.
     var hasNames: Bool = false
     /// The last plan with the question that it answers.
     private var lastPlan: (question: FolderQuestion, plan: FolderPlan)?
 
+    /// What the drummer decided about files that the app cannot place for sure.
+    var decisions: [SongChange] { memory.decisions }
     /// The songs of the library.
     var songIDs: Set<LibrarySong.ID> { Set(shelf.library.songs.map(\.id)) }
 
@@ -42,10 +40,12 @@ final class FolderIntake {
         self.store = store
         self.stage = stage
         memory = try store.folderMemory() ?? FolderMemory()
+        // If the app cannot read what it heard, it listens again.
+        hearing = (try? store.folderHearing()) ?? FolderHearing()
     }
 
     /// Finds the first of some files that the app cannot read, and says why.
-    private static func damage(in files: [SongPart: URL]) async -> (part: SongPart, reason: String)? {
+    static func damage(in files: [SongPart: URL]) async -> (part: SongPart, reason: String)? {
         for (part, file): (SongPart, URL) in files {
             do {
                 switch part {
@@ -75,7 +75,6 @@ final class FolderIntake {
             files: look.files,
             memory: memory,
             songs: songIDs,
-            decisions: decisions,
             matches: matches
         )
         if let lastPlan: (question: FolderQuestion, plan: FolderPlan), lastPlan.question == question {
@@ -147,21 +146,6 @@ final class FolderIntake {
         var changed: FolderMemory = memory
         changed.forgetFiles(besidesThoseOf: songIDs)
         try keep(changed)
-    }
-
-    /// Finds the songs from the folder with keys that no drum map knows, because nobody was asked about them.
-    func songsWithUnknownKeys() async -> [LibrarySong] {
-        var songs: [LibrarySong] = []
-        for song: LibrarySong in shelf.library.songs where memory.songs(below: []).contains(song.id) {
-            let ownMap: DrumMap? = try? shelf.record(of: song.id).drumMap
-            let map: DrumMap = ownMap ?? shelf.library.drumMap
-            // A song that the app cannot read tells its reason when the drummer opens it.
-            let keys: [UInt8: Int] = (try? await shelf.strokes(of: song.id)) ?? [:]
-            if keys.keys.contains(where: { key in map.instruments[key] == nil }) {
-                songs.append(song)
-            }
-        }
-        return songs
     }
 
     /// Takes copies of the new files of a song.
@@ -269,17 +253,6 @@ final class FolderIntake {
         )
     }
 
-    /// Finds a song with the name that did not come from the folder, because the drummer has imported it by hand.
-    private func importedSong(named name: String, in album: String?) -> EarlierVersion? {
-        let library: Library = shelf.library
-        let known: Set<LibrarySong.ID> = memory.songs(below: [])
-        // A song in another album is another one, also if the new files belong to none.
-        let neighbors: [LibrarySong] = album.map(library.songs(inAlbumNamed:)) ?? []
-        return (neighbors + library.singles)
-            .first { song in !known.contains(song.id) && PartName.areOfSameSong(song.fileName, name) }
-            .flatMap { song in shelf.earlierVersion(of: song.id) }
-    }
-
     /// Puts a song that the app has read into the library.
     ///
     /// - Parameters:
@@ -323,7 +296,7 @@ final class FolderIntake {
     }
 
     /// Remembers that the app cannot read a file.
-    private func refuse(_ change: SongChange, for part: SongPart, because reason: String) throws {
+    func refuse(_ change: SongChange, for part: SongPart, because reason: String) throws {
         giveUp([change.files[part]].compactMap(\.self), because: reason)
         var changed: FolderMemory = memory
         changed.refuse(change, for: part)
@@ -336,6 +309,24 @@ final class FolderIntake {
         isMemorySaved = false
         try store.save(folderMemory: changed)
         isMemorySaved = true
+    }
+
+    /// Keeps what the app heard, now and for the next start.
+    func keep(_ changed: FolderHearing) {
+        hearing = changed
+        // Without it, the next start only takes longer.
+        try? store.save(folderHearing: changed)
+    }
+
+    /// Keeps the decisions of the drummer that are still open, now and for the next start.
+    ///
+    /// If the store is full, the next look saves them or says why it cannot.
+    func keep(_ open: [SongChange]) {
+        if open != decisions {
+            var changed: FolderMemory = memory
+            changed.decisions = open
+            try? keep(changed)
+        }
     }
 
     /// Saves what the library took if that failed before, such as on a full iPhone.

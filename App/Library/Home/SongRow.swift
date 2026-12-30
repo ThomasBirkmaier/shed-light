@@ -19,6 +19,9 @@ struct SongRow: View {
     /// Shows a page of the library.
     let open: (LibraryPage) -> Void
 
+    /// Tells whether the app asks before it deletes the song.
+    @State private var isAsking: Bool = false
+
     /// The songs, albums and playlists.
     private var library: Library { app.shelf?.library ?? .empty }
 
@@ -53,7 +56,14 @@ struct SongRow: View {
         .overlay(alignment: .bottom) { HairlineView() }
         .contextMenu {
             Button("Edit", systemImage: "pencil") { open(.songEditor(song.id)) }
-            Button("Delete", systemImage: "trash", role: .destructive) {
+            Button("Delete", systemImage: "trash", role: .destructive) { isAsking = true }
+        }
+        .confirmationDialog(
+            SongEditor.removalConsequence,
+            isPresented: $isAsking,
+            titleVisibility: .visible
+        ) {
+            Button("Delete song", role: .destructive) {
                 Task { await app.remove(song.id) }
             }
         }

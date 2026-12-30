@@ -54,6 +54,12 @@ struct PracticeWording {
         "\(song.name(of: playedSection)), bar \(song.barNumber(at: session.position)) of \(playedSection.bars.count)"
     }
 
+    /// What a drummer who uses VoiceOver can do with the small picture of the song.
+    var lineHint: String {
+        let action: String = session.stage == .section ? "stop looping" : "loop"
+        return "Swipe up or down to go to another section. Double-tap to \(action) this section."
+    }
+
     /// The name of some bars, such as `Bars 3–6`, `4 bars` across two sections, or the name of a whole section.
     private func name(ofBars bars: Range<Int>) -> String {
         let first: Section = section(ofBar: bars.lowerBound)

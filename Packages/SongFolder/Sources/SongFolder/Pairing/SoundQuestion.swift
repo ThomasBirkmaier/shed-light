@@ -1,7 +1,7 @@
 public import struct Foundation.URL
 
 /// Recordings of which the app should find out by listening what they hold.
-public struct SoundQuestion: Equatable, Sendable {
+public struct SoundQuestion: Equatable, Codable, Sendable {
     /// The MIDI file of the song.
     public let score: URL
     /// The recordings.

@@ -201,6 +201,12 @@ final class SongLineView: FingerView {
         )
     }
 
+    override func accessibilityActivate() -> Bool {
+        // Otherwise VoiceOver taps the middle of the line, where another section can lie than the one that it names.
+        surface.tapPresentSection()
+        return true
+    }
+
     override func accessibilityIncrement() {
         handle(.perform(.skip(1)))
     }

@@ -8,6 +8,8 @@ requirement-type: functional
 acceptance-criteria:
   - key: sdnc
     text: Given an iPhone with VoiceOver and an open song, when somebody does not look at the screen, then this person can start and stop the song, change the tempo and the level of the click, repeat a section, go on to the next one and return to the library.
+  - key: d7w5
+    text: Given a song without marked bars that stands in a section, when a drummer who uses VoiceOver repeats a section in the small picture of the song, then the section that VoiceOver names repeats, and with the same action after that the whole song plays again.
 verification-method: demonstration
 derives-from:
   - { id: 459713a8-ceee-463c-b242-bebab7caa96a, version: n2:a56a38a26f9dd31b, title: Operate the app between two rounds }

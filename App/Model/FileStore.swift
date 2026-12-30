@@ -13,6 +13,8 @@ final class FileStore: AppStore, FolderStore, SongStore {
         static let library: String = "library.json"
         /// What the library took from the folder in iCloud Drive.
         static let folderMemory: String = "folder.json"
+        /// What the app heard in the recordings of this folder that wait for a song.
+        static let folderHearing: String = "hearing.json"
         /// The folder that holds a folder for each song.
         static let songs: String = "songs"
         /// The changes and the progress in a song.
@@ -104,6 +106,14 @@ final class FileStore: AppStore, FolderStore, SongStore {
 
     func save(folderMemory: FolderMemory) throws {
         try write(folderMemory, to: folder.appending(path: FileName.folderMemory))
+    }
+
+    func folderHearing() throws -> FolderHearing? {
+        try read(FolderHearing.self, from: folder.appending(path: FileName.folderHearing))
+    }
+
+    func save(folderHearing: FolderHearing) throws {
+        try write(folderHearing, to: folder.appending(path: FileName.folderHearing))
     }
 
     func record(of song: LibrarySong.ID) throws -> SongRecord? {

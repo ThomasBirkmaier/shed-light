@@ -1,14 +1,16 @@
 extension FolderMemory: Codable {
     /// The names under which the memory is stored.
     private enum CodingKeys: String, CodingKey {
+        case decisions
         case files
+        case knowsMapSources
         case version
     }
 
     /// A file with what the library took from it.
     private struct StoredFile: Codable {
         /// The path below the folder of the app.
-        let path: String
+        let path: FilePlace
         /// What the library took.
         let entry: Entry
     }
@@ -27,16 +29,12 @@ extension FolderMemory: Codable {
         }
         var stored: [FilePlace: Entry] = [:]
         for file: StoredFile in try container.decode([StoredFile].self, forKey: .files) {
-            guard let place: FilePlace = .init(path: file.path) else {
-                throw DecodingError.dataCorruptedError(
-                    forKey: .files,
-                    in: container,
-                    debugDescription: "A file has no name."
-                )
-            }
-            stored[place] = file.entry
+            stored[file.path] = file.entry
         }
         self.init(entries: stored)
+        // An older version of the app stored neither of them.
+        decisions = try container.decodeIfPresent([SongChange].self, forKey: .decisions) ?? []
+        knowsMapSources = try container.decodeIfPresent(Bool.self, forKey: .knowsMapSources) ?? false
     }
 
     /// Stores the memory with its version, the files in the order of their paths.
@@ -45,8 +43,14 @@ extension FolderMemory: Codable {
         let files: [StoredFile] = entries.sorted { first, second in
             FilePlace.areInOrder(first.key, second.key)
         }
-        .map { place, entry in StoredFile(path: place.path, entry: entry) }
+        .map { place, entry in StoredFile(path: place, entry: entry) }
         try container.encode(Self.version, forKey: .version)
         try container.encode(files, forKey: .files)
+        if !decisions.isEmpty {
+            try container.encode(decisions, forKey: .decisions)
+        }
+        if knowsMapSources {
+            try container.encode(knowsMapSources, forKey: .knowsMapSources)
+        }
     }
 }

@@ -19,20 +19,6 @@ struct RootView: View {
     @Environment(\.accessibilityReduceMotion)
     private var hasLessMotion: Bool
 
-    /// The look of the app, or nothing if the iPhone decides.
-    private var colorScheme: ColorScheme? {
-        switch app.settings.brightness {
-        case .automatic:
-            nil
-
-        case .dark:
-            .dark
-
-        case .light:
-            .light
-        }
-    }
-
     /// How the notes move, or nothing if the drummer wants less motion; they go on as fast as a finger moved them.
     private var slide: Animation? {
         hasLessMotion
@@ -82,7 +68,7 @@ struct RootView: View {
             }
         }
         .modifier(ProblemAlert(app: app))
-        .preferredColorScheme(colorScheme)
+        .preferredColorScheme(app.settings.brightness.colorScheme)
     }
 
     /// The notes, or the name of the app until they are ready.

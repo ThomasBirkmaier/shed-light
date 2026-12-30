@@ -50,7 +50,7 @@ final class Studio {
     /// The player of the open song, or nothing if none is open.
     @ObservationIgnored private var player: EnginePlayer?
     /// How loud everything is and what the click sounds like.
-    @ObservationIgnored private var settings: SoundSettings
+    @ObservationIgnored private(set) var settings: SoundSettings
     /// How much louder the recordings of the open song play, in decibels.
     @ObservationIgnored private var songGain: Double = 0
     /// How much later than the system knows the sound arrives, in seconds.
@@ -206,9 +206,9 @@ final class Studio {
         try engine.setClickTrack(ClickTrack(meters: [quarters]))
     }
 
-    /// Looks again which device the drummer listens with.
-    func updateDevice() {
-        device = Self.currentDevice
+    /// Takes the device that the drummer listens with now, or nothing if the system names none.
+    func updateDevice(to new: OutputDevice?) {
+        device = new
     }
 
     /// Makes sure that the device takes the sound, also after a change of devices has interrupted it.
@@ -245,7 +245,7 @@ final class Studio {
         } catch {
             report(error)
         }
-        updateDevice()
+        updateDevice(to: Self.currentDevice)
     }
 
     /// Lets other apps play while this one is silent.

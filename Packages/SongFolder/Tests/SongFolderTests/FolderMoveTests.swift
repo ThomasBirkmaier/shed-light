@@ -240,7 +240,14 @@ struct FolderMoveTests {
     }
 
     @Test("[SR-223073/AK-txr0] reads back what it stored")
-    func storesMemory() throws {
+    mutating func storesMemory() throws {
+        let file: FolderFile = .init(
+            place: try #require(FilePlace(path: "Album/Übung 1.wav")),
+            kind: .audio,
+            version: .unknown,
+            isHere: false
+        )
+        folder.memory.decisions = [SongChange([.band: file], for: UUID()).chosen(at: 1)]
         let data: Data = try JSONEncoder().encode(folder.memory)
         #expect(try JSONDecoder().decode(FolderMemory.self, from: data) == folder.memory)
     }

@@ -60,6 +60,9 @@ final class FolderKeeper {
     /// - Parameter look: The content of the folder.
     func take(_ look: FolderLook) async {
         state = .open
+        if lastLook == nil {
+            intake.leaveLostDecisions(in: look)
+        }
         lastLook = look
         isLookNew = true
         let plan: FolderPlan = intake.plan(for: look)
@@ -126,9 +129,13 @@ final class FolderKeeper {
         await attempt { try intake.saveUnsavedMemory() }
         await attempt { try await intake.follow(look) }
         await attempt { try await intake.followNames(in: look) }
-        for map: FolderFile in intake.plan(for: look).drumMaps {
-            await intake.waitForPause()
-            await attempt { try await intake.take(drumMap: map, of: look) }
+        await attempt {
+            // A new drum map must not come in before the app knows which songs have theirs from the folder.
+            try await intake.noteDrumMaps(in: look)
+            for map: FolderFile in intake.plan(for: look).drumMaps {
+                await intake.waitForPause()
+                await attempt { try await intake.take(drumMap: map, of: look) }
+            }
         }
         var tried: Set<SongChange> = []
         while let change: SongChange = await nextChange(in: look, besides: tried) {
@@ -161,7 +168,7 @@ final class FolderKeeper {
 
     /// Shows which files are not in the library, and forgets the decisions that need nothing more.
     private func show(_ plan: FolderPlan) {
-        intake.decisions = plan.decisions
+        intake.keep(plan.decisions)
         waiting = plan.waiting
         unplaced = plan.unplaced
         choosable = plan.choosable

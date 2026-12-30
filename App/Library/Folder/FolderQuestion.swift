@@ -5,12 +5,10 @@ import SongFolder
 struct FolderQuestion: Equatable {
     /// All files in the folder.
     let files: [FolderFile]
-    /// What the library took.
+    /// What the library took, and what the drummer decided about files that the app cannot place for sure.
     let memory: FolderMemory
     /// The songs of the library.
     let songs: Set<LibrarySong.ID>
-    /// What the drummer decided about files that the app cannot place for sure.
-    let decisions: [SongChange]
     /// The songs that the app found by listening.
     let matches: [SongChange]
 
@@ -18,6 +16,12 @@ struct FolderQuestion: Equatable {
     func answer() -> FolderPlan {
         var followed: FolderMemory = memory
         _ = followed.follow(files, for: songs)
-        return FolderPlan(files, memory: followed, songs: songs, decisions: decisions, matches: matches)
+        return FolderPlan(
+            files,
+            memory: followed,
+            songs: songs,
+            decisions: memory.decisions,
+            matches: matches
+        )
     }
 }

@@ -10,17 +10,17 @@ extension FolderIntake {
     ///   - comparison: The recording and the MIDI files.
     ///   - copies: The places of these files, that of the recording first.
     ///   - drumMap: The drum of each key.
-    /// - Returns: What the app heard. A file that it cannot read has nothing in common with the others.
+    /// - Returns: What the app heard, or nothing without a recording.
+    /// - Throws: The reason why the app cannot read the recording.
     private static func listen(
         to comparison: Comparison,
         in copies: [URL],
         drumMap: DrumMap
-    ) async -> RecordingFacts {
-        guard let recording: URL = copies.first,
-            let analysis: RecordingAnalysis = try? await RecordingAnalysis.listen(to: recording).analysis
-        else {
-            return RecordingFacts(duration: 0, title: nil, scores: [])
+    ) async throws -> RecordingFacts? {
+        guard let recording: URL = copies.first else {
+            return nil
         }
+        let analysis: RecordingAnalysis = try await RecordingAnalysis.listen(to: recording).analysis
         var sounding: Set<FolderFile> = []
         for (score, file): (FolderFile, URL) in zip(comparison.scores, copies.dropFirst()) {
             let song: SongReading? = try? await SongReader.read(
@@ -68,8 +68,10 @@ extension FolderIntake {
     ///   system.
     func listen(to look: FolderLook, unless isOutdated: () -> Bool) async throws {
         matches = []
+        hearing.rest(on: basis(in: look))
         var found: [SongChange] = []
-        for puzzle: PuzzlingFiles in plan(for: look).puzzles {
+        let puzzles: [PuzzlingFiles] = plan(for: look).puzzles
+        for puzzle: PuzzlingFiles in puzzles {
             var facts: [FolderFile: RecordingFacts] = [:]
             for recording: FolderFile in puzzle.recordings {
                 facts[recording] = try await listen(
@@ -84,6 +86,11 @@ extension FolderIntake {
             }
             found += puzzle.matches(by: facts, heard: songs)
         }
+        guard plan(for: look).puzzles == puzzles else {
+            // Without a recording that the app cannot read, the other files can fit.
+            try await listen(to: look, unless: isOutdated)
+            return
+        }
         matches = found
     }
 
@@ -97,9 +104,12 @@ extension FolderIntake {
     ///   system.
     func suggestions(for look: FolderLook, unless isOutdated: () -> Bool) async throws -> [SongChange] {
         let files: [FolderFile] = plan(for: look).unplaced
-        heard = heard.filter { comparison, _ in files.contains(comparison.recording) }
+        var known: FolderHearing = hearing
+        if known.forgetFiles(besides: files) {
+            keep(known)
+        }
         var facts: [FolderFile: RecordingFacts] = .init(
-            uniqueKeysWithValues: heard.map { comparison, facts in (comparison.recording, facts) }
+            uniqueKeysWithValues: known.facts.map { comparison, facts in (comparison.recording, facts) }
         )
         for file: FolderFile in files where file.kind == .audio && file.isHere && facts[file] == nil {
             facts[file] = try await listen(
@@ -116,26 +126,47 @@ extension FolderIntake {
                 hasDrums: shelf.hasDrumRecording(song.id)
             )
         }
-        return SuggestionFinder(songs: songs, facts: facts).suggestions(for: files)
+        // The app could not read some of the files just now.
+        let readable: [FolderFile] = files.filter { file in !memory.refuses(file) }
+        return SuggestionFinder(songs: songs, facts: facts).suggestions(for: readable)
     }
 
     /// Listens to a recording as soon as no song plays, unless the app has done so before.
     ///
     /// Listening takes long, so a newer look or an answer of the drummer does not wait for all recordings.
+    ///
+    /// - Returns: What the app heard, or nothing if it cannot read one of the files, which it then does not try again.
     private func listen(
         to comparison: Comparison,
         of look: FolderLook,
         unless isOutdated: () -> Bool
-    ) async throws -> RecordingFacts {
-        if let known: RecordingFacts = heard[comparison] {
+    ) async throws -> RecordingFacts? {
+        if let known: RecordingFacts = hearing.facts[comparison] {
             return known
         }
         let files: [FolderFile] = [comparison.recording] + comparison.scores
-        let facts: RecordingFacts = try await read(files, of: look, unless: isOutdated) { copies, map in
-            await Self.listen(to: comparison, in: copies, drumMap: map)
+        let facts: RecordingFacts? = try await read(files, of: look, unless: isOutdated) { copies, map in
+            for (score, copy): (FolderFile, URL) in zip(comparison.scores, copies.dropFirst()) {
+                if let damage: (part: SongPart, reason: String) = await Self.damage(in: [.score: copy]) {
+                    try refuse(SongChange([.score: score], for: nil), for: .score, because: damage.reason)
+                    // The other files are compared again without it.
+                    return nil
+                }
+            }
+            do {
+                return try await Self.listen(to: comparison, in: copies, drumMap: map)
+            } catch {
+                let part: SongPart = comparison.recording.likelyPart
+                let change: SongChange = .init([part: comparison.recording], for: nil)
+                try refuse(change, for: part, because: ErrorWords.text(for: error))
+                return nil
+            }
         }
-        heard = heard.filter { other, _ in other.recording != comparison.recording }
-        heard[comparison] = facts
+        if let facts: RecordingFacts {
+            var changed: FolderHearing = hearing
+            changed.note(facts, in: comparison)
+            keep(changed)
+        }
         return facts
     }
 
@@ -145,7 +176,7 @@ extension FolderIntake {
         of look: FolderLook,
         unless isOutdated: () -> Bool
     ) async throws -> HeardRecordings? {
-        if let known: HeardRecordings = compared[group] {
+        if let known: HeardRecordings = hearing.groups[group] {
             return known
         }
         let heard: HeardRecordings? = try await read(
@@ -155,9 +186,23 @@ extension FolderIntake {
         ) { copies, map in
             await Self.listen(to: group, in: copies, drumMap: map)
         }
-        compared = compared.filter { other, _ in other.score.place != group.score.place }
-        compared[group] = heard
+        if let heard: HeardRecordings {
+            var changed: FolderHearing = hearing
+            changed.note(heard, in: group)
+            keep(changed)
+        }
         return heard
+    }
+
+    /// Returns what decides now, besides the files themselves, what the app hears in them.
+    private func basis(in look: FolderLook) -> FolderHearing.Basis {
+        FolderHearing.Basis(
+            build: InstalledBuild(bundle: .main).number,
+            drumMap: shelf.library.drumMap,
+            folderMaps: Dictionary(
+                look.files.filter { file in file.kind == .drumMap }.map { file in (file.place, file.version) }
+            ) { first, _ in first }
+        )
     }
 
     /// Reads copies of some files as soon as no song plays, unless a newer look has come.

@@ -76,6 +76,48 @@ struct FolderAlbumTests {
         #expect(try await cloud.isPracticed(song))
     }
 
+    @Test("[SR-7e4e84/AK-w6wp] makes a new song if two imported ones in the album have its name")
+    func leavesNamesakesAlone() async throws {
+        for album: String in ["One", "Two"] {
+            try await cloud.importSong("Song", from: album)
+        }
+        let imported: [LibrarySong.ID] = cloud.songs.map(\.id)
+        let last: LibrarySong.ID = try #require(imported.last)
+        try cloud.shelf.change { library in library.move(last, toAlbumNamed: "One") }
+
+        try cloud.writeSong("One/Song")
+        try cloud.writeScore("One/Song.mid", bars: Self.bars * 2, keys: [])
+        try await cloud.sync()
+
+        #expect(cloud.songs.count == 3)
+        for song: LibrarySong.ID in imported {
+            #expect(try await cloud.shelf.open(song).song.practiceBars.count == Self.bars)
+        }
+    }
+
+    @Test("[SR-7e4e84/AK-q47c] makes a new song if two imported ones without an album have its name")
+    func leavesSingleNamesakesAlone() async throws {
+        for album: String in ["One", "Two"] {
+            try await cloud.importSong("Song", from: album)
+        }
+        let imported: [LibrarySong.ID] = cloud.songs.map(\.id)
+        try cloud.shelf.change { library in
+            for song: LibrarySong.ID in imported {
+                library.move(song, toAlbumNamed: nil)
+            }
+        }
+        #expect(cloud.shelf.library.singles.map(\.id) == imported)
+
+        try cloud.writeSong("Song")
+        try cloud.writeScore("Song.mid", bars: Self.bars * 2, keys: [])
+        try await cloud.sync()
+
+        #expect(cloud.songs.count == 3)
+        for song: LibrarySong.ID in imported {
+            #expect(try await cloud.shelf.open(song).song.practiceBars.count == Self.bars)
+        }
+    }
+
     @Test("[SR-24dfa5/AK-qdxv] follows the files of a song from the top into a folder and back")
     func followsMovedFiles() async throws {
         try writeSong("Song", album: "Live", track: "1")

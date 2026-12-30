@@ -7,4 +7,10 @@ protocol FolderStore: AnyObject {
 
     /// Saves what the library took.
     func save(folderMemory: FolderMemory) throws
+
+    /// Reads what the app heard in the recordings of the folder, or returns nothing if none was saved yet.
+    func folderHearing() throws -> FolderHearing?
+
+    /// Saves what the app heard.
+    func save(folderHearing: FolderHearing) throws
 }

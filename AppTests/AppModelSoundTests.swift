@@ -14,6 +14,11 @@ struct AppModelSoundTests {
     /// Prepares an app without any data.
     init() throws { folder = try WorkFolder() }
 
+    /// Returns a device that the drummer can listen with.
+    private static func device(_ name: String, isSpeaker: Bool) -> OutputDevice {
+        OutputDevice(identifier: name, name: name, isWireless: false, isSpeaker: isSpeaker)
+    }
+
     @Test("[SR-00f6b0/AK-wwrv] lets the drummer start a measurement again whose click got no sound")
     func stopsSilentMeasurement() async throws {
         let app: AppModel = .init(store: FileStore(folder: folder.url))
@@ -67,6 +72,27 @@ struct AppModelSoundTests {
         }
 
         #expect(!practice.session.isPlaying)
+    }
+
+    @Test("[SR-8e2669/AK-v30y] stops the song for the speaker, but not for other headphones")
+    func stopsForSpeaker() async throws {
+        let app: AppModel = .init(store: FileStore(folder: folder.url))
+        await app.start()
+        let practice: PracticeModel = try #require(app.practice)
+        app.deviceChanged(to: Self.device("Headphones", isSpeaker: false))
+        practice.send(.togglePlayback)
+
+        app.deviceChanged(to: Self.device("Other headphones", isSpeaker: false))
+        #expect(practice.session.isPlaying)
+
+        app.deviceChanged(to: Self.device("Speaker", isSpeaker: true))
+        #expect(!practice.session.isPlaying)
+
+        // From now on the drummer wants the speaker, whatever the system still tells about the change.
+        practice.send(.togglePlayback)
+        app.deviceChanged(to: Self.device("Speaker", isSpeaker: true))
+        #expect(practice.session.isPlaying)
+        practice.stop()
     }
 
     @Test(

@@ -53,9 +53,17 @@ struct StoredDataTests {
         }
         """
 
-    /// What the library took from the folder in iCloud Drive.
+    /// What the library took from the folder in iCloud Drive, and a file that the drummer gave to the song.
     private static let memory: String = """
         {
+            "decisions": [{
+                "album": "Album", "choices": {"drums": 1798558973},
+                "files": {"drums": {
+                    "isHere": true, "kind": "audio", "place": "Album/Bounce.wav",
+                    "version": {"second": 1798558970, "size": 44}
+                }},
+                "name": "Bounce", "song": "\(song)", "spares": []
+            }],
             "files": [{
                 "entry": {
                     "isRefused": false, "isReplaced": false, "part": "score", "song": "\(song)",

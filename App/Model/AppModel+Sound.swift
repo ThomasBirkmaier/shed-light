@@ -116,35 +116,37 @@ extension AppModel {
         sync?.stop()
     }
 
-    /// Reacts to another output: without headphones, the song must not sound from the speaker.
+    /// Reacts to another output: a song never plays on when its device goes away.
     private func routeChanged(for reason: AVAudioSession.RouteChangeReason?) {
         if reason == .oldDeviceUnavailable {
             silence()
         }
-        deviceChanged()
+        deviceChanged(to: Studio.currentDevice)
     }
 
-    /// Lets a song play on with other headphones, but not from the speaker in place of headphones.
-    ///
-    /// The system tells in no fixed order that the sound broke off and that headphones went away.
+    /// Lets a song play on after a change of devices, unless the change has to stop it.
     private func soundInterrupted() {
-        if studio?.device?.isSpeaker == false, Studio.currentDevice?.isSpeaker != false {
-            silence()
-        }
-        deviceChanged()
+        deviceChanged(to: Studio.currentDevice)
         sync?.restart()
         if practice?.session.isPlaying == true {
             studio?.wake()
         }
     }
 
-    /// Uses the delay of the device that the drummer listens with now.
-    func deviceChanged() {
+    /// Uses the delay of the device that the drummer listens with now, and stops a song that would sound from the
+    /// speaker in place of headphones.
+    ///
+    /// The system tells in no fixed order that the sound broke off and that it takes another way, so the first of both
+    /// that names the new device has to stop the song.
+    func deviceChanged(to device: OutputDevice?) {
         let old: OutputDevice? = studio?.device
-        let delay: TimeInterval = Studio.currentDevice.map(settings.extraDelay(of:)) ?? 0
-        studio?.updateDevice()
+        if old?.isSpeaker == false, device?.isSpeaker != false {
+            silence()
+        }
+        let delay: TimeInterval = device.map(settings.extraDelay(of:)) ?? 0
+        studio?.updateDevice(to: device)
         studio?.extraDelay = delay
-        if studio?.device != old {
+        if device != old {
             sync?.changeDevice(delay: delay)
         }
     }

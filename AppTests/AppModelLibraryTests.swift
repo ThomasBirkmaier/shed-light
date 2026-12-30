@@ -29,6 +29,28 @@ struct AppModelLibraryTests {
         #expect(try Data(contentsOf: list) == Data([1, 2, 3]))
     }
 
+    @Test("[SR-be3d20/AK-mxsp] says again that it cannot read the list when something should come into it")
+    func reportsUnreadableListAgain() async throws {
+        _ = try folder.write([1, 2, 3], to: "Store/library.json")
+        let song: URL = try folder.write(MIDIFile.bytes(bars: 8, keys: []), to: "Song.mid")
+        let app: AppModel = .init(store: store)
+        await app.start()
+        let problem: Problem = try #require(app.problem)
+        #expect(problem.title == "The library could not be read")
+
+        app.problem = nil
+        #expect(app.openTray(replacing: nil) == nil)
+        #expect(app.problem == problem)
+
+        app.problem = nil
+        await app.receive([song])
+        #expect(app.problem == problem)
+
+        app.problem = nil
+        #expect(app.addPlaylist(named: "Playlist") == nil)
+        #expect(app.problem == problem)
+    }
+
     @Test("[SR-3f77c2/AK-g70r] stops the open song that the drummer deletes, and opens the one of the app")
     func replacesDeletedSong() async throws {
         let app: AppModel = .init(store: store)
