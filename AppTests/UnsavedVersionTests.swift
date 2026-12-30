@@ -184,8 +184,7 @@ struct UnsavedVersionTests {
     func keepsMovedStrokes() async throws {
         let (draft, tray): (ImportDraft, ImportTray) = try await newVersion()
         _ = try shelf.add(draft, drumMap: tray.drumMap)
-        let opening: Task<SongShelf.OpenedSong, any Error> = .init { try await shelf.open(song) }
-        await Task.yield()
+        let opening: Task<SongShelf.OpenedSong, any Error> = .immediate { try await shelf.open(song) }
         // While the app reads the notes, the song loses the recording of its drums.
         try shelf.removeDrumRecording(of: song)
         let opened: SongShelf.OpenedSong = try await opening.value

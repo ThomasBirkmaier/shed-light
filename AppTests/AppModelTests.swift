@@ -214,8 +214,7 @@ struct AppModelTests {
         let app: AppModel = try await importSong("Song")
         app.practice?.send(.loopBars(1..<3))
         app.isLibraryOpen = true
-        let opening: Task<Void, Never> = .init { await app.reopen() }
-        await Task.yield()
+        let opening: Task<Void, Never> = .immediate { await app.reopen() }
         #expect(app.openingSong != nil)
 
         await app.pick(app.settings.openSong, from: nil)
@@ -263,11 +262,10 @@ struct AppModelTests {
         app.practice?.send(.togglePlayback)
         #expect(app.practice?.session.isPlaying == true)
 
-        let wait: Task<Bool, Never> = .init {
+        let wait: Task<Bool, Never> = .immediate {
             await app.waitForPause()
             return app.practice?.session.isPlaying == true
         }
-        await Task.yield()
         app.practice?.stop()
 
         #expect(await !wait.value)
@@ -279,8 +277,7 @@ struct AppModelTests {
         let old: PracticeModel = try #require(app.practice)
         let record: SongRecord = old.session.record
 
-        let opening: Task<Void, Never> = .init { await app.reopen() }
-        await Task.yield()
+        let opening: Task<Void, Never> = .immediate { await app.reopen() }
         old.send(.togglePlayback)
         let bars: [PracticeBar] = old.session.song.practiceBars
         old.send(.addSectionStart(bars[1].range.lowerBound, name: "Break"))
