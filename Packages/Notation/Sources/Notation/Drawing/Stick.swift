@@ -1,7 +1,7 @@
 /// The sign for the time that plays: a drum stick with its tip at the top.
 ///
 /// It looks the same over the notes and over every other picture of the song.
-public enum Stick {
+public enum Stick: Sendable {
     /// The width of the stick in points.
     private static let width: Double = 2
     /// The size of its tip in points.

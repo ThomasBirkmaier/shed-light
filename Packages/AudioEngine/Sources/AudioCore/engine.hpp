@@ -14,6 +14,7 @@
 
 #include "AudioCore.h"
 #include "command.hpp"
+#include "guarded.hpp"
 #include "parts.hpp"
 #include "player.hpp"
 #include "realtime.hpp"
@@ -84,26 +85,30 @@ class Engine {
     std::int64_t offset;
   };
 
+  /// Keeps the control functions apart; the audio callback never takes it.
+  std::mutex control_mutex_;
+  /// Held for a moment only, because sl_engine_position takes it, too.
+  mutable std::mutex shown_song_mutex_;
+
   /// Prepares the notes of a song, or returns nothing if a value is out of its range or order.
   [[nodiscard]] auto prepare(const sl_song& song) const -> std::optional<Notes>;
   /// Sends a command after releasing what the audio callback has given back.
-  [[nodiscard]] auto send(const Command& command) -> bool;
-  void release_returned();
+  [[nodiscard]] SHEDLIGHT_REQUIRES(control_mutex_) auto send(const Command& command) -> bool;
+  SHEDLIGHT_REQUIRES(control_mutex_) void release_returned();
   [[nodiscard]] auto timeline(const Song& song) const -> Timeline;
-  [[nodiscard]] auto make_plan(const sl_round& round, std::optional<std::int64_t> start_tick) const
+  [[nodiscard]] SHEDLIGHT_REQUIRES(control_mutex_) auto make_plan(
+      const sl_round& round, std::optional<std::int64_t> start_tick) const
       -> std::unique_ptr<RoundPlan>;
 
   double sample_rate_;
   /// How often load_song was called.
   std::atomic<std::uint64_t> load_calls_{0};
   /// The number of the call whose song is loaded.
-  std::uint64_t loaded_call_{0};
-  /// Keeps the control functions apart; the audio callback never takes it.
-  std::mutex control_mutex_;
-  /// Guards `song_` and `song_count_` for sl_engine_position, for a moment only.
-  mutable std::mutex song_mutex_;
-  std::shared_ptr<const Song> song_;
-  std::uint64_t song_count_{0};
+  std::uint64_t loaded_call_ SHEDLIGHT_GUARDED_BY(control_mutex_){0};
+  std::shared_ptr<const Song> song_ SHEDLIGHT_GUARDED_BY(control_mutex_);
+  /// The same song once more, for sl_engine_position.
+  std::shared_ptr<const Song> shown_song_ SHEDLIGHT_GUARDED_BY(shown_song_mutex_);
+  std::uint64_t song_count_ SHEDLIGHT_GUARDED_BY(shown_song_mutex_){0};
   Shared shared_;
   Player player_;
 };

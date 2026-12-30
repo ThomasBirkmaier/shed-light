@@ -60,4 +60,22 @@ struct ClickGridTests {
         #expect(Self.sketch.song.clickGrid(announcing: .silent).announcements.isEmpty)
         #expect(Self.meters(.lastBars(1)) == [[0, 4]])
     }
+
+    @Test("[SR-99dc90/AK-bmpj] starts a bar where a time signature cuts the one before short")
+    func cutBar() {
+        let cut = Position(ticks: Position.ticksPerQuarter * 6)
+        let score = Score(
+            notes: Sketch(bars: Sketch.plainPhrase).score.notes,
+            tempoChanges: [],
+            meterChanges: [.zero, cut].map { place in
+                MeterChange(position: place, timeSignature: TimeSignature(quarters: 4))
+            },
+            markers: [],
+            source: .unknown
+        )
+        let song = Song(score: score, audioDuration: nil, edits: .unchanged)
+        for announcement in [SectionAnnouncement.asWritten, .silent] {
+            #expect(song.clickGrid(announcing: announcement).meterChanges.map(\.position) == [.zero, cut])
+        }
+    }
 }

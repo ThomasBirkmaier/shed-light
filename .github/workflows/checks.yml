@@ -19,7 +19,8 @@ concurrency:
 
 defaults:
   run:
-    shell: bash
+    # As GitHub calls bash, and "-u": a variable that nobody set then ends the step.
+    shell: bash --noprofile --norc -euo pipefail {0}
 
 jobs:
   commits:
@@ -115,6 +116,8 @@ jobs:
         run: git ls-files -z '*.sh' | xargs -0 shellcheck --enable=all --severity=style
       - name: Test the script for the release texts
         run: scripts/test-release-text.sh
+      - name: Test the script that finds needless suppressions
+        run: scripts/test-stale-suppressions.sh
       - name: Audit the workflows for security problems
         run: zizmor --offline --persona=auditor .
 

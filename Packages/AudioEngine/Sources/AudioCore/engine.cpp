@@ -144,7 +144,7 @@ auto Engine::load_song(const sl_song& song) -> sl_status {
     // A later call was faster. Its song has already taken the place of this one.
     return SL_STATUS_OK;
   }
-  const std::scoped_lock<std::mutex> lock{song_mutex_};
+  const std::scoped_lock<std::mutex> lock{shown_song_mutex_};
   if (!send(LoadSong{.band = band.get(), .drums = drums.get(), .clicks = notes->clicks.get()})) {
     return SL_STATUS_BUSY;
   }
@@ -152,6 +152,7 @@ auto Engine::load_song(const sl_song& song) -> sl_status {
   static_cast<void>(drums.release());
   static_cast<void>(notes->clicks.release());
   song_ = notes->song;
+  shown_song_ = notes->song;
   ++song_count_;
   loaded_call_ = call;
   return SL_STATUS_OK;
@@ -166,12 +167,13 @@ auto Engine::replace_song(const sl_song& song) -> sl_status {
   if (!notes.has_value()) {
     return SL_STATUS_INVALID_ARGUMENT;
   }
-  const std::scoped_lock<std::mutex> lock{song_mutex_};
+  const std::scoped_lock<std::mutex> lock{shown_song_mutex_};
   if (!send(ReplaceSong{.offset = notes->offset, .clicks = notes->clicks.get()})) {
     return SL_STATUS_BUSY;
   }
   static_cast<void>(notes->clicks.release());
   song_ = notes->song;
+  shown_song_ = notes->song;
   ++song_count_;
   return SL_STATUS_OK;
 }
@@ -205,8 +207,9 @@ auto Engine::set_click_track(const sl_click_track& click) -> sl_status {
     return SL_STATUS_BUSY;
   }
   static_cast<void>(clicks.release());
-  const std::scoped_lock<std::mutex> lock{song_mutex_};
   song_ = std::move(changed);
+  const std::scoped_lock<std::mutex> lock{shown_song_mutex_};
+  shown_song_ = song_;
   return SL_STATUS_OK;
 }
 
@@ -328,8 +331,8 @@ auto Engine::position(double frame) const -> sl_position {
   std::shared_ptr<const Song> song;
   std::uint64_t song_count = 0;
   {
-    const std::scoped_lock<std::mutex> lock{song_mutex_};
-    song = song_;
+    const std::scoped_lock<std::mutex> lock{shown_song_mutex_};
+    song = shown_song_;
     song_count = song_count_;
   }
   const Anchor anchor = shared_.positions.find(frame);

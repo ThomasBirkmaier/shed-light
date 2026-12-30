@@ -96,9 +96,10 @@ struct StageTests {
 
     @Test(
         "[SR-07c14e/AK-y6nt] goes back to the start of the section first, unless its first bar plays",
-        arguments: [(8, 0), (9, 8)])
-    func skipBack(bar: Int, start: Int) {
-        let session = Self.whole.after(.togglePlayback, .reach(Self.sketch.start(ofBar: bar)), .skip(-1))
+        arguments: [(8, 0, 0), (8, 3, 0), (9, 0, 8), (9, 3, 8)])
+    func skipBack(bar: Int, beat: Int, start: Int) {
+        let place = Self.sketch.start(ofBar: bar).advanced(by: beat * Position.ticksPerQuarter)
+        let session = Self.whole.after(.togglePlayback, .reach(place), .skip(-1))
 
         #expect(session.stage == .song)
         #expect(session.position == Self.sketch.start(ofBar: start))

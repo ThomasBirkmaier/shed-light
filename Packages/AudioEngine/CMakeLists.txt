@@ -30,12 +30,18 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
         # Demands that every caller states that it does not hold a private lock.
         -Wno-thread-safety-negative)
 else()
-    # GCC has no option for all of its warnings, so the ones beyond -Wextra stand here.
+    # GCC has no option for all of its warnings, so the ones beyond -Wextra stand here. Left out
+    # are, for example, -Wsuggest-attribute, which only advises, and -Weffc++, which contradicts
+    # the rules of clang-tidy.
     set(WARNINGS
         -Wall
         -Wextra
         -Wpedantic
         -Werror
+        -Walloc-zero
+        -Walloca
+        -Warith-conversion
+        -Wbidi-chars=any
         -Wcast-align=strict
         -Wcast-qual
         -Wconversion
@@ -45,20 +51,37 @@ else()
         -Wduplicated-cond
         -Wfloat-equal
         -Wformat=2
+        -Wformat-overflow=2
+        -Wformat-signedness
+        -Wformat-truncation=2
+        -Wimplicit-fallthrough=5
+        -Winvalid-utf8
         -Wlogical-op
         -Wmissing-declarations
         -Wnull-dereference
+        -Wredundant-decls
         -Wshadow
+        -Wshift-overflow=2
         -Wsign-conversion
+        -Wstringop-overflow=4
         -Wswitch-default
         -Wswitch-enum
         -Wundef
+        -Wunused-const-variable=1
         -Wunused-macros
+        -Wuse-after-free=3
+        -Wvla
+        $<$<COMPILE_LANGUAGE:CXX>:-Wcatch-value=3>
+        $<$<COMPILE_LANGUAGE:CXX>:-Wconditionally-supported>
         $<$<COMPILE_LANGUAGE:CXX>:-Wctor-dtor-privacy>
+        $<$<COMPILE_LANGUAGE:CXX>:-Wdeprecated-copy-dtor>
         $<$<COMPILE_LANGUAGE:CXX>:-Wextra-semi>
+        $<$<COMPILE_LANGUAGE:CXX>:-Wmismatched-tags>
         $<$<COMPILE_LANGUAGE:CXX>:-Wnon-virtual-dtor>
         $<$<COMPILE_LANGUAGE:CXX>:-Wold-style-cast>
         $<$<COMPILE_LANGUAGE:CXX>:-Woverloaded-virtual=2>
+        $<$<COMPILE_LANGUAGE:CXX>:-Wplacement-new=2>
+        $<$<COMPILE_LANGUAGE:CXX>:-Wsign-promo>
         $<$<COMPILE_LANGUAGE:CXX>:-Wsuggest-override>
         $<$<COMPILE_LANGUAGE:CXX>:-Wuseless-cast>
         $<$<COMPILE_LANGUAGE:CXX>:-Wzero-as-null-pointer-constant>)
@@ -100,6 +123,11 @@ add_library(audio_core STATIC
     Sources/AudioCore/time_map.cpp)
 target_include_directories(audio_core PUBLIC Sources/AudioCore/include PRIVATE Sources/AudioCore)
 target_link_libraries(audio_core PUBLIC checks PRIVATE warnings)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    # Clang then finds every use of a guarded member without its mutex. This needs the standard
+    # library of LLVM, with which scripts/test-audio-core.sh builds.
+    target_compile_definitions(audio_core PRIVATE SHEDLIGHT_CHECKS_LOCKS)
+endif()
 
 add_library(catch2 STATIC "${CATCH2_DIRECTORY}/catch_amalgamated.cpp")
 target_include_directories(catch2 SYSTEM PUBLIC "${CATCH2_DIRECTORY}")

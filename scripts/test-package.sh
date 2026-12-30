@@ -42,6 +42,17 @@ fi
 # that ran before it.
 swift test --skip-build --package-path "${package}" --scratch-path "${folder}/build"
 
+# The compiler makes the code mark each use of a pointer with `unsafe`, but it does not
+# know whether the memory behind it is still there or is freed at all. The C++ code has
+# tests of its own for this, which do not reach the Swift code around it. A package
+# without the word leaves the memory to the compiler, so it has nothing to find here.
+if grep --recursive --quiet --word-regexp --include='*.swift' unsafe "${package}/Sources"; then
+    # The library that starts the tests never frees a few objects of its own.
+    echo "leak:libXCTest" > "${folder}/leaks"
+    LSAN_OPTIONS="suppressions=${folder}/leaks" \
+        swift test --sanitize=address --package-path "${package}" --scratch-path "${folder}/address"
+fi
+
 # The plug-in that expands the macros of Swift Testing can crash when two threads
 # start it at once. On one processor SwiftLint uses one thread, which takes no
 # longer.

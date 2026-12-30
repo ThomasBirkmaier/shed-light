@@ -51,13 +51,13 @@ struct CountInTests {
         #expect(Self.firstRound([Sketch.groove, Sketch.waltz], from: 1).countInBeats == 3)
     }
 
-    @Test("[SR-59e853/AK-z63h] counts in a long bar only once")
-    func longCountIn() {
-        let long: Sketch.Bar = [.snare: .init(repeating: "X---", count: 9)]
-        let endless: Sketch.Bar = [.snare: .init(repeating: "X---", count: 17)]
+    @Test(
+        "[SR-59e853/AK-z63h] counts in a long bar only once, and never more than 16 beats",
+        arguments: [(7, 14), (8, 16), (9, 9), (16, 16), (17, 8)])
+    func longCountIn(quarters: Int, beats: Int) {
+        let bar: Sketch.Bar = [.snare: .init(repeating: "X---", count: quarters)]
 
-        #expect(Self.firstRound([long], countInBars: 2).countInBeats == 9)
-        #expect(Self.firstRound([endless], countInBars: 2).countInBeats == 8)
+        #expect(Self.firstRound([bar, bar], countInBars: 2).countInBeats == beats)
     }
 
     @Test("[SR-59e853/AK-sfxh] counts on or anew if the drummer changes the loop while it counts in")
@@ -78,5 +78,16 @@ struct CountInTests {
             #expect(playing.round.countInBeats == 0)
             #expect(silent.after(change).round.countInBeats == 8)
         }
+    }
+
+    @Test("[SR-59e853/AK-sfxh] still counts in after the player has reported the place where it starts")
+    func reportedStart() {
+        let settings = PracticeSettings.changed { settings in settings.countInBars = 2 }
+        var counting = PracticeSession.new(Sketch.threeSections.song, settings: settings)
+            .after(.loopBars(6..<9), .togglePlayback)
+        counting.perform(.reach(counting.position))
+
+        #expect(counting.handle(.releaseLoop) == .move)
+        #expect(counting.round.countInBeats == 8)
     }
 }

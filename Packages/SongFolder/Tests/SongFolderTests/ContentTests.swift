@@ -194,4 +194,31 @@ struct ContentTests {
 
         #expect(folder.plan.puzzles.isEmpty)
     }
+
+    @Test("[SR-93c4a4/AK-k1nd] takes no recording for what the app heard in its last version")
+    func forgetsOldVersion() throws {
+        var folder: TestFolder = .init()
+        try folder.write("a.mid", "b.mid", "1.mp3", "2.mp3")
+        try folder.listen(to: ["1.mp3": Sound(scores: ["a.mid"]), "2.mp3": Sound(scores: ["b.mid"])])
+        try folder.write("1.mp3")
+
+        #expect(folder.sync() == 1)
+        #expect(folder.songs == [["b.mid", "2.mp3", nil]])
+    }
+
+    @Test("[SR-93c4a4/AK-htkm] says at once that the recording of everything is left aside")
+    func tellsSpare() throws {
+        var folder: TestFolder = .init()
+        try folder.write("a.mid", "1.mp3", "2.mp3", "3.mp3")
+
+        let plan: FolderPlan = try folder.listen(
+            to: [
+                "1.mp3": Sound(scores: ["a.mid"], parts: ["2.mp3", "3.mp3"]),
+                "2.mp3": Sound(scores: ["a.mid"]), "3.mp3": Sound()
+            ]
+        )
+
+        #expect(plan.waiting.map(\.place.path) == ["1.mp3"])
+        #expect(plan.waiting.map(\.reason) == [.surplus])
+    }
 }

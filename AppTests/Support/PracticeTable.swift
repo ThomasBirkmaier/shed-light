@@ -83,6 +83,8 @@ final class PracticeTable {
     var session: PracticeSession { model.session }
     /// The song.
     var song: PracticeCore.Song { model.session.song }
+    /// What the drummer hears now.
+    var playerPhase: Moment.Phase { rehearsal.player.moment(at: rehearsal.clock.time).phase }
     /// The view of the notes.
     var camera: NotesCamera {
         guard let view: NotesCamera = notes.camera else {
@@ -126,6 +128,20 @@ final class PracticeTable {
     /// Shows the present song on the line, also after it got longer or shorter.
     func showLine(on placement: Placement) {
         line.show(session, width: placement.lineWidth, scene: model.lineScene)
+    }
+
+    /// Turns the iPhone.
+    func turn(to placement: Placement) {
+        notes.show(
+            model.picture.song,
+            on: placement.stage,
+            style: .blocks,
+            scene: model.follow(at: rehearsal.clock.time).scene,
+            zoom: nil
+        )
+        line.screen = 0...placement.lineWidth
+        showLine(on: placement)
+        run(for: Self.frame)
     }
 
     /// Gives the notes and the line of the song another width, as the controls beside them do.

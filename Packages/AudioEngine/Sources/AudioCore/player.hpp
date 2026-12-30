@@ -17,8 +17,8 @@
 #include "position_log.hpp"
 #include "ramp.hpp"
 #include "realtime.hpp"
-#include "recording_player.hpp"
 #include "recordings.hpp"
+#include "seqlock_ring.hpp"
 #include "spsc_queue.hpp"
 
 namespace shedlight {

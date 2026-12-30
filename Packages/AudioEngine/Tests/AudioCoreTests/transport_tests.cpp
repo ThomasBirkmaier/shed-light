@@ -258,3 +258,25 @@ TEST_CASE("[SR-3106f5/AK-z2q9] Another song starts from nothing") {
   CHECK(studio.position(studio.frame()).state == SL_STATE_STOPPED);
   CHECK(studio.position(studio.frame()).tick == Catch::Approx(0.0));
 }
+
+TEST_CASE("[SR-ed505a/AK-pn9s] A beat right after a stop does not sound") {
+  const std::int64_t early = GENERATE(48, 96, 192, 336);
+  Studio studio;
+  studio.load({});
+  studio.render(studio::reaction);
+  studio.play({.ranges = {{.start = 0, .end = bar}}});
+  // The round starts after a fade of 384 frames.
+  studio.render(384 + quarter_frames - early);
+  studio.stop();
+  studio.render(bar_frames);
+  CHECK(find_onsets(studio.sound().left).size() == 1);
+}
+
+TEST_CASE("[SR-eda422/AK-kw26] The reported place never lies behind the end of the loop") {
+  Studio studio;
+  studio.load({});
+  studio.play({.ranges = {{.start = 0, .end = quarter}}, .repeats = true});
+  studio.render(quarter_frames / 2);
+  // The app asks ahead by the latency of the output.
+  CHECK(studio.position(studio.frame() + quarter_frames).tick == Catch::Approx(quarter));
+}

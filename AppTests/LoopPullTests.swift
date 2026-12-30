@@ -115,6 +115,20 @@ struct LoopPullTests {
         #expect(pull.view.contains(12))
     }
 
+    @Test("[SR-341591/AK-c3xm] counts the time at the edge of the screen anew after the finger has left it")
+    func restsAnew() {
+        var pull: LoopPull = pull(LoopPull.Start(bars: 12..<18, side: .end), fingerAt: 320)
+        move(&pull, to: 390, resting: 0.4)
+        let bars: Range<Int> = pull.marked
+
+        move(&pull, to: 385, resting: 0.1)
+        move(&pull, to: 390, resting: 0.4)
+        #expect(pull.marked == bars)
+
+        move(&pull, to: 390, resting: 0.1)
+        #expect(pull.marked != bars)
+    }
+
     @Test("[SR-341591/AK-c3xm] makes room for the whole song, wherever the view of the notes begins")
     func showsWholeSong() {
         for step: Int in 1...100 {

@@ -87,13 +87,28 @@ list_files() {
     done
 }
 
-# Runs clang-tidy with a build folder and one more option on the list `sources`, as many
+# Runs clang-tidy with a build folder and more options on the list `sources`, as many
 # at once as there are processors.
 run_clang_tidy() {
     local jobs
     jobs="$(nproc)"
     printf '%s\0' "${sources[@]}" | xargs --null --max-procs="${jobs}" --max-args=1 \
-        clang-tidy-22 -p "$1" --quiet "$2"
+        clang-tidy-22 -p "$1" --quiet "${@:2}"
+}
+
+# clang-tidy looks at the includes of the file that it starts from, and never at those of a
+# header. So this starts from each header, without the warnings about macros that only
+# another file uses. The header of the library has nothing but its include.
+check_includes_of_headers() {
+    local file
+    local -a sources=()
+    for file in "${files[@]}"; do
+        if [[ "${file}" == *.hpp && "${file}" != */signalsmith.hpp ]]; then
+            sources+=("${file}")
+        fi
+    done
+    run_clang_tidy "${build}" '--warnings-as-errors=*' '--checks=-*,misc-include-cleaner' \
+        --extra-arg=-Wno-unused-macros
 }
 
 # No tool reports a suppression that is no longer needed. So this looks at a copy
@@ -126,7 +141,13 @@ lint() {
     list_files "${package}"
     clang-format-22 --dry-run -Werror "${files[@]}"
     build_with_clang ""
+    # A name that clang-tidy does not know switches nothing on or off.
+    (cd "${package}" && clang-tidy-22 --verify-config)
+    (cd "${package}/Tests/AudioCoreTests" && clang-tidy-22 --verify-config)
     run_clang_tidy "${build}" '--warnings-as-errors=*'
+    clang-tidy-22 -p "${build}" --quiet '--warnings-as-errors=*' '--exclude-header-filter=^$' \
+        "${package}/Tests/AudioCoreTests/c_interface.c"
+    check_includes_of_headers
     check_suppressions
 }
 

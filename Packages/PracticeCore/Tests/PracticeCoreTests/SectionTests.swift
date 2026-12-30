@@ -133,4 +133,32 @@ struct SectionTests {
     func letters(index: Int, letter: Character) {
         #expect(Groove(index: index).letter == letter)
     }
+
+    @Test("[SR-8f63ed/AK-ytyt] makes no section of a marker behind the end")
+    func markerBehindEnd() {
+        let sketch = Sketch(bars: Sketch.phrase)
+        let place = sketch.start(ofBar: 8).advanced(by: TimeSignature.standard.ticksPerBar * 4)
+        let score = Score(
+            notes: sketch.score.notes,
+            tempoChanges: [],
+            meterChanges: [],
+            markers: [Marker(position: place, name: "End")],
+            source: .unknown
+        )
+        let sections = Song(score: score, audioDuration: nil, edits: .unchanged).sections
+
+        #expect(sections.map(\.bars) == [0..<8])
+        #expect(sections.map(\.name) == [nil])
+    }
+
+    @Test("[SR-eb9015/AK-vd7f] gives sections that share more than 75 percent of their strokes one letter")
+    func similarBeats() {
+        // The kicks share 9 of 11 strokes.
+        let bars = ["X-X---X-X-X---X-", "X-X---X-X-X-----"].flatMap { kick in
+            [Sketch.Bar](repeating: [.kick: kick, .snare: "----X-------X---"], count: 4)
+        }
+        let song = Sketch(bars: bars, markers: [0: "Verse", 4: "Chorus"]).song
+
+        #expect(song.sections.map(\.groove?.letter) == ["A", "A"])
+    }
 }

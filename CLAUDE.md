@@ -129,6 +129,7 @@ version and the hash of every tool. To run them before a commit:
   its SwiftLint
 - `shellcheck --enable=all --severity=style scripts/*.sh`
 - `scripts/test-release-text.sh`
+- `scripts/test-stale-suppressions.sh`, after a change of `scripts/stale-suppressions.awk`
 - `scripts/test-audio-core.sh` with each of `lint`, `gcc`, `address`, `thread`,
   `realtime` and `memory`, in the image that the workflow names, after
   `scripts/install-cpp-tools.sh`

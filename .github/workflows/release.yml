@@ -24,7 +24,8 @@ concurrency:
 
 defaults:
   run:
-    shell: bash
+    # As GitHub calls bash, and "-u": a variable that nobody set then ends the step.
+    shell: bash --noprofile --norc -euo pipefail {0}
 
 jobs:
   text:

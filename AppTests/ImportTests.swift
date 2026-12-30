@@ -96,6 +96,19 @@ struct ImportTests {
         #expect(words.contains { text in text.hasPrefix("The first stroke is on beat 1 of bar 3") })
     }
 
+    @Test("[SR-6c4176] asks the drummer to look at the notes if the audio does not fit")
+    func namesDoubt() async throws {
+        let score: URL = try folder.writeSong("Song", lateBy: 0).appendingPathExtension("mid")
+        let sound: URL = try folder.write(WAVFile.bytes(clicks: [1.3], duration: 16), to: "Song.wav")
+
+        await tray.add([score, sound])
+
+        let reading: SongReading = try #require(tray.drafts.first?.reading)
+        #expect(try !#require(reading.alignment).isReliable)
+        let findings: [ImportFindings.Finding] = ImportFindings(reading).list
+        #expect(findings.contains { finding in !finding.isFine && finding.text.contains("not sure") })
+    }
+
     @Test("[SR-6c4176/AK-m1f2] names the reason for a damaged file")
     func namesDamage() async throws {
         await tray.add([try folder.write([1, 2, 3], to: "Broken.mid")])

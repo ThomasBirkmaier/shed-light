@@ -240,4 +240,14 @@ struct FillTests {
         #expect(song.spots.map(\.number) == [1, 2, 3])
         #expect(song.spots.map(\.twin) == [nil, nil, song.spots[0].id])
     }
+
+    @Test("[SR-92b7ff/AK-hsjm] tells two fills apart that share three quarters of their strokes")
+    func similarFill() {
+        let toms = ["--------XXXXXXXX", "--------XXXX----"]
+        let bars = toms.flatMap { line in
+            Self.phrase(endingWith: [.snare: "XXXXXXXX--------", .floorTom: line])
+        }
+
+        #expect(Sketch(bars: bars).song.spots.map(\.twin) == [nil, nil])
+    }
 }

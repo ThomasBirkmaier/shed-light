@@ -3,20 +3,11 @@
 # left out first hold rules of other projects or of libraries that this package does not use.
 Checks:
   - "*"
-  - "-abseil-*"
   - "-altera-*"
-  - "-android-*"
   - "-boost-*"
-  - "-darwin-*"
   - "-fuchsia-*"
-  - "-linuxkernel-*"
   - "-llvm-*"
   - "-llvmlibc-*"
-  - "-mpi-*"
-  - "-objc-*"
-  - "-openmp-*"
-  - "-qt-*"
-  - "-zircon-*"
   # at() throws, which the audio callback must not do. The hardened standard library
   # checks every index instead, in the tests and in the app.
   - "-cppcoreguidelines-pro-bounds-avoid-unchecked-container-access"
@@ -24,11 +15,10 @@ Checks:
   # Places, lengths and levels are all numbers, so nearly every function has two such
   # parameters; the check cannot tell which of them somebody could mix up.
   - "-bugprone-easily-swappable-parameters"
-  # Contradicts the compiler warning about members without an initializer.
-  - "-readability-redundant-member-init"
 WarningsAsErrors: "*"
 HeaderFilterRegex: ".*"
-# A C header: the check of the C file that includes it covers it.
+# A C header: C++ would ask for words that C lacks. The script checks it once more with the C
+# file that includes it.
 ExcludeHeaderFilterRegex: 'include/AudioCore\.h$'
 FormatStyle: file
 CheckOptions:
@@ -41,3 +31,22 @@ CheckOptions:
   bugprone-unused-return-value.AllowCastToVoid: true
   # The macros of the test library hide branches that nobody reads.
   readability-function-cognitive-complexity.IgnoreMacros: true
+  # Without these, the check for names accepts every name. The names of the C interface start
+  # with sl_, because C has no namespaces.
+  readability-identifier-naming.NamespaceCase: lower_case
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.StructIgnoredRegexp: "sl_[a-z_]+"
+  readability-identifier-naming.TypeAliasCase: CamelCase
+  readability-identifier-naming.TypeTemplateParameterCase: CamelCase
+  readability-identifier-naming.ValueTemplateParameterCase: lower_case
+  readability-identifier-naming.FunctionCase: lower_case
+  readability-identifier-naming.MethodCase: lower_case
+  readability-identifier-naming.VariableCase: lower_case
+  readability-identifier-naming.ParameterCase: lower_case
+  readability-identifier-naming.MemberCase: lower_case
+  readability-identifier-naming.PrivateMemberSuffix: "_"
+  readability-identifier-naming.EnumCase: lower_case
+  readability-identifier-naming.EnumConstantCase: UPPER_CASE
+  readability-identifier-naming.TypedefCase: lower_case
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE

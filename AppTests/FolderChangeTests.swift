@@ -114,12 +114,16 @@ struct FolderChangeTests {
         let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
         let file: FolderFile = try #require(cloud.keeper.unplaced.first)
         let (keeper, shelf): (FolderKeeper, SongShelf) = (cloud.keeper, cloud.shelf)
+        let stage: TestStage = cloud.stage
         var deletion: Task<Void, any Error>?
-        cloud.stage.isPlaying = true
+        stage.isPlaying = true
         await keeper.take(
             try await cloud.look {
                 if deletion == nil {
+                    // Another song plays, so the recording cannot come in before the deletion.
+                    stage.isPlaying = true
                     deletion = Task {
+                        defer { stage.isPlaying = false }
                         try await Task.sleep(for: .milliseconds(milliseconds))
                         try shelf.remove(song)
                         await keeper.leaveOut(song)
@@ -128,7 +132,7 @@ struct FolderChangeTests {
             }
         )
         await keeper.take(SongChange([.band: file], for: song))
-        cloud.stage.isPlaying = false
+        stage.isPlaying = false
         await keeper.finish()
         try await deletion?.value
         await keeper.finish()

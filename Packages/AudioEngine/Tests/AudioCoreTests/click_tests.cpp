@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -227,4 +228,66 @@ TEST_CASE("[SR-53b5d8/AK-y4sk] A click can be tried while nothing plays") {
   const auto clicks = find_onsets(studio.sound().left);
   CHECK(kinds_of(clicks) == "1");
   CHECK(clicks.front().frame < 1000 + studio::reaction);
+}
+
+TEST_CASE("[SR-3b9e0f/AK-y57x] The size of the blocks moves no click") {
+  const auto clicks_in = [](std::size_t block_size) -> std::vector<float> {
+    Song song;
+    song.between = SL_BETWEEN_ALWAYS;
+    Studio studio;
+    studio.set_block_size(block_size);
+    studio.load(song);
+    studio.play({.ranges = {{.start = 0, .end = bar}}, .count_in_beats = 2});
+    studio.render(7 * quarter_frames);
+    return studio.sound().left;
+  };
+  // With blocks of one frame, each click stands on the last frame of its block.
+  const bool is_same = clicks_in(1) == clicks_in(241);
+  CHECK(is_same);
+}
+
+TEST_CASE("[SR-e14ee0/AK-tqds] Clicks between the beats begin at half a beat of 0.33 s") {
+  const auto kinds_at = [](std::int32_t microseconds) -> std::string {
+    Song song;
+    song.between = SL_BETWEEN_WHEN_SLOW;
+    song.tempo_changes = {{.tick = 0, .microseconds_per_quarter = microseconds}};
+    return kinds_of(clicks_of(song, bar, (2 * bar_frames) + 4000));
+  };
+  CHECK(kinds_at(659'000) == "1xxx");
+  CHECK(kinds_at(661'000) == "1-x-x-x-");
+}
+
+TEST_CASE("[SR-3b9e0f/AK-y57x] The click sounds on both sides") {
+  Studio studio;
+  studio.load({});
+  studio.play({.ranges = {{.start = 0, .end = bar}}});
+  studio.render(bar_frames);
+  CHECK(studio::peak_of(studio.sound().right) > 0.1F);
+  const bool is_same = studio.sound().left == studio.sound().right;
+  CHECK(is_same);
+}
+
+TEST_CASE("[SR-fed316/AK-jnzh] A count-in follows another click track") {
+  Studio studio;
+  studio.load({});
+  const Song waltz{.meters = {{.tick = 0, .numerator = 6, .denominator = 8}}};
+  const sl_click_track click = waltz.click();
+  REQUIRE(sl_engine_set_click_track(studio.engine(), &click) == SL_STATUS_OK);
+  studio.play({.ranges = {{.start = 0, .end = bar}}, .count_in_beats = 6});
+  studio.render(quarter_frames * 3);
+  const auto clicks = find_onsets(studio.sound().left);
+  REQUIRE(clicks.size() >= 6);
+  CHECK(is_grid(clicks, quarter_frames / 2.0));
+}
+
+TEST_CASE("[SR-08be2b/AK-qg43] The noise of a stick begins softly") {
+  Studio studio;
+  studio.set_click(SL_CLICK_FIRST,
+                   {.timbre = SL_TIMBRE_STICK, .pitch_hertz = 1000.0, .level = 1.0});
+  REQUIRE(sl_engine_try_click(studio.engine(), SL_CLICK_FIRST) == SL_STATUS_OK);
+  studio.render(quarter_frames);
+  const auto& sound = studio.sound().left;
+  const auto start = static_cast<std::size_t>(studio::find_louder(sound, 0, 0.0F));
+  REQUIRE(start < sound.size());
+  CHECK(std::abs(sound[start]) < 0.3F * studio::peak_of(sound));
 }

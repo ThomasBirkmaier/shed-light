@@ -54,4 +54,13 @@ struct StageFrameTests {
         #expect(waiting.y + waiting.height < line.y)
         #expect(waiting.y >= 0)
     }
+
+    @Test("[SR-e4208d/AK-j4sw] marks bars that wait in another way than bars that repeated before")
+    func waitingLine() {
+        let waiting = Self.frame.restingLine(over: 70..<80, from: 60, isLifted: false, isWaiting: true)
+        let resting = Self.frame.restingLine(over: 70..<80, from: 60, isLifted: false, isWaiting: false)
+
+        #expect(waiting == LoopLine.marks(over: 70..<80, y: 9, within: 60...150, state: .waits))
+        #expect(resting == LoopLine.marks(over: 70..<80, y: 9, within: 60...150, state: .rests))
+    }
 }

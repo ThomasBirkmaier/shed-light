@@ -72,6 +72,7 @@ struct PairingTests {
         #expect(Self.songs(files) == [files])
         #expect(Self.songs([files[1], band, files[2]]) == [files])
         #expect(Self.file(band).songTitle == "My Song")
+        #expect(PartName("My Song \(words)").part == .band)
     }
 
     @Test(
@@ -171,5 +172,30 @@ struct PairingTests {
 
         #expect(result.songs == [["Song.mp3", "Song Drums.wav", "Song.mid"]])
         #expect(result.leftovers == ["Song.wav"])
+    }
+
+    @Test("[SR-632eae/AK-xjyb] takes no two versions of one recording for the song and its drums")
+    func leavesTwoVersions() {
+        let result: (songs: [[String?]], leftovers: [String]) = Self.pair([
+            "Export.mid", "Night.wav", "Night.mp3"
+        ])
+
+        #expect(result.songs == [[nil, nil, "Export.mid"]])
+        #expect(result.leftovers == ["Night.wav", "Night.mp3"])
+    }
+
+    @Test("[SR-632eae/AK-cnw5] gives a recording with another name to none of two MIDI files")
+    func leavesStranger() {
+        let result: (songs: [[String?]], leftovers: [String]) = Self.pair(["One.mid", "Two.mid", "Night.wav"])
+
+        #expect(result.songs == [[nil, nil, "One.mid"], [nil, nil, "Two.mid"]])
+        #expect(result.leftovers == ["Night.wav"])
+    }
+
+    @Test("[SR-632eae/AK-s22g] gives a recording to only one of two MIDI files that name its song")
+    func usesRecordingOnce() {
+        let songs: [[String?]] = Self.songs(["Song.mid", "Song Drums.mid", "Song.wav"])
+
+        #expect(songs.compactMap(\.first).compactMap(\.self) == ["Song.wav"])
     }
 }

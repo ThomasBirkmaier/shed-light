@@ -117,6 +117,7 @@ struct BarTests {
         let quarters = [Sketch.Bar](repeating: Sketch.quarter, count: 3)
 
         #expect(Self.quarters(of: Sketch(bars: quarters + [Sketch.waltz]).song) == [3, 3])
+        #expect(Self.quarters(of: Sketch(bars: quarters + quarters + [Sketch.waltz]).song) == [3, 3, 3])
         #expect(Self.quarters(of: Sketch(bars: quarters).song) == [3])
     }
 
@@ -141,5 +142,13 @@ struct BarTests {
         #expect(abs(map.seconds(at: map.position(atSeconds: second)) - second) < 0.1 / 1_000)
         #expect(map.position(atSeconds: -1) == .zero)
         #expect(map.position(atSeconds: .infinity) == .maximum)
+    }
+
+    @Test("[SR-0fd4ca/AK-xfyt] finds each tick again by its second")
+    func sameTick() {
+        let map = TempoMap(changes: [TempoChange(position: .zero, microsecondsPerQuarter: 473_934)])
+        let places = (0..<4_000).map(Position.init(ticks:))
+
+        #expect(places.map { place in map.position(atSeconds: map.seconds(at: place)) } == places)
     }
 }

@@ -103,15 +103,16 @@ struct SuggestionTests {
         )
     }
 
-    @Test("[SR-9930eb/AK-sh63] suggests nothing if two songs fit equally well")
+    @Test("[SR-9930eb/AK-sh63] suggests nothing if two songs fit equally well, also no third one")
     func suggestsNoRival() throws {
         var folder: TestFolder = .init()
         try folder.write("Winter Night.mp3")
-        let twins: [KnownSong] = (0..<2).map { _ in
-            KnownSong(id: UUID(), names: ["Winter Night"], duration: Self.length, hasDrums: false)
+        let rivals: [KnownSong] = ["Winter Night", "Winter Night", "Winter Light"].map { name in
+            KnownSong(id: UUID(), names: [name], duration: Self.length, hasDrums: false)
         }
 
-        #expect(Self.suggestions(in: folder, for: twins, hearing: [:]).isEmpty)
+        #expect(Self.suggestions(in: folder, for: rivals, hearing: [:]).isEmpty)
+        #expect(Self.suggestions(in: folder, for: rivals.suffix(1), hearing: [:]).count == 1)
     }
 
     @Test("[SR-9930eb/AK-sh63] suggests nothing if two files fit the same part equally well")
@@ -192,5 +193,24 @@ struct SuggestionTests {
         )
 
         #expect(suggestions.map(\.files) == bands.map { band in [.score: "Notes.mid", .band: band] })
+    }
+
+    @Test(
+        "[SR-9930eb/AK-dtwx] [SR-9930eb/AK-tk46] suggests a song only for a name that is almost its title",
+        arguments: [
+            ("Winternacht.mp3", true), ("Winter Night Rough 2.mp3", true), ("Long Winter Day.mp3", false)
+        ]
+    )
+    func suggestsByLikeness(path: String, isAlike: Bool) throws {
+        var folder: TestFolder = .init()
+        try folder.write(path)
+        let winterNight: KnownSong = .init(
+            id: UUID(),
+            names: ["Winter Night"],
+            duration: Self.length,
+            hasDrums: false
+        )
+
+        #expect(Self.suggestions(in: folder, for: [winterNight], hearing: [:]).count == (isAlike ? 1 : 0))
     }
 }

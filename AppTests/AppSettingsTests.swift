@@ -30,6 +30,34 @@ struct AppSettingsTests {
         #expect(try FileStore(folder: folder.url).settings()?.style == .handPath)
     }
 
+    @Test("keeps every setting for the next start")
+    func keepsEverySetting() throws {
+        var settings: AppSettings = .standard
+        settings.open(UUID())
+        settings.openList = .playlist(UUID())
+        settings.practice.countInBars = 2
+        settings.style = .handPath
+        settings.zoom = 0.5
+        settings.brightness = .dark
+        settings.staysOnItsSide = true
+        settings.keepsScreenOn = true
+        settings.knowsGestures = true
+        settings.knowsIsland = true
+        settings.sound.click = SoundLevel(value: 0.4)
+        settings.delays = ["Headphones": 0.2]
+        // A new setting has to stand here and among the stored ones.
+        for (usual, own): (Mirror.Child, Mirror.Child) in zip(
+            Mirror(reflecting: AppSettings.standard).children,
+            Mirror(reflecting: settings).children
+        ) {
+            #expect(String(describing: usual.value) != String(describing: own.value), "\(own.label ?? "")")
+        }
+
+        try FileStore(folder: folder.url).save(settings: settings)
+
+        #expect(try FileStore(folder: folder.url).settings() == settings)
+    }
+
     @Test("[SR-85dd82/AK-r6fg] plays the recording as loud as its file after an update and keeps the click")
     func playsFullBand() throws {
         let old: String = #"{"band":0.55,"drums":0.8,"click":0.4}"#

@@ -1,5 +1,5 @@
 /// What the app heard in a recording.
-public enum RecordingContent: Sendable {
+enum RecordingContent {
     /// The song without its drums.
     case band
     /// Only the drums.

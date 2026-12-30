@@ -136,6 +136,13 @@ struct HeardGroupTests {
             // The names say the opposite of the sound.
             ["1 no drums.mp3": Self.strokes(), "2.mp3": Self.music()],
             ["1.mp3": Self.strokes(with: "2 Drums.mp3"), "2 Drums.mp3": Self.music()],
+            ["1.mp3": Self.strokes(), "2 Drums.mp3": Self.music()],
+            [
+                "1.mp3": Self.strokes(with: "2.mp3", "3 Drums.mp3"), "2.mp3": Self.music(),
+                "3 Drums.mp3": Self.music()
+            ],
+            // Two recordings beside the drums can hold everything.
+            ["1.mp3": Self.strokes(), "2.mp3": Self.strokes(), "3 Drums.mp3": Self.strokes()],
             // Two recordings can be the drums.
             ["1.mp3": Self.strokes(with: "2.mp3", "3.mp3"), "2.mp3": Self.strokes(), "3.mp3": Self.strokes()],
             [

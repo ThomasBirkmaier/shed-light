@@ -28,6 +28,12 @@ acceptance-criteria:
     text: Given "Song with drums" beside "Song.mid" and "Song Drums", when they come in together, then the first one is the song, and the song is called "Song".
   - key: q4ht
     text: Given "My Song Drums" and a recording whose name says several things that it does without, such as "My Song without click and drums" or "My Song no click/drums", when both come in with "My Song.mid", then the first one holds the drums, the second one is the song, and the song is called "My Song"; "My Song w/o click Drums" still holds the drums.
+  - key: xjyb
+    text: Given two recordings with the same name in different formats and a MIDI file with another name, when they come in together, then the recordings do not become a song and its drums.
+  - key: cnw5
+    text: Given two MIDI files and one recording with a third name, when they come in together, then no song gets the recording.
+  - key: s22g
+    text: Given two MIDI files that name the same song and one recording with its name, when they come in together, then only one of them gets the recording.
 verification-method: test
 derives-from:
   - { id: 0be16d21-160c-451c-b5ce-3fca846d363a, version: n2:e9f0d5b1c3a6c4bf, title: Practise a song from the own music program }

@@ -22,11 +22,22 @@ final class TestStage: FolderStage {
 
     /// Tells whether somebody waits for the end of the song.
     var isAwaited: Bool { !waiting.isEmpty }
+    /// What the drummer does as soon as the library has news.
+    var whenRefreshed: () -> Void = {
+        // The drummer goes on.
+    }
+    /// What the drummer does as soon as the library waits for the end of the song.
+    var whenAwaited: () -> Void = {
+        // The song plays on.
+    }
 
     /// Those who wait for the end of the song.
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
     func waitForPause() async {
+        if isPlaying {
+            whenAwaited()
+        }
         if isPlaying {
             await withCheckedContinuation { waiter in waiting.append(waiter) }
         }
@@ -34,6 +45,7 @@ final class TestStage: FolderStage {
 
     func refresh(_ songs: Set<LibrarySong.ID>, news _: String) {
         changes.append(songs)
+        whenRefreshed()
     }
 
     func report(_ problem: Problem) {

@@ -253,4 +253,41 @@ struct MIDIImporterTests {
         #expect(score.source.keys == [36: 1, 60: 2])
         #expect(score.source.unknownKeys == [60: 2])
     }
+
+    @Test("[SR-208e6b/AK-p2k5] keeps the time over every kind of message and a longer header")
+    func rareContent() throws {
+        let file = MIDISketch(tracks: [
+            [
+                // The pressure of a hand on all keys has one byte of data, the others have two.
+                MIDISketch.Event(tick: 100, bytes: [0xD9, 64]),
+                MIDISketch.Event(tick: 200, bytes: [0xA9, 38, 64]),
+                MIDISketch.Event(tick: 300, bytes: [0xE9, 0, 64]),
+                MIDISketch.Event(tick: 400, bytes: [0xF7, 2, 1, 2]),
+                .note(36, at: 480)
+            ]
+        ])
+        let header = file.bytes.prefix(14)
+        let longer = header.prefix(4) + [0, 0, 0, 8] + header.dropFirst(8) + [0, 0] + file.bytes.dropFirst(14)
+        for bytes in [file.bytes, Array(longer)] {
+            let score = try MIDIImporter(drumMap: .generalMIDI).score(from: bytes)
+            #expect(score.notes.map(\.position) == [Self.quarters(1)])
+        }
+    }
+
+    @Test("[SR-f348f8/AK-shk8] takes no melody for drums because its lowest notes are keys of drums")
+    func lowMelody() throws {
+        let low: [UInt8] = [36, 38, 40, 41, 43, 64, 65, 67]
+        let score = try Self.score(Self.part(low), Self.part(Array(60..<76)))
+
+        #expect(score.notes.count == 16)
+    }
+
+    @Test("[SR-f0ccb0/AK-dpkg] reads the name that a program gives to every marker as none")
+    func unnamedMarker() throws {
+        let score = try Self.score([
+            .marker("Marker ##", at: 0), .marker(" Verse \0", at: 960), .note(36, at: 1_920)
+        ])
+
+        #expect(score.markers.map(\.name) == ["", "Verse"])
+    }
 }

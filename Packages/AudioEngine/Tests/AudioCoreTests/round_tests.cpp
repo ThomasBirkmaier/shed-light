@@ -197,3 +197,41 @@ TEST_CASE("[SR-fed316/AK-xk08] Only the click sounds in the count-in") {
   CHECK(onsets.front().frame > bar_frames);
   CHECK(onsets.front().frame < bar_frames + studio::reaction);
 }
+
+TEST_CASE("[SR-fed316/AK-y8yb] The count-in has the beat of the place where the round starts") {
+  constexpr std::int64_t eighth_frames = 9'600;
+  Studio studio;
+  studio.load({.tempo_changes = {{.tick = 0, .microseconds_per_quarter = 500'000},
+                                 {.tick = bar, .microseconds_per_quarter = 400'000}},
+               .meters = {{.tick = 0, .numerator = 4, .denominator = 4},
+                          {.tick = bar, .numerator = 6, .denominator = 8}}});
+  studio.play({.ranges = {{.start = 0, .end = 3 * bar}}, .count_in_beats = 6}, bar);
+  studio.render(12 * eighth_frames);
+  const auto clicks = find_onsets(studio.sound().left);
+  REQUIRE(clicks.size() == 12);
+  CHECK(kinds_of(clicks) == "1xxxxx1xxxxx");
+  CHECK(is_grid(clicks, eighth_frames));
+  CHECK(studio.position(clicks[5].frame).state == SL_STATE_COUNT_IN);
+  CHECK(studio.position(clicks[6].frame).state == SL_STATE_PLAYING);
+}
+
+TEST_CASE(
+    "[SR-e4e622/AK-cx4q] A recording follows the rate of a round that begins where the last one "
+    "ends") {
+  std::vector<float> band(static_cast<std::size_t>(4 * bar_frames), 0.0F);
+  for (std::size_t frame = 0; frame < band.size(); ++frame) {
+    const std::size_t place = frame % static_cast<std::size_t>(quarter_frames);
+    band[frame] = place < 480 ? 0.5F * std::cos(0.9F * static_cast<float>(place)) : 0.0F;
+  }
+  Studio studio;
+  studio.set_levels(1.0, 0.0, 0.0);
+  studio.load({.band_left = band, .band_right = band});
+  studio.play({.ranges = {{.start = 0, .end = bar}}});
+  studio.set_next({.ranges = {{.start = bar, .end = 2 * bar}}, .rate = 0.5});
+  studio.render(3 * bar_frames);
+  // The strokes of the second round lie two quarters apart.
+  const std::int64_t third =
+      studio::find_louder(studio.sound().left, bar_frames + (3 * quarter_frames), 0.1F);
+  const std::int64_t begin = studio::find_louder(studio.sound().left, 3 * quarter_frames, 0.1F);
+  CHECK(std::abs(third - begin - (5 * quarter_frames)) <= 48);
+}
