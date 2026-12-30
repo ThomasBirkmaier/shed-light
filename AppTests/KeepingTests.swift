@@ -27,6 +27,13 @@ struct KeepingTests {
         #expect(rehearsal.kept.session?.record == model.session.record)
     }
 
+    @Test("keeps a setting of the practice that the drummer changes")
+    func keepsSettings() {
+        rehearsal.model.set(\.countInBars, to: 2)
+
+        #expect(rehearsal.kept.session?.settings.countInBars == 2)
+    }
+
     @Test("[SR-085b4c/AK-p3sk] keeps nothing more once the library has another version of the song")
     func retires() {
         let model: PracticeModel = rehearsal.model
