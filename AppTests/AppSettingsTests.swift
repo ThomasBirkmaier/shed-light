@@ -105,12 +105,8 @@ struct AppSettingsTests {
         #expect(try FileStore(folder: folder.url).settings()?.sound == settings.sound)
     }
 
-    @Test(
-        "[SR-11ca00/AK-b0ws] is light or dark like the iPhone until the drummer decides, and keeps the decision"
-    )
+    @Test("[SR-11ca00/AK-b0ws] keeps the look that the drummer chose")
     func keepsBrightness() throws {
-        #expect(AppSettings.standard.brightness == .automatic)
-
         var settings: AppSettings = .standard
         settings.brightness = .light
         try FileStore(folder: folder.url).save(settings: settings)

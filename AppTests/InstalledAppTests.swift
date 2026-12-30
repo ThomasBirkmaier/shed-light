@@ -1,6 +1,8 @@
 import Foundation
 import Testing
 
+@testable import ShedLight
+
 /// Checks what the installed app tells the iPhone about itself.
 ///
 /// The tests run inside the app, so its bundle is the main one.
@@ -19,5 +21,11 @@ struct InstalledAppTests {
         let devices: Any? = Bundle.main.object(forInfoDictionaryKey: "UIDeviceFamily")
 
         #expect(devices as? [Int] == [1])
+    }
+
+    @Test("[SR-11ca00/AK-v9v7] leaves the look to the iPhone until the drummer chooses one")
+    func leavesTheLookToTheIPhone() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "UIUserInterfaceStyle") == nil)
+        #expect(AppSettings.standard.brightness == .automatic)
     }
 }

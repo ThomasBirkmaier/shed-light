@@ -1,4 +1,4 @@
-import XCTest
+import XCUIAutomation
 
 /// Checks what a person sees and does in the library and in the small print of its settings.
 ///
