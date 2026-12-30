@@ -18,7 +18,7 @@ final class SilentStudio {
     /// The errors that the players reported.
     private(set) var errors: [any Error] = []
     /// How much louder the recordings play, in decibels.
-    private var gain: Double = 0
+    private(set) var gain: Double = 0
     /// The time on the clock of the display.
     private(set) var time: TimeInterval = 100
     /// Plays the song that is open, or nothing before the first one.
@@ -61,6 +61,7 @@ final class SilentStudio {
             },
             report: { [weak self] error in self?.errors.append(error) }
         )
+        next.setClick(click)
         player = next
         return PracticeModel(title: "", session: session, player: next) { _ in
             // The tests keep nothing.
@@ -83,6 +84,20 @@ final class SilentStudio {
                 // The click may sound like that of the song.
             }
         )
+    }
+
+    /// Lets something else use the click, which then counts whole notes, and gives it back to the song.
+    func borrowClick() throws {
+        try engine.setClickTrack(ClickTrack(meters: [Meter(tick: 0, numerator: 1, denominator: 1)]))
+        try #require(player).restoreClick()
+    }
+
+    /// Changes when the click also counts between the beats.
+    func setOffbeats(_ between: ClickTrack.Between) { player?.setOffbeats(between) }
+
+    /// Forgets the loudest sample so far.
+    func forgetPeak() {
+        peak = 0
     }
 
     /// Changes how loud everything is.
