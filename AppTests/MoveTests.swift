@@ -110,10 +110,12 @@ struct MoveTests {
         table.run(for: 0.5)
         #expect(table.model.place.sixteenths == left)
         #expect(table.session.isPlaying)
+        #expect(table.playerPhase == .stopped)
 
         table.lift(table.notes)
         table.run(for: 0.5)
 
+        #expect(table.playerPhase == .playing)
         #expect(table.model.place.sixteenths > left + 1)
         #expect(table.model.place.sixteenths < left + 8)
     }
