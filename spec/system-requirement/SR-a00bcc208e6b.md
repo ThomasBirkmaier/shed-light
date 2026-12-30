@@ -1,7 +1,7 @@
 ---
 id: 730bc0bb-649d-4c21-aad3-a00bcc208e6b
 type: system-requirement
-status: draft
+status: approved
 title: Keep the places of a MIDI file
 rationale: A stroke at another place would no longer fit the recording.
 requirement-type: functional
@@ -21,6 +21,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: 0be16d21-160c-451c-b5ce-3fca846d363a, version: n2:e9f0d5b1c3a6c4bf, title: Practise a song from the own music program }
+status-version: n2:fdf26afd644c5226
 ---
 
 The app must place every stroke, tempo, time signature and marker of a MIDI file as far from the start of the file as the file says.

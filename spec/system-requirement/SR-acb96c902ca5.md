@@ -1,7 +1,7 @@
 ---
 id: 5633cc49-6430-4355-a6b6-acb96c902ca5
 type: system-requirement
-status: draft
+status: approved
 title: Let the notes give way to the controls
 rationale: A drummer who reads the notes while changing the tempo would lose the place if they jumped. Assumed.
 requirement-type: functional
@@ -17,6 +17,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: ae478937-8a50-4f30-9f43-3d9791101a2d, version: n2:663dbc239bbc818c, title: Practise with the iPhone upright or on its side }
+status-version: n2:5e09eda4c55de640
 ---
 
 While the controls appear or go, the notes and the small picture of the song must make room without a jump and stay readable all the time.

@@ -1,7 +1,7 @@
 ---
 id: 854b4d86-924c-4dcb-b678-dcaeb180884b
 type: system-requirement
-status: draft
+status: approved
 title: Repeat a round without a gap
 rationale: A gap or a shift between two rounds takes the drummer out of the beat. Assumed.
 requirement-type: functional
@@ -25,6 +25,7 @@ acceptance-criteria:
 verification-method: test
 refines:
   - { id: d12dbb72-d0ee-4ba0-8959-125b4668b12f, version: n2:073b44a1475adb3b, title: Repeat a passage without a break }
+status-version: n2:6477ff38bcba1f6c
 ---
 
 When a round that repeats ends, the audio core must start it again at once, so that both passes follow each other as if they were one.

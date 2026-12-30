@@ -1,7 +1,7 @@
 ---
 id: bd41f781-3381-4401-8d3f-889cec3bb58b
 type: system-requirement
-status: draft
+status: approved
 title: Find songs by their artist
 rationale: A drummer who plays in several bands starts with the band and then looks for the song. With the songs of a single artist, the name would stand everywhere and say nothing. Assumed.
 requirement-type: functional
@@ -19,6 +19,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: 69012fb7-7c8e-4197-9f34-46de00234f8f, version: n2:1aaa36b5f096b2ca, title: Find the songs of one artist }
+status-version: n2:6b05d9d29dc9d8f0
 ---
 
 As soon as the library has songs of two artists, it must name all artists on its first page. The page of an artist must show the albums and the other songs of this artist. With several artists, each page from which the drummer opens albums or songs must tell their artist, unless the page tells it already or the line of the song says that its notes need a check. The drummer must be able to change the artist of an album or a song by hand.

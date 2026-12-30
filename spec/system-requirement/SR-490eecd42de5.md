@@ -1,7 +1,7 @@
 ---
 id: d78bed66-b4ae-4c49-8dc4-490eecd42de5
 type: system-requirement
-status: draft
+status: approved
 title: Choose how much of the song is in view
 rationale: A drummer with a stick in one hand has one finger for the iPhone.
 requirement-type: functional
@@ -35,6 +35,7 @@ derives-from:
   - { id: d26c209b-833f-4c81-bbdd-19f2a7805a1a, version: n2:1fc955ca22737d87, title: Pick a stretch out of the whole song }
 supersedes:
   - { id: 171693bc-4e14-4b96-b831-6f13896a493f, version: n2:f9fdaabb8ff065ed, title: Change the size of the bars }
+status-version: n2:09988da26ee36742
 ---
 
 The app must let the drummer choose with one finger, or with two, how much of the song the notes show, from about one bar to the whole song. The place that the drummer looks at must stay where it is meanwhile. The app must keep the choice, but open a song in the usual size if the notes would be smaller than 40 percent of it.

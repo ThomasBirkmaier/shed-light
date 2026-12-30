@@ -232,7 +232,7 @@ struct FillTests {
         #expect(spots.count == 2)
     }
 
-    @Test("[SR-92b7ff/AK-qctr] names the first fill if a later one resembles only the one between them")
+    @Test("names the first fill if a later one resembles only the one between them")
     func twinChain() {
         let kicks = ["X---X---X-------", "X---X---X---X---", "X---X---X---XXX-"]
         let bars = kicks.flatMap { kick in
@@ -245,7 +245,7 @@ struct FillTests {
         #expect(spots.map(\.twin) == [nil, spots[0].id, spots[0].id])
     }
 
-    @Test("[SR-92b7ff/AK-wjw0] names the first fill with the same strokes")
+    @Test("names the first fill with the same strokes")
     func twins() {
         let song = Sketch(bars: Sketch.phrase + Self.phrase(endingWith: Sketch.otherFill) + Sketch.phrase)
             .song
@@ -254,7 +254,7 @@ struct FillTests {
         #expect(song.spots.map(\.twin) == [nil, nil, song.spots[0].id])
     }
 
-    @Test("[SR-92b7ff/AK-hsjm] tells two fills apart that share three quarters of their strokes")
+    @Test("tells two fills apart that share three quarters of their strokes")
     func similarFill() {
         let toms = ["--------XXXXXXXX", "--------XXXX----"]
         let bars = toms.flatMap { line in

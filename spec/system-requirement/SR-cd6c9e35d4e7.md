@@ -1,7 +1,7 @@
 ---
 id: 34848134-5958-4971-b23c-cd6c9e35d4e7
 type: system-requirement
-status: draft
+status: approved
 title: Hide the tempo and the levels while the drummer plays
 rationale: The notes need the whole display of an iPhone on its side, and the drummer changes the tempo and the levels only between two rounds. Assumed.
 requirement-type: functional
@@ -23,6 +23,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: ae478937-8a50-4f30-9f43-3d9791101a2d, version: n2:663dbc239bbc818c, title: Practise with the iPhone upright or on its side }
+status-version: n2:ae3ee5ad0f99d54f
 ---
 
 On an iPhone on its side, the tempo and the levels must take no room from the notes as long as nobody needs them, but show their present values. One touch must bring the controls out, and they must go by themselves when the drummer plays on.

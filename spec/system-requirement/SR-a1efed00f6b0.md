@@ -1,7 +1,7 @@
 ---
 id: e64ec972-9f3b-42c4-b9f8-a1efed00f6b0
 type: system-requirement
-status: draft
+status: approved
 title: Match the picture with the sound
 rationale: A receiver behind the iPhone delays the sound without telling the system.
 requirement-type: functional
@@ -35,6 +35,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: 465ff21b-18dd-4203-96b0-7f269d4065c5, version: n2:2013631c139a6fba, title: See what sounds }
+status-version: n2:602de5906d297663
 ---
 
 The app must measure how much later than the system knows the sound arrives, from taps of the drummer to a steady click. From the fourth tap on, it takes the mean of the last taps, eight at most, without the earliest and the latest one, and rounds it to 10 milliseconds. If the sound breaks off or another device takes it, the measurement starts anew. The click of the measurement and a song must never sound together: the one that starts stops the other.

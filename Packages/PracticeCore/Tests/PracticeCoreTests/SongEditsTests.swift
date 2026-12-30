@@ -7,7 +7,7 @@ import Testing
 struct SongEditsTests {
     private static let sketch: Sketch = .threeSections
 
-    @Test("[SR-6e1a25/AK-k38g] adds, renames and removes the start of a section")
+    @Test("adds, renames and removes the start of a section")
     func markers() {
         let song = PracticeSession.new(Self.sketch.song)
             .after(
@@ -21,7 +21,7 @@ struct SongEditsTests {
         #expect(song.sections.map(\.bars) == [0..<4, 4..<8, 8..<24])
     }
 
-    @Test("[SR-6e1a25/AK-t984] goes on with a loop that a change of the song leaves as it is")
+    @Test("goes on with a loop that a change of the song leaves as it is")
     func changedElsewhere() {
         let playing = PracticeSession.new(Self.sketch.song)
             .after(.loopBars(14..<17), .togglePlayback, .reach(Self.sketch.start(ofBar: 15)))
@@ -36,7 +36,7 @@ struct SongEditsTests {
         #expect(session.position == playing.position)
     }
 
-    @Test("[SR-6e1a25/AK-jjtg] brings back a joined section as a whole")
+    @Test("brings back a joined section as a whole")
     func joinedSection() {
         let joined = PracticeSession.new(Self.sketch.song)
             .after(.selectSection(1), .releaseLoop, .removeSectionStart(1))
@@ -45,7 +45,7 @@ struct SongEditsTests {
         #expect(joined.after(.toggleLoop(.zero)).loopBars == 0..<16)
     }
 
-    @Test("[SR-6e1a25/AK-fmjq] goes on in the first part when the drummer splits a joined section")
+    @Test("goes on in the first part when the drummer splits a joined section")
     func splitSection() {
         let playing = PracticeSession.new(Self.sketch.song).after(
             .selectSection(1),
@@ -80,7 +80,7 @@ struct SongEditsTests {
         #expect(new.sections.map(\.bars) == old.song.sections.map(\.bars))
     }
 
-    @Test("[SR-6e1a25/AK-k38g] removes a start that the drummer added, and adds it again")
+    @Test("removes a start that the drummer added, and adds it again")
     func ownMarker() {
         let place = Self.sketch.start(ofBar: 4)
         let removed = PracticeSession.new(Self.sketch.song)

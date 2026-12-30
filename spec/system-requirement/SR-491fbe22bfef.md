@@ -1,7 +1,7 @@
 ---
 id: d121ca44-fe4e-4345-8b1d-491fbe22bfef
 type: system-requirement
-status: draft
+status: approved
 title: Refuse unusable input
 rationale: A damaged file then leads to a message instead of a crash. Assumed.
 requirement-type: functional
@@ -21,6 +21,7 @@ acceptance-criteria:
 verification-method: test
 refines:
   - { id: 7f9f3110-bc46-46b9-8659-7edbe2fe1f60, version: n2:632905f8afbaa5e5, title: "Play a song with band, drums and click" }
+status-version: n2:bf6fb81abea45118
 ---
 
 The audio core must refuse a song, a round or a setting with a value outside its documented range and go on as before.

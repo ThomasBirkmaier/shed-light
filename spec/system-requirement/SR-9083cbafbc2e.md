@@ -1,7 +1,7 @@
 ---
 id: 42154009-6931-4af4-9b1f-9083cbafbc2e
 type: system-requirement
-status: draft
+status: approved
 title: Take a cover from the drummer
 rationale: Recordings from a music program mostly hold no cover, or the wrong one. The cover of an album holds for its songs, so the drummer sets it once, and a song that came out on its own can still have another one. Assumed.
 requirement-type: functional
@@ -25,6 +25,7 @@ acceptance-criteria:
 verification-method: test
 derives-from:
   - { id: aa283b1c-9fb8-4186-8ded-4b62306c5e44, version: n2:a55f3d80b6845f79, title: Know an album by its cover }
+status-version: n2:9a17c8abefd1d3f4
 ---
 
 The drummer must be able to give an album or a song a picture as its cover, and to take it away again. The picture of a song must count more than that of its album, and both more than a picture in a recording. Only the drummer may change such a picture.

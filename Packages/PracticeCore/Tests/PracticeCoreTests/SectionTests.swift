@@ -73,14 +73,14 @@ struct SectionTests {
         )
     }
 
-    @Test("[SR-eb9015/AK-t6j8] gives sections with the same beat the same letter")
+    @Test("gives sections with the same beat the same letter")
     func sameGroove() {
         let song = Sketch.threeSections.song
 
         #expect(song.sections.map(\.groove?.letter) == ["A", "B", "A"])
     }
 
-    @Test("[SR-eb9015/AK-cj52] ignores the cymbals when it compares beats")
+    @Test("ignores the cymbals when it compares beats")
     func otherCymbals() {
         let onRide: Sketch.Bar = [
             .ride: "x-x-x-x-x-x-x-x-",
@@ -94,7 +94,7 @@ struct SectionTests {
         #expect(song.sections.map(\.groove?.letter) == ["A", "A"])
     }
 
-    @Test("[SR-eb9015/AK-fvb2] gives sections that share exactly 75 percent of their strokes two letters")
+    @Test("gives sections that share exactly 75 percent of their strokes two letters")
     func exactLimit() {
         func bar(_ kick: String) -> Sketch.Bar { Sketch.groove.merging([.kick: kick]) { _, new in new } }
         let verse = [Sketch.Bar](repeating: bar("X-X---X-X-X---X-"), count: 4)
@@ -104,7 +104,7 @@ struct SectionTests {
         #expect(song.sections.map(\.groove?.letter) == ["A", "B"])
     }
 
-    @Test("[SR-eb9015/AK-ydmq] compares the toms of sections without kick and snare")
+    @Test("compares the toms of sections without kick and snare")
     func tomsOnly() {
         let hiHat = [Sketch.Bar](repeating: [.hiHatClosed: "x-x-x-x-x-x-x-x-"], count: 4)
         let toms = [Sketch.Bar](repeating: [.floorTom: "XXXXXXXXXXXXXXXX"], count: 4)
@@ -113,7 +113,7 @@ struct SectionTests {
         #expect(song.sections.map(\.groove?.letter) == ["A", "B"])
     }
 
-    @Test("[SR-ce2a87/AK-x1d9] gives sections the same letter if one is played a little later")
+    @Test("gives sections the same letter if one is played a little later")
     func looseSections() {
         var sketch = Sketch(bars: Sketch.plainPhrase + Sketch.plainPhrase, markers: [0: "Verse", 8: "Chorus"])
         sketch.delays = Dictionary(uniqueKeysWithValues: (0..<16).map { bar in (bar, bar < 8 ? 430 : 522) })
@@ -121,7 +121,7 @@ struct SectionTests {
         #expect(sketch.song.sections.map(\.groove?.letter) == ["A", "A"])
     }
 
-    @Test("[SR-eb9015/AK-gxzp] gives a section without strokes no letter")
+    @Test("gives a section without strokes no letter")
     func silentSection() {
         let rests = [Sketch.Bar](repeating: Sketch.rest, count: 4)
         let song = Sketch(bars: rests + Sketch.plainPhrase, markers: [0: "Intro", 4: "Verse"]).song
@@ -129,7 +129,7 @@ struct SectionTests {
         #expect(song.sections.map(\.groove?.letter) == [nil, "A"])
     }
 
-    @Test("[SR-eb9015/AK-rbs5] starts again with A after Z", arguments: [(0, "A"), (25, "Z"), (26, "A")])
+    @Test("starts again with A after Z", arguments: [(0, "A"), (25, "Z"), (26, "A")])
     func letters(index: Int, letter: Character) {
         #expect(Groove(index: index).letter == letter)
     }
@@ -151,7 +151,7 @@ struct SectionTests {
         #expect(sections.map(\.name) == [nil])
     }
 
-    @Test("[SR-eb9015/AK-vd7f] gives sections that share more than 75 percent of their strokes one letter")
+    @Test("gives sections that share more than 75 percent of their strokes one letter")
     func similarBeats() {
         // The kicks share 9 of 11 strokes.
         let bars = ["X-X---X-X-X---X-", "X-X---X-X-X-----"].flatMap { kick in

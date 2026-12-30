@@ -1,7 +1,7 @@
 ---
 id: 09837170-3178-441d-b9aa-7dfb124ec60d
 type: system-requirement
-status: draft
+status: approved
 title: Set the level of each part
 rationale: The drummer sets how much of the drums and the click stands out against the band. Assumed.
 requirement-type: functional
@@ -13,6 +13,7 @@ acceptance-criteria:
 verification-method: test
 refines:
   - { id: 7f9f3110-bc46-46b9-8659-7edbe2fe1f60, version: n2:632905f8afbaa5e5, title: "Play a song with band, drums and click" }
+status-version: n2:fc8ab40553c7a7b5
 ---
 
 The audio core must play the recording of the band, that of the drums and the click each at the level that the app has set for it.

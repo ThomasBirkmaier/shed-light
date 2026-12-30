@@ -1,7 +1,7 @@
 ---
 id: ef983840-dd5e-4e51-9a1d-1b5f2de14ee0
 type: system-requirement
-status: draft
+status: approved
 title: Click between two beats
 rationale: At a slow tempo the gap between two beats is hard to divide by feeling. Half a beat lasts 0.33 s at 91 beats per minute. Assumed.
 requirement-type: functional
@@ -19,6 +19,7 @@ acceptance-criteria:
 verification-method: test
 refines:
   - { id: 19c42fb2-baa9-47a6-bc33-9964202f82fd, version: n2:675fdf9496fec443, title: Practise a song at a slower tempo }
+status-version: n2:ffe8cc1bf2542d5d
 ---
 
 The audio core must sound a click halfway between two beats when the app has switched it on, either always or only while half a beat lasts at least 0.33 s.
