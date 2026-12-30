@@ -137,23 +137,32 @@ struct MatchTests {
 
         table.drag(from: MatchTable.onNotes, by: CGSize(width: 0, height: -900))
         #expect(table.surface.camera.scale == 1_600)
+        #expect(table.surface.camera.x(of: 0.001) - table.surface.camera.x(of: 0) > 1)
 
         table.drag(from: MatchTable.onSound, by: CGSize(width: 0, height: 900))
         #expect(table.surface.camera.scale == 16)
+        table.surface.camera.size.width = 375
+        let visible: Range<Double> = table.surface.camera.visible
+        #expect(visible.upperBound - visible.lowerBound > 20)
     }
 
     @Test("[SR-c557c6/AK-r2hb] starts and stops the song with a tap")
     func taps() {
         goTo(bar: 9)
+        let start: Double = table.surface.camera.scene.place
         table.surface.begin(1, at: MatchTable.onSound, time: 0)
         table.lift()
         #expect(table.session.isPlaying)
+        table.run(for: 1)
+        let end: Double = table.surface.camera.scene.place
+        #expect(abs(end - start - 1) < 0.05)
 
         table.surface.begin(1, at: MatchTable.onNotes, time: 0)
         table.lift()
+        table.run(for: 1)
 
         #expect(!table.session.isPlaying)
-        #expect(table.surface.camera.scene.place > 0)
+        #expect(abs(table.surface.camera.scene.place - end) < 0.05)
     }
 
     @Test(

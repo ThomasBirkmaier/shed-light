@@ -13,7 +13,7 @@ struct StoredSongTests {
     /// The number of bars of its new version.
     private static let newBars: Int = 9
     /// The bytes of a file that the app cannot read.
-    private static let noise: [UInt8] = [1, 2, 3]
+    nonisolated private static let noise: [UInt8] = [1, 2, 3]
 
     /// The files of the test.
     private let folder: WorkFolder
@@ -100,7 +100,7 @@ struct StoredSongTests {
         #expect(try await opening.value.record.tempoRatio == session.record.tempoRatio)
     }
 
-    @Test("[SR-be3d20] keeps the files of a song that stays in the list")
+    @Test("[SR-be3d20/AK-zw34] keeps the files of a song that stays in the list")
     func keepsFilesOfListedSong() async throws {
         try blockList()
 
@@ -110,7 +110,7 @@ struct StoredSongTests {
         #expect(try await folder.barCount(of: song) == Self.bars)
     }
 
-    @Test("[SR-afbc2e] keeps the picture of a song that the list still names")
+    @Test("[SR-be3d20/AK-zw34] keeps the picture of a song that the list still names")
     func keepsPicture() throws {
         let picture: UUID = try #require(try shelf.setPicture(Data(Self.noise), of: .song(song)))
         try blockList()
@@ -133,7 +133,7 @@ struct StoredSongTests {
         #expect(left.isEmpty)
     }
 
-    @Test("[SR-afbc2e] leaves an album its own picture when the last song of another one moves in")
+    @Test("[SR-afbc2e/AK-qzn9] leaves an album its own picture when the last song of another one moves in")
     func keepsPictureOfAlbum() throws {
         try shelf.change { library in
             library.move(song, toAlbumNamed: "One")
@@ -169,11 +169,15 @@ struct StoredSongTests {
         #expect(shelf.library.albums.map(\.name) == ["One", "Two"])
     }
 
-    @Test("[SR-86e4b2] keeps a memory of the folder that it cannot read")
-    func keepsUnreadableMemory() throws {
-        try folder.write(Self.noise, to: "Store/folder.json")
+    @Test(
+        "[SR-34f17a/AK-z0f4] keeps a memory of the folder that it cannot use",
+        arguments: [noise, Array(#"{"files": [], "version": 99}"#.utf8)]
+    )
+    func keepsUnusableMemory(content: [UInt8]) throws {
+        let memory: URL = try folder.write(content, to: "Store/folder.json")
         let store: FileStore = .init(folder: folder.url.appending(path: "Store"))
 
         #expect(throws: (any Error).self) { try FolderIntake(for: shelf, store: store, stage: TestStage()) }
+        #expect(try [UInt8](Data(contentsOf: memory)) == content)
     }
 }

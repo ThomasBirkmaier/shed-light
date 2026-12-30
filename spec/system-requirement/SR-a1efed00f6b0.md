@@ -7,7 +7,7 @@ rationale: A receiver behind the iPhone delays the sound without telling the sys
 requirement-type: functional
 acceptance-criteria:
   - key: b97h
-    text: Given a steady click, when eight taps follow their clicks by 180 milliseconds, then the delay is 180 milliseconds.
+    text: Given a steady click, when some taps follow their clicks by 400 milliseconds and then eight taps by 180 milliseconds, then the delay is 180 milliseconds.
   - key: x3hp
     text: Given a steady click, when seven taps follow their clicks by 150 milliseconds and one by 400 milliseconds, then the delay is 150 milliseconds.
   - key: zdjy
@@ -26,9 +26,15 @@ acceptance-criteria:
     text: Given a click that the drummer has muted or turned down to nothing, when the drummer starts the measurement, then the click sounds, and the band and the drums do not.
   - key: wwrv
     text: Given a measurement that has just started, when the system refuses the app its sound, then the app tells so, and the measurement waits for another start.
+  - key: kdfx
+    text: Given a steady click, when four taps follow their clicks by 183 milliseconds, then the delay is 180 milliseconds.
+  - key: zxfg
+    text: Given a song that plays, when the drummer starts the measurement, then the song stops.
+  - key: fq2q
+    text: Given a measurement that runs, when the drummer starts the song, then the measurement ends, and the song plays.
 verification-method: test
 derives-from:
   - { id: 465ff21b-18dd-4203-96b0-7f269d4065c5, version: n2:2013631c139a6fba, title: See what sounds }
 ---
 
-The app must measure how much later than the system knows the sound arrives, from taps of the drummer to a steady click. It takes the mean of the last eight taps without the earliest and the latest one, and rounds it to 10 milliseconds. If the sound breaks off or another device takes it, the measurement starts anew.
+The app must measure how much later than the system knows the sound arrives, from taps of the drummer to a steady click. From the fourth tap on, it takes the mean of the last taps, eight at most, without the earliest and the latest one, and rounds it to 10 milliseconds. If the sound breaks off or another device takes it, the measurement starts anew. The click of the measurement and a song must never sound together: the one that starts stops the other.

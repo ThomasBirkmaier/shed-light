@@ -239,14 +239,14 @@ struct FolderMoveTests {
         #expect(folder.memory == before)
     }
 
-    @Test("reads back what it stored")
+    @Test("[SR-223073/AK-txr0] reads back what it stored")
     func storesMemory() throws {
         let data: Data = try JSONEncoder().encode(folder.memory)
         #expect(try JSONDecoder().decode(FolderMemory.self, from: data) == folder.memory)
     }
 
     @Test(
-        "refuses a stored memory that it cannot use",
+        "[SR-34f17a/AK-z0f4] refuses a stored memory that it cannot use",
         arguments: [
             #"{"version":2,"files":[]}"#, #"{"files":[]}"#,
             #"{"version":1,"files":[{"path":"","entry":{"version":{"size":1,"second":1},"isRefused":false}}]}"#

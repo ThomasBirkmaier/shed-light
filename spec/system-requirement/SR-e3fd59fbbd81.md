@@ -34,6 +34,14 @@ acceptance-criteria:
     text: Given two songs without drums, one song that has its drums, or one whose files are all gone, when a recording that is only called "Drums" comes into their folder, then no song gets it.
   - key: m7gv
     text: Given two songs whose recordings have the same name, when a recording of the drums with this name comes, then neither song gets it.
+  - key: f8pd
+    text: Given the only song of a folder, without a recording of the drums, when a recording that is only called "Drums" comes into this folder, together with its files or later, then the song gets it as its drums.
+  - key: p9tq
+    text: Given a song that took "Song" while its recording "Song without drums" was missing in the folder, when "Song without drums" is there again, then the song returns to it, because its name says that it lacks the drums.
+  - key: gf4c
+    text: Given a song whose MIDI file is called "Song Drums", when a MIDI file "Song" comes into its folder later, then the song gets the new MIDI file.
+  - key: kyxw
+    text: Given a song that took "Song Drums" in the place of its drums "Drums", when the drummer exports "Drums" anew, then the song gets this recording as its drums again.
 verification-method: test
 derives-from:
   - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }

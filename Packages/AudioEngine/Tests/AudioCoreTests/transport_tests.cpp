@@ -76,18 +76,27 @@ TEST_CASE("[SR-cb4f4b/AK-yhyq] A changed rate holds for the next pass") {
 }
 
 TEST_CASE("[SR-ed505a/AK-pn9s] A stop is silent after a moment") {
+  // A change of the place or of the tempo just before the stop.
+  const auto [offset, rate] =
+      GENERATE(table<double, double>({{0.0, 1.0}, {0.01, 1.0}, {0.0, 0.9}}));
   Studio studio;
   studio.set_levels(1.0, 1.0, 1.0);
   const std::vector<float> band(static_cast<std::size_t>(2 * bar_frames), 0.25F);
   studio.load({.band_left = band, .band_right = band, .drums_left = band, .drums_right = band});
   studio.play({.ranges = {{.start = 0, .end = 2 * bar}}});
   studio.render(quarter_frames + 1500);
+  if (offset > 0.0) {
+    studio.set_band_offset(offset);
+  }
+  if (rate < 1.0) {
+    studio.set_rate(rate);
+  }
   studio.stop();
   const std::int64_t stopped = studio.frame();
   studio.render(bar_frames);
   const std::span<const float> left{studio.sound().left};
   const std::span<const float> right{studio.sound().right};
-  const auto end = static_cast<std::size_t>(stopped + studio::reaction);
+  const auto end = static_cast<std::size_t>(stopped + studio::completion);
   CHECK(studio::peak_of(left.first(static_cast<std::size_t>(stopped)).last(100)) > 0.1F);
   CHECK(studio::peak_of(left.subspan(end)) <= 0.0F);
   CHECK(studio::peak_of(right.subspan(end)) <= 0.0F);

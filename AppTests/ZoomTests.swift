@@ -49,6 +49,15 @@ struct ZoomTests {
         #expect(table.camera.window == 0..<table.song.end.sixteenths)
     }
 
+    @Test("[SR-d42de5/AK-xz25] shows one bar after a finger moved up again and again")
+    func showsOneBar() {
+        for _: Int in 0..<4 {
+            moveUp(by: 150, on: table, from: Self.place)
+        }
+
+        #expect(abs(table.camera.window.length - 16) < 0.001)
+    }
+
     @Test("[SR-d42de5/AK-xz25] glides to the whole song if only a little of it is missing")
     func glidesToWholeSong() {
         table.showWholeSong()
@@ -120,7 +129,7 @@ struct ZoomTests {
 
     @Test(
         "[SR-d42de5/AK-m1x7] opens a song with the size from before, unless its notes were too small",
-        arguments: [(1.7, 1.7), (0.41, 0.41), (0.39, 1)])
+        arguments: [(1.7, 1.7), (0.4, 0.4), (0.39, 1)])
     func opensWithSize(zoom: Double, opened: Double) {
         var settings: AppSettings = .standard
         settings.zoom = zoom

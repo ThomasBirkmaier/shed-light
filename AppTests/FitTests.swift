@@ -36,6 +36,20 @@ struct FitTests {
         #expect(isWhole)
     }
 
+    @Test("[SR-0f0615/AK-kv40] shows a longer loop at once if the drummer wants less motion")
+    func jumps() {
+        table.hasMotion = false
+        table.send(.loopBars(4..<6))
+        table.model.send(.loopBars(4..<12))
+
+        table.run(for: 0.01)
+        let first: Range<Double> = table.camera.window
+        #expect(isWhole)
+
+        table.run(for: 1)
+        #expect(table.camera.window == first)
+    }
+
     @Test("[SR-0f0615/AK-vq7w] shows the loop again at its start after a finger moved it out of view")
     func returnsAfterMove() {
         table.send(.loopBars(4..<7))
@@ -203,6 +217,21 @@ struct FitTests {
 
         table.send(.releaseLoop)
         #expect(abs(table.camera.window.length - length) < 0.001)
+    }
+
+    @Test(
+        "[SR-0f0615/AK-c62q] keeps the size of the notes when the iPhone turns, compared with the usual one",
+        arguments: [0.7, 1.4], [false, true])
+    func keepsSizeAfterTurn(factor: Double, isSection: Bool) {
+        table.pinch(table.notes, at: Self.place, distance: 120, by: factor)
+        if isSection {
+            table.send(.selectSection(1))
+        }
+        for placement: PracticeTable.Placement in [.upright, .onItsSide, .upright] {
+            table.turn(to: placement)
+            let usual: Double = PracticeTable(placement).camera.scale
+            #expect(abs(table.camera.scale / usual - factor) < 0.001)
+        }
     }
 
     @Test(

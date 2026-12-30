@@ -56,11 +56,13 @@ struct SyncTests {
         "measures from the taps",
         arguments: [
             // [SR-00f6b0/AK-b97h]
-            (Array(repeating: 0.18, count: 8), 0.18),
+            (Array(repeating: 0.4, count: 5) + Array(repeating: 0.18, count: 8), 0.18),
             // [SR-00f6b0/AK-x3hp]
             (Array(repeating: 0.15, count: 7) + [0.4], 0.15),
             // [SR-00f6b0/AK-zdjy]
             (Array(repeating: 0.18, count: 3), 0.12),
+            // [SR-00f6b0/AK-kdfx]
+            (Array(repeating: 0.183, count: 4), 0.18),
             // [SR-00f6b0/AK-t0hy]
             (Array(repeating: -0.05, count: 8), -0.05)
         ]
@@ -71,14 +73,16 @@ struct SyncTests {
         #expect(abs(measurement.model.delay - expected) < Self.tolerance)
     }
 
-    @Test("keeps each new delay")
+    @Test("[SR-00f6b0/AK-b97h] keeps each new delay")
     func keepsDelay() throws {
-        measurement.tap(late: Array(repeating: 0.18, count: 8))
+        measurement.tap(late: Array(repeating: 0.4, count: 5) + Array(repeating: 0.18, count: 8))
 
         #expect(abs(try #require(measurement.kept.last) - 0.18) < Self.tolerance)
     }
 
-    @Test("keeps a delay that a finger sets on the bar, but not a touch that changes nothing")
+    @Test(
+        "[SR-f72da0/AK-b13m] [SR-f72da0/AK-tmt1] keeps a delay set by hand, but not a touch that changes nothing"
+    )
     func followsFinger() {
         measurement.model.pull(to: 0.122)
         #expect(measurement.kept.isEmpty)
@@ -86,7 +90,19 @@ struct SyncTests {
         measurement.model.pull(to: 0.147)
 
         #expect(measurement.kept.count == 1)
+        #expect(measurement.kept.last == measurement.model.delay)
         #expect(abs(measurement.model.delay - 0.15) < Self.tolerance)
+    }
+
+    @Test(
+        "[SR-f72da0/AK-vjqw] sets no delay beyond its limits by hand",
+        arguments: [(-0.13, -0.1), (0.9, 0.5)]
+    )
+    func staysWithinLimits(wanted: TimeInterval, expected: TimeInterval) {
+        measurement.model.pull(to: wanted)
+
+        #expect(measurement.kept == [expected])
+        #expect(measurement.model.delay == expected)
     }
 
     @Test("[SR-00f6b0/AK-hzgh] counts only the taps after the sound broke off")
@@ -130,8 +146,8 @@ struct SyncTests {
         #expect(AppSettings.standard.extraDelay(of: device) == 0)
     }
 
-    @Test("[SR-b25995/AK-v2c9] offers the measurement once for each wireless device")
-    func offersMeasurementOnce() {
+    @Test("[SR-b25995/AK-v2c9] offers the measurement for a wireless device until it has a delay")
+    func offersMeasurement() {
         let receiver: OutputDevice = Self.headphones("receiver", isWireless: true)
         let cable: OutputDevice = Self.headphones("cable", isWireless: false)
         var settings: AppSettings = .standard
@@ -142,14 +158,17 @@ struct SyncTests {
         #expect(!settings.isUnmatched(receiver))
     }
 
-    @Test("[SR-b25995/AK-spkx] knows the delay of each device after a new start")
+    @Test("[SR-b25995/AK-spkx] uses the delay of each device after a new start")
     func keepsDelays() throws {
         let folder: WorkFolder = try .init()
         var settings: AppSettings = .standard
         settings.delays = ["receiver": 0.18, "headphones": 0.04]
         try FileStore(folder: folder.url).save(settings: settings)
 
-        #expect(
-            try FileStore(folder: folder.url).settings()?.delays == ["receiver": 0.18, "headphones": 0.04])
+        let stored: AppSettings = try #require(try FileStore(folder: folder.url).settings())
+        let delays: [TimeInterval] = ["receiver", "headphones"].map { name in
+            stored.extraDelay(of: Self.headphones(name, isWireless: true))
+        }
+        #expect(delays == [0.18, 0.04])
     }
 }

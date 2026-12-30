@@ -8,6 +8,8 @@ import SongFolder
 struct CloudRehearsal {
     /// The name of the folder of the app.
     private static let folder: String = "Cloud"
+    /// The bars that the drummer marks.
+    private static let loop: Range<Int> = 1..<3
 
     /// Keeps the library.
     let store: FileStore
@@ -162,6 +164,27 @@ struct CloudRehearsal {
             return 0
         }
         return try await shelf.open(song.id).song.practiceBars.count
+    }
+
+    /// Lets the drummer mark a loop in a song and add a section to it.
+    func practice(_ song: LibrarySong.ID) async throws {
+        var session: PracticeSession = try await session(of: song)
+        let bar: PracticeBar = session.song.practiceBars[Self.loop.lowerBound]
+        _ = session.handle(.addSectionStart(bar.range.lowerBound, name: "Break"))
+        _ = session.handle(.loopBars(Self.loop))
+        try shelf.save(session, of: song)
+    }
+
+    /// Tells whether a song still has the loop and the section of the drummer.
+    func isPracticed(_ song: LibrarySong.ID) async throws -> Bool {
+        let session: PracticeSession = try await session(of: song)
+        return session.loopBars == Self.loop && session.record.edits.addedMarkers.map(\.name) == ["Break"]
+    }
+
+    /// Opens a song as the drummer finds it.
+    private func session(of song: LibrarySong.ID) async throws -> PracticeSession {
+        let opened: SongShelf.OpenedSong = try await shelf.open(song)
+        return PracticeSession(song: opened.song, record: opened.record, settings: .standard)
     }
 
     /// Returns the drum of the first stroke of each song, by the title.

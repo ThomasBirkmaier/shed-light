@@ -238,7 +238,7 @@ struct SoundLoaderTests {
         #expect(try song.shelf.record(of: song.id).suggestedGain == gain)
     }
 
-    @Test("[SR-6ca7dd/AK-f1v1] keeps nothing of a song that opens again with new files")
+    @Test("[SR-76200e/AK-jr2y] keeps no gain of a song that opens again with new files")
     func leavesClosingSong() async throws {
         try await setSuggestedGain(9)
         let model: PracticeModel = try await song.open()

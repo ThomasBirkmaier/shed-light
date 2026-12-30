@@ -282,7 +282,7 @@ struct MIDIImporterTests {
         #expect(score.notes.count == 16)
     }
 
-    @Test("[SR-f0ccb0/AK-dpkg] reads the name that a program gives to every marker as none")
+    @Test("[SR-f0ccb0/AK-ryt1] reads the name that a program gives to every marker as none")
     func unnamedMarker() throws {
         let score = try Self.score([
             .marker("Marker ##", at: 0), .marker(" Verse \0", at: 960), .note(36, at: 1_920)

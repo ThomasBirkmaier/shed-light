@@ -80,7 +80,7 @@ struct EngineSoundTests {
         #expect(studio.gain == 4)
     }
 
-    @Test("[SR-ce4c4b] plays the bar that comes in at the end when the drummer moves the strokes")
+    @Test("[SR-ce4c4b/AK-gfnh] plays the bar that comes in at the end when the drummer moves the strokes")
     func playsNewBar() throws {
         let bars: Int = 8
         let file: [UInt8] = MIDIFile.bytes(bars: bars, keys: [])
@@ -121,6 +121,71 @@ struct EngineSoundTests {
         return count
     }
 
+    /// Starts a song in 4/4 at 120 beats per minute with these sounds.
+    private func startSteadySong(with settings: SoundSettings) throws -> PracticeModel {
+        let steady: PracticeCore.Song = .init(
+            file: try MIDIImporter(drumMap: .generalMIDI).score(from: MIDIFile.bytes(bars: 8, keys: [])),
+            placement: .unmeasured,
+            audioDuration: nil,
+            edits: .unchanged
+        )
+        let model: PracticeModel = try studio.open(steady)
+        try studio.apply(settings)
+        model.send(.togglePlayback)
+        return model
+    }
+
+    @Test(
+        "[SR-f0e9b2/AK-b1h6] clicks with each character at the lowest and at the highest pitch",
+        arguments: ClickTimbre.allCases,
+        [300.0, 3_000.0]
+    )
+    func clicksWithEachSound(timbre: ClickTimbre, pitch: Double) throws {
+        #expect([ClickVoice.pitches.lowerBound, ClickVoice.pitches.upperBound].contains(pitch))
+        let voice: ClickVoice = .init(timbre: timbre, pitch: pitch, level: 1)
+        let settings: SoundSettings = .init(firstBeat: voice, otherBeats: voice)
+
+        let model: PracticeModel = try startSteadySong(with: settings)
+
+        #expect(attackCount(within: 0.9, of: model) == 2)
+        #expect(studio.errors.isEmpty)
+    }
+
+    @Test("[SR-f0e9b2/AK-kx15] clicks only on first beats if the drummer turns down the others")
+    func clicksOnFirstBeats() throws {
+        var settings: SoundSettings = .init()
+        settings.otherBeats.level = 0
+
+        let model: PracticeModel = try startSteadySong(with: settings)
+
+        // Two bars of two seconds each.
+        #expect(attackCount(within: 3.9, of: model) == 2)
+    }
+
+    @Test("[SR-7422a0/AK-ptr4] clicks between the beats only at a slow tempo until the drummer chooses")
+    func clicksBetweenSlowBeats() throws {
+        let model: PracticeModel = try startSteadySong(with: AppSettings.standard.sound)
+        #expect(attackCount(within: 3.9, of: model) == 8)
+        model.stop()
+
+        model.send(.setTempo(beatsPerMinute: 60))
+        model.send(.togglePlayback)
+
+        // Four beats and the four places between them.
+        #expect(attackCount(within: 3.9, of: model) == 8)
+    }
+
+    @Test("[SR-7422a0/AK-prk2] clicks between the beats as soon as the drummer wants it")
+    func addsClicksWhilePlaying() throws {
+        let model: PracticeModel = try startSteadySong(with: SoundSettings(offbeats: .never))
+        #expect(attackCount(within: 3.9, of: model) == 8)
+
+        try studio.apply(SoundSettings(offbeats: .always))
+
+        #expect(attackCount(within: 4, of: model) == 16)
+        #expect(model.session.isPlaying)
+    }
+
     @Test(
         "[SR-e14ee0/AK-zgxc] clicks between the beats, also after the strokes have moved",
         arguments: [false, true]
@@ -142,13 +207,45 @@ struct EngineSoundTests {
         #expect(attackCount(within: 4, of: model) >= 2 * count - 2)
     }
 
-    @Test("counts the beats that the song has, and announces its sections")
+    @Test(
+        "[SR-59e853/AK-gvmx] shows the beats of a count-in also if its click is mute",
+        arguments: [false, true]
+    )
+    func countsSilently(isMuted: Bool) throws {
+        let model: PracticeModel = try studio.open(song)
+        model.set(\.countInBars, to: 1)
+        try studio.apply(SoundSettings(click: SoundLevel(value: 1, isMuted: isMuted)))
+        // The engine takes the levels with its next samples.
+        studio.advance()
+        model.send(.togglePlayback)
+
+        var signs: [StageSign] = []
+        for _: Int in 0..<400 where !model.follow(at: studio.time).isSounding {
+            studio.advance()
+            let sign: StageSign = model.follow(at: studio.time).sign
+            if sign != signs.last {
+                signs.append(sign)
+            }
+        }
+
+        #expect(signs.filter { sign in sign != .nothing } == (1...4).map(StageSign.count))
+        #expect(model.follow(at: studio.time).isSounding)
+        #expect((studio.peak > 0) == !isMuted)
+    }
+
+    @Test("[SR-99dc90/AK-wqxx] counts the beats that the song has, and announces its sections")
     func translatesClick() throws {
         let announced: ClickTrack = EngineTranslation.track(
             song.clickGrid(announcing: .lastBars(1)),
             between: .whenSlow
         )
         #expect(announced.cues.count == song.sections.count - 1)
+        #expect(
+            announced.cues.map(\.lowerBound)
+                == song.sections.dropFirst().map { section in
+                    song.practiceBars[section.bars.lowerBound - 1].range.lowerBound.ticks
+                }
+        )
         #expect(announced.cues.map(\.upperBound) == song.sections.dropFirst().map(\.range.lowerBound.ticks))
         #expect(announced.between == .whenSlow)
 
@@ -168,9 +265,9 @@ struct EngineSoundTests {
         #expect(track.meters.first == Meter(tick: 0, numerator: 7, denominator: 8))
     }
 
-    @Test("wakes the output and tells why the engine plays nothing")
+    @Test("[SR-22bfef/AK-q7w5] wakes the output and tells that the engine has no song to play")
     func reportsError() throws {
-        var errorCount: Int = 0
+        var errors: [EngineError?] = []
         var wakeCount: Int = 0
         // This engine has no song.
         let player: EnginePlayer = .init(
@@ -183,12 +280,12 @@ struct EngineSoundTests {
             settle: { _ in
                 // The engine has nothing to take.
             },
-            report: { _ in errorCount += 1 }
+            report: { error in errors.append(error as? EngineError) }
         )
 
         player.play(PracticeSession(song: song, record: .new, settings: .standard).round)
 
-        #expect(errorCount == 1)
+        #expect(errors == [.noSong])
         #expect(wakeCount == 1)
     }
 }

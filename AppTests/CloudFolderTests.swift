@@ -1,4 +1,5 @@
 import Foundation
+import PracticeCore
 import Synchronization
 import Testing
 
@@ -47,7 +48,9 @@ struct CloudFolderTests {
 
     @Test("[SR-49bda4/AK-xg7x] goes on without iCloud Drive")
     func worksWithoutCloud() async throws {
-        let model: AppModel = .init(store: FileStore(folder: container.url))
+        let store: FileStore = .init(folder: container.url)
+        let song: LibrarySong.ID = try await container.importSong(keys: [], into: SongShelf(store: store))
+        let model: AppModel = .init(store: store)
         await model.start()
         let missing: CloudFolder = .init(pause: .zero) { nil }
         #expect(try await missing.open() == nil)
@@ -59,6 +62,11 @@ struct CloudFolderTests {
         search.cancel()
         await search.value
         #expect(model.problem == nil)
+        await model.open(song)
+        model.practice?.send(.togglePlayback)
+        #expect(model.practice?.title == "Song")
+        #expect(model.practice?.session.isPlaying == true)
+        model.practice?.stop()
     }
 
     @Test("[SR-49bda4/AK-mszr] finds the folder that the system denies at first")
@@ -73,7 +81,7 @@ struct CloudFolderTests {
         #expect(absences == 2)
     }
 
-    @Test("[SR-49bda4] tells the system to show the folder and to let the drummer create others in it")
+    @Test("[SR-49bda4/AK-f35b] has the system show the folder, with others in it")
     func describesFolder() throws {
         let containers: [String: [String: Any]] = try #require(
             Bundle.main.object(forInfoDictionaryKey: "NSUbiquitousContainers") as? [String: [String: Any]]

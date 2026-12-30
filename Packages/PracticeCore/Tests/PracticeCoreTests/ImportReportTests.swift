@@ -102,7 +102,7 @@ struct ImportReportTests {
         #expect(hints(quarters: 3).isEmpty)
     }
 
-    @Test("[SR-8493a4/AK-kyzw] does not miss a fill that only a section of the drummer shows")
+    @Test("counts a fill that only a section of the drummer shows")
     func fillOfAddedSection() {
         let busy = (0..<5).flatMap { _ in [Sketch.groove, Sketch.fill] }
         let sketch = Sketch(bars: busy + Sketch.phrase.suffix(6), markers: [0: "Verse"])
@@ -112,6 +112,20 @@ struct ImportReportTests {
         #expect(ImportReport(of: sketch.song).hints == [.noFills])
         #expect(ImportReport(of: edited.song).fillCount == 1)
         #expect(ImportReport(of: edited.song).hints.isEmpty)
+    }
+
+    @Test("[SR-8493a4/AK-gff6] tells how many parts of the file count as drums")
+    func ignoredParts() throws {
+        let score = try MIDIImporter(drumMap: .generalMIDI)
+            .score(
+                from: MIDISketch(tracks: [
+                    [.note(36, at: 0)], [.melodyNote(60, at: 0)], [.melodyNote(64, at: 0)]
+                ]).bytes
+            )
+        let report = ImportReport(of: Song(score: score, audioDuration: nil, edits: .unchanged))
+
+        #expect(report.partCount == 3)
+        #expect(report.drumPartCount == 1)
     }
 
     @Test("[SR-8493a4/AK-mm46] tells when the song has no markers and no fills")

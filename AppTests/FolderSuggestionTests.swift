@@ -51,12 +51,13 @@ struct FolderSuggestionTests {
         #expect(suggestion.question(in: cloud.shelf.library) == "Use as the recording for “Long”?")
     }
 
-    @Test("[SR-9930eb/AK-cfnf] makes one song of a suggestion and leaves the other recording")
+    @Test("[SR-9930eb/AK-q7by] makes one song of a suggestion and leaves the other recording")
     func makesOneSong() async throws {
         try cloud.writeScore("Inst.mid", bars: Self.newBars, keys: [])
         try cloud.write(WAVFile.bytes(clicks: [], duration: 14), to: "Moon wo Drums.wav")
         try cloud.write(WAVFile.bytes(clicks: [1], duration: 14), to: "Moon.wav")
         try await cloud.sync()
+        #expect(cloud.songs.count == 1)
 
         await cloud.keeper.take(try #require(cloud.keeper.suggestions.first))
         await cloud.keeper.finish()
@@ -140,10 +141,7 @@ struct FolderSuggestionTests {
     @Test("[SR-9930eb/AK-c6x3] keeps the loops and takes later versions by itself")
     func takesSuggestion() async throws {
         let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
-        let opened: SongShelf.OpenedSong = try await cloud.shelf.open(song)
-        var session: PracticeSession = .init(song: opened.song, record: opened.record, settings: .standard)
-        _ = session.handle(.addSectionStart(opened.song.practiceBars[2].range.lowerBound, name: "Break"))
-        try cloud.shelf.save(session, of: song)
+        try await cloud.practice(song)
         try cloud.writeScore("Songs.mid", bars: Self.newBars, keys: [])
         try await cloud.sync()
 
@@ -151,7 +149,7 @@ struct FolderSuggestionTests {
         await cloud.keeper.finish()
 
         #expect(try await cloud.barCount() == Self.newBars)
-        #expect(try cloud.shelf.record(of: song).edits == session.record.edits)
+        #expect(try await cloud.isPracticed(song))
         #expect(cloud.keeper.unplaced.isEmpty)
         #expect(cloud.keeper.suggestions.isEmpty)
         #expect(cloud.keeper.waiting.map(\.reason) == [.surplus])

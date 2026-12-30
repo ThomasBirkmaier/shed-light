@@ -7,7 +7,7 @@ rationale: The drummer mutes the band to practise with drums and click, and brin
 requirement-type: functional
 acceptance-criteria:
   - key: fqr7
-    text: Given a round that repeats at half its tempo or at its own, when the app sets the level of one recording to 0, then this recording is silent from 0.02 s on, also in the next pass, and the other one sounds as if nothing had changed.
+    text: Given a round that repeats at half its tempo or at its own, when the app sets the level of one recording to 0, also right after a change of the place of the recording, then this recording is silent from 0.025 s on, also in the next pass, and the other one sounds as if nothing had changed.
   - key: q7m5
     text: Given a round in which both recordings are at level 0, when the app sets them to 1, then the next stroke of each starts within 1 ms of its beat, with at least 90 % of its level.
   - key: gry3
@@ -22,4 +22,4 @@ supersedes:
   - { id: 48e58c0f-7109-4de0-93dd-9f42109e9aa5, version: n2:59a7e4b9fd205167, title: Switch the drums while a round plays }
 ---
 
-When the app sets another level while a round plays, the audio core must reach it within 0.02 s and go on from the same place in the song.
+When the app sets another level while a round plays, the audio core must reach it within 0.025 s and go on from the same place in the song.

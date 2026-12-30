@@ -36,14 +36,17 @@ struct CaptionTests {
         #expect(try Self.labels(visibility: .order, style: style).map(\.text) == ["Verse", "2", "3"])
     }
 
-    @Test("[SR-29f155/AK-jnts] keeps a name inside its bar", arguments: [8, 4, 2, 1])
-    func narrowBars(scale: Double) throws {
+    @Test(
+        "[SR-29f155/AK-jnts] shows as much of a name as has room in its bar",
+        arguments: zip([8, 4, 3, 2, 1], ["Verse", "Verse", "Ve…", nil, nil]))
+    func narrowBars(scale: Double, text: String?) throws {
         let layout = Self.song.layout(visibility: .order, stage: Self.stage, style: .blocks, scale: scale)
         let picture = NotationStyle.blocks.picture(of: try #require(layout.rows.first))
         let end = picture.x(of: Self.song.measures[0].end)
-        for label in try Self.labels(visibility: .order, scale: scale).prefix(1) {
-            #expect(label.origin.x + Double(label.text.count) * label.size * Self.letterShare <= end)
-        }
+        let label = try Self.labels(visibility: .order, scale: scale).first
+
+        #expect(label?.text == text)
+        #expect(label.map { $0.origin.x + Double($0.text.count) * $0.size * Self.letterShare <= end } ?? true)
     }
 
     @Test("[SR-29f155/AK-hd4g] names only the bars without a fill")

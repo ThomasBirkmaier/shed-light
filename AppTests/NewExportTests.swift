@@ -68,6 +68,33 @@ struct NewExportTests {
         #expect(new.sections.first { section in section.name == "Riff" }?.bars.lowerBound == bar)
     }
 
+    @Test("[SR-887067/AK-dm5b] keeps the title, the section and the recording if only new notes come")
+    func takesNotesAlone() async throws {
+        let bar: Int = Self.emptyBars + 2
+        try await practise { song in .addSectionStart(song.practiceBars[bar].range.lowerBound, name: "Riff") }
+        try shelf.change { library in library.rename(song: song, to: "Ember") }
+        let old: SongShelf.OpenedSong = try await shelf.open(song)
+        let recording: Recording = try await shelf.recordings(of: song).band
+        let snare: UInt8 = 38
+        let score: [UInt8] = MIDIFile.bytes(
+            bars: 8, keys: [snare], rests: WorkFolder.rests, secondsPerBeat: MIDIFile.secondsPerBeat
+        )
+        let tray: ImportTray = folder.tray(for: shelf)
+        await tray.add([try folder.write(score, to: "New/Song.mid")])
+        let draft: ImportDraft = try #require(tray.ready.first)
+        #expect(draft.replaced?.title == "Ember")
+
+        #expect(try shelf.add(draft, drumMap: tray.drumMap) == song)
+
+        let new: SongShelf.OpenedSong = try await shelf.open(song)
+        #expect(shelf.library.songs.map(\.title) == ["Ember"])
+        #expect(old.song.score.notes.first?.instrument == .kick)
+        #expect(new.song.score.notes.first?.instrument == .snare)
+        #expect(new.song.sections.contains { section in section.name == "Riff" })
+        #expect(new.record == old.record)
+        #expect(try await shelf.recordings(of: song).band.left == recording.left)
+    }
+
     @Test("[SR-887067/AK-wqwt] keeps a shift of the strokes that the drummer makes while the new files wait")
     func keepsShift() async throws {
         let tray: ImportTray = try await export(

@@ -117,11 +117,18 @@ struct PlaybackTests {
         let playing = PracticeSession.new(Self.sketch.song).after(.togglePlayback)
         let place = Self.sketch.start(ofBar: 9).advanced(by: 20_000)
         let within = playing.after(.goTo(place))
-        let atEnd = playing.after(.goTo(Self.sketch.song.end))
 
         #expect(within.position == place)
         #expect(within.round.start == place)
         #expect(within.round.ranges == [.zero..<Self.sketch.song.end])
+        #expect(within.isPlaying)
+    }
+
+    @Test("plays from the start if it still plays when the drummer goes to the end")
+    func jumpToEnd() {
+        let atEnd = PracticeSession.new(Self.sketch.song)
+            .after(.togglePlayback, .goTo(Self.sketch.song.end))
+
         #expect(atEnd.position == .zero)
         #expect(atEnd.sectionIndex == 0)
         #expect(atEnd.round.start == .zero)

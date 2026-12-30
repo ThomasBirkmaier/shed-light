@@ -43,7 +43,7 @@ struct PictureChoiceTests {
         #expect(shelf.library.pictures == chosen)
     }
 
-    @Test("does not let a picture that takes long replace what the drummer decided in the meantime")
+    @Test("[SR-afbc2e/AK-cyvr] lets no slow picture replace what the drummer decided in the meantime")
     func forgetsSlowPicture() async throws {
         let first: CoverPicture? = await .cut(from: Data(PictureFile.bytes(shade: 40)))
         let second: CoverPicture? = await .cut(from: Data(PictureFile.bytes(shade: 200)))

@@ -46,7 +46,7 @@ struct MarkTests {
         #expect(table.model.bubble.bubble == nil)
     }
 
-    @Test("[SR-2fc49c/AK-qxjf] moves one end of a loop and keeps the other")
+    @Test("[SR-341591/AK-mv6m] moves one end of a loop and keeps the other")
     func movesEnd() {
         table.send(.loopBars(1..<3))
         let loop: Range<Double> = table.session.loop.sixteenths
@@ -62,7 +62,7 @@ struct MarkTests {
     }
 
     @Test(
-        "[SR-2fc49c/AK-d5k2] changes nothing if the finger brings an end back to where it was",
+        "[SR-341591/AK-cp32] changes nothing if the finger brings an end back to where it was",
         arguments: [true, false]
     )
     func bringsEndBack(isSection: Bool) {
@@ -86,7 +86,7 @@ struct MarkTests {
         #expect(table.model.shown == session)
     }
 
-    @Test("[SR-2fc49c/AK-s39d] lets go of a loop with a tap and plays on")
+    @Test("[SR-f96a21/AK-jn31] lets go of a loop with a tap and plays on")
     func letsGo() {
         table.send(.loopBars(1..<3), .togglePlayback)
         let place: PracticeCore.Position = table.model.place
@@ -146,7 +146,7 @@ struct MarkTests {
     }
 
     @Test(
-        "[SR-2fc49c/AK-w5qe] brings the loop back with another tap",
+        "[SR-f96a21/AK-jn31] brings the loop back with another tap",
         arguments: [PracticeAction.loopBars(1..<3), .selectSection(1)]
     )
     func bringsBack(action: PracticeAction) {
@@ -168,6 +168,17 @@ struct MarkTests {
         #expect(table.session.restingLoops.isEmpty)
     }
 
+    @Test("[SR-e4208d/AK-r7pd] lets no bar step back after the release of a loop")
+    func releasesBars() {
+        table.send(.loopBars(1..<3), .releaseLoop)
+
+        let scene: NotesCamera.Scene = table.model.follow(at: table.rehearsal.clock.time).scene
+
+        // The bars beside a loop step back, and those beside a loop that rests do not.
+        #expect(scene.loop == nil)
+        #expect(scene.restingLoops.map(\.range) == [16..<48])
+    }
+
     @Test("[SR-2fc49c/AK-n4yk] marks other bars while a loop rests, or takes its ends")
     func marksBesideRestingLoop() {
         table.send(.loopBars(0..<2), .releaseLoop)
@@ -183,7 +194,7 @@ struct MarkTests {
         #expect(table.session.loopBars == 1..<3)
     }
 
-    @Test("[SR-2fc49c/AK-p3zn] shows marked bars that wait above the line of a section, and brings them back")
+    @Test("[SR-f96a21/AK-r61g] shows marked bars that wait above the line of a section, and brings them back")
     func waitsForSection() {
         table.send(.loopBars(1..<3), .selectSection(0))
         table.run(for: 1)
@@ -221,7 +232,7 @@ struct MarkTests {
         #expect(table.session.loopBars == 2..<3)
     }
 
-    @Test("[SR-2fc49c/AK-r8kc] keeps the place in silence when an end of the marked bars moves")
+    @Test("[SR-619df8/AK-vfqn] keeps the place in silence when an end of the marked bars moves")
     func keepsPlace() {
         table.send(.loopBars(1..<3), .togglePlayback)
         table.run(for: 1)
@@ -236,7 +247,7 @@ struct MarkTests {
         #expect(table.session.position == place)
     }
 
-    @Test("[SR-2fc49c/AK-g21x] goes to the bar of a tap if there is no loop")
+    @Test("[SR-f96a21/AK-pwsd] goes to the bar of a tap if there is no loop")
     func goesToBar() {
         table.tap(table.notes, at: CGPoint(x: table.noteX(ofBar: 3), y: Self.height))
 

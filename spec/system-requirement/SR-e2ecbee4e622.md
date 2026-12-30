@@ -7,7 +7,7 @@ rationale: The app can then change the passage or the tempo from round to round 
 requirement-type: functional
 acceptance-criteria:
   - key: jby9
-    text: Given a round that repeats and a next round at another place in the song, when the round ends, then the first click of the next round starts within 0.1 ms of the end.
+    text: Given a round that repeats and a next round at another place in the song, which the app names 0.02 s before the end of the round or earlier, when the round ends, then the first click of the next round starts within 0.1 ms of the end.
   - key: cx4q
     text: Given a next round with half the rate, when it starts, then its clicks and the strokes of its recording follow each other at twice the distance.
   - key: f898

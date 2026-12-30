@@ -5,7 +5,8 @@ import Testing
 
 @testable import ShedLight
 
-/// Checks what the drummer can do with a song while the app still gets its sound ready.
+/// Checks which songs the app opens after an import, and what the drummer can do with one before and after its sound
+/// is ready.
 @Suite("Opening")
 struct AppModelOpeningTests {
     /// The files of the test.
@@ -61,5 +62,42 @@ struct AppModelOpeningTests {
         #expect(practice.session.loopBars == 2..<4)
         #expect(practice.session.tempoRatio < 1)
         practice.stop()
+    }
+
+    @Test("[SR-6c4176/AK-xq55] takes the songs that are ready without the one with a damaged file")
+    func takesReadySongs() async throws {
+        let app: AppModel = .init(store: store)
+        await app.start()
+        let score: [UInt8] = MIDIFile.bytes(bars: 8, keys: [])
+        await app.receive([
+            try folder.write(score, to: "Alpha.mid"), try folder.write([1, 2, 3], to: "Beta.mid"),
+            try folder.write(score, to: "Gamma.mid")
+        ])
+        #expect(app.tray?.drafts.count == 3)
+
+        await app.takeSongs()
+
+        #expect(app.shelf?.library.songs.map(\.title) == ["Alpha", "Gamma"])
+        #expect(app.practice?.title == "Alpha")
+    }
+
+    @Test("[SR-0e0108/AK-bw1q] shows the recording of the drums against the notes, or else that of the song")
+    func showsDrumRecording() async throws {
+        let app: AppModel = .init(store: store)
+        await app.start()
+        let files: PartFiles = try folder.writeParts()
+        await app.receive([files.score, files.drums, files.band])
+        await app.takeSongs()
+        let song: LibrarySong.ID = try #require(app.settings.openSong)
+        let match: MatchModel = .init(try #require(app.practice))
+        // Between two hits, only the band sounds.
+        let pause: Range<Double> = 0.2..<0.4
+
+        await app.listen(to: song, for: match)
+        #expect(match.outline?.loudness(in: pause) == 0)
+
+        await app.removeDrumRecording(of: song)
+        await app.listen(to: song, for: match)
+        #expect(try #require(match.outline).loudness(in: pause) > 0)
     }
 }

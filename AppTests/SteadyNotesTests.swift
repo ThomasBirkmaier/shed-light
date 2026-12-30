@@ -42,6 +42,24 @@ struct SteadyNotesTests {
         #expect(!table.model.lineScene.isAside)
     }
 
+    @Test(
+        "[SR-0f0615/AK-y2rf] goes to the loop that the drummer starts although the notes still roll",
+        arguments: [false, true])
+    func startsWhileRolling(isMarking: Bool) {
+        table.send(isMarking ? .loopBars(20..<24) : .selectSection(2))
+        table.drag(table.notes, from: Self.place, by: CGSize(width: 600, height: 0), for: 0.1, resting: 0)
+        table.run(for: 0.05)
+        #expect(!table.camera.window.contains(table.model.place.sixteenths))
+
+        table.send(.togglePlayback)
+
+        for _: Int in 0..<2 {
+            #expect(table.camera.window.contains(table.model.place.sixteenths))
+            #expect(!table.model.lineScene.isAside)
+            table.run(for: 1)
+        }
+    }
+
     @Test("[SR-79280c/AK-nf62] takes the notes of the first section where they are")
     func movesWithoutJump() {
         table.pinch(table.notes, at: Self.place, distance: 60, by: 2)

@@ -30,6 +30,7 @@ struct PlacementWordsTests {
     @Test("[SR-03b154/AK-f3nk] offers to confirm only a place that is not sure")
     func warns() throws {
         let measured: PlacementWords = try #require(try words(for: "measured"))
+        #expect(measured.text == "The app lined up the notes by itself.")
         #expect(measured.warning == nil)
         #expect(measured.offer == nil)
 
@@ -41,7 +42,7 @@ struct PlacementWordsTests {
         #expect(try words(for: "unmeasured") == nil)
     }
 
-    @Test("[SR-03b154/AK-m8xe] tells how far the drummer has shifted the notes")
+    @Test("[SR-c10db6/AK-t31j] tells how far the drummer has shifted the notes")
     func tellsShift() {
         #expect(words(after: .milliseconds(-82))?.text == "Set by hand: 82 ms earlier.")
         #expect(words(after: .milliseconds(1_250))?.text == "Set by hand: 1.25 s later.")
@@ -63,6 +64,9 @@ struct PlacementWordsTests {
         var session: PracticeSession = .init(song: song, record: record, settings: .standard)
         #expect(session.song.placement.needsCheck)
         #expect(SongSummary(of: session.song).needsCheck)
+        _ = session.handle(.togglePlayback)
+        #expect(session.isPlaying)
+        #expect(session.song.placement.needsCheck)
 
         _ = session.handle(.moveStrokes(.milliseconds(shift)))
 

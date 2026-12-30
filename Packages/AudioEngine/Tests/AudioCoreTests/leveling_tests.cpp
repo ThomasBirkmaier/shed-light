@@ -62,6 +62,10 @@ TEST_CASE("[SR-bf0bb6/AK-kcrp] A tone of known loudness gets the right gain") {
         Catch::Approx(7.0).margin(0.1));
 }
 
+TEST_CASE("[SR-bf0bb6/AK-sswv] The suggestion has a limit") {
+  CHECK(gain_for(tone(1000.0, -60.0, 10.0)) == Catch::Approx(24.0));
+}
+
 TEST_CASE("[SR-bf0bb6/AK-pkqh] High tones count more than low ones") {
   const double low = gain_for(tone(100.0, -23.0, 10.0));
   const double high = gain_for(tone(10'000.0, -23.0, 10.0));

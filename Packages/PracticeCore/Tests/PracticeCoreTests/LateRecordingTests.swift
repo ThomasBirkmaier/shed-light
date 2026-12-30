@@ -43,6 +43,22 @@ struct LateRecordingTests {
         #expect(session == start)
     }
 
+    @Test(
+        "[SR-6f5b71/AK-zr1v] ends the song with shorter recordings, but not before its last stroke",
+        arguments: [(2, 2), (0, 0), (-3, 0)])
+    func followsShorterRecordings(added: Int, kept: Int) {
+        let song = Self.sketch.song.with(audioDuration: Double(Self.barCount + 4) * Self.bar)
+        let start = PracticeSession.new(song).after(.goTo(Self.place), .togglePlayback)
+        #expect(start.song.practiceBars.count == Self.barCount + 4)
+        var session = start
+        session.setRecordingDuration(Double(Self.barCount + added) * Self.bar)
+
+        #expect(session.song.practiceBars.count == Self.barCount + kept)
+        #expect(session.isPlaying)
+        #expect(session.position == start.position)
+        #expect(session.round.start == start.round.start)
+    }
+
     @Test("[SR-6f5b71/AK-zr1v] changes nothing if the recordings are as long as before")
     func keepsSong() {
         let song = Self.sketch.song.with(audioDuration: Double(Self.barCount) * Self.bar)

@@ -7,12 +7,12 @@ rationale: Nobody touches the iPhone during a long loop, so the system would tur
 requirement-type: functional
 acceptance-criteria:
   - key: gkpc
-    text: Given a song that plays, when nobody touches the iPhone for the time after which it locks itself, then the screen stays on.
+    text: Given a song that plays, also while the app counts in, when nobody touches the iPhone, then the app keeps it from locking itself.
   - key: hy7r
-    text: Given a song that stands still and a drummer who has chosen nothing else, when nobody touches the iPhone for the time after which it locks itself, then the screen turns off.
-verification-method: demonstration
+    text: Given a song that stands still and a drummer who has chosen nothing else, when nobody touches the iPhone, then the app lets it lock itself.
+verification-method: test
 derives-from:
   - { id: 459713a8-ceee-463c-b242-bebab7caa96a, version: n2:a56a38a26f9dd31b, title: Operate the app between two rounds }
 ---
 
-The app must keep the screen on while a song or a count-in plays.
+The app must keep the iPhone from locking itself while a song or a count-in plays.

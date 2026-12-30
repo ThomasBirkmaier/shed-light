@@ -30,7 +30,10 @@ struct FolderTests {
         #expect(folder.songs == [["Album/Song.mid", "Album/Song.mp3", nil]])
     }
 
-    @Test("[SR-fbbd81/AK-frns] takes the first recording of the drums", arguments: ["Song Drums", "Drums"])
+    @Test(
+        "[SR-fbbd81/AK-frns] [SR-fbbd81/AK-f8pd] takes the first recording of the drums",
+        arguments: ["Song Drums", "Drums"]
+    )
     func takesDrums(name: String) throws {
         var folder: TestFolder = folder
         try folder.write("Album/\(name).mp3")
@@ -67,7 +70,7 @@ struct FolderTests {
         #expect(new.songs == songs)
     }
 
-    @Test("[SR-fbbd81] takes a newer MIDI file also if the name of the old one has the word drums")
+    @Test("[SR-fbbd81/AK-gf4c] takes a newer MIDI file also if the name of the old one has the word drums")
     func takesNewerScore() throws {
         var other: TestFolder = .init()
         try other.write("Song Drums.mid", "Song.mp3")
@@ -177,7 +180,7 @@ struct FolderTests {
         #expect(other.songs == [["Song.mid", "Song.mp3", nil]])
     }
 
-    @Test("[SR-7a013c/AK-dykj] returns to the named recording that was missing for a while")
+    @Test("[SR-fbbd81/AK-p9tq] returns to the named recording that was missing for a while")
     func returnsToNamedRecording() throws {
         var other: TestFolder = .init()
         try other.write("Song.mid", "Song without drums.mp3")
@@ -195,7 +198,7 @@ struct FolderTests {
         #expect(other.sync() == 0)
     }
 
-    @Test("[SR-fbbd81] waits for a newer version that the iPhone does not know yet")
+    @Test("[SR-fbd483/AK-nhrq] waits for a newer version that the iPhone does not know yet")
     func waitsForUnknownVersion() throws {
         var other: TestFolder = .init()
         try other.write("Song.mid", "Song.mp3", "Song.wav")

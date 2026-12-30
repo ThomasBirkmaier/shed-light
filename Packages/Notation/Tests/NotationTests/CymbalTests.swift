@@ -164,14 +164,16 @@ struct CymbalTests {
         #expect(tight[0] == tight[1])
     }
 
-    @Test(arguments: NotationStyle.allCases)
+    @Test(arguments: NotationStyle.allCases, [0.1, 0.39])
     func `[SR-7e6722/AK-j61m] draws two crashes in full that are not exactly together`(
-        style: NotationStyle
+        style: NotationStyle, way: Double
     ) throws {
         let exact = Score(strokes: [Self.stroke(.leftCrash, at: 4), Self.stroke(.rightCrash, at: 4)])
-        let played = Score(strokes: [Self.stroke(.leftCrash, at: 4), Self.stroke(.rightCrash, at: 4.1)])
+        let played = Score(strokes: [Self.stroke(.leftCrash, at: 4), Self.stroke(.rightCrash, at: 4 + way)])
+        let apart = Score(strokes: [Self.stroke(.leftCrash, at: 4), Self.stroke(.rightCrash, at: 4.41)])
 
         #expect(try Self.signs(of: exact, style: style) == Self.signs(of: played, style: style))
+        #expect(try Self.signs(of: exact, style: style) != Self.signs(of: apart, style: style))
         #expect(Self.small(exact) == Self.small(played))
     }
 

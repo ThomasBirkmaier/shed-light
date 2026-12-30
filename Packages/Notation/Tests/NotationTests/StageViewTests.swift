@@ -20,8 +20,8 @@ struct StageViewTests {
         calmBar, calmBar, calmBar, fillBar, calmBar, calmBar, calmBar, fillBar, fillBar
     ])
     /// The view of a song.
-    private static func view(on stage: Stage = wideStage) -> StageView {
-        StageView(of: song.noted, on: stage, style: .blocks)
+    private static func view(on stage: Stage = wideStage, style: NotationStyle = .blocks) -> StageView {
+        StageView(of: song.noted, on: stage, style: style)
     }
 
     /// The width of a sixteenth note while the stage shows a part of the song.
@@ -54,7 +54,7 @@ struct StageViewTests {
         #expect(view.zoom(ofLength: view.room / 21).isTogether(with: 2))
     }
 
-    @Test("[SR-d8d41f/AK-pw9z] shows a loop in the middle with a quarter of a bar at each side")
+    @Test("[SR-d8d41f/AK-pw9z] shows marked bars in the middle with a quarter of a bar at each side")
     func shortLoop() {
         let time = Self.song.measures[2].start..<Self.song.measures[4].end
         let window = Self.view().window(around: time)
@@ -64,12 +64,12 @@ struct StageViewTests {
         #expect(before.isTogether(with: window.upperBound - time.upperBound))
     }
 
-    @Test("[SR-d8d41f/AK-pw9z] shows all bars of a loop at once, however many it has")
+    @Test("[SR-d8d41f/AK-pw9z] shows all marked bars at once, however many they are")
     func wholeLoop() {
         #expect(Self.view(on: Self.uprightStage).window(around: Self.song.range) == Self.song.range)
     }
 
-    @Test("[SR-d8d41f/AK-kx3v] shows more of the bars beside a loop of one bar")
+    @Test("[SR-d8d41f/AK-kx3v] shows more of the bars beside a single marked bar")
     func loopOfOneBar() {
         let time = Self.song.measures[4].range
         let window = Self.view().window(around: time)
@@ -78,12 +78,31 @@ struct StageViewTests {
         #expect(time.lowerBound - window.lowerBound > Self.barLength * 0.3)
     }
 
-    @Test("[SR-d8d41f/AK-t7wd] starts at the start of the song for a loop of its first bars")
+    @Test("[SR-d8d41f/AK-t7wd] starts at the start of the song for its first bar")
     func firstLoop() {
         let window = Self.view().window(around: Self.song.measures[0].range)
 
         #expect(window.lowerBound == 0)
         #expect(Self.scale(of: window).isTogether(with: 17))
+    }
+
+    /// The narrowest and the widest stage of the iPhones that run the app.
+    @Test("[SR-d8d41f/AK-yd8r] has room for more than three bars", arguments: [575, 864])
+    func barsOnSide(width: Double) {
+        let stage = Stage(width: width, height: 246)
+
+        for style in NotationStyle.allCases {
+            #expect(Self.view(on: stage, style: style).length(zoom: 1) > Self.barLength * 3, "\(style)")
+        }
+    }
+
+    @Test("[SR-d8d41f/AK-rf32] has room for two and a half bars upright", arguments: [355, 420])
+    func barsUpright(width: Double) {
+        let stage = Stage(width: width, height: 380)
+
+        for style in NotationStyle.allCases {
+            #expect(Self.view(on: stage, style: style).length(zoom: 1) >= Self.barLength * 2.5, "\(style)")
+        }
     }
 
     @Test("[SR-381791/AK-nhkh] shows a time at the same place, also at both ends", arguments: [0.0, 60, 144])
@@ -120,7 +139,7 @@ struct StageViewTests {
         #expect(view.moved(116..<156, by: 5) == 116..<156)
     }
 
-    @Test("[SR-d8d41f/AK-mdk1] shows a bar at least and the whole song at most")
+    @Test("[SR-d42de5/AK-xz25] shows a bar at least and the whole song at most")
     func limits() {
         let view = Self.view()
 

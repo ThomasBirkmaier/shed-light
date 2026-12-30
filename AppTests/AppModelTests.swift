@@ -90,7 +90,7 @@ struct AppModelTests {
         #expect(!app.isLibraryOpen)
     }
 
-    @Test("opens the song that the drummer asks for last")
+    @Test("[SR-3f77c2/AK-dy39] opens the song that the drummer asks for last")
     func opensNewestRequest() async throws {
         let app: AppModel = try await importSong("Song")
         let song: LibrarySong.ID = try #require(app.shelf?.library.songs.first?.id)
@@ -138,7 +138,7 @@ struct AppModelTests {
         #expect(app.drumMap(of: song) == map)
     }
 
-    @Test("does not close the list when new files have come in")
+    @Test("[SR-34a996/AK-d5zn] does not close the list when new files have come in")
     func keepsListOpen() async throws {
         let app: AppModel = try await importSong("Song")
 
@@ -281,6 +281,7 @@ struct AppModelTests {
         old.send(.togglePlayback)
         let bars: [PracticeBar] = old.session.song.practiceBars
         old.send(.addSectionStart(bars[1].range.lowerBound, name: "Break"))
+        old.send(.loopBars(1..<3))
         #expect(!old.session.isPlaying)
         #expect(old.session.record == record)
         #expect(old.news == "Updating the song")

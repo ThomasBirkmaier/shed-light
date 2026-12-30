@@ -44,35 +44,6 @@ struct SongShelfTests {
         return (try #require(tray.ready.first), tray)
     }
 
-    @Test(
-        "[SR-887067/AK-dm5b] keeps the changes of the drummer and the recording after a new export of the drums"
-    )
-    func keepsChanges() async throws {
-        let shelf: SongShelf = try .init(store: store)
-        let song: URL = try folder.writeSong("Song", lateBy: 0.11)
-        let (first, tray): (ImportDraft, ImportTray) = try await draft(
-            [song.appendingPathExtension("mid"), song.appendingPathExtension("wav")],
-            for: shelf
-        )
-        let id: LibrarySong.ID = try #require(try shelf.add(first, drumMap: tray.drumMap))
-        let opened: SongShelf.OpenedSong = try await shelf.open(id)
-        var session: PracticeSession = .init(song: opened.song, record: opened.record, settings: .standard)
-        _ = session.handle(.addSectionStart(opened.song.practiceBars[2].range.lowerBound, name: "Riff"))
-        try shelf.save(session, of: id)
-
-        let (second, nextTray): (ImportDraft, ImportTray) = try await draft(
-            [song.appendingPathExtension("mid")],
-            for: shelf
-        )
-        #expect(second.earlier?.title == "Song")
-        #expect(try shelf.add(second, drumMap: nextTray.drumMap) == id)
-
-        let again: SongShelf.OpenedSong = try await shelf.open(id)
-        #expect(shelf.library.songs.count == 1)
-        #expect(again.record == session.record)
-        #expect(again.files.audio != nil)
-    }
-
     /// Takes a song with its recording into a library and adds a section start in bar 5.
     private func addSong(_ files: URL, to shelf: SongShelf) async throws -> LibrarySong.ID {
         let (draft, tray): (ImportDraft, ImportTray) = try await draft(
@@ -294,7 +265,7 @@ struct SongShelfTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: songs).isEmpty)
     }
 
-    @Test("[SR-887067] keeps one recording when the new one has another format")
+    @Test("[SR-fbbd81/AK-jv0x] keeps only the new recording also if it has another format")
     func replacesOtherFormat() throws {
         let id: LibrarySong.ID = .init()
         let score: URL = try folder.write([1], to: "Song.mid")

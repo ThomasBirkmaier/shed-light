@@ -104,6 +104,21 @@ struct PlayedTests {
         #expect(boxes[1].max { $0.height < $1.height } == boxes[0].first)
     }
 
+    @Test(arguments: NotationStyle.allCases, [Drum.kick, .snare, .highTom, .floorTom])
+    func `[SR-15d17d/AK-rrvm] draws a soft hit clearly lower than a loud one`(
+        style: NotationStyle, drum: Drum
+    ) {
+        let strokes = [
+            Stroke(position: 4, drum: drum, velocity: 59), Stroke(position: 12, drum: drum, velocity: 90)
+        ]
+        let heights = Self.rows(of: strokes, visibility: .all, style: style).flatMap { row in
+            style.picture(of: row).hitBoxes.map(\.height)
+        }
+
+        #expect(heights.count == 2)
+        #expect(heights[0] <= heights[1] * 0.75)
+    }
+
     @Test
     func `[SR-15d17d/AK-tgy1] draws the loud hit of a flam in full in the small picture`() {
         let widths = [[4, 12], [3.9, 4, 12]].map { positions in
@@ -150,6 +165,30 @@ struct PlayedTests {
 
         #expect(!picture.soundingHits(at: 4.2).isEmpty)
         #expect(picture.soundingHits(at: 4.7).count == picture.soundingHits(at: 4.2).count)
+    }
+
+    @Test(arguments: NotationStyle.allCases)
+    func `[SR-4f42f3/AK-ykyr] lights the crash and not the snare before it`(style: NotationStyle) throws {
+        let strokes = [
+            Stroke(position: 2, drum: .snare, velocity: 100),
+            Stroke(position: 4, drum: .rightCrash, velocity: 100)
+        ]
+        let row = try #require(Self.rows(of: strokes, visibility: .all, style: style).first)
+        let picture = style.picture(of: row)
+        let snare = try #require(picture.hitBoxes(on: .snare).first)
+        let lights = picture.soundingHits(at: 4).compactMap(\.bounds)
+
+        #expect(!lights.isEmpty)
+        #expect(lights.allSatisfy { $0.y + $0.height < snare.y })
+    }
+
+    @Test(arguments: NotationStyle.allCases)
+    func `[SR-4f42f3/AK-h53c] lights a hit for a sixteenth note at most`(style: NotationStyle) throws {
+        let row = try #require(Self.rows(of: .snare, at: [4], style: style).first)
+        let picture = style.picture(of: row)
+
+        #expect(!picture.soundingHits(at: 4).isEmpty)
+        #expect(picture.soundingHits(at: 5 + Timing.tolerance).isEmpty)
     }
 
     @Test(arguments: NotationStyle.allCases)

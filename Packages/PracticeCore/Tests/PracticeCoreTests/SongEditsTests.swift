@@ -71,8 +71,11 @@ struct SongEditsTests {
         var sketch = Self.sketch
         sketch.tempos = [0: 90]
         sketch.bars[5] = Sketch.otherGroove
-        let new = Song(score: sketch.score, audioDuration: nil, edits: old.record.edits)
+        var record = old.record
+        record.follow(sketch.song, after: old.song)
+        let new = PracticeSession(song: sketch.song, record: record, settings: .standard).song
 
+        #expect(sketch.song.sections.map(\.name) == ["Verse", "Chorus", "Verse"])
         #expect(new.sections.map(\.name) == ["Verse", "Quiet", "Chorus"])
         #expect(new.sections.map(\.bars) == old.song.sections.map(\.bars))
     }

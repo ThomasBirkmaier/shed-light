@@ -24,7 +24,7 @@ struct FolderSafetyTests {
         cloud = try CloudRehearsal()
     }
 
-    @Test("[SR-0cb152] asks iCloud for the files of a new song that are not on the iPhone")
+    @Test("[SR-0cb152/AK-bhxb] asks iCloud for the files of a new song that are not on the iPhone")
     func fetchesNewSong() async throws {
         try cloud.writeSong("Song")
         var fetched: Set<String> = []
@@ -54,7 +54,7 @@ struct FolderSafetyTests {
         return FolderLook(files: files, source: AskedSource(source: look.source, fetched: fetched))
     }
 
-    @Test("[SR-99dc5e] asks iCloud for a drum map that the iPhone has lost when a new song needs it")
+    @Test("[SR-99dc5e/AK-kgpc] asks iCloud for a drum map that the iPhone has lost when a new song needs it")
     func fetchesDrumMap() async throws {
         try cloud.write(Self.maps[0], to: "Album/Kit.AD2Map")
         try cloud.writeSong("Album/Song")
@@ -69,9 +69,13 @@ struct FolderSafetyTests {
 
         #expect(fetched == ["Album/Kit.AD2Map"])
         #expect(cloud.songs.map(\.title) == ["Song"])
+
+        try await cloud.sync()
+        let later: LibrarySong.ID = try #require(cloud.songs.first { song in song.title == "Later" }?.id)
+        #expect(try cloud.shelf.record(of: later).drumMap != nil)
     }
 
-    @Test("[SR-24dfa5] moves only the song whose files the drummer moved")
+    @Test("[SR-24dfa5/AK-gkc3] moves only the song whose files the drummer moved")
     func movesOneSong() async throws {
         try cloud.writeSong("Old/First")
         try cloud.writeSong("Old/Second")
@@ -86,7 +90,7 @@ struct FolderSafetyTests {
         #expect(cloud.albums == ["Old": ["Second"], "New": ["First"]])
     }
 
-    @Test("[SR-24dfa5] leaves a song in the album that the drummer chose when its folder is renamed")
+    @Test("[SR-24dfa5/AK-ngzd] leaves a song in the album that the drummer chose when its folder is renamed")
     func keepsChosenAlbum() async throws {
         try cloud.writeSong("Old/First")
         try cloud.writeSong("Old/Second")
@@ -118,7 +122,7 @@ struct FolderSafetyTests {
         #expect(try await cloud.firstDrums()["Song"] != .other)
     }
 
-    @Test("[SR-99dc5e] leaves a song that the drummer has added its own drum map when its files come")
+    @Test("[SR-99dc5e/AK-th77] leaves a song that the drummer has added its own drum map when its files come")
     func keepsDrumMapOfAddedSong() async throws {
         try await cloud.importSong("Song", from: "Album")
         let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
@@ -135,7 +139,7 @@ struct FolderSafetyTests {
         #expect(try cloud.shelf.record(of: song).drumMap == own)
     }
 
-    @Test("[SR-0cb152] keeps songs with the same name apart that lie in two folders of one album")
+    @Test("[SR-0cb152/AK-nwbr] keeps songs with the same name apart that lie in two folders of one album")
     func keepsSameFoldersApart() async throws {
         try cloud.writeSong("Live/One/Song")
         try cloud.writeSong("Live/Two/Song")
@@ -184,7 +188,7 @@ struct FolderSafetyTests {
         return (files, try #require(cloud.songs.first?.id))
     }
 
-    @Test("[SR-9930eb] follows only the last of two decisions that contradict each other")
+    @Test("[SR-9930eb/AK-btz5] follows only the last of two decisions that contradict each other")
     func followsLastDecision() async throws {
         let (files, song): ([FolderFile], LibrarySong.ID) = try await prepareChoice()
         cloud.stage.isPlaying = true
@@ -198,7 +202,7 @@ struct FolderSafetyTests {
         #expect(cloud.stage.changes.count == changeCount + 1)
     }
 
-    @Test("[SR-9930eb] asks no more about a file once the drummer has answered, also in a song")
+    @Test("[SR-9930eb/AK-rm9y] asks no more about a file once the drummer has answered, also in a song")
     func asksOnce() async throws {
         try cloud.writeSong("Album/Song")
         try cloud.writeSong("Bounce")
@@ -214,7 +218,7 @@ struct FolderSafetyTests {
         await cloud.keeper.finish()
     }
 
-    @Test("[SR-24dfa5] leaves a song its name when the drummer gives it files with other names")
+    @Test("[SR-24dfa5/AK-q8gr] leaves a song its name when the drummer gives it files with other names")
     func keepsNameAfterDecision() async throws {
         let song: LibrarySong.ID = try await prepareChoice().song
         try cloud.writeSong("Bounce")

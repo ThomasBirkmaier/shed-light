@@ -130,7 +130,7 @@ struct RefusalTests {
         #expect(folder.waiting == ["Song.mid": .refused])
     }
 
-    @Test("[SR-ca8487/AK-p91v] takes a good file with another name in place of a damaged one")
+    @Test("[SR-ca8487/AK-p91v] takes a good file in another format in place of a damaged one")
     func takesOtherFile() throws {
         var folder: TestFolder = .init()
         try folder.write("Song.mid", "Song.wav")
@@ -158,7 +158,7 @@ struct RefusalTests {
         #expect(folder.waiting == ["Song.mp3": .refused])
     }
 
-    @Test("[SR-ca8487] never falls back to an older file because a newer one is damaged")
+    @Test("[SR-ca8487/AK-bnnp] never falls back to an older file because a newer one is damaged")
     func skipsOlderFile() throws {
         var folder: TestFolder = .init()
         try folder.write("Song.mid", "Song.mp3", "Song.wav")
@@ -203,7 +203,7 @@ struct RefusalTests {
         #expect(folder.plan.drumMaps.map(\.place.path) == ["Old.AD2Map"])
     }
 
-    @Test("[SR-ca8487/AK-psm7] does not read a damaged drum map twice")
+    @Test("[SR-ca8487/AK-psm7] [SR-fbd483/AK-mxbd] does not read a damaged drum map twice")
     func refusesDrumMap() throws {
         var folder: TestFolder = .init()
         try folder.write("Kit.AD2Map")

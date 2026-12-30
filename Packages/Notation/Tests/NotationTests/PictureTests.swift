@@ -57,7 +57,7 @@ struct PictureTests {
     }
 
     @Test
-    func `draws the order of the bars as approved`() throws {
+    func `[SR-29f155/AK-jnts] draws the order of the bars as approved`() throws {
         let picture = StagePicture(
             song: SampleSong.song,
             stage: Scene.songOnItsSide.stage,

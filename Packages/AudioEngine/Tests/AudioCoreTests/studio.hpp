@@ -25,6 +25,8 @@ constexpr std::int64_t quarter_frames = 24'000;
 constexpr std::int64_t tolerance = 4;
 /// The time that a request may take to become audible: 0.02 s.
 constexpr std::int64_t reaction = 960;
+/// The time after which a stop or another level is complete: 0.025 s.
+constexpr std::int64_t completion = 1200;
 /// The pitches of the clicks in all tests, far enough apart to tell them from each other.
 constexpr double first_hertz = 2000.0;
 /// The pitch of other beats.

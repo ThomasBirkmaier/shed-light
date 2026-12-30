@@ -53,6 +53,13 @@ struct GainTests {
         #expect(first.choice(after: -0.002) == nil)
         #expect(first.choice(after: 0.1) == 1.5)
 
+        _ = session.handle(.setGain(decibels: first.choice(after: 0.1)))
+        #expect(session.gainDecibels == 1.5)
+        // The system takes the finger away.
+        _ = session.handle(.setGain(decibels: first.chosen))
+        #expect(session.gainDecibels == -3.27)
+        #expect(session.record.chosenGain == nil)
+
         _ = session.handle(.setGain(decibels: 2.5))
         let second: GainPull = .init(on: session)
         #expect(second.choice(after: 0) == 2.5)

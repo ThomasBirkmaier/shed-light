@@ -20,8 +20,9 @@ struct ClickGridTests {
             }
     }
 
-    @Test("[SR-99dc90/AK-w78n] follows the bars of the file if the drummer wants it")
+    @Test("[SR-99dc90/AK-w78n] follows the bars of the file until the drummer wants something else")
     func asWritten() {
+        #expect(PracticeSettings.standard.announcement == .asWritten)
         #expect(Self.meters(.asWritten) == [[0, 4], [32, 1], [36, 4]])
         #expect(Self.sketch.song.clickGrid(announcing: .asWritten).announcements.isEmpty)
     }
@@ -44,6 +45,7 @@ struct ClickGridTests {
     func firstBar() {
         let long = Sketch.threeSections
         let short = Sketch(bars: Sketch.phrase, markers: [0: "Intro", 1: "Verse"])
+        let mixed = Sketch(bars: Sketch.phrase, markers: [0: "Intro", 1: "Verse", 3: "Chorus"])
 
         #expect(
             long.song.clickGrid(announcing: .lastBars(20)).announcements == [
@@ -52,6 +54,11 @@ struct ClickGridTests {
             ]
         )
         #expect(short.song.clickGrid(announcing: .lastBars(1)).announcements.isEmpty)
+        #expect(
+            mixed.song.clickGrid(announcing: .lastBars(2)).announcements == [
+                mixed.start(ofBar: 2)..<mixed.start(ofBar: 3)
+            ]
+        )
     }
 
     @Test("[SR-99dc90/AK-r7cg] counts single quarter notes as ordinary bars")

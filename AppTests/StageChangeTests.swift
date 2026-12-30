@@ -27,7 +27,7 @@ struct StageChangeTests {
         #expect(table.playerPhase == .playing)
     }
 
-    @Test("keeps the part in view that the drummer looks at when the iPhone turns")
+    @Test("[SR-79280c/AK-cpjb] keeps the part in view that the drummer looks at when the iPhone turns")
     func keepsLook() {
         table.send(.loopBars(0..<2), .togglePlayback)
         table.drag(

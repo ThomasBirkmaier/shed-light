@@ -106,6 +106,17 @@ struct SongLineTests {
         #expect(gaps.first.map { gap in abs(gap.upperBound - 45.8) < 0.01 } == true)
     }
 
+    @Test("[SR-c9317b/AK-gkw8] lets exactly the part stand out that the notes show, or the loop")
+    func showsPartOfNotes() {
+        let small: PracticeTable = .init(.small)
+        small.send(.goTo(small.song.practiceBars[9].range.lowerBound))
+        #expect(small.model.lineScene.notes == small.camera.window)
+        #expect(small.lineCamera.motion.loop == nil)
+
+        small.send(.loopBars(4..<6))
+        #expect(small.lineCamera.motion.loop == 64..<96)
+    }
+
     @Test("[SR-8cfb8a/AK-q4xs] marks no bars with a finger that rests, and moves no end of a loop")
     func marksNothing() {
         table.press(table.line, at: CGPoint(x: table.lineX(ofBar: 12), y: Self.bars))
@@ -196,6 +207,23 @@ struct SongLineTests {
         #expect(abs(small.lineCamera.motion.start - start) < 0.1)
     }
 
+    @Test("[SR-77b337/AK-km1z] lets a loop play on while the drummer looks at another part of the song")
+    func playsOn() {
+        let small: PracticeTable = .init(.small)
+        small.send(.loopBars(0..<4), .togglePlayback)
+        let start: Double = small.model.place.sixteenths
+        let time: Double = small.rehearsal.clock.time
+
+        small.drag(small.line, from: Self.middle, by: CGSize(width: -100, height: 0), for: 0.3, resting: 0.1)
+        small.run(for: 1)
+
+        let passed: Double = (small.rehearsal.clock.time - time) * Double(small.session.beatsPerMinute) / 15
+        #expect(passed > 10)
+        #expect(abs(small.model.place.sixteenths - start - passed) < 0.1)
+        #expect(small.playerPhase == .playing)
+        #expect(small.session.loopBars == 0..<4)
+    }
+
     @Test(
         "[SR-77b337/AK-d3vh] shows another loop at once after a look, also while the picture still rolls",
         arguments: [0.1, 0])
@@ -211,7 +239,7 @@ struct SongLineTests {
         #expect(small.lineCamera.visible.contains(small.session.loop.sixteenths.upperBound))
     }
 
-    @Test("[SR-2fc49c/AK-s39d] plays on at its place if a loop goes while the picture still rolls")
+    @Test("[SR-619df8/AK-bfbh] plays on at its place if a loop goes while the picture still rolls")
     func endsRollWithLoop() {
         let small: PracticeTable = .init(.small)
         small.send(.togglePlayback, .loopBars(4..<6))
@@ -223,6 +251,24 @@ struct SongLineTests {
 
         #expect(!small.model.lineScene.isScrubbed)
         #expect((place...place + 2).contains(small.model.place.sixteenths))
+    }
+
+    @Test("[SR-e4208d/AK-wqw3] marks the bars that repeat, and tells where they are after their release")
+    func marksLoop() {
+        table.send(.loopBars(5..<7))
+        table.run(for: 1)
+        let marked: Range<Double> = 80..<112
+        #expect(table.lineCamera.motion.loop == marked)
+        #expect(table.lineCamera.motion.loopOpacity == 1)
+        #expect(table.model.lineScene.loop == marked)
+        #expect(table.model.lineScene.restingLoops.isEmpty)
+
+        table.send(.releaseLoop)
+        table.run(for: 1)
+        #expect(table.lineCamera.motion.loop == nil)
+        // The other bars step back only while the scene has a loop.
+        #expect(table.model.lineScene.loop == nil)
+        #expect(table.model.lineScene.restingLoops.map(\.range) == [marked])
     }
 
     @Test("[SR-c9317b/AK-ksh6] flows below the stick, which stands at the same place as in the notes")
@@ -251,6 +297,20 @@ struct SongLineTests {
 
         #expect(way > start + 10)
         #expect(way < small.lineCamera.motion.start - 10)
+        #expect(abs(small.sticks.line - small.sticks.notes) < 0.01)
+    }
+
+    @Test("[SR-c9317b/AK-ksh6] is at a chosen place at once if the drummer wants less motion")
+    func jumps() {
+        let small: PracticeTable = .init(.small)
+        small.hasMotion = false
+        small.send(.togglePlayback)
+        let start: Double = small.lineCamera.motion.start
+
+        small.model.send(.goTo(small.song.practiceBars[20].range.lowerBound))
+        small.run(for: 0.01)
+
+        #expect(small.lineCamera.motion.start > start + 10)
         #expect(abs(small.sticks.line - small.sticks.notes) < 0.01)
     }
 }

@@ -190,6 +190,12 @@ TEST_CASE("[SR-47a6f4/AK-qm45] The recording moves while the round plays, the cl
   const auto onsets = find_onsets(click.sound().left);
   CHECK(onsets.size() == static_cast<std::size_t>(beats));
   CHECK(studio::is_grid(onsets, static_cast<double>(quarter_frames) / rate));
+  double beat_tick = 0.0;
+  for (const Onset& onset : onsets) {
+    // At the original tempo, 0.1 ticks last 0.1 ms.
+    CHECK(click.position(onset.frame).tick == Catch::Approx(beat_tick).margin(0.1));
+    beat_tick += quarter;
+  }
 }
 
 TEST_CASE("[SR-47a6f4/AK-jgyq] A moved recording keeps its place in the next pass") {

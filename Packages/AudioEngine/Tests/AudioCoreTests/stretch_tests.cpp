@@ -517,7 +517,44 @@ TEST_CASE("[SR-e82f54/AK-xg7w] Strokes keep their start at a low sample rate") {
   }
 }
 
-TEST_CASE("[SR-0cbd9c/AK-f7jp] Damaged samples do not silence the rest of the recording") {
+TEST_CASE("[SR-c0e7e9/AK-j76k] Only damaged samples are silent") {
+  constexpr float loudest = 16.0F;
+  // So quiet that the loudest sample passes the limiter.
+  constexpr float band_level = 1.0F / 32.0F;
+  constexpr std::size_t gap = 100;
+  constexpr std::size_t length = 1000;
+  const float too_loud = std::nextafter(loudest, 2.0F * loudest);
+  const std::array<float, 2> loud{loudest, -loudest};
+  const std::array<float, 5> damaged{too_loud, -too_loud, std::numeric_limits<float>::quiet_NaN(),
+                                     std::numeric_limits<float>::infinity(),
+                                     -std::numeric_limits<float>::infinity()};
+  auto band = studio::unique_band(frames, tone_level);
+  const auto part = std::span{band}.subspan(quarter_frames, length);
+  std::vector<float> expected(part.begin(), part.end());
+  std::size_t place = gap;
+  for (const float sample : loud) {
+    part[place] = sample;
+    expected.at(place) = sample;
+    place += gap;
+  }
+  for (const float sample : damaged) {
+    part[place] = sample;
+    expected.at(place) = 0.0F;
+    place += gap;
+  }
+  for (float& sample : expected) {
+    sample *= band_level;
+  }
+  Studio studio;
+  play(studio, band, 1.0);
+  studio.set_levels(static_cast<double>(band_level), 0.0, 0.0);
+  studio.render(2 * quarter_frames);
+  const std::int64_t start = frame_of(studio, quarter_frames, 1.0);
+  CHECK(unlikeness_of(studio.sound().left, start, expected) <= 0.001F * band_level);
+  CHECK(unlikeness_of(studio.sound().right, start, expected) <= 0.001F * band_level);
+}
+
+TEST_CASE("[SR-c0e7e9/AK-vkp9] Damaged samples do not silence the rest of the recording") {
   constexpr double rate = 0.5;
   auto band = tone(tone_hertz, tone_level);
   const auto damage = std::span{band}.subspan(quarter_frames, 5);
@@ -540,7 +577,7 @@ TEST_CASE("[SR-0cbd9c/AK-f7jp] Damaged samples do not silence the rest of the re
   }
 }
 
-TEST_CASE("[SR-0cbd9c/AK-p8hr] A recording above full scale is no damage") {
+TEST_CASE("[SR-c0e7e9/AK-fm65] A recording above full scale is no damage") {
   constexpr float level = 1.3F;
   constexpr float band_level = 0.5F;
   const auto band = tone(tone_hertz, level);

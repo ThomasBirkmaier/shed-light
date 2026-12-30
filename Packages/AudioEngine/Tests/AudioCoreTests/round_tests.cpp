@@ -35,12 +35,17 @@ TEST_CASE("[SR-80884b/AK-bw2p] A hundred passes stay on the grid") {
 }
 
 TEST_CASE("[SR-e4e622/AK-jby9] The next round follows at once") {
+  // The round starts after a fade of 384 frames. The app names the next one 0.02 s before its end,
+  // or at once.
+  const std::int64_t place = GENERATE(0, 384 + bar_frames - studio::reaction);
   Studio studio;
   studio.load({});
+  studio.render(studio::reaction);
   studio.play({.ranges = {{.start = 0, .end = bar}}, .repeats = true, .identifier = 1});
+  studio.render(place);
   studio.set_next(
       {.ranges = {{.start = 8 * bar, .end = 9 * bar}}, .repeats = true, .identifier = 2});
-  studio.render(2 * bar_frames);
+  studio.render((2 * bar_frames) - place);
   const auto clicks = find_onsets(studio.sound().left);
   CHECK(kinds_of(clicks) == "1xxx1xxx");
   CHECK(is_grid(clicks, quarter_frames));

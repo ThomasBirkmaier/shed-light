@@ -163,7 +163,7 @@ struct PlacementTests {
         #expect(abs(again.audioOffset - 0.108) <= Self.audibleError)
     }
 
-    @Test("[SR-7c8327/AK-zn7k] leaves the strokes where they are if it does not find them")
+    @Test("[SR-8702bc/AK-ywq5] leaves the strokes where they are if it does not find them")
     func notFound() {
         let song = Self.placed(Self.fast.score, startingAt: 3.75, audioDuration: nil)
         let placement = SongPlacement(of: .unknown, for: song)
@@ -173,7 +173,7 @@ struct PlacementTests {
         #expect(placement.source == .notFound)
     }
 
-    @Test("[SR-7c8327/AK-zn7k] still calls a place likely if another comparison does not find it")
+    @Test("[SR-8702bc/AK-ywq5] still calls a place likely if another comparison does not find it")
     func likelyPlaceStays() {
         let likely = AudioAlignment(offset: 6, isFound: true, isReliable: false)
         let placement = SongPlacement(of: likely, for: Self.fast.song)
@@ -181,7 +181,7 @@ struct PlacementTests {
         #expect(SongPlacement(of: .unknown, for: Self.fast.song, after: placement) == placement)
     }
 
-    @Test("[SR-7c8327/AK-ghsq] does not move strokes to a place that is not sure")
+    @Test("[SR-8702bc/AK-mzcg] does not move strokes to a place that is not sure")
     func unsureAgain() {
         let song = Self.placed(Self.fast.score, startingAt: 3.75, audioDuration: nil)
         let moved = Self.moved(song, by: .milliseconds(20))
@@ -197,7 +197,7 @@ struct PlacementTests {
         #expect(SongPlacement(of: .unknown, for: moved) == moved.placement)
     }
 
-    @Test("[SR-7c8327/AK-vpxy] keeps the distance by which the drummer moved the strokes")
+    @Test("[SR-d487f2/AK-v49k] keeps the distance by which the drummer moved the strokes")
     func handStays() {
         let song = Self.placed(Self.fast.score, startingAt: 3.75, audioDuration: nil)
         let moved = Self.moved(song, by: .milliseconds(20))
@@ -214,7 +214,7 @@ struct PlacementTests {
         #expect(SongPlacement(of: alone, for: Self.fast.song, after: moved.placement) == new)
     }
 
-    @Test("[SR-7c8327/AK-b9m2] places the strokes at the first place that is sure")
+    @Test("[SR-d487f2/AK-y06b] places the strokes at the first place that is sure")
     func firstMeasure() {
         let moved = Self.moved(Self.fast.song, by: .bars(3))
         let sure = AudioAlignment(offset: 0.1, isFound: true, isReliable: true)
@@ -227,23 +227,25 @@ struct PlacementTests {
     }
 
     @Test(
-        "[SR-7c8327/AK-rmzc] forgets where a former recording had the strokes that the drummer placed anew",
+        "[SR-d487f2/AK-x7m2] [SR-d487f2/AK-jqb9] keeps only a small shift of strokes that the app had lost",
         arguments: [.unknown, AudioAlignment(offset: 3, isFound: true, isReliable: false)]
     )
     func placedAnew(second: AudioAlignment) {
         let song = Self.placed(Self.fast.score, startingAt: 6, audioDuration: nil)
         let doubted = song.with(edits: .unchanged, placement: SongPlacement(of: second, for: song))
         let sure = AudioAlignment(offset: 7.5, isFound: true, isReliable: true)
-        let placements = [.bars(1), .milliseconds(20)].map { shift in
+        let shifts: [StrokeShift] = [.bars(1), .milliseconds(110), .milliseconds(20), .milliseconds(90)]
+        let placements = shifts.map { shift in
             SongPlacement(of: sure, for: Self.fast.song, after: Self.moved(doubted, by: shift).placement)
         }
 
-        #expect(placements.map(\.source) == [.measured, .byHand])
-        #expect(abs(placements[0].start - 7.5) < Self.tolerance)
-        #expect(abs(placements[1].start - 7.52) < Self.tolerance)
+        #expect(placements.map(\.source) == [.measured, .measured, .byHand, .byHand])
+        for (placement, start) in zip(placements, [7.5, 7.5, 7.52, 7.59]) {
+            #expect(abs(placement.start - start) < Self.tolerance)
+        }
     }
 
-    @Test("[SR-7c8327/AK-kp7n] keeps the strokes at their second if a new file has another tempo")
+    @Test("[SR-8702bc/AK-nddf] keeps the strokes at their second if a new file has another tempo")
     func otherTempo() {
         let song = Self.placed(Self.fast.score, startingAt: 6, audioDuration: nil)
         let old = Self.moved(song, by: .milliseconds(20)).placement
@@ -262,7 +264,7 @@ struct PlacementTests {
         #expect(abs(placements[1].audioOffset + 0.73) < Self.tolerance)
     }
 
-    @Test("[SR-7c8327/AK-wpbx] knows that a likely place is not sure")
+    @Test("[SR-8702bc/AK-gfkh] knows that a likely place is not sure")
     func unsurePlace() {
         let likely = AudioAlignment(offset: 0, isFound: true, isReliable: false)
 
