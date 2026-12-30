@@ -163,6 +163,13 @@ final class SongLineSurface: RollingSurface {
         return session.song.sectionIndex(at: Position(sixteenths: place))
     }
 
+    /// Does what a tap on the section that plays does, for a drummer who does not see where it lies.
+    func tapPresentSection() {
+        if let session: PracticeSession {
+            tap(section: session.song.sectionIndex(at: session.position))
+        }
+    }
+
     /// Loops a section, or lets go of it if it already repeats.
     private func tap(section index: Int) {
         let isLooped: Bool = session?.stage == .section && session?.sectionIndex == index

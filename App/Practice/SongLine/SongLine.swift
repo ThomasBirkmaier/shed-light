@@ -16,7 +16,6 @@ struct SongLine: UIViewRepresentable {
         view.isAccessibilityElement = true
         view.accessibilityIdentifier = "songLine"
         view.accessibilityLabel = "Song overview"
-        view.accessibilityHint = "Swipe up or down to go to another section. Double-tap to loop a section."
         view.accessibilityTraits = .adjustable
         return view
     }
@@ -26,5 +25,6 @@ struct SongLine: UIViewRepresentable {
         view.hasMotion = !context.environment.accessibilityReduceMotion
         view.content = model.line
         view.accessibilityValue = "\(wording.target), \(wording.place)"
+        view.accessibilityHint = wording.lineHint
     }
 }

@@ -1,7 +1,7 @@
 public import struct Foundation.URL
 
 /// A MIDI file with the recordings beside it that can belong to its song.
-public struct SongGroup: Hashable, Sendable {
+public struct SongGroup: Hashable, Codable, Sendable {
     /// The MIDI file.
     public let score: FolderFile
     /// The recordings: those with the strokes of the MIDI file, and others with their length and title.

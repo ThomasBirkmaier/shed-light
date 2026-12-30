@@ -3,6 +3,9 @@ import SwiftUI
 
 /// Changes the title, the picture, the artist, the album, the playlists and the drum map of a song, or deletes it.
 struct SongEditor: View {
+    /// What goes with a song that the drummer deletes.
+    static let removalConsequence: String = "This also deletes its loops and settings."
+
     /// The state of the app.
     let app: AppModel
     /// The song.
@@ -42,7 +45,7 @@ struct SongEditor: View {
             GroupLine()
             drums
             GroupLine()
-            RemoveRow(title: "Delete song", consequence: "This also deletes its loops and settings.") {
+            RemoveRow(title: "Delete song", consequence: Self.removalConsequence) {
                 Task { await app.remove(song.id) }
             }
         }

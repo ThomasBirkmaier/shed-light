@@ -94,6 +94,8 @@ struct DecisionTests {
 
         let memory: FolderMemory = try JSONDecoder().decode(FolderMemory.self, from: Data(stored.utf8))
 
+        #expect(memory.decisions.isEmpty)
+        #expect(!memory.knowsMapSources)
         #expect(memory.songs(below: []) == [song])
         #expect(memory.files(of: song).values.map(\.choice) == [nil])
     }

@@ -2,7 +2,7 @@ public import struct Foundation.Date
 public import struct Foundation.UUID
 
 /// New files of one song, which come into the library together.
-public struct SongChange: Hashable, Sendable {
+public struct SongChange: Hashable, Codable, Sendable {
     /// The song that gets a new version, or nothing for a new song.
     public let song: UUID?
     /// The name of the song as its files write it.

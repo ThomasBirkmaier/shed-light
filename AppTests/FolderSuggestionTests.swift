@@ -200,6 +200,51 @@ struct FolderSuggestionTests {
         #expect(cloud.stage.problems.isEmpty)
     }
 
+    @Test("[SR-9930eb/AK-b8xf] follows a decision after the next start if the app ends before the song stops")
+    func keepsDecision() async throws {
+        let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
+        try cloud.writeScore("Idea.mid", bars: Self.newBars, keys: [])
+        try await cloud.sync()
+        cloud.stage.isPlaying = true
+        await cloud.keeper.take(SongChange([.score: try #require(cloud.keeper.unplaced.first)], for: song))
+        #expect(try await cloud.barCount() == Self.bars)
+
+        let stage: TestStage = .init()
+        let keeper: FolderKeeper = try cloud.restart(on: stage)
+        await keeper.take(try await cloud.look())
+        #expect(keeper.unplaced.isEmpty)
+        await keeper.finish()
+
+        #expect(try await cloud.barCount() == Self.newBars)
+        #expect(cloud.songs.map(\.id) == [song])
+        #expect(keeper.unplaced.isEmpty)
+        #expect(stage.problems.isEmpty)
+    }
+
+    @Test("[SR-9930eb/AK-zg7m] forgets a decision about a file that is gone at the next start")
+    func forgetsDecisionAboutLostFile() async throws {
+        let song: LibrarySong.ID = try #require(cloud.songs.first?.id)
+        try cloud.writeScore("Idea.mid", bars: Self.newBars, keys: [])
+        try await cloud.sync()
+        cloud.stage.isPlaying = true
+        await cloud.keeper.take(SongChange([.score: try #require(cloud.keeper.unplaced.first)], for: song))
+        try cloud.move("Idea.mid", to: "Album/Old idea.mid")
+
+        let keeper: FolderKeeper = try cloud.restart(on: TestStage())
+        await keeper.take(try await cloud.look())
+        await keeper.finish()
+        try cloud.writeScore("Idea.mid", bars: Self.newBars * 2, keys: [])
+        for ending: String in ["mid", "wav"] {
+            try cloud.move("Album/Song.\(ending)", to: "Album/Better.\(ending)")
+        }
+        await keeper.take(try await cloud.look())
+        await keeper.finish()
+
+        #expect(keeper.unplaced.map(\.place.path).sorted() == ["Album/Old idea.mid", "Idea.mid"])
+        #expect(try await cloud.barCount() == Self.bars)
+        #expect(cloud.songs.map(\.title) == ["Better"])
+    }
+
     @Test("[SR-9930eb/AK-tj9g] says why it cannot use the file that the drummer chose")
     func reportsDamagedFile() async throws {
         let song: LibrarySong.ID = try #require(cloud.songs.first?.id)

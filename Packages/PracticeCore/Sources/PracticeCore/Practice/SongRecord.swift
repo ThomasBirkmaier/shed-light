@@ -5,6 +5,7 @@ public struct SongRecord: Hashable, Codable, Sendable {
         case chosenGain
         case drumMap
         case edits
+        case folderDrumMap
         case loops
         case otherTempoRatio
         case placement
@@ -28,6 +29,11 @@ public struct SongRecord: Hashable, Codable, Sendable {
 
     /// The map for the keys of the MIDI file, or nothing if the map of the library holds.
     public var drumMap: DrumMap?
+
+    /// The drum map from the folder of the app that the song follows, without the changes of the drummer.
+    ///
+    /// It is missing if there is none, or if an older version of the app took it.
+    public var folderDrumMap: DrumMap?
 
     /// The changes of the drummer.
     public internal(set) var edits: SongEdits
@@ -73,6 +79,7 @@ public struct SongRecord: Hashable, Codable, Sendable {
             drumMap: try container.decodeIfPresent(DrumMap.self, forKey: .drumMap),
             edits: try container.decode(SongEdits.self, forKey: .edits)
         )
+        folderDrumMap = try container.decodeIfPresent(DrumMap.self, forKey: .folderDrumMap)
         loops = try container.decodeIfPresent(Loops.self, forKey: .loops) ?? .new
         position = try container.decodeIfPresent(Position.self, forKey: .position) ?? .zero
         tempoRatio = try container.decodeIfPresent(Double.self, forKey: .tempoRatio) ?? Tempo.original
@@ -96,6 +103,7 @@ public struct SongRecord: Hashable, Codable, Sendable {
         try container.encode(Self.version, forKey: .version)
         try container.encode(placement, forKey: .placement)
         try container.encodeIfPresent(drumMap, forKey: .drumMap)
+        try container.encodeIfPresent(folderDrumMap, forKey: .folderDrumMap)
         try container.encode(edits, forKey: .edits)
         try container.encode(loops, forKey: .loops)
         try container.encode(position, forKey: .position)
@@ -134,6 +142,14 @@ public struct SongRecord: Hashable, Codable, Sendable {
         edits = place.moved(edits)
         position = position > .zero ? place.movedStart(position) : .zero
         placement = song.placement
+    }
+
+    /// Takes a drum map from the folder of the app.
+    ///
+    /// Each key that the drummer has given another drum than its last version keeps that one.
+    public mutating func follow(folderDrumMap map: DrumMap) {
+        drumMap = map.keepingChanges(of: drumMap, since: folderDrumMap)
+        folderDrumMap = map
     }
 
     /// Remembers the gain in decibels that new recordings call for, or that it is not known.

@@ -4,9 +4,9 @@ public import struct Foundation.URL
 ///
 /// Recordings that share sound tell for sure what they hold. If no name says anything either, the one with the strokes
 /// of the MIDI file most likely holds only the drums, and the one without them the song.
-public struct HeardRecordings: Sendable {
+public struct HeardRecordings: Codable, Sendable {
     /// What the app heard in one recording.
-    public struct Fact: Sendable {
+    public struct Fact: Codable, Sendable {
         /// The second at which the strokes of the MIDI file start in the recording, or nothing without them.
         let strokesStart: Double?
         /// The length in seconds.
@@ -24,7 +24,7 @@ public struct HeardRecordings: Sendable {
     }
 
     /// A recording in which another one sounds, too.
-    public struct Pair: Hashable, Sendable {
+    public struct Pair: Hashable, Codable, Sendable {
         /// The recording that holds the other one.
         let whole: URL
         /// The other recording.

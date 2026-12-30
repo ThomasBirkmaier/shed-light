@@ -10,14 +10,24 @@ extension FolderIntake {
     }
 
     /// Keeps a decision until the library has the files, and forgets those that contradict it.
+    ///
+    /// It is also there after the next start, because the drummer is not asked about these files again.
     func decide(_ decision: SongChange) {
-        decisions.removeAll(where: decision.excludes)
-        decisions.append(decision.chosen(at: .now))
+        let others: [SongChange] = decisions.filter { other in !decision.excludes(other) }
+        keep(others + [decision.chosen(at: .now)])
     }
 
     /// Forgets the decisions that need nothing more, because the library has the files or the song is gone.
     func leaveDoneDecisions(in look: FolderLook) {
-        decisions = plan(for: look).decisions
+        keep(plan(for: look).decisions)
+    }
+
+    /// Forgets the decisions about files that are gone since the last start.
+    ///
+    /// A file that gets the name later can be another one, and the song must not take it without a question.
+    func leaveLostDecisions(in look: FolderLook) {
+        let places: Set<FilePlace> = .init(look.files.map(\.place))
+        keep(decisions.filter { decision in decision.files.values.map(\.place).allSatisfy(places.contains) })
     }
 
     /// Gives up the decisions about files that cannot come into the library, and tells the drummer, who waits for them.
@@ -31,7 +41,7 @@ extension FolderIntake {
                 files.contains { other in other.place == file.place }
             }
             if let file: FolderFile = vain.first {
-                decisions.removeAll { other in other == decision }
+                keep(decisions.filter { other in other != decision })
                 stage?.report(
                     Problem(title: "ShedLight could not add “\(file.place.fileName)”", message: reason)
                 )

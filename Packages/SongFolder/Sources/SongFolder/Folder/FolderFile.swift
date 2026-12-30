@@ -1,5 +1,5 @@
 /// A file in the folder of the app as the iPhone knows it at one moment.
-public struct FolderFile: Hashable, Sendable {
+public struct FolderFile: Hashable, Codable, Sendable {
     /// Where the file is.
     public let place: FilePlace
     /// What the app can do with the file.

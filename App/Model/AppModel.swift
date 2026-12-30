@@ -91,6 +91,8 @@ final class AppModel {
     @ObservationIgnored private var requestCount: Int = 0
     /// Files that came from another app before this one was ready.
     @ObservationIgnored private var waitingFiles: [URL] = []
+    /// Why the app cannot read the library, or nothing if it can or has not tried yet.
+    @ObservationIgnored private(set) var libraryProblem: Problem?
     /// Keeps what the drummer changes.
     @ObservationIgnored private let store: any AppStore & FolderStore & SongStore
 
@@ -123,14 +125,15 @@ final class AppModel {
             new.songStarts = { [weak self] in self?.sync?.stop() }
             studio = new
             loader = makeLoader(for: new)
-            deviceChanged()
+            deviceChanged(to: Studio.currentDevice)
         } catch {
             problem = Problem(title: "The app cannot play sound", error: error)
         }
         do {
             shelf = try SongShelf(store: store)
         } catch {
-            problem = Problem(title: "The library could not be read", error: error)
+            libraryProblem = Problem(title: "The library could not be read", error: error)
+            reportMissingLibrary()
         }
         keeper = makeKeeper(store: store)
         await openFirstSong()
@@ -220,6 +223,7 @@ final class AppModel {
     @discardableResult
     func openTray(replacing song: LibrarySong.ID?) -> ImportTray? {
         guard let shelf: SongShelf else {
+            reportMissingLibrary()
             return nil
         }
         if let tray: ImportTray, tray.replacedSong?.id == song {

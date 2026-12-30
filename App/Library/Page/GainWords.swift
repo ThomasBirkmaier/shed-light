@@ -20,7 +20,8 @@ struct GainWords: Equatable {
         if isChosen {
             text = "Set by hand."
         } else if session.settings.matchesLoudness {
-            text = "As loud as the other songs."
+            // Not that it is as loud as they are: high peaks can keep a song quieter.
+            text = "Set to match the other songs."
         } else {
             text = "As recorded."
         }

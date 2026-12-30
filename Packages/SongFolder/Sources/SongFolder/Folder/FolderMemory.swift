@@ -46,6 +46,20 @@ public struct FolderMemory: Hashable, Sendable {
 
     /// What the library took, by the place of the file.
     private(set) var entries: [FilePlace: Entry]
+    /// What the drummer decided about files that the app cannot place for sure, and what the library does not have yet.
+    public var decisions: [SongChange] = []
+    /// Tells whether the library knows which of its drum maps come from the folder.
+    ///
+    /// An older version of the app did not keep it.
+    public var knowsMapSources: Bool = true
+
+    /// The songs whose folder, or one around it, has given the library a drum map at some time.
+    public var songsBelowDrumMaps: Set<UUID> {
+        entries.filter { place, entry in
+            entry.kind == .drumMap && entry.lastReadSecond != nil && !place.folders.isEmpty
+        }
+        .reduce(into: []) { songs, map in songs.formUnion(self.songs(below: map.key.folders)) }
+    }
 
     /// Creates a memory for a folder that the app has never seen.
     public init() {
@@ -177,6 +191,12 @@ public struct FolderMemory: Hashable, Sendable {
                 }
             }
         }
+    }
+
+    /// Tells whether the library has taken this version of a file.
+    public func hasTaken(_ file: FolderFile) -> Bool {
+        let entry: Entry? = entries[file.place]
+        return entry?.version == file.version && entry?.isRefused == false
     }
 
     /// Remembers that the library took a drum map.

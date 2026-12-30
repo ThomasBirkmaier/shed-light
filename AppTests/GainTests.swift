@@ -17,7 +17,7 @@ struct GainTests {
     func describesGain() {
         var session: PracticeSession = session(suggesting: -3.27)
         #expect(GainWords(session).value == "-3.3 dB")
-        #expect(GainWords(session).text == "As loud as the other songs.")
+        #expect(GainWords(session).text == "Set to match the other songs.")
         #expect(!GainWords(session).isChosen)
 
         _ = session.handle(.setGain(decibels: 2.5))

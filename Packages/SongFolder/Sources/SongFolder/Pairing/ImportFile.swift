@@ -3,7 +3,7 @@ public import struct Foundation.URL
 /// A file that a drummer hands to the app.
 public struct ImportFile: Hashable, Sendable {
     /// What the app can do with a file.
-    public enum Kind: Sendable {
+    public enum Kind: String, Codable, Sendable {
         /// A recording of the band or of the drums.
         case audio
         /// A file that says which drum each key plays.

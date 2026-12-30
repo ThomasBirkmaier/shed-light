@@ -190,6 +190,7 @@ final class SongShelf {
         if let stored: SongRecord = try store.record(of: id) {
             // The library changes the drum map also while the song is open.
             record.drumMap = stored.drumMap
+            record.folderDrumMap = stored.folderDrumMap
         }
         try store.save(record, of: id)
         try keepSummary(of: next?.with(edits: record.edits) ?? session.song, for: id)
@@ -260,10 +261,10 @@ final class SongShelf {
         try store.record(of: id) ?? .new
     }
 
-    /// Lets a song use a drum map of its own, or the one for all songs again.
-    func setDrumMap(_ map: DrumMap?, of id: LibrarySong.ID) throws {
+    /// Changes what the app keeps about a song besides its files.
+    func change(_ id: LibrarySong.ID, _ change: (inout SongRecord) -> Void) throws {
         var record: SongRecord = try record(of: id)
-        record.drumMap = map
+        change(&record)
         try store.save(record, of: id)
     }
 

@@ -58,6 +58,10 @@ acceptance-criteria:
     text: Given a MIDI file and the recordings of one song that are the only files without a song in their folder, when neither their names nor their sound fit, then the app suggests a new song of them, but takes it only after the drummer has agreed.
   - key: btz5
     text: Given a file that the drummer gave to a song and that has not come in yet, when the drummer chooses another file for the same part, then the song gets only the last one.
+  - key: b8xf
+    text: Given a file that the drummer gave to a song and that has not come in yet, when the app ends and starts again, then the song gets the file without another question.
+  - key: zg7m
+    text: Given a file that the drummer gave to a song and that has not come in yet, when the file is gone from the folder at the next start of the app, then a later file with the same name does not come into the song without a question.
 verification-method: test
 derives-from:
   - { id: ff089f9e-f598-43fd-aab2-f40ed3240bdb, version: n2:12b5bd9644291c90, title: Have each new export on the iPhone }

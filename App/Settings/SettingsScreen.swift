@@ -145,8 +145,8 @@ struct SettingsScreen: View {
             SettingRow(
                 name: "Loudness",
                 info: """
-                    “Equal” makes all songs equally loud. To change a single one, open its page and pull the \
-                    bar under “Loudness”.
+                    “Equal” makes all songs equally loud, as far as their peaks allow. To change a single one, \
+                    open its page and pull the bar under “Loudness”.
                     """
             ) {
                 ChoiceControl(

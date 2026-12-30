@@ -5,6 +5,7 @@ public struct Library: Hashable, Codable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case albums
         case drumMap
+        case folderDrumMap
         case gigs
         case songs
         case version
@@ -29,6 +30,11 @@ public struct Library: Hashable, Codable, Sendable {
 
     /// The map for the keys of every MIDI file whose song has no map of its own.
     public var drumMap: DrumMap = .generalMIDI
+
+    /// The drum map at the top of the folder of the app, without the changes of the drummer.
+    ///
+    /// It is missing if there is none, or if an older version of the app took it.
+    public var folderDrumMap: DrumMap?
 
     /// The songs that belong to no album.
     public var singles: [LibrarySong] {
@@ -63,6 +69,7 @@ public struct Library: Hashable, Codable, Sendable {
         albums = try container.decode([Album].self, forKey: .albums)
         gigs = try container.decode([Gig].self, forKey: .gigs)
         drumMap = try container.decode(DrumMap.self, forKey: .drumMap)
+        folderDrumMap = try container.decodeIfPresent(DrumMap.self, forKey: .folderDrumMap)
         guard isConsistent else {
             throw DecodingError.dataCorrupted(
                 .init(
@@ -81,6 +88,7 @@ public struct Library: Hashable, Codable, Sendable {
         try container.encode(albums, forKey: .albums)
         try container.encode(gigs, forKey: .gigs)
         try container.encode(drumMap, forKey: .drumMap)
+        try container.encodeIfPresent(folderDrumMap, forKey: .folderDrumMap)
     }
 
     /// Returns the song with the given identity, or nothing if the library does not hold it.
@@ -88,6 +96,14 @@ public struct Library: Hashable, Codable, Sendable {
 
     /// Returns the given songs in their order.
     public func songs(_ ids: [LibrarySong.ID]) -> [LibrarySong] { ids.compactMap(song) }
+
+    /// Takes the drum map at the top of the folder of the app.
+    ///
+    /// Each key that the drummer has given another drum than its last version keeps that one.
+    public mutating func follow(folderDrumMap map: DrumMap) {
+        drumMap = map.keepingChanges(of: drumMap, since: folderDrumMap)
+        folderDrumMap = map
+    }
 
     // MARK: Songs
 

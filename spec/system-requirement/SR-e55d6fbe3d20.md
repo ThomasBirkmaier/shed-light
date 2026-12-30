@@ -18,6 +18,8 @@ acceptance-criteria:
     text: Given a song for which the drummer types a new title, when the drummer leaves the app before the title is confirmed and the app ends, then the song has the new title when the app starts again.
   - key: zw34
     text: Given a song with a picture, when the drummer deletes the song or takes its picture away and the app cannot save the list of the songs, then the song stays with its files and its picture.
+  - key: mxsp
+    text: Given a list of songs that the app could not read at its start, when the drummer wants to add songs or a playlist, or opens a file of another app with this one, then the app says again that it cannot read the list.
 verification-method: test
 derives-from:
   - { id: 37d1c313-dc33-4dc7-b95e-c2e6e1481db8, version: n2:dc85b30dd15e96c0, title: Keep the songs of albums and performances together }

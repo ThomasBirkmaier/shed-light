@@ -173,10 +173,21 @@ extension AppModel {
 
     /// Changes titles, albums and playlists, or tells why that did not work.
     func changeLibrary(_ change: (inout Library) -> Void) {
+        guard let shelf: SongShelf else {
+            reportMissingLibrary()
+            return
+        }
         do {
-            try shelf?.change(change)
+            try shelf.change(change)
         } catch {
             problem = Problem(title: "The library could not be saved", error: error)
+        }
+    }
+
+    /// Tells why there is no library, each time that the drummer wants to add something to it.
+    func reportMissingLibrary() {
+        if let libraryProblem: Problem {
+            problem = libraryProblem
         }
     }
 

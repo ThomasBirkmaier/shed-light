@@ -46,6 +46,15 @@ struct CloudRehearsal {
         keeper = FolderKeeper(intake: try FolderIntake(for: shelf, store: store, stage: stage))
     }
 
+    /// Ends the app and starts it again.
+    ///
+    /// - Parameter stage: The practice of the drummer after the start.
+    /// - Returns: What follows the folder from then on.
+    /// - Throws: An error that fails the test.
+    func restart(on stage: TestStage) throws -> FolderKeeper {
+        FolderKeeper(intake: try FolderIntake(for: shelf, store: store, stage: stage))
+    }
+
     /// Writes the MIDI file and the recording of a song into the folder.
     func writeSong(_ path: String) throws {
         _ = try files.writeSong("\(Self.folder)/\(path)", lateBy: 0)

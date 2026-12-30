@@ -49,6 +49,7 @@ struct StorageTests {
             measuredStart: 2.1
         )
         session.record.drumMap = DrumMap.generalMIDI.assigning(.china, toKey: 60)
+        session.record.folderDrumMap = DrumMap.generalMIDI
 
         #expect(try Self.reread(session.record) == session.record)
         #expect(session.record != .new)
@@ -160,6 +161,7 @@ struct StorageTests {
         let gig = library.addGig(named: "Spring")
         library.setSongs([new], of: gig)
         library.drumMap = DrumMap.generalMIDI.assigning(nil, toKey: 36)
+        library.folderDrumMap = DrumMap.generalMIDI
 
         #expect(try Self.reread(library) == library)
     }

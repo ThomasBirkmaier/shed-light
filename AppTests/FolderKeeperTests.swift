@@ -193,6 +193,32 @@ struct FolderKeeperTests {
         #expect(cloud.keeper.waiting.isEmpty)
     }
 
+    @Test("[SR-ca8487/AK-w418] [SR-fbd483/AK-mxbd] reads a damaged recording without a song once")
+    func refusesDamagedIdea() async throws {
+        try cloud.write(Self.noise, to: "Idea.wav")
+        try await cloud.sync()
+        #expect(cloud.keeper.waiting.map(\.reason) == [.refused])
+        #expect(cloud.keeper.problem == nil)
+        #expect(cloud.stage.problems.isEmpty)
+
+        // The app listens to this one together with the others beside it, which make a song without it.
+        try cloud.write(Self.noise + Self.noise, to: "Album/Thought.wav")
+        let beats: Set<Int> = [0, 1, 2, 4, 5, 8, 9, 10, 11, 14, 17, 19, 20, 22]
+        try cloud.writeStrokes(on: beats, to: "Album/Notes.mid", "Album/Take.wav")
+        try await cloud.sync()
+        #expect(cloud.albums == ["Album": ["Take"]])
+        #expect(cloud.keeper.waiting.map(\.reason) == [.refused, .refused])
+
+        let stage: TestStage = .init()
+        let keeper: FolderKeeper = try cloud.restart(on: stage)
+        var copies: Int = 0
+        await keeper.take(try await cloud.look { copies += 1 })
+        await keeper.finish()
+
+        #expect(copies == 0)
+        #expect(keeper.waiting.map(\.reason) == [.refused, .refused])
+    }
+
     @Test("[SR-ca8487/AK-bnnp] keeps the recording of a song whose new recording is damaged")
     func refusesDamagedRecording() async throws {
         try cloud.writeSong("Song")
