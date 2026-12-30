@@ -61,6 +61,9 @@ class RecordingPlayer {
   /// A change of the rate can still fade when the next jump begins.
   static constexpr std::size_t track_count = 3;
 
+  /// Moves to another place. Where it is the place that sounds already, as an exact copy, the
+  /// sound goes on as one for `copied` frames.
+  void begin(double position, double rate, std::size_t frames, double copied) SHEDLIGHT_REALTIME;
   [[nodiscard]] auto silent_track() SHEDLIGHT_REALTIME -> std::size_t;
   /// The place in the recording that sounds at a position in the song.
   [[nodiscard]] auto place_of(double position) const SHEDLIGHT_REALTIME -> double {

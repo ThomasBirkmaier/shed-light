@@ -111,7 +111,7 @@ void RecordingLayer::place_block(const Recording& recording, const AttackMap& ma
   AttackMap::Place place =
       since_anchor < anchor_.hold
           ? AttackMap::Place{.position = anchor_.position + since_anchor, .speed = 1.0}
-          : map.place(middle.even, middle.rate, anchor_.position);
+          : map.place(middle.even, middle.rate);
   place.position = std::round(place.position);
   const double first = place.position + static_cast<double>(stretcher_.look_ahead()) -
                        static_cast<double>(left_.size());

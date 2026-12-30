@@ -47,6 +47,11 @@ class RecordingLayer {
     return static_cast<double>(stretcher_.latency());
   }
 
+  /// The frames from one block to the next.
+  [[nodiscard]] auto interval() const SHEDLIGHT_REALTIME -> double {
+    return static_cast<double>(stretcher_.interval());
+  }
+
   /// Forgets everything and holds on to a place.
   void begin(const Anchor& anchor) SHEDLIGHT_REALTIME;
 

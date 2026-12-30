@@ -1,7 +1,6 @@
 #include "attack_map.hpp"
 
 #include <algorithm>
-#include <compare>
 #include <cstddef>
 #include <span>
 
@@ -60,7 +59,7 @@ auto AttackMap::hold(std::size_t attack, double rate) const SHEDLIGHT_REALTIME -
   return std::min(longest_hold_, hold_share * gap_before(attack + 1, rate));
 }
 
-auto AttackMap::place(double even, double rate, double anchor) const SHEDLIGHT_REALTIME -> Place {
+auto AttackMap::place(double even, double rate) const SHEDLIGHT_REALTIME -> Place {
   if (attacks_.empty()) {
     return {.position = even, .speed = rate};
   }
@@ -85,7 +84,7 @@ auto AttackMap::place(double even, double rate, double anchor) const SHEDLIGHT_R
   }
   Point start{.position = held, .frame = held};
   Point target{.position = end - begin - led, .frame = since + until - led};
-  if (rate < 1.0 && std::is_eq(begin <=> anchor) && end - begin >= shortest_catch_up_gap_) {
+  if (rate < 1.0 && has_last && end - begin >= shortest_catch_up_gap_) {
     const double back = held + catch_up_;
     (even - begin < back ? target : start) = {.position = back, .frame = back / rate};
   }

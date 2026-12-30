@@ -41,6 +41,11 @@ auto RecordingPlayer::silent_track() SHEDLIGHT_REALTIME -> std::size_t {
 }
 
 void RecordingPlayer::start(double position, double rate, std::size_t frames) SHEDLIGHT_REALTIME {
+  begin(position, rate, frames, 0.0);
+}
+
+void RecordingPlayer::begin(double position, double rate, std::size_t frames,
+                            double copied) SHEDLIGHT_REALTIME {
   const std::size_t next = silent_track();
   // The blend begins anew, so what sounds keeps the factor that it has reached. A jump of the
   // factor would be heard as a crackle.
@@ -55,7 +60,8 @@ void RecordingPlayer::start(double position, double rate, std::size_t frames) SH
   tracks_[current_].level.move(0.0F, frames);
   previous_ = current_;
   current_ = next;
-  tracks_[current_].voice.start(place_of(position) - (static_cast<double>(frames) * rate), rate);
+  tracks_[current_].voice.start(place_of(position) - (static_cast<double>(frames) * rate), rate,
+                                copied);
   tracks_[current_].level.move(1.0F, frames);
   crossfade_frames_ = frames;
 }
@@ -75,7 +81,8 @@ void RecordingPlayer::change_rate(double position, double rate,
   const double free = voice.until_attack(place_of(position), rate) - static_cast<double>(shortest);
   const auto fade = static_cast<std::size_t>(
       std::clamp(free, static_cast<double>(shortest), static_cast<double>(frames)));
-  start(position + (static_cast<double>(fade) * rate), rate, fade);
+  begin(position + (static_cast<double>(fade) * rate), rate, fade,
+        voice.is_exact() ? static_cast<double>(fade) : 0.0);
 }
 
 void RecordingPlayer::render(std::span<float> left, std::span<float> right) SHEDLIGHT_REALTIME {

@@ -27,9 +27,6 @@ constexpr double alone_share = 0.2;
 constexpr double shortest_change = 24.0;
 /// A voice that starts this shortly before an attack holds on to the attack.
 constexpr double first_attack_seconds = 0.02;
-/// Without an attack, the voice repeats the recording for a moment, so that it can take
-/// over from an exact copy.
-constexpr double first_hold_seconds = 0.015;
 /// A change of the rate may move an attack this far from its place.
 constexpr double most_shift_seconds = 0.001;
 /// A turn this many frames late is still in time. Rounding can make it late by a hair.
@@ -48,20 +45,36 @@ void RecordingVoice::take(const Recording* recording) SHEDLIGHT_REALTIME {
   map_.take(recording == nullptr ? std::span<const double>{} : recording->attacks());
 }
 
-auto RecordingVoice::first_anchor(double position) const SHEDLIGHT_REALTIME
+auto RecordingVoice::first_anchor(double position, double copied) const SHEDLIGHT_REALTIME
     -> RecordingLayer::Anchor {
-  const std::size_t attack = map_.first_from(position);
-  if (attack < map_.attacks().size()) {
-    const double frames = (map_.attacks()[attack] - position) / rate_;
-    if (frames <= first_attack_seconds * sample_rate_) {
-      return {
-          .position = map_.attacks()[attack], .frame = frames, .hold = map_.hold(attack, rate_)};
-    }
+  const std::span<const double> attacks = map_.attacks();
+  const std::size_t next = map_.first_from(position);
+  const auto frames_until = [&](std::size_t attack) -> double {
+    return (attacks[attack] - position) / rate_;
+  };
+  const auto at_attack = [&](std::size_t attack) -> RecordingLayer::Anchor {
+    return {.position = attacks[attack],
+            .frame = frames_until(attack),
+            .hold = map_.hold(attack, rate_)};
+  };
+  if (next < attacks.size() && frames_until(next) <= first_attack_seconds * sample_rate_) {
+    return at_attack(next);
   }
-  return {.position = position, .frame = 0.0, .hold = first_hold_seconds * sample_rate_};
+  if (copied > 0.0) {
+    // The layer is an exact copy until its anchor.
+    return {.position = position + copied, .frame = copied, .hold = 0.0};
+  }
+  // Elsewhere, the layer begins one block earlier. A first block that no other one comes before
+  // is louder than the sound after it.
+  const double before = layers_[current_].interval();
+  if (next > 0 && frames_until(next - 1) >= -before) {
+    // The layer begins with this attack, so it needs no second layer.
+    return at_attack(next - 1);
+  }
+  return {.position = position - (before * rate_), .frame = -before, .hold = 0.0};
 }
 
-void RecordingVoice::start(double position, double rate) SHEDLIGHT_REALTIME {
+void RecordingVoice::start(double position, double rate, double copied) SHEDLIGHT_REALTIME {
   rate_ = rate;
   is_exact_ = std::is_eq(rate <=> 1.0);
   if (is_exact_) {
@@ -72,17 +85,19 @@ void RecordingVoice::start(double position, double rate) SHEDLIGHT_REALTIME {
     return;
   }
   change_count_ = 0;
-  layers_[current_].begin(first_anchor(position));
-  // The first block is in its middle when the voice becomes audible. What sounds before is
-  // thrown away.
-  const auto latency = static_cast<std::size_t>(layers_[current_].latency());
-  frame_ = -static_cast<double>(latency);
+  const RecordingLayer::Anchor anchor = first_anchor(position, copied);
+  layers_[current_].begin(anchor);
+  // The first block is in its middle when the voice becomes audible, or earlier. What sounds
+  // before is thrown away.
+  const auto unheard =
+      static_cast<std::size_t>(layers_[current_].latency() - std::min(anchor.frame, 0.0));
+  frame_ = -static_cast<double>(unheard);
   position_ = position + (frame_ * rate_);
   plan_turn();
   std::array<float, max_step> left{};
   std::array<float, max_step> right{};
-  for (std::size_t done = 0; done < latency;) {
-    const std::size_t count = std::min(latency - done, max_step);
+  for (std::size_t done = 0; done < unheard;) {
+    const std::size_t count = std::min(unheard - done, max_step);
     render_stretched(std::span{left}.first(count), std::span{right}.first(count));
     done += count;
   }

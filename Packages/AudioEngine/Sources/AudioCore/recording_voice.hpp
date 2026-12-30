@@ -29,12 +29,16 @@ class RecordingVoice {
   /// Takes another recording or none.
   void take(const Recording* recording) SHEDLIGHT_REALTIME;
 
-  /// Starts at a position.
-  void start(double position, double rate) SHEDLIGHT_REALTIME;
+  /// Starts at a position. Where it takes over from an exact copy of the same place, it goes on
+  /// as one for `copied` frames, so that their waves match.
+  void start(double position, double rate, double copied) SHEDLIGHT_REALTIME;
 
   /// Goes on at another rate. Returns false if that needs a fresh start; the voice then
   /// goes on as before.
   [[nodiscard]] auto change_rate(double position, double rate) SHEDLIGHT_REALTIME -> bool;
+
+  /// Whether it plays an exact copy.
+  [[nodiscard]] auto is_exact() const SHEDLIGHT_REALTIME -> bool { return is_exact_; }
 
   /// Writes the next block.
   void render(std::span<float> left, std::span<float> right) SHEDLIGHT_REALTIME;
@@ -73,7 +77,8 @@ class RecordingVoice {
   /// The first attack at which a layer can take over that begins `earliest` frames from now
   /// or later.
   [[nodiscard]] auto next_turn(double earliest) const SHEDLIGHT_REALTIME -> std::optional<Turn>;
-  [[nodiscard]] auto first_anchor(double position) const SHEDLIGHT_REALTIME
+  /// What the first layer holds on to if the voice starts at a position.
+  [[nodiscard]] auto first_anchor(double position, double copied) const SHEDLIGHT_REALTIME
       -> RecordingLayer::Anchor;
   /// The number of the layer that began last.
   [[nodiscard]] auto newest() const SHEDLIGHT_REALTIME -> std::size_t {

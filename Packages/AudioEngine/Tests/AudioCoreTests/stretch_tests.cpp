@@ -406,6 +406,40 @@ TEST_CASE("[SR-e82f54/AK-nyvz] A soft note after a chord is in time") {
   }
 }
 
+TEST_CASE("[SR-e82f54/AK-w29s] A round that starts between two chords is in time") {
+  const double rate = GENERATE(0.5, 0.6);
+  const std::int64_t after = GENERATE(48, 576);
+  constexpr double note_hertz = 1245.0;
+  constexpr std::int64_t start = 200 * millisecond;
+  constexpr std::int64_t reach = 60 * millisecond;
+  std::vector<float> band(static_cast<std::size_t>(frames), 0.0F);
+  for (const double hertz : {110.0, 165.0, 220.0, 277.0, 330.0, 550.0, 660.0, 880.0}) {
+    std::ranges::transform(band, tone(hertz, 0.03F), band.begin(), std::plus{});
+    add_note(band, quarter_frames, hertz, 0.08F);
+    add_note(band, 5 * quarter_frames, hertz, 0.08F);
+  }
+  const std::int64_t first = quarter + after;
+  const std::int64_t note = (first * quarter_frames / quarter) + start;
+  add_note(band, note, note_hertz, 0.02F);
+  Song song;
+  song.band_left = band;
+  song.band_right = band;
+  Studio studio;
+  studio.set_levels(1.0, 0.0, 0.0);
+  studio.load(song);
+  studio.play(
+      {.ranges = {{.start = first, .end = first + quarter}}, .rate = rate, .repeats = true});
+  const std::int64_t pass = std::llround(static_cast<double>(quarter_frames) / rate);
+  studio.render(3 * pass);
+  const std::int64_t recorded = start_of_pitch(band, note - reach, note + reach, note_hertz);
+  for (std::int64_t known = pass / 2; known < 3 * pass; known += pass) {
+    const std::int64_t place = frame_of(studio, recorded, rate, known);
+    const std::int64_t heard =
+        start_of_pitch(studio.sound().left, place - reach, place + reach, note_hertz);
+    CHECK(std::abs(heard - place) <= 10 * millisecond);
+  }
+}
+
 TEST_CASE("[SR-e82f54/AK-cc0w] A held bass note stays steady under a drum part") {
   constexpr double rate = 0.5;
   // The lowest note of a bass with four strings, and one a little higher.
@@ -549,6 +583,38 @@ TEST_CASE("[SR-e82f54/AK-rtvj] A tone stays steady while the rate moves in small
   for (std::int64_t begin = quarter_frames / 2; begin + window < studio.frame(); begin += window) {
     const double heard = level_of(part_of(studio, begin, begin + window));
     CHECK(std::abs(20.0 * std::log10(heard / level_of(band))) <= 1.0);
+  }
+}
+
+TEST_CASE("[SR-e82f54/AK-t58f] A tone stays steady when the rate leaves the original tempo") {
+  const double rate = GENERATE(0.97, 0.9, 0.75, 0.5, 1.2);
+  const bool follows_stroke = GENERATE(false, true);
+  constexpr std::int64_t distance = quarter_frames + (7 * millisecond);
+  constexpr std::int64_t window = 10 * millisecond;
+  constexpr float quiet_level = 0.15F;
+  const auto plain = tone(tone_hertz, tone_level);
+  Song song;
+  song.band_left = plain;
+  for (std::int64_t place = distance; place < frames; place += distance) {
+    if (follows_stroke) {
+      const std::int64_t stroke = place - (60 * millisecond);
+      add_stroke(song.band_left, stroke, quiet_level, 5 * millisecond);
+      song.strokes.push_back(stroke * quarter / quarter_frames);
+    }
+  }
+  song.band_right = song.band_left;
+  for (std::int64_t place = distance; place < 5 * distance; place += distance) {
+    Studio studio;
+    play(studio, song, 1.0);
+    studio.render(place);
+    studio.set_rate(rate);
+    // The next stroke comes after that.
+    studio.render(quarter_frames / 2);
+    for (std::int64_t begin = place - window; begin + window < studio.frame();
+         begin += window / 2) {
+      const double heard = level_of(part_of(studio, begin, begin + window));
+      CHECK(std::abs(20.0 * std::log10(heard / level_of(plain))) <= 1.0);
+    }
   }
 }
 

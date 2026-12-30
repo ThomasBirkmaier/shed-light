@@ -40,12 +40,7 @@ class AttackMap {
   }
 
   /// The place that sounds when the clock says `even`.
-  ///
-  /// `anchor` is where the layer that asks has begun. Only after an attack that it began with is
-  /// the time made up for soon. A layer that begins between two attacks has just come from an
-  /// exact copy, and to fall back right then would make the start of a pass louder.
-  [[nodiscard]] auto place(double even, double rate, double anchor) const SHEDLIGHT_REALTIME
-      -> Place;
+  [[nodiscard]] auto place(double even, double rate) const SHEDLIGHT_REALTIME -> Place;
 
   /// How many frames before an attack the recording takes up its own speed.
   [[nodiscard]] auto lead(std::size_t attack, double rate) const SHEDLIGHT_REALTIME -> double;
