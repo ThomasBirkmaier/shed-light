@@ -7,6 +7,14 @@ import PracticeCore
 /// The app reads and draws them away from the main thread.
 @Observable
 final class CoverRack {
+    /// Everything of a song from which its disc follows.
+    private struct DiscSource: Equatable {
+        /// The state of the files.
+        let fileChanges: Int
+        /// The drum of each key.
+        let drumMap: DrumMap
+    }
+
     /// The number of covers beside each other on the cover of a playlist.
     static let columnCount: Int = 2
 
@@ -22,6 +30,8 @@ final class CoverRack {
     )
     /// The state of the files in which the app looked for a picture, because it needs to look only once.
     @ObservationIgnored private var searchedFiles: [LibrarySong.ID: Int] = [:]
+    /// What the app drew the discs from, because reading the notes of all songs again takes long.
+    @ObservationIgnored private var drawnSources: [LibrarySong.ID: DiscSource] = [:]
 
     /// Tells whether each song has a cover, and the app has read each picture.
     func isComplete(for library: Library) -> Bool {
@@ -33,8 +43,10 @@ final class CoverRack {
     func update(from shelf: SongShelf) async {
         await readPictures(from: shelf)
         for song: LibrarySong in shelf.library.songs {
+            let source: DiscSource? = discSource(of: song.id, from: shelf)
             // A song that the app cannot read keeps an empty cover, and tells the reason when the drummer opens it.
-            let cover: SongCover? = try? await shelf.cover(of: song.id)
+            let cover: SongCover? =
+                source == drawnSources[song.id] ? covers[song.id] : try? await shelf.cover(of: song.id)
             await readRecording(of: song.id, from: shelf)
             guard !Task.isCancelled else {
                 return
@@ -42,12 +54,23 @@ final class CoverRack {
             if let cover: SongCover, covers[song.id] != cover {
                 covers[song.id] = cover
             }
+            drawnSources[song.id] = cover == nil ? nil : source
         }
     }
 
     /// Shows a picture at once that the drummer has just given to an album or a song.
     func show(_ picture: CoverPicture, as name: UUID) {
         pictures[name] = picture
+    }
+
+    /// Finds out what the disc of a song follows from now, or returns nothing if the app cannot read the song.
+    private func discSource(of song: LibrarySong.ID, from shelf: SongShelf) -> DiscSource? {
+        (try? shelf.record(of: song)).map { record in
+            DiscSource(
+                fileChanges: shelf.fileChanges[song, default: 0],
+                drumMap: record.drumMap ?? shelf.library.drumMap
+            )
+        }
     }
 
     /// Reads the pictures that the drummer gave to albums and songs, and forgets those that nothing uses any more.
