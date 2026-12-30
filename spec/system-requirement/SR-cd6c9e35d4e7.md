@@ -11,7 +11,7 @@ acceptance-criteria:
   - key: g7kd
     text: Given hidden controls, when a finger pulls them out by a small part of the way and leaves, then they hide again; when it goes far enough or moves fast, then they appear; beyond their end they follow the finger only a little.
   - key: h2qe
-    text: Given controls that are in view, when the song plays and nobody uses them for 3 seconds, then they hide; as long as the song stands still or the settings for the click are open, they do not hide by themselves.
+    text: Given controls that the drummer has brought out or used, when the song plays and nobody uses them for 3 seconds, then they hide; as long as the song stands still or the settings for the click are open, they do not hide by themselves.
   - key: w9vb
     text: Given a drummer who holds the practice screen on its side for the first time, when it appears, then the controls are in view and hide after 1.5 seconds, unless the drummer uses them.
   - key: c5fy
@@ -19,7 +19,7 @@ acceptance-criteria:
   - key: n4vb
     text: Given hidden controls, when a finger touches the way to the library next to them, then the library opens, and the controls stay hidden.
   - key: nzzg
-    text: Given controls that are in view, when a finger touches the notes or the small picture of the song and leaves, then the controls hide, whether the song plays or not.
+    text: Given controls that are in view while the song stands still, when a finger moves the notes or the small picture of the song and leaves, then the controls hide.
 verification-method: test
 derives-from:
   - { id: ae478937-8a50-4f30-9f43-3d9791101a2d, version: n2:663dbc239bbc818c, title: Practise with the iPhone upright or on its side }

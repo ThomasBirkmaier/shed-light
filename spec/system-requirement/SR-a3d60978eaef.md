@@ -13,4 +13,4 @@ derives-from:
   - { id: 8fc10136-4157-4de3-b4d7-d97826d8d07e, version: n2:90f39272de53b611, title: Know what happens to the own data }
 ---
 
-The app must take from the iPhone only the files and the pictures that the drummer hands over, and those in its own folder in iCloud Drive.
+The app must take from the iPhone only the files and the pictures that the drummer hands over, those in its own folder in iCloud Drive, and which device plays the sound.

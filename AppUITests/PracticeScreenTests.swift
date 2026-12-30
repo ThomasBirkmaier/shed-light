@@ -177,7 +177,7 @@ final class PracticeScreenTests: CheckedTestCase {
         check(controls.isClosed, "The touch beside the island opened the controls.")
     }
 
-    /// `[SR-35d4e7/AK-nzzg]` A finger on the notes or on the small picture hides the controls, also in a pause.
+    /// `[SR-35d4e7/AK-nzzg]` A finger on the notes or on the small picture hides the controls in a pause.
     @MainActor
     func testHidesControlsAfterATouch() {
         let app = openApp(turnedTo: .landscapeLeft)

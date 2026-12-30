@@ -37,4 +37,4 @@ derives-from:
   - { id: 0be16d21-160c-451c-b5ce-3fca846d363a, version: n2:e9f0d5b1c3a6c4bf, title: Practise a song from the own music program }
 ---
 
-The app must tell from the words at the start or at the end of a file name whether a recording holds only the drums, and which song it belongs to. If the names do not say it, the recording that comes first is the song and the second one holds the drums.
+The app must tell from the words at the start or at the end of a file name whether a recording holds only the drums, and which song it belongs to. If neither the names nor the sound of imported files say which one holds the drums, the recording that comes first is the song and the second one holds the drums.

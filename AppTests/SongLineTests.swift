@@ -106,15 +106,13 @@ struct SongLineTests {
         #expect(gaps.first.map { gap in abs(gap.upperBound - 45.8) < 0.01 } == true)
     }
 
-    @Test("[SR-c9317b/AK-gkw8] lets exactly the part stand out that the notes show, or the loop")
+    @Test("[SR-c9317b/AK-gkw8] lets exactly the part stand out that the notes show")
     func showsPartOfNotes() {
         let small: PracticeTable = .init(.small)
         small.send(.goTo(small.song.practiceBars[9].range.lowerBound))
+
         #expect(small.model.lineScene.notes == small.camera.window)
         #expect(small.lineCamera.motion.loop == nil)
-
-        small.send(.loopBars(4..<6))
-        #expect(small.lineCamera.motion.loop == 64..<96)
     }
 
     @Test("[SR-8cfb8a/AK-q4xs] marks no bars with a finger that rests, and moves no end of a loop")
@@ -253,7 +251,7 @@ struct SongLineTests {
         #expect((place...place + 2).contains(small.model.place.sixteenths))
     }
 
-    @Test("[SR-e4208d/AK-wqw3] marks the bars that repeat, and tells where they are after their release")
+    @Test("[SR-e4208d/AK-wqw3] [SR-e4208d/AK-v4rd] marks the bars that repeat, also after their release")
     func marksLoop() {
         table.send(.loopBars(5..<7))
         table.run(for: 1)
@@ -266,7 +264,7 @@ struct SongLineTests {
         table.send(.releaseLoop)
         table.run(for: 1)
         #expect(table.lineCamera.motion.loop == nil)
-        // The other bars step back only while the scene has a loop.
+        // Without a loop, the part that the notes show stands out instead.
         #expect(table.model.lineScene.loop == nil)
         #expect(table.model.lineScene.restingLoops.map(\.range) == [marked])
     }

@@ -16,7 +16,7 @@ struct TempoTests {
     }
 
     @Test(
-        "[SR-4198c2/AK-sf15] plays at 30 to 120 percent of the original tempo",
+        "plays no tempo beyond 30 or 120 percent of the original one",
         arguments: [(1, 48), (48, 48), (133, 133), (500, 192), (.min, 48), (.max, 192)])
     func tempoLimits(chosen: Int, played: Int) {
         let session = Self.playing([0: 160]).after(.setTempo(beatsPerMinute: chosen))

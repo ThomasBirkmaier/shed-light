@@ -133,6 +133,19 @@ struct MoveTests {
         #expect(table.model.lineScene.isAside)
     }
 
+    @Test("[SR-c9317b/AK-bf8y] lets the loop and the part that the drummer looks at stand out in small")
+    func showsLoopAndPartAside() {
+        table.send(.loopBars(2..<5))
+        #expect(table.lineCamera.motion.loop == 32..<80)
+        #expect(!table.model.lineScene.isAside)
+
+        move(by: -200)
+
+        #expect(table.lineCamera.motion.loop == 32..<80)
+        #expect(table.model.lineScene.isAside)
+        #expect(table.model.lineScene.notes == table.camera.window)
+    }
+
     @Test("[SR-79280c/AK-nf62] lets a loop play on while the drummer looks around")
     func playsOn() {
         table.send(.loopBars(2..<5), .togglePlayback)

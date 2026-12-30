@@ -11,7 +11,7 @@ acceptance-criteria:
   - key: c3vt
     text: Given an artist with an album and a song that is on none, when the drummer opens the page of this artist, then it shows both, tells how many albums and songs of the artist there are, without those of a guest on the album, and lists the songs in the order of their titles.
   - key: m6kz
-    text: Given songs of two artists, when the drummer opens a page to pick one of them, then the line of each song tells its artist and its album, but on the page of the artist only the album, and on that of the album only an artist other than the one of the album; an album tells its artist on the first page.
+    text: Given songs of two artists whose notes need no check, when the drummer looks at a page from which songs open, then the line of each song tells its artist and its album, but on the page of the artist only the album, and on that of the album only an artist other than the one of the album; an album tells its artist on the first page.
   - key: r9hp
     text: Given the page of an artist, when the library has no album and no song of this artist any more, then the page closes; another way to write the name in upper and lower case keeps it.
   - key: t5zc
